@@ -34,6 +34,7 @@ trait Div<R = Self>
 trait Drop
     fn drop(mut self) -> ()
 struct Duration;
+val EMPTY: Int
 struct EnumerateIter<I> { it: I, at: Int }
 trait Eq
     fn eq(self, other: Self) -> Bool
@@ -113,7 +114,7 @@ trait Iterator
     fn group_by<K: Hash, E>(own self, f: fn(Self.Item) -> K fails E) -> Map<K, List<Self.Item>> fails E { … }
 struct List<T>;
 trait Log
-struct Map<K, V> { keys: List<K>, values: List<V>, hashes: List<Int>, table: List<Int> }
+struct Map<K, V> { keys: List<K>, values: List<V>, hashes: List<Int>, numbers: List<Int>, next: Int, table: List<Int> }
 struct MapIter<I: Iterator, U> { it: I, f: fn(own I.Item) -> U }
 trait Metrics
 trait Mul<R = Self>
@@ -142,6 +143,7 @@ enum ParseIntError { Empty, BadDigit(at: Int, char: Char), Overflow }
 struct Peekable<I: Iterator> { it: I, next: Option<I.Item> }
 trait Plain
 struct Queue<T> { items: Arc<List<T>>, id: Int }
+val REMOVED: Int
 struct Range<T> { start: T, end: T, inclusive: Bool }
 struct Rc<T>;
 struct Receiver<T> { queue: Queue<T> }
@@ -192,6 +194,8 @@ struct Weak<T>;
 struct ZipIter<I, J> { a: I, b: J }
 @builtin fn __field_default<T, V>(index: Int) -> V
 fn add_context(own e: Error, text: Str) -> Error
+fn add_to_bytes(mut b: Bytes, more: Bytes) -> ()
+fn add_to_str(mut s: Str, part: Str) -> ()
 fn array_cmp<T: Ord, comptime N: Int>(a: [T; N], b: [T; N]) -> Ordering
 fn array_copy<T: Copy, comptime N: Int>(a: [T; N]) -> [T; N]
 fn array_debug<T: Debug, comptime N: Int>(a: [T; N]) -> Str
@@ -264,6 +268,7 @@ fn println<T: Show>(x: T) -> ()
 @builtin fn quote_value<T>(value: T, file: Int, start: Int, end: Int) -> Code
 fn report_error<E: Error>(own e: E) -> Str
 fn require(cond: Bool) -> ()
+fn retain_at<T>(mut items: List<T>, keep: List<Bool>) -> ()
 @builtin fn row_fails(error: Str) -> ()
 @builtin fn row_panics(message: Str, trace: Str) -> ()
 @builtin fn row_passes() -> ()
@@ -623,6 +628,8 @@ impl<K, V> Map<K, V> where K: Hash
     fn sorted_by_key(self) -> List<(K, V)> where K: Ord + Copy, V: Copy
     fn invert(self) -> Map<V, K> where K: Copy, V: Hash + Copy
     fn find(self, k: K) -> Option<Int>
+    fn search(self, k: K) -> Option<Int>
+    fn place_of(self, number: Int) -> Int
     fn number(found: Option<Int>) -> Int
     fn enter(mut self, i: Int) -> ()
     fn fill_table(mut self) -> ()

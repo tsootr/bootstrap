@@ -39,6 +39,10 @@ fn main() -> () { let some(x) = o else { return; }; if let some(y) = o { f(y); }
 ---
 static mut COUNT: Int = 1;
 ---
+struct A {}
+const MAX: Int = 1;
+fn f() -> () { const n = 2; val const = 3; }
+---
 pub class Foo<T>(a: Int) extends Bar { let x: Int; }
 fn next() -> () {}
 ---

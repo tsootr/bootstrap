@@ -193,16 +193,26 @@ impl<'t> Lowerer<'_, 't> {
     }
 
     /// Notes what the storage `place` holds, for the report.
-    fn note(&mut self, label: &str, ty: Ty, place: Place) {
+    /// Gives whether it can.
+    fn note(&mut self, label: &str, ty: Ty, place: Place) -> bool {
         let bounds = &self.b.function().bounds;
         if self.pool.is_open(ty)
             || !types::shape::implements(self.db, self.file, bounds, ty, "Debug")
         {
-            return;
+            return false;
         }
         let label = self.text(label);
         let args = vec![Arg::Lend(label), Arg::Read(place)];
         self.prelude_call("note", &[ty], args, Ty::UNIT);
+        true
+    }
+
+    /// Notes `text` for the report.
+    fn note_text(&mut self, label: &str, text: &str) {
+        let label = self.text(label);
+        let text = self.text(text);
+        let args = vec![Arg::Lend(label), Arg::Lend(text)];
+        self.prelude_call("note_text", &[], args, Ty::UNIT);
     }
 
     /// Records that the assertion `n` doesn't hold.
@@ -227,11 +237,14 @@ impl<'t> Lowerer<'_, 't> {
         self.close(level);
         self.b.goto(done, Vec::new());
         self.b.switch_to(no);
-        self.note("actual", ty, place);
-        let text = self.text(&source(p));
-        let label = self.text("expected");
-        let args = vec![Arg::Lend(label), Arg::Lend(text)];
-        self.prelude_call("note_text", &[], args, Ty::UNIT);
+        if !self.note("actual", ty, place) {
+            let what = types::display(self.db, ty);
+            self.note_text(
+                "actual",
+                &format!("a value of type `{what}`, which has no `Debug`"),
+            );
+        }
+        self.note_text("expected", &source(p));
         self.fails(n, false);
         self.b.goto(done, Vec::new());
         self.b.switch_to(done);

@@ -13,9 +13,9 @@ fn at_one_of(p: &mut Parser, words: &[&str]) -> bool {
     p.at(IDENT) && words.contains(&p.nth_text(0))
 }
 
-/// `let x`, `var x`, `static X`, and `let (a, b) =`.
+/// `let x`, `var x`, `const X`, `static X`, and `let (a, b) =`.
 pub(super) fn at_variable(p: &mut Parser) -> bool {
-    if !at_one_of(p, &["let", "var", "static"]) {
+    if !at_one_of(p, &["let", "var", "const", "static"]) {
         return false;
     }
     match p.nth(1) {
@@ -66,6 +66,7 @@ pub(super) fn variable(p: &mut Parser, in_function: bool) {
                 "write `val {name} = …`: outside functions, its value is computed when the program is built"
             )
         }
+        ("const", Some(n)) => format!("write `val {n} = …`"),
         (_, Some(n)) if mutable => format!("write `mut {n} = …`"),
         (_, Some(n)) => {
             format!("write `val {n} = …`, or `mut {n} = …` for a variable that changes")

@@ -486,8 +486,11 @@ impl Machine<'_> {
 }
 
 impl<'a> Machine<'a> {
-    /// Exchanges the functions that are ready to run with those of `other`.
+    /// Exchanges the functions that are ready to run, and the constants that
+    /// they use, with those of `other`.
     fn lend_code(&mut self, other: &mut Machine<'_>) {
+        std::mem::swap(&mut self.consts, &mut other.consts);
+        std::mem::swap(&mut self.const_ids, &mut other.const_ids);
         std::mem::swap(&mut self.instances, &mut other.instances);
         std::mem::swap(&mut self.bodies, &mut other.bodies);
         std::mem::swap(&mut self.files, &mut other.files);

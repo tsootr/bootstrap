@@ -21,6 +21,17 @@
 !! 0..6: Tsootr has no `static`
    instead: write `val COUNT = …`: outside functions, its value is computed when the program is built
 
+== struct A {}
+   const MAX: Int = 1;
+   fn f() -> () { const n = 2; val const = 3; }
+(STRUCT_DECL struct A (FIELD_LIST { }))
+(LET_STMT const (IDENT_PAT MAX) : (PATH_TYPE (PATH Int)) = (LITERAL 1) ;)
+(FN_DECL fn f (PARAM_LIST ( )) (RET_TYPE -> (TUPLE_TYPE ( ))) (BLOCK { (LET_STMT const (IDENT_PAT n) = (LITERAL 2) ;) (LET_STMT val (IDENT_PAT const) = (LITERAL 3) ;) }))
+!! 12..17: Tsootr has no `const`
+   instead: write `val MAX = …`
+!! 47..52: Tsootr has no `const`
+   instead: write `val n = …`
+
 == pub class Foo<T>(a: Int) extends Bar { let x: Int; }
    fn next() -> () {}
 (ERROR_NODE (VISIBILITY pub) class Foo < T > ( a : Int ) extends Bar { let x : Int ; })

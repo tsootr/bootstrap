@@ -57,49 +57,52 @@
 
   expect_ne(name(), "Ada")  (line 60)
     both: "Ada"
-── patterns ── src/main.tsr:63
-  expect_err(parse_port("8x"), .Empty)  (line 65)
+── patterns ── src/main.tsr:65
+  expect_err(parse_port("8x"), .Empty)  (line 67)
     actual:   err(BadDigit(at: 1, char: 'x'))
     expected: .Empty
-  expect_err(parse_port("8x"), .BadDigit(at: 2, ..))  (line 67)
+  expect_err(parse_port("8x"), .BadDigit(at: 2, ..))  (line 69)
     actual:   err(BadDigit(at: 1, char: 'x'))
     expected: .BadDigit(at: 2, ..)
-  expect_err(parse_port("8"), _)  (line 68)
+  expect_err(parse_port("8"), _)  (line 70)
     actual:   ok(1)
     expected: _
-  expect_err(small("11"), .Empty)  (line 70)
+  expect_err(small("11"), .Empty)  (line 72)
     actual:   err(TooBig { limit: 1 })
     expected: .Empty
-  expect_match(users()[0], User { name: "Bob", .. })  (line 72)
+  expect_err(hidden("1"), .Empty)  (line 74)
+    actual:   a value of type `Result<Hidden, PortError>`, which has no `Debug`
+    expected: .Empty
+  expect_match(users()[0], User { name: "Bob", .. })  (line 75)
     actual:   User { name: "Ada", tags: ["admin", "staff"] }
     expected: User { name: "Bob", .. }
-── ok ── src/main.tsr:75
-  expect_ok(parse_port(""))  (line 75)
+── ok ── src/main.tsr:78
+  expect_ok(parse_port(""))  (line 78)
     error: no digits
-── some ── src/main.tsr:76
-  expect_some(none_)  (line 76)
+── some ── src/main.tsr:79
+  expect_some(none_)  (line 79)
     actual: none
-── others ── src/main.tsr:77
-  expect_none(some(3))  (line 78)
+── others ── src/main.tsr:80
+  expect_none(some(3))  (line 81)
     actual: some(3)
-  expect_contains([1, 2], 3)  (line 79)
+  expect_contains([1, 2], 3)  (line 82)
     actual:  [1, 2]
     missing: 3
-  expect_contains("abc", "z")  (line 80)
+  expect_contains("abc", "z")  (line 83)
     actual:  "abc"
     missing: "z"
-  expect_approx(1.0, 1.1)  (line 82)
+  expect_approx(1.0, 1.1)  (line 85)
     actual:   1.0
     expected: 1.1
-  expect_panics(fn() => assert(1 == 2, "maths"), "other")  (line 84)
+  expect_panics(fn() => assert(1 == 2, "maths"), "other")  (line 87)
     message: assertion failed: maths
     missing: other
-  expect_panics(fn() {})  (line 85)
+  expect_panics(fn() {})  (line 88)
     actual: it didn't panic
-── sets ── src/main.tsr:87
-  expect_eq(small("11"), err(TooBig { limit: 2 }))  (line 90)
+── sets ── src/main.tsr:90
+  expect_eq(small("11"), err(TooBig { limit: 2 }))  (line 93)
     actual:   err(TooBig { limit: 1 })
     expected: err(TooBig { limit: 2 })
-  expect(r.is_ok())  (line 94)
+  expect(r.is_ok())  (line 97)
     r: err(TooBig { limit: 1 })
 0 passed, 7 failed (0.0 ms)

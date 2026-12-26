@@ -53,3 +53,20 @@ The compiler made no mistake in this step. What was found:
 |---|---|---|---|
 | 15 | unclear message | `val wants = fn(bit: Int) => self.wanted >> bit & 1 == 1;` reads one byte, but a closure in a variable owns what it uses. The help says to write `self.copy()`, which copies the whole screen. It could say to put the field into a variable first | corrected: the help says to write `val wanted = self.wanted;` before the closure |
 | 16 | unclear message | `BytesBuilder` has `write_byte`, but `put_u16_le` for larger numbers. The error for `write_u8` or `push` suggests no other name | corrected: the help proposes `write_byte` |
+
+## E3: window and keys
+
+Tsidy has a command `play`. The window comes from a package of its own, `sdl`, which calls the C library SDL3 without any C code: 23 functions, and memory of C whose bytes SDL itself copies. Tests use a fake screen and a fake clock, so that they need no computer screen. With both, a test plays a game with exact times.
+
+The first try ran at 22 pictures in a second instead of 60. The reason wasn't in Tsidy:
+
+| | Kind | Finding | Decision |
+|---|---|---|---|
+| 17 | slow | In a compiled program, each `write` of a `BytesBuilder` and each `push_str` copied everything that was there already. `append` shared the text for a moment, and so it always looked shared | corrected: Tsidy needs about 6 ms for a picture instead of 36, and 80,000 writes take 5 ms instead of 480 |
+| 18 | slow | `text += part` was compiled as `text = text + part`, with a new copy each time, although the page about `Str` says that it is the same as `push_str` | corrected for `Str` and `Bytes`: 80,000 additions take 5 ms instead of 186 |
+| 19 | slow | `remove` of a `Map` or a `Set` made the whole table again for each key | corrected: 4,000 removals take 6 ms instead of 2,400 |
+| 20 | unclear message | `const MAX: Int = 1;` gave only "expected an item", and pointed at the line before | corrected: the message says to write `val` |
+| 21 | unclear message | When `expect_err` gets a value without `Debug`, the report didn't say that the call had succeeded | corrected: it names the type of the value |
+| 22 | bug | A function that uses a constant couldn't run when it had already run inside `comptime`: "the value of `TWO` isn't loaded". Random programs found it after the change of 19 | corrected |
+
+Findings 17 to 19 weren't seen before because the interpreter doesn't have them, and no test measured how the time grows with the size. There is one now.

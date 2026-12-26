@@ -241,6 +241,8 @@ test "equal" {
     expect_ne(name(), "Ada");
 }
 fn name() -> Str => "Ada";
+struct Hidden {}
+fn hidden(s: Str) -> Hidden fails PortError { _ = try parse_port(s); Hidden {} }
 test "patterns" {
     expect_err(parse_port(""), .Empty);
     expect_err(parse_port("8x"), .Empty);
@@ -250,6 +252,7 @@ test "patterns" {
     expect_err(small("11"), TooBig { .. });
     expect_err(small("11"), .Empty);
     expect_err(small("8x"), .Empty | .BadDigit(..));
+    expect_err(hidden("1"), .Empty);
     expect_match(users()[0], User { name: "Bob", .. });
     expect_match(parse_port("1"), ok(1));
 }

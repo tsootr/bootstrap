@@ -1535,6 +1535,35 @@ fn main() -> () {
     assert_eq!((code, &*err, out), (0, "", expected));
 }
 
+/// Growing and shrinking a value doesn't copy what it has each time. Any of
+/// these would take more than ten seconds with such copies.
+#[test]
+fn growing() {
+    let text = r#"
+struct Page { text: Str }
+fn main() -> () {
+    val start = Instant.now();
+    val n = 400000;
+    mut a = "";
+    mut b = BytesBuilder.new();
+    mut c = b"";
+    mut d = Page { text: "" };
+    for _ in 0..n { a += "ab"; b.write(b"ab"); c += b"ab"; d.text.push_str("ab"); }
+    println("{a.len()} {b.len()} {c.len()} {d.text.len()}");
+    mut m: Map<Int, Int> = [:];
+    for i in 0..10000 { m[i] = i; }
+    for i in 0..5000 { _ = m.remove(i * 2); }
+    for i in 0..5000 { _ = m.remove(i); }
+    println("{m.len()}");
+    println("{start.elapsed() < 5s}");
+}
+"#;
+    let p = Loaded::new(text);
+    p.compile().unwrap();
+    let expected = "800000 800000 800000 800000\n2500\ntrue\n";
+    assert_eq!(p.execute(|_| {}), (0, String::new(), expected.into()));
+}
+
 /// Tasks that never wait give way to the others, and to those whose time has
 /// come. What a list or a channel looks like in between can't be seen.
 #[test]

@@ -335,11 +335,44 @@ impl<'t> Lowerer<'_, 't> {
         let ty = self.b.place_ty(&place);
         let v = if op.is_empty() {
             self.expr(*e, ty)
+        } else if op == "+"
+            && let Some(add) = self.adds_in_place(ty)
+        {
+            let part = self.lend(*e, ty);
+            self.at(n);
+            let same = match &part {
+                Arg::Read(p) | Arg::ReadAs(p, _) => p.base == place.base,
+                _ => false,
+            };
+            if !same {
+                self.prelude_call(add, &[], vec![Arg::Mut(place), part], Ty::UNIT);
+                return;
+            }
+            // `s += s` can't change `s` while it reads it.
+            self.trait_call(
+                "Add",
+                "add",
+                ty,
+                &[ty],
+                vec![Arg::Read(place.clone()), part],
+                ty,
+            )
         } else {
             self.arith(op, Operand::Place(place.clone(), ty), *e, ty)
         };
         self.at(n);
         self.b.store(Store::Any, place, v);
+    }
+
+    /// The function of the prelude that adds to a value of type `ty` without
+    /// a copy of what it has already.
+    fn adds_in_place(&self, ty: Ty) -> Option<&'static str> {
+        let is = |name| self.as_prelude(ty, name).is_some();
+        match () {
+            _ if is("Str") => Some("add_to_str"),
+            _ if is("Bytes") => Some("add_to_bytes"),
+            _ => None,
+        }
     }
 
     fn yield_expr(&mut self, n: Node<'t>) -> ValueId {
