@@ -1752,3 +1752,17 @@ fn later() -> () {
 "#;
     assert_eq!(check(&format!("{head}{good}")), "");
 }
+
+#[test]
+fn tuple_struct_patterns() {
+    let bad = r#"struct Rgb(Int, Int, Int);
+struct Point { x: Int, y: Int }
+fn count(c: Rgb) -> Int => match c { Rgb(1, _) => 1, Rgb(1, 2, 3, 4) => 2, _ => 3 };
+fn cover(c: Rgb) -> Int => match c { Rgb(1, ..) => 1 };
+fn part(c: Rgb) -> Int => match c { Rgb(1, 2, _) => 1, Rgb(1, _, _) => 2, Rgb(_, _, 3) => 3 };
+fn braces(p: Point) -> Int { val Point(x, y) = p; x + y }
+fn other(c: Rgb) -> Int => match c { Point(x, _) => x, _ => 0 };
+fn named(c: Rgb) -> Int { val Rgb(red: r, ..) = c; r }
+"#;
+    assert_snapshot!("tuple_struct_patterns", check(bad));
+}

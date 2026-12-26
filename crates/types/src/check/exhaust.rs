@@ -407,6 +407,16 @@ fn show_ctor(space: &Space, c: &Ctor, args: &[String], list_open: Option<usize>)
         (_, Ctor::Bool(b)) => b.to_string(),
         (_, Ctor::Deref) => args[0].clone(),
         (Space::Single(_, Some((name, fields))), Ctor::Single) => {
+            // A struct with positional fields: `Rgb(0, _, _)`.
+            if fields
+                .iter()
+                .any(|f| f.starts_with(|c: char| c.is_ascii_digit()))
+            {
+                return match args.iter().all(|a| a == "_") {
+                    true => format!("{name}(..)"),
+                    false => format!("{name}({})", args.join(", ")),
+                };
+            }
             let set: Vec<String> = fields
                 .iter()
                 .zip(args)

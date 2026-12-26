@@ -512,17 +512,23 @@ impl Query for ModuleItems {
         for pair in items.windows(2) {
             if pair[0].decl.name == pair[1].decl.name && is_derive(&pair[0]) == is_derive(&pair[1])
             {
-                diagnostics.push(
-                    Diagnostic::error(
-                        codes::E1210,
-                        pair[1].decl.name_span,
-                        format!(
-                            "`{}` is declared twice in module `{shown}`",
-                            pair[1].decl.name
-                        ),
-                    )
-                    .secondary(pair[0].decl.name_span, "the other declaration"),
-                );
+                let d = Diagnostic::error(
+                    codes::E1210,
+                    pair[1].decl.name_span,
+                    format!(
+                        "`{}` is declared twice in module `{shown}`",
+                        pair[1].decl.name
+                    ),
+                )
+                .secondary(pair[0].decl.name_span, "the other declaration");
+                let programs = &*pair[0].decl.name == "main"
+                    && pair[0].decl.name_span.file != pair[1].decl.name_span.file;
+                diagnostics.push(match programs {
+                    true => d.help(
+                        "all files of a folder are one module: a second program needs a folder of its own",
+                    ),
+                    false => d,
+                });
             }
         }
         Rc::new(ModuleScope { items, diagnostics })

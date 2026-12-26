@@ -3405,12 +3405,21 @@ impl Checker<'_> {
         let Some(base) = exprs(node).first().copied() else {
             return Ty::ERROR;
         };
-        let base_ty = self.read(base, None);
         let index = node
             .child_nodes()
             .find(|n| n.kind() == K::ARG_LIST)
             .and_then(|a| a.child_nodes().find(|n| n.kind() == K::ARG))
             .and_then(|a| exprs(a).first().copied());
+        // `[9, 3, 5][n]` needs no list on the heap: an array does.
+        let repeat = |t: syntax::Token| t.kind() == K::SEMI;
+        let items = (base.kind() == K::LIST_EXPR && !base.tokens().any(repeat))
+            .then(|| exprs(base).len())
+            .filter(|n| *n > 0 && index.is_some_and(|i| i.kind() != K::RANGE_EXPR));
+        let array = items.map(|n| {
+            let item = self.infer.fresh(VarKind::Any);
+            self.infer.pool.array(item, n)
+        });
+        let base_ty = self.read(base, array);
         let Some(index) = index else { return Ty::ERROR };
         let int = Ty::scalar(Scalar::Int64);
         let is_range = index.kind() == K::RANGE_EXPR;

@@ -1,0 +1,46 @@
+error[E0210]: `Rgb` has 3 fields, the pattern has 2
+  --> src/main.tsr:3:38
+   |
+ 3 | fn count(c: Rgb) -> Int => match c { Rgb(1, _) => 1, Rgb(1, 2, 3, 4) => 2, _ => 3 };
+   |                                      ^^^^^^^^^
+   = help: add `..` to skip the other fields
+
+error[E0210]: `Rgb` has 3 fields, the pattern has 4
+  --> src/main.tsr:3:54
+   |
+ 3 | fn count(c: Rgb) -> Int => match c { Rgb(1, _) => 1, Rgb(1, 2, 3, 4) => 2, _ => 3 };
+   |                                                      ^^^^^^^^^^^^^^^
+
+error[E0202]: this `match` doesn't cover `Rgb(..)`
+  --> src/main.tsr:4:28
+   |
+ 4 | fn cover(c: Rgb) -> Int => match c { Rgb(1, ..) => 1 };
+   |                            ^^^^^
+   = help: add an arm for it, or `_ => …` for every remaining case
+
+error[E0202]: this `match` doesn't cover `Rgb(..)`
+  --> src/main.tsr:5:27
+   |
+ 5 | fn part(c: Rgb) -> Int => match c { Rgb(1, 2, _) => 1, Rgb(1, _, _) => 2, Rgb(_, _, 3) => 3 };
+   |                           ^^^^^
+   = help: add an arm for it, or `_ => …` for every remaining case
+
+error[E0201]: the fields of this struct have names, so its pattern has braces
+  --> src/main.tsr:6:34
+   |
+ 6 | fn braces(p: Point) -> Int { val Point(x, y) = p; x + y }
+   |                                  ^^^^^^^^^^^
+   = help: write `Point { … }`
+
+error[E0201]: this pattern matches `Point(…)`, not `Rgb`
+  --> src/main.tsr:7:38
+   |
+ 7 | fn other(c: Rgb) -> Int => match c { Point(x, _) => x, _ => 0 };
+   |                                      ^^^^^^^^^^^
+
+error[E0204]: the fields of `Rgb` have no names
+  --> src/main.tsr:8:35
+   |
+ 8 | fn named(c: Rgb) -> Int { val Rgb(red: r, ..) = c; r }
+   |                                   ^^^
+

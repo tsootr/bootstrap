@@ -236,7 +236,15 @@ fn unnamed_in_call(db: &Db, file: FileId, facts: &Facts, call: Node, out: &mut V
     // An argument without a name can't follow one with a name.
     let named = args[first..end].iter().enumerate();
     let named: Option<Vec<String>> = named
-        .map(|(i, a)| Some(format!("{}: {}", of(first + i)?, a.text().trim())))
+        .map(|(i, a)| {
+            let (name, value) = (of(first + i)?, a.text().trim());
+            // After the first name, that of a variable is also that of the
+            // parameter.
+            Some(match i > 0 && **name == *value {
+                true => value.to_string(),
+                false => format!("{name}: {value}"),
+            })
+        })
         .collect();
     let Some(named) = named else {
         return;

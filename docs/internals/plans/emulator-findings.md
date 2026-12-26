@@ -26,10 +26,10 @@ The compiler made no mistake in this step. What was found:
 
 | | Kind | Finding | Decision |
 |---|---|---|---|
-| 8 | unclear message | A pattern for a struct with positional fields, `Cycle(a, b, c)`, is refused with "this pattern matches a variant `Cycle`, not `Cycle`" | open |
-| 9 | missing | There is no such pattern: the grammar has only variants there. `.0`, `.1` and a tuple help | open |
-| 10 | unclear message | The lint `unnamed-literal-arg` suggests `half: half`, where `half` is enough since finding 7 | open |
-| 11 | slow | `[9, 3, 5, 7][n]` makes a list on the heap each time. In the timer, that took almost two thirds of the time of the whole machine. A constant array helps | open |
-| 12 | slow | `json.decode` reads about 2.4 MB in a second | open |
-| 13 | missing | `MemFs.with_files` takes only text, not `Bytes`. `fs.write` helps | open |
-| 14 | unclear message | Two programs of a package in one folder: "`main` is declared twice". Nothing says that each needs a folder of its own | open |
+| 8 | unclear message | A pattern for a struct with positional fields, `Cycle(a, b, c)`, is refused with "this pattern matches a variant `Cycle`, not `Cycle`" | corrected, together with 9 |
+| 9 | missing | There is no such pattern: the grammar has only variants there. `.0`, `.1` and a tuple help | corrected: `Rgb(r, _, b)` and `Rgb(0, ..)` are patterns, wherever a pattern is allowed |
+| 10 | unclear message | The lint `unnamed-literal-arg` suggests `half: half`, where `half` is enough since finding 7 | corrected |
+| 11 | slow | `[9, 3, 5, 7][n]` makes a list on the heap each time. In the timer, that took almost two thirds of the time of the whole machine. A constant array helps | corrected: indexing a list literal makes no list |
+| 12 | slow | `json.decode` reads about 2.4 MB in a second | improved to about 4 MB (all files in 40 s instead of 68 s): numbers and keys are read with less work, and texts are compared eight bytes at a time. The rest is in many small calls, which need the optimised build (`--release`) |
+| 13 | missing | `MemFs.with_files` takes only text, not `Bytes`. `fs.write` helps | corrected |
+| 14 | unclear message | Two programs of a package in one folder: "`main` is declared twice". Nothing says that each needs a folder of its own | corrected: the message says so |

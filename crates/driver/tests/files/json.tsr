@@ -3,6 +3,7 @@
 import std/data.{Data};
 import std/json;
 import std/json.{Json};
+import std/testing.{MemFs};
 import std/testing/gen;
 
 @derive(Data, Arbitrary, Eq, Debug)
@@ -94,4 +95,43 @@ test "no text makes it panic" for (s: Str) in gen.str(0..12, r"""{}[]:,"\u01-+.e
             err(e) => expect(e is .Syntax(..)),
         }
     }
+}
+
+/// `none` stands for an error.
+test "numbers" {
+    val table: List<(Str, Option<Str>, Option<Str>)> = [
+        ("0", some("0"), some("0")),
+        ("-0", some("0"), some("0")),
+        ("12.50", some("12.5"), some("12.5")),
+        ("-1.5E+2", some("-150"), some("-150")),
+        ("2e-1", some("0.2"), some("0.2")),
+        ("01", none, none),
+        ("-01", none, none),
+        ("1.", none, some("1")),
+        (".5", none, some("0.5")),
+        ("+5", none, some("5")),
+        ("-", none, none),
+        ("1e", none, none),
+        ("1e+", none, none),
+        ("1.e3", none, some("1000")),
+        ("0x1F", none, some("31")),
+        ("-0x10", none, some("-16")),
+        ("0x", none, none),
+        ("1a", none, none),
+        ("1.2.3", none, none),
+    ];
+    fn read(text: Str, d: json.Dialect) -> Option<Str> => some(json.encode(
+        json.parse(text, dialect: d) catch { _ => return none },
+    ));
+    for (text, strict, json5) in table {
+        expect_eq(read(text, .Strict), strict);
+        expect_eq(read(text, .Json5), json5);
+    }
+}
+
+test "files in memory from text or bytes" {
+    val texts = MemFs.with_files(["a/b.txt": "one"]);
+    val bytes = MemFs.with_files(["rom.gb": b"\xE0\x00"]);
+    expect_eq(texts.files().get("a/b.txt"), some(b"one"));
+    expect_eq(bytes.files().get("rom.gb"), some(b"\xE0\x00"));
 }

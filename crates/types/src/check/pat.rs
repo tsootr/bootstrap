@@ -503,6 +503,77 @@ impl Checker<'_> {
         }
     }
 
+    /// `Rgb(r, _, b)`, whose value `ty` is a struct of that name.
+    fn tuple_struct_pat(
+        &mut self,
+        node: Node,
+        ty: Ty,
+        fields: &[FieldPat],
+        kind: LocalKind,
+        out: &mut Vec<Local>,
+    ) -> Pat {
+        let path = node.child_nodes().find(|n| super::is_type_child(*n));
+        let written = path.map(|n| self.pattern_type(n));
+        if let Some(w) = written
+            && !self.infer.unify(w, ty)
+        {
+            let what = self.show(w);
+            self.bind_unknown(fields, kind, out);
+            return self.pat_mismatch(node, ty, &what);
+        }
+        let known = self.struct_fields_pub(ty);
+        let positional = |f: &crate::signature::Field| {
+            let name = f.name.as_deref().unwrap_or("0");
+            name.starts_with(|c: char| c.is_ascii_digit())
+        };
+        let Some((item, sfields)) = known.filter(|(_, f)| f.iter().all(positional)) else {
+            self.bind_unknown(fields, kind, out);
+            let msg = "the fields of this struct have names, so its pattern has braces";
+            let d = Diagnostic::error(codes::E0201, self.span(node), msg);
+            let name = path.map_or("", |n| n.text().trim());
+            self.push(d.help(format!("write `{name} {{ … }}`")));
+            return Pat::Wild;
+        };
+        let name = &item.name;
+        let mut args = vec![Pat::Wild; sfields.len()];
+        let (mut next, mut rest) = (0, false);
+        for f in fields {
+            match f {
+                FieldPat::Rest => rest = true,
+                FieldPat::Positional(p) => {
+                    let field = sfields.get(next);
+                    if let Some(f) = field {
+                        self.check_field_visible(&item, f, self.span(*p));
+                    }
+                    let sub = self.pat(*p, field.map_or(Ty::ERROR, |f| f.ty), kind, out);
+                    if next < args.len() {
+                        args[next] = sub;
+                    }
+                    next += 1;
+                }
+                FieldPat::Named(n, sub) => {
+                    let msg = format!("the fields of `{name}` have no names");
+                    self.err(codes::E0204, self.token_span(*n), msg);
+                    if let Some(p) = sub {
+                        self.pat(*p, Ty::ERROR, kind, out);
+                    }
+                    rest = true;
+                }
+            }
+        }
+        let n = sfields.len();
+        if next > n || next < n && !rest {
+            let s = if n == 1 { "" } else { "s" };
+            let msg = format!("`{name}` has {n} field{s}, the pattern has {next}");
+            let d = Diagnostic::error(codes::E0210, self.span(node), msg);
+            self.push(match next < n {
+                true => d.help("add `..` to skip the other fields"),
+                false => d,
+            });
+        }
+        Pat::Ctor(Ctor::Single, args)
+    }
+
     /// Whether the pattern looks into a value of type `ty`, and doesn't only
     /// name it.
     fn takes_apart(&mut self, node: Node, ty: Ty) -> bool {
@@ -649,6 +720,14 @@ impl Checker<'_> {
             }
         }
         let Some((index, _)) = self.variant_index(ty, name) else {
+            let parens = tokens(node).iter().any(|t| t.kind() == K::L_PAREN);
+            if parens
+                && let TyKind::Adt(item, _) = self.kind(ty)
+                && *item.name == *name
+                && let SigKind::Struct(_) = &self.db.get::<ItemSignature>(&item).kind
+            {
+                return self.tuple_struct_pat(node, ty, fields, kind, out);
+            }
             self.bind_unknown(fields, kind, out);
             if self.unknown(ty) {
                 self.open_pattern(node, ty);
@@ -672,7 +751,12 @@ impl Checker<'_> {
             if fields.is_empty() && self.names_unit_struct(node, ty, name) {
                 return Pat::Wild;
             }
-            let what = format!("a variant `{name}`");
+            // `Rgb(r, g, b)` can be a struct as well.
+            let dot = node.text().starts_with('.');
+            let what = match parens && !dot && name.starts_with(char::is_uppercase) {
+                true => format!("`{name}(…)`"),
+                false => format!("a variant `{name}`"),
+            };
             return self.pat_mismatch(node, ty, &what);
         };
         let Some(super::expr::Res::Variant {

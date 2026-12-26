@@ -570,6 +570,31 @@ fn lints_find_mistakes() {
     assert_eq!(lints("", LINTED, false), marked.collect::<Vec<_>>());
 }
 
+/// The code that a help shows can be used as it is.
+#[test]
+fn helps_that_name_arguments_and_programs() {
+    let source = "fn add(a: Int, value: Int, carry: Int, half: Bool) -> Int => \
+                  if half { a + value } else { a + value + carry };\n\
+                  fn main() -> () {\n    val value = 1;\n    val carry = 2;\n    \
+                  println(add(3, value, carry, true));\n    \
+                  println(add(value, 4, carry, half: true));\n}\n";
+    let dir = temp_files(
+        "helps",
+        &[("tsootr.toml", MANIFEST), ("src/main.tsr", source)],
+    );
+    let (code, _, err) = check_in(&dir, &[]);
+    assert_eq!(code, 0, "{err}");
+    assert!(err.contains("`value: 4, carry`"), "{err}");
+    std::fs::write(dir.join("src/other.tsr"), "fn main() -> () {}\n").unwrap();
+    let (code, _, err) = check_in(&dir, &[]);
+    assert_eq!(code, 1, "{err}");
+    assert!(
+        err.contains("a second program needs a folder of its own"),
+        "{err}"
+    );
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
 /// The lints say nothing about the code that a derive generates.
 #[test]
 fn lints_leave_out_derived_code() {
