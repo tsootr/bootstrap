@@ -78,7 +78,8 @@ E0 to E2 need no window, no C and no other package, so they can begin after R, b
 
 - [x] **E0 CHIP-8.** The machine with about 35 instructions, in `examples/projects/chip8`. It draws in the terminal and takes its keys from a recording. (S)
   - Done: it passes the public test programs, and comes with a small game of its own. [What it showed](emulator-findings.md) about Tsootr.
-- [ ] **E1 The processor of the Game Boy.** Instructions, memory, timers and interrupts. The public tests for single instructions pass. (M)
+- [x] **E1 The processor of the Game Boy.** Instructions, memory, timers and interrupts. The public tests for single instructions pass. (M)
+  - Done, in the repository [tsidy](https://github.com/tsootr/tsidy). [What it showed](emulator-findings.md#e1-the-processor-of-the-game-boy).
 - [ ] **E2 The picture.** Background, window and objects at 160×144. The public test picture is equal, point by point. (M)
 - [ ] **E3 Window and keys.** A package calls SDL3, which is written in C, and has a fake for tests. A game can be controlled. (M)
 - [ ] **E4 Sound and larger games.** Four sound channels, the common kinds of cartridges, and saved games. (M)

@@ -17,3 +17,19 @@ The [example project](https://github.com/tsootr/examples/tree/main/projects/chip
 | 7 | awkward | In a call, a name can't stand for both the parameter and the variable, as it can in a struct literal: `.TooLarge(size: n, most: most)` | corrected: after a named argument, `most` is enough |
 
 What worked well: `match` over parts of a number, errors with a message for each variant, bit operations, fixed-size arrays in a struct, tests with a table of cases, and the fake clock, with which a second of the program takes no time.
+
+## E1: the processor of the Game Boy
+
+[Tsidy](https://github.com/tsootr/tsidy) has a repository of its own. Its processor agrees with 500,000 public tests of single instructions, also about every access to the memory. It passes Blargg's tests for instructions and timing, and 51 of the 75 tests of Mooneye; the others need later steps, or are for other models. The machine runs over five times as fast as a Game Boy.
+
+The compiler made no mistake in this step. What was found:
+
+| | Kind | Finding | Decision |
+|---|---|---|---|
+| 8 | unclear message | A pattern for a struct with positional fields, `Cycle(a, b, c)`, is refused with "this pattern matches a variant `Cycle`, not `Cycle`" | open |
+| 9 | missing | There is no such pattern: the grammar has only variants there. `.0`, `.1` and a tuple help | open |
+| 10 | unclear message | The lint `unnamed-literal-arg` suggests `half: half`, where `half` is enough since finding 7 | open |
+| 11 | slow | `[9, 3, 5, 7][n]` makes a list on the heap each time. In the timer, that took almost two thirds of the time of the whole machine. A constant array helps | open |
+| 12 | slow | `json.decode` reads about 2.4 MB in a second | open |
+| 13 | missing | `MemFs.with_files` takes only text, not `Bytes`. `fs.write` helps | open |
+| 14 | unclear message | Two programs of a package in one folder: "`main` is declared twice". Nothing says that each needs a folder of its own | open |
