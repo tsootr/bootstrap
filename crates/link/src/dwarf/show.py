@@ -1,4 +1,6 @@
 # How gdb shows the values of a Tsootr program.
+import os
+
 import gdb
 
 # Values can contain each other in a circle: how deep to look, and how many
@@ -156,3 +158,10 @@ def look_up(value):
 look_up.name = "tsootr"
 here = gdb.current_objfile()
 (here or gdb).pretty_printers.append(look_up)
+
+# The program names its source files as seen from its package. `tsootr build`
+# writes the program to `target/debug` there.
+if here:
+    package = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(here.filename))))
+    if os.path.isfile(os.path.join(package, "tsootr.toml")):
+        gdb.execute('directory "%s"' % package, to_string=True)

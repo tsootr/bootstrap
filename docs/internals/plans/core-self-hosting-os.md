@@ -61,7 +61,7 @@ The *core* is the grammar, types, memory, errors, traits and generics, capabilit
 - [x] **S6 Packages in a local directory.** Dependencies with a path work, for checking, running, building and testing. The C libraries, the embedded files and the tests of a dependency work too. Versions and downloads are later. (M)
 - [x] **S7 CI.** One recorded run on GitHub passes. (S)
   - Done: the first run of the repository `bootstrap`, on 26 December 2026, in 13 minutes.
-- [ ] **S8 The same source gives the same program.** Two builds of one package in different folders give the same bytes, and CI compares them. With `--strip` this holds today for a small program. Without it, the debug information contains the path of the folder. A choice is made between a path relative to the package and an option of `tsootr build`. (S)
+- [x] **S8 The same source gives the same program.** Two builds of one package in different folders give the same bytes, and a test compares them, also in CI. The files are named as seen from the package, always: there is no option. (S)
 
 **Exit criteria:**
 - [x] every rule of the core has a test that passes, or is marked *planned*;

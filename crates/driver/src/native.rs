@@ -11,7 +11,7 @@ use comptime::run::Contracts;
 use comptime::tasks::Clock;
 use db::Db;
 use link::{Emit, Failed};
-use resolve::{generated, loader};
+use resolve::{Pkg, generated, loader};
 use std::os::unix::fs::PermissionsExt;
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
@@ -49,7 +49,7 @@ pub fn run(args: &[String]) -> ExitCode {
         contracts,
     } = options;
     let find = |db: &Db| programs::find(db, Path::new(path), bin.as_deref());
-    with_programs(path, find, |m, Program { name, main }| {
+    with_programs(path, Names::OfPackage, find, |m, Program { name, main }| {
         m.contracts = contracts;
         let file = link::build(m, main, emit, strip)?;
         let mut to = output(Path::new(path), name);
@@ -110,16 +110,52 @@ fn parse(args: &[String]) -> Result<Options<'_>, String> {
 /// `tsootr dump lir [--bin name] [path]`.
 pub fn dump(path: &str, bin: Option<&str>) -> ExitCode {
     let find = |db: &Db| programs::one(db, Path::new(path), bin).map(|p| vec![p]);
-    with_programs(path, find, |m, p| {
+    with_programs(path, Names::FromHere, find, |m, p| {
         print!("{}", lir::print(&link::lir_of(m, &p.main)?));
         Ok(ExitCode::SUCCESS)
     })
+}
+
+/// How a program names the files of its source.
+#[derive(PartialEq)]
+enum Names {
+    /// From the current directory, as messages do.
+    FromHere,
+    /// From the directory of the package. So a build gives the same program
+    /// wherever the package is, and wherever `tsootr` runs.
+    OfPackage,
+}
+
+/// Names the files as seen from the package at `path`, if there is one.
+fn name_from_package(db: &Db, sources: &mut SourceMap, path: &Path) {
+    let root = path.canonicalize().ok();
+    let root = root.and_then(|p| loader::find_package_root(&p));
+    let here = std::env::current_dir().and_then(|d| d.canonicalize());
+    let (Some(root), Ok(here)) = (root, here) else {
+        return;
+    };
+    if root == here {
+        return;
+    }
+    let owners = db.get::<resolve::FileOwners>(&());
+    let mut names = Vec::new();
+    for (id, file) in sources.files() {
+        // The files of the library have the same names everywhere.
+        let of_std = owners.get(id).is_some_and(|o| o.pkg == Pkg::Std);
+        if !of_std && let Ok(full) = here.join(&file.path).canonicalize() {
+            names.push((id, loader::beside(&root, &full)));
+        }
+    }
+    for (id, name) in names {
+        sources.rename(id, name.to_string_lossy());
+    }
 }
 
 /// Loads and checks the package at `path`, and gives `f` each program that
 /// `find` finds in it. Says why `f` can't build one.
 fn with_programs(
     path: &str,
+    names: Names,
     find: impl FnOnce(&Db) -> Result<Vec<Program>, String>,
     f: impl Fn(&mut Machine<'_>, &Program) -> Result<ExitCode, Failed>,
 ) -> ExitCode {
@@ -135,6 +171,9 @@ fn with_programs(
     };
     if !check::quiet(&db, &sources, &loaded, false) {
         return ExitCode::FAILURE;
+    }
+    if names == Names::OfPackage {
+        name_from_package(&db, &mut sources, Path::new(path));
     }
     let all = match find(&db) {
         Ok(all) => all,

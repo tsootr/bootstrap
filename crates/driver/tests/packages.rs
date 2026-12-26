@@ -259,3 +259,34 @@ fn mistakes_with_packages() {
     }
     assert_snapshot!("packages_mistakes", all);
 }
+
+/// The program doesn't say where the package is, nor where `tsootr` ran.
+#[test]
+fn the_same_source_gives_the_same_program() {
+    let build = |dir: &Path, from: &Path, args: &[&str]| {
+        let app = dir.join("app");
+        let path = app.to_str().unwrap();
+        let (fine, text) = tsootr(from, &[&["build", path], args].concat());
+        assert!(fine, "{text}");
+        std::fs::read(app.join("target/debug/app")).unwrap()
+    };
+    let one = write("same", SHAPES);
+    let two = write("same-in-a-folder-with-another-name", SHAPES);
+    // Not the library of the program.
+    std::fs::create_dir_all(two.join("std/prelude")).unwrap();
+    std::fs::write(two.join("std/prelude/list.tsr"), "").unwrap();
+    for args in [&[][..], &["--strip"]] {
+        let first = build(&one, &one.join("app"), args);
+        for from in [
+            two.join("app"),
+            two.join("app/src"),
+            two.clone(),
+            one.clone(),
+        ] {
+            assert!(build(&two, &from, args) == first, "{args:?} from {from:?}");
+        }
+    }
+    for dir in [one, two] {
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+}

@@ -166,16 +166,25 @@ fn finish_leaves_the_library() {
     assert!(back.starts_with("23\t"), "{found:#?}");
 }
 
-/// `gdb` looks for the source where it was when the program was built.
+/// `gdb` finds the source in its current directory, in one that `directory`
+/// names, or with the script, which knows where the package is.
 #[test]
-fn source_files_stay_where_they_were() {
+fn source_files_are_named_from_the_package() {
     let app = Built::new("source", LINES);
     let line = format!("12\t{}", LINES.lines().nth(11).unwrap());
     let elsewhere = format!("cd {}", std::env::temp_dir().display());
-    let stops = [&*elsewhere, "tbreak app.tsr:12", "run"];
+    let stops = ["tbreak app.tsr:12", "run"];
+    let there = [&*elsewhere, stops[0], stops[1]];
     assert!(app.gdb(&stops).contains(&line));
-    std::fs::rename(app.0.join("app.tsr"), app.0.join("moved.tsr")).unwrap();
-    assert!(!app.gdb(&stops[1..]).contains(&line));
+    assert!(!app.gdb(&there).contains(&line));
+    let named = format!("directory {}", app.0.display());
+    assert!(
+        app.gdb(&[&*elsewhere, &*named, stops[0], stops[1]])
+            .contains(&line)
+    );
+    assert!(!app.gdb_with(WITH_SCRIPT, &there).contains(&line));
+    std::fs::write(app.0.join("tsootr.toml"), "").unwrap();
+    assert!(app.gdb_with(WITH_SCRIPT, &there).contains(&line));
 }
 
 const TASKS: &str = "\

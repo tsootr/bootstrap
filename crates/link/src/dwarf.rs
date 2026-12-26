@@ -141,10 +141,11 @@ pub fn sections(m: &Machine<'_>, code: &Code) -> Vec<Debug> {
         names: Vec::new(),
         known: FastMap::default(),
     };
-    let here = std::env::current_dir().unwrap_or_default();
-    let here = here.display().to_string();
-    let mut all = entries::sections(code, &mut lines, &here);
-    all.push(line_table(code, &mut lines, &here));
+    // Not where the package is on this computer: the same source gives the
+    // same program everywhere.
+    let here = "";
+    let mut all = entries::sections(code, &mut lines, here);
+    all.push(line_table(code, &mut lines, here));
     all.push(frames(code));
     all.push(script());
     all

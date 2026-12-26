@@ -227,7 +227,7 @@ struct Loader<'a> {
 }
 
 /// `path` as it is written in the directory `from`: `../shapes/src/shapes.tsr`.
-fn beside(from: &Path, path: &Path) -> PathBuf {
+pub fn beside(from: &Path, path: &Path) -> PathBuf {
     let same = from.components().zip(path.components());
     let same = same.take_while(|(a, b)| a == b).count();
     let up = from
