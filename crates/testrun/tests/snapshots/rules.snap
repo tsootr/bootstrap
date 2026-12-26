@@ -12,13 +12,13 @@ functions.md: 31 + 0 + 1 of 32, 0 open
 grammar.md: 14 + 0 + 0 of 14, 0 open
 interop.md: 26 + 0 + 6 of 32, 0 open
 memory.md: 58 + 0 + 0 of 58, 0 open
-modules.md: 27 + 3 + 3 of 33, 0 open
+modules.md: 30 + 3 + 3 of 36, 0 open
 names-and-bindings.md: 29 + 0 + 0 of 29, 0 open
 operators.md: 28 + 1 + 0 of 29, 0 open
 runtime.md: 6 + 0 + 0 of 6, 0 open
 system-layer.md: 0 + 18 + 0 of 18, 0 open
 testing.md: 41 + 0 + 0 of 41, 0 open
 types.md: 60 + 4 + 3 of 67, 0 open
-all: 637 rules, 0 open
+all: 640 rules, 0 open
 
 only on the interpreter:

@@ -1,0 +1,38 @@
+error[E0303]: cannot move out of `b`: it is borrowed
+  --> src/test.tsr:4:53
+   |
+ 4 | fn direct(b: Big) -> Int { val plus = fn(x: Int) => b.n + x + b.n; plus(1) + b.items.len() } // E0303
+   |                                                     ^
+   = help: the closure only reads `b.n`: write `val n = b.n;` before it, and use `n` inside
+
+error[E0302]: `b` is used later (line 5)
+  --> src/test.tsr:5:58
+   |
+ 5 | fn owned(own b: Big) -> Int { val plus = fn(x: Int) => "{b.n + x}"; plus(1).len() + b.items.len() } // E0302
+   |                                                          ^ this use needs to own the value
+   |                                                                                     - used here
+   = help: the closure only reads `b.n`: write `val n = b.n;` before it, and use `n` inside
+
+error[E0303]: cannot move out of `b`: it is borrowed
+  --> src/test.tsr:6:50
+   |
+ 6 | fn all(b: Big) -> Int { val plus = fn(x: Int) => b.items.len() + b.n + x; plus(1) } // E0303
+   |                                                  ^
+   = help: write `b.copy()`, or declare the parameter as `own b`
+   = fix: replace `b` (6:50) with `b.copy()`
+
+error[E0303]: cannot move out of `b`: it is borrowed
+  --> src/test.tsr:7:52
+   |
+ 7 | fn hard(b: Hard) -> Int { val plus = fn(x: Int) => b.n + x; plus(1) } // E0303
+   |                                                    ^
+   = help: the closure only reads `b.n`: write `val n = b.n;` before it, and use `n` inside
+
+error[E0301]: `b` was moved on line 9
+  --> src/test.tsr:10:15
+   |
+ 9 |     val plus = fn(x: Int) => b.n + x;
+   |                              - moved here
+10 |     plus(1) + b.file.len() // E0301
+   |               ^ used here
+   = help: the closure only reads `b.n`: write `val n = b.n;` before it, and use `n` inside

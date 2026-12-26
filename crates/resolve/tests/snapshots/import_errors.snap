@@ -37,6 +37,13 @@ error[E1206]: no module `~/nope` in this package
  6 | import ~/nope;
    |        ^^^^^^
 
+error[E1205]: the code of `github.com/acme/zstd-sys` isn't here
+  --> src/main.tsr:7:8
+   |
+ 7 | import github.com/acme/zstd-sys;
+   |        ^^^^^^^^^^^^^^^^^^^^^^^^
+   = help: packages can't be downloaded yet: write `{ path = "…" }` with the directory of the package in `tsootr.toml`
+
 error[E1211]: `zstd-sys` isn't a name a module can be bound to
   --> src/main.tsr:7:8
    |

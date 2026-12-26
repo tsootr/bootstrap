@@ -429,6 +429,7 @@ fn module_tree_is_incremental() {
         Rc::new(Workspace {
             packages: vec![root.clone()],
             std: None,
+            ..Default::default()
         }),
     );
     db.set::<Dir>(root.clone(), listing(&["src"], &[("tsootr.toml", 0)]));

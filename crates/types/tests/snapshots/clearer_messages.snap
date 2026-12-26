@@ -12,37 +12,44 @@ error[E0201]: expected `Option<Option<Str>>`, found `Str`
    |         ^^^
    = help: a value becomes an `Option` by itself only once: write `some(…)`
 
-error[E0204]: no method `is_digit` on `Char`
-  --> src/main.tsr:8:12
+error[E0204]: no method `write_u8` on `BytesBuilder`
+  --> src/main.tsr:8:24
    |
- 8 |     if '1'.is_digit() || "a".to_uppercase() == "A" || row.length() > row.lenn() {}
+ 8 |     BytesBuilder.new().write_u8(1);
+   |                        ^^^^^^^^
+   = help: did you mean `write_byte`?
+
+error[E0204]: no method `is_digit` on `Char`
+  --> src/main.tsr:9:12
+   |
+ 9 |     if '1'.is_digit() || "a".to_uppercase() == "A" || row.length() > row.lenn() {}
    |            ^^^^^^^^
    = help: did you mean `is_numeric`?
 
 error[E0204]: no method `to_uppercase` on `Str`
-  --> src/main.tsr:8:30
+  --> src/main.tsr:9:30
    |
- 8 |     if '1'.is_digit() || "a".to_uppercase() == "A" || row.length() > row.lenn() {}
+ 9 |     if '1'.is_digit() || "a".to_uppercase() == "A" || row.length() > row.lenn() {}
    |                              ^^^^^^^^^^^^
    = help: did you mean `to_upper`?
 
 error[E0204]: no method `length` on `List<Str>`
-  --> src/main.tsr:8:59
+  --> src/main.tsr:9:59
    |
- 8 |     if '1'.is_digit() || "a".to_uppercase() == "A" || row.length() > row.lenn() {}
+ 9 |     if '1'.is_digit() || "a".to_uppercase() == "A" || row.length() > row.lenn() {}
    |                                                           ^^^^^^
    = help: did you mean `len`?
 
 error[E0204]: no method `lenn` on `List<Str>`
-  --> src/main.tsr:8:74
+  --> src/main.tsr:9:74
    |
- 8 |     if '1'.is_digit() || "a".to_uppercase() == "A" || row.length() > row.lenn() {}
+ 9 |     if '1'.is_digit() || "a".to_uppercase() == "A" || row.length() > row.lenn() {}
    |                                                                          ^^^^
    = help: did you mean `len`?
 
 error[E0204]: no method `nothing_like_it` on `List<Str>`
-  --> src/main.tsr:9:17
+  --> src/main.tsr:10:17
    |
- 9 |     val c = row.nothing_like_it();
+10 |     val c = row.nothing_like_it();
    |                 ^^^^^^^^^^^^^^^
 

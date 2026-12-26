@@ -84,13 +84,74 @@ stable_hash_fields!(DirListing { dirs, files });
 /// The packages of the build and the standard library.
 #[derive(Clone, Debug, PartialEq, Eq, Default)]
 pub struct Workspace {
-    /// The directories of the packages being built.
+    /// The directories of the packages being built, and after them those of
+    /// the packages that they only use.
     pub packages: Vec<VPath>,
+    /// How many of `packages` are only used.
+    pub used: u32,
+    /// The dependencies that were found, by package.
+    pub links: Vec<Link>,
     /// The directory of the standard library's sources, if it was found.
     pub std: Option<VPath>,
 }
 
-stable_hash_fields!(Workspace { packages, std });
+stable_hash_fields!(Workspace {
+    packages,
+    used,
+    links,
+    std
+});
+
+impl Workspace {
+    /// Whether the package `n` is only used by those being built. Its tests
+    /// aren't part of the build.
+    pub fn is_used(&self, n: u32) -> bool {
+        n + self.used >= self.packages.len() as u32
+    }
+
+    fn link(&self, from: u32, name: &str) -> Option<&Link> {
+        let mut all = self.links.iter();
+        all.find(|l| l.from == from && *l.name == *name)
+    }
+
+    /// The packages on a way from `from` to `to`, with both, along what
+    /// packages need outside their tests.
+    fn way(&self, from: u32, to: u32) -> Option<Vec<u32>> {
+        let mut ways = vec![vec![from]];
+        let mut seen = vec![from];
+        while let Some(way) = ways.pop() {
+            let last = way[way.len() - 1];
+            if last == to {
+                return Some(way);
+            }
+            for l in self.links.iter().filter(|l| l.from == last && !l.dev) {
+                if !seen.contains(&l.to) {
+                    seen.push(l.to);
+                    ways.push([way.clone(), vec![l.to]].concat());
+                }
+            }
+        }
+        None
+    }
+}
+
+/// A dependency that is in a directory: the package `from` calls the package
+/// `to` by `name`. Both are positions in [`Workspace::packages`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Link {
+    pub from: u32,
+    pub name: Rc<str>,
+    pub to: u32,
+    /// Only for the tests of `from`.
+    pub dev: bool,
+}
+
+stable_hash_fields!(Link {
+    from,
+    name,
+    to,
+    dev
+});
 
 /// The listing of `dir`, or `None` if it doesn't exist or wasn't loaded.
 pub fn dir_listing(db: &Db, dir: &VPath) -> Option<Rc<DirListing>> {
@@ -223,12 +284,79 @@ impl Query for PackageManifest {
                 );
             }
         }
+        for d in &manifest.dependencies {
+            // What a used package needs for its tests isn't loaded.
+            if !(d.dev && ws.is_used(*n)) {
+                diagnostics.extend(dependency_error(db, &ws, *n, d));
+            }
+        }
         Rc::new(LoadedManifest {
             file: Some(file),
             manifest,
             diagnostics,
         })
     }
+}
+
+/// The name and the version that a package gives itself. Not a query, because
+/// packages can depend on each other by mistake.
+fn name_and_version(db: &Db, dir: &VPath) -> Option<(String, String)> {
+    let file = dir_listing(db, dir)?.file("tsootr.toml")?.file?;
+    let (m, _) = manifest::parse(&db.input::<FileText>(&file), file);
+    m.package.map(|p| (p.name, p.version))
+}
+
+/// What is wrong with a dependency of the package `n` that has a `path`.
+fn dependency_error(
+    db: &Db,
+    ws: &Workspace,
+    n: u32,
+    d: &manifest::Dependency,
+) -> Option<Diagnostic> {
+    let path = d.path.as_ref()?;
+    let error = |msg: String| Diagnostic::error(codes::E1204, d.span, msg);
+    let Some(link) = ws.link(n, &d.name) else {
+        return Some(
+            error(format!("there is no package in the directory `{path}`"))
+                .help("`path` is the directory of a `tsootr.toml`, relative to this one"),
+        );
+    };
+    let named = |n: u32| name_and_version(db, &ws.packages[n as usize]);
+    // Its own `tsootr.toml` has an error, which is reported there.
+    let (name, version) = named(link.to)?;
+    if name != d.name {
+        return Some(
+            error(format!("the package in `{path}` has the name `{name}`"))
+                .help(format!("write `\"{name}\"` instead of `\"{}\"`", d.name)),
+        );
+    }
+    if let Some(r) = &d.requirement
+        && !manifest::accepts(r, &version)
+    {
+        return Some(error(format!(
+            "`{name}` in `{path}` has the version {version}, and `{r}` doesn't accept it"
+        )));
+    }
+    if !d.dev
+        && let Some(way) = ws.way(link.to, n)
+    {
+        let names = std::iter::once(n).chain(way);
+        let names: Vec<String> = names
+            .map(|n| format!("`{}`", named(n).map_or("?".into(), |p| p.0)))
+            .collect();
+        return Some(
+            error("packages can't depend on each other".into()).note(names.join(" needs ")),
+        );
+    }
+    let mut others = 0..ws.packages.len() as u32;
+    let other = others.find(|o| *o != link.to && named(*o).is_some_and(|p| p.0 == name))?;
+    let (a, b) = (&ws.packages[link.to as usize], &ws.packages[other as usize]);
+    Some(
+        error(format!(
+            "this build has two packages with the name `{name}`"
+        ))
+        .note(format!("they are in `{}` and `{}`", a.as_str(), b.as_str())),
+    )
 }
 
 fn declares_main(db: &Db, dir: &VPath, name: &str) -> bool {
@@ -321,7 +449,14 @@ impl Query for Modules {
         if let Some(root) = root {
             collect(db, &root, String::new(), &mut tree.modules);
         }
-        if let Pkg::Local(n) = pkg {
+        if let Pkg::Local(n) = pkg
+            && ws.is_used(*n)
+        {
+            tree.modules.retain(|m| !m.files.is_empty());
+            for m in &mut tree.modules {
+                m.test_files.clear();
+            }
+        } else if let Pkg::Local(n) = pkg {
             let dir = &ws.packages[*n as usize];
             for bin in &db.get::<PackageManifest>(n).manifest.bins {
                 bin_module(db, dir, &bin.main, &mut tree.modules);
@@ -415,8 +550,8 @@ pub enum ModuleRef {
     /// A module of the standard library or of a workspace package, by its
     /// position in that package's [`ModuleTree`].
     Module { pkg: Pkg, module: u32 },
-    /// A module of a dependency. Dependencies are fetched from phase 7 on;
-    /// until then the path is recorded but not checked.
+    /// A module of a dependency whose code isn't there: only those with a
+    /// `path` are loaded. An import of it is an error.
     External {
         package: Rc<str>,
         path: Rc<str>,
@@ -438,6 +573,8 @@ pub enum PathError {
     },
     /// The standard library's sources weren't found.
     NoStd,
+    /// The dependency isn't at its `path`, which is an error in `tsootr.toml`.
+    NoCode,
 }
 
 impl StableHash for ModuleRef {
@@ -475,6 +612,7 @@ impl StableHash for PathError {
                 suggestion.stable_hash(h);
             }
             PathError::NoStd => h.write_u64(3),
+            PathError::NoCode => h.write_u64(4),
         }
     }
 }
@@ -506,7 +644,7 @@ impl PathError {
                 } else if shown.starts_with('~') {
                     "in this package"
                 } else {
-                    "there"
+                    "in that package"
                 };
                 let d =
                     Diagnostic::error(codes::E1206, span, format!("no module `{shown}` {place}"));
@@ -521,6 +659,10 @@ impl PathError {
                 "the standard library's sources weren't found",
             )
             .note("set `TSOOTR_STD` to the directory of the standard library"),
+            // Left out next to the error in `tsootr.toml`.
+            PathError::NoCode => {
+                Diagnostic::error(codes::E1205, span, "the code of this package isn't there")
+            }
         }
     }
 }
@@ -557,7 +699,7 @@ impl Query for ResolvePath {
                 }
                 in_tree(db, Pkg::Std, &rest(1), "std")
             }
-            first => {
+            _ => {
                 let loaded = db.get::<PackageManifest>(n);
                 let m = &loaded.manifest;
                 let own = m.package.as_ref().map(|p| p.name.as_str()).unwrap_or("");
@@ -573,23 +715,50 @@ impl Query for ResolvePath {
                         suggestion: suggestion.into(),
                     });
                 }
-                let best = m
-                    .dependencies
-                    .iter()
-                    .map(|d| (prefix_len(&segments, &d.name), d))
-                    .filter(|(k, _)| *k > 0)
-                    .max_by_key(|(k, _)| *k);
-                match best {
+                match dependency_of(m, &segments) {
+                    Some((k, d)) if d.path.is_some() => {
+                        let ws = db.input::<WorkspaceInput>(&());
+                        match ws.link(*n, &d.name) {
+                            Some(l) => in_tree(db, Pkg::Local(l.to), &rest(k), &d.name),
+                            None => Err(PathError::NoCode),
+                        }
+                    }
                     Some((k, d)) => Ok(ModuleRef::External {
                         package: d.name.as_str().into(),
                         path: rest(k).into(),
                         dev: d.dev,
                     }),
-                    None => Err(PathError::UnknownPackage { name: first.into() }),
+                    None => Err(PathError::UnknownPackage { name: path.clone() }),
                 }
             }
         }
     }
+}
+
+/// The dependency that an import path begins with, and how many segments its
+/// name has. One for all code goes before one for tests.
+fn dependency_of<'a>(
+    m: &'a Manifest,
+    segments: &[&str],
+) -> Option<(usize, &'a manifest::Dependency)> {
+    let all = m.dependencies.iter();
+    all.map(|d| (prefix_len(segments, &d.name), d))
+        .filter(|(k, _)| *k > 0)
+        .max_by_key(|(k, d)| (*k, !d.dev))
+}
+
+/// `E1205`: a file that isn't a test imports what is only for tests.
+pub(crate) fn only_for_tests(db: &Db, pkg: Pkg, path: &str, span: Span) -> Option<Diagnostic> {
+    let Pkg::Local(n) = pkg else { return None };
+    let segments: Vec<&str> = path.split('/').collect();
+    if matches!(segments[0], "~" | "std") {
+        return None;
+    }
+    let loaded = db.get::<PackageManifest>(&n);
+    let (_, d) = dependency_of(&loaded.manifest, &segments).filter(|(_, d)| d.dev)?;
+    let msg = format!("only tests can import `{}`", d.name);
+    let help = "it is in `[dev-dependencies]`: move it to `[dependencies]` in `tsootr.toml`";
+    Some(Diagnostic::error(codes::E1205, span, msg).help(help))
 }
 
 /// How many segments of `segments` the package name `name` covers, or 0.

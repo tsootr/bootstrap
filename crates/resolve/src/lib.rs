@@ -15,8 +15,8 @@
 //! - [`loader`]: reads a package from disk into those inputs.
 //!
 //! The rules are in `https://github.com/tsootr/reference/blob/main/modules.md` and `https://github.com/tsootr/reference/blob/main/cli.md`.
-//! Dependencies on other packages are fetched from phase 7 on; until then an
-//! import of one is recorded but not checked.
+//! Dependencies with a `path` are loaded with the package that needs them. The
+//! others can't be downloaded yet, so an import of one is an error.
 
 pub mod embed;
 pub mod generated;

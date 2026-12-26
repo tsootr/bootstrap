@@ -8,7 +8,7 @@ use crate::ty::Ty;
 /// the type has is proposed.
 const ELSEWHERE: &[(&str, &[&str])] = &[
     ("add", &["push", "insert"]),
-    ("append", &["push", "push_str", "extend"]),
+    ("append", &["push", "push_str", "extend", "write"]),
     ("charAt", &["chars"]),
     ("char_at", &["chars"]),
     ("concat", &["extend", "push_str"]),
@@ -32,7 +32,9 @@ const ELSEWHERE: &[(&str, &[&str])] = &[
     ("is_upper", &["is_uppercase"]),
     ("length", &["len"]),
     ("lower", &["to_lower"]),
+    ("push", &["write_byte"]),
     ("push_back", &["push"]),
+    ("put_u8", &["write_byte"]),
     ("reduce", &["fold"]),
     ("size", &["len"]),
     ("strip", &["trim"]),
@@ -45,6 +47,7 @@ const ELSEWHERE: &[(&str, &[&str])] = &[
     ("to_uppercase", &["to_upper"]),
     ("unwrap_or", &["or"]),
     ("upper", &["to_upper"]),
+    ("write_u8", &["write_byte"]),
 ];
 
 impl Checker<'_> {

@@ -1,0 +1,117 @@
+error[E1204]: there is no package in the directory `../nowhere`
+  --> tsootr.toml:6:1
+   |
+ 6 | "acme/nowhere" = { path = "../nowhere" }
+   | ^^^^^^^^^^^^^^
+   = help: `path` is the directory of a `tsootr.toml`, relative to this one
+
+error[E1204]: the package in `../second` has the name `acme/second`
+  --> tsootr.toml:7:1
+   |
+ 7 | "acme/first" = { path = "../second" }
+   | ^^^^^^^^^^^^
+   = help: write `"acme/second"` instead of `"acme/first"`
+
+error[E1204]: `acme/old` in `../old` has the version 1.2.0, and `1.4` doesn't accept it
+  --> tsootr.toml:8:1
+   |
+ 8 | "acme/old" = { path = "../old", version = "1.4" }
+   | ^^^^^^^^^^
+
+error[E1204]: this build has two packages with the name `acme/twin`
+  --> tsootr.toml:10:1
+   |
+10 | "acme/twin" = { path = "../twin" }
+   | ^^^^^^^^^^^
+   = note: they are in `…/twin` and `…/other/twin`
+
+error[E1204]: dependency `acme/nothing` has no `version` and no `path`
+  --> tsootr.toml:11:18
+   |
+11 | "acme/nothing" = {}
+   |                  ^^
+
+error[E1204]: packages can't depend on each other
+  --> ../round/tsootr.toml:6:1
+   |
+ 6 | "acme/trip" = { path = "../trip" }
+   | ^^^^^^^^^^^
+   = note: `acme/round` needs `acme/trip` needs `acme/round`
+
+error[E1204]: packages can't depend on each other
+  --> ../trip/tsootr.toml:6:1
+   |
+ 6 | "acme/round" = { path = "../round" }
+   | ^^^^^^^^^^^^
+   = note: `acme/trip` needs `acme/round` needs `acme/trip`
+
+error[E1204]: this build has two packages with the name `acme/twin`
+  --> ../trip/tsootr.toml:7:1
+   |
+ 7 | "acme/twin" = { path = "../other/twin" }
+   | ^^^^^^^^^^^
+   = note: they are in `…/other/twin` and `…/twin`
+
+8 errors
+error[E1202]: function `hidden` is `pub(pkg)`: visible only inside its package
+  --> src/main.tsr:2:24
+   |
+ 2 | import acme/lib.{Lock, hidden};
+   |                        ^^^^^^
+  ::: ../lib/src/lib.tsr:2:13
+   |
+ 2 | pub(pkg) fn hidden() -> () {}
+   |             ------ declared here
+   = help: add `pub` to `hidden`
+
+error[E1206]: no module `acme/lib/deeper` in that package
+  --> src/main.tsr:3:8
+   |
+ 3 | import acme/lib/deeper;
+   |        ^^^^^^^^^^^^^^^
+
+error[E1205]: the code of `acme/far` isn't here
+  --> src/main.tsr:5:8
+   |
+ 5 | import acme/far;
+   |        ^^^^^^^^
+   = help: packages can't be downloaded yet: write `{ path = "…" }` with the directory of the package in `tsootr.toml`
+
+error[E1205]: only tests can import `acme/fakes`
+  --> src/main.tsr:6:8
+   |
+ 6 | import acme/fakes;
+   |        ^^^^^^^^^^
+   = help: it is in `[dev-dependencies]`: move it to `[dependencies]` in `tsootr.toml`
+
+error[E1205]: no package `acme/none/at/all` in the dependencies of this package
+  --> src/main.tsr:7:8
+   |
+ 7 | import acme/none/at/all;
+   |        ^^^^^^^^^^^^^^^^
+   = help: add it to `[dependencies]` in `tsootr.toml`
+
+error[E1202]: field `n` of `Lock` is private to module `acme/lib`
+  --> src/main.tsr:9:17
+   |
+ 9 |     open(Lock { n: 1 });
+   |                 ^
+   = help: add `pub` to the field `n`, or `@open` to the struct `Lock`
+
+error[E1202]: function `closed` is private to module `acme/lib`
+  --> src/main.tsr:10:9
+   |
+10 |     lib.closed();
+   |         ^^^^^^
+  ::: ../lib/src/lib.tsr:3:4
+   |
+ 3 | fn closed() -> () {}
+   |    ------ declared here
+
+error[E0201]: expected `Int`, found `Str`
+  --> ../lib/src/lib.tsr:4:26
+   |
+ 4 | pub fn wrong() -> Int => "text";
+   |                          ^^^^^^
+
+8 errors

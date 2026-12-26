@@ -1,7 +1,7 @@
 //! `tsootr check [path] [--format text|json]`: every error of a package,
 //! without building it.
 
-use base::diag::Diagnostic;
+use base::diag::{DiagId, Diagnostic};
 use base::source::SourceMap;
 use db::Db;
 use resolve::loader::{self, Loaded, StdSource};
@@ -60,7 +60,7 @@ fn check(path: Option<&Path>, json: bool) -> Result<bool, String> {
 /// Prints what is wrong with the loaded packages, if anything; returns
 /// whether there is no error.
 pub fn quiet(db: &Db, sources: &SourceMap, loaded: &Loaded, json: bool) -> bool {
-    let packages = 0..loaded.packages.len() as u32;
+    let packages = 0..(loaded.packages.len() + loaded.used.len()) as u32;
     let clean = loaded.diagnostics.is_empty()
         && std_errors(db).is_empty()
         && packages.into_iter().all(|n| {
@@ -81,6 +81,12 @@ pub fn report(db: &Db, sources: &SourceMap, loaded: &Loaded, json: bool) -> bool
                 .iter()
                 .cloned(),
         );
+    }
+    // The lints of a package are for those who write it.
+    for n in loaded.packages.len()..loaded.packages.len() + loaded.used.len() {
+        let all = db.get::<comptime::PackageCheck>(&(n as u32));
+        let is_lint = |d: &Diagnostic| matches!(d.id, Some(DiagId::Lint(..)));
+        found.extend(all.iter().filter(|d| d.is_error() && !is_lint(d)).cloned());
     }
     let errors = found.iter().filter(|d| d.is_error()).count();
     if json {

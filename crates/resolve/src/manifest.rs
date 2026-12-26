@@ -45,8 +45,11 @@ pub struct PackageInfo {
 pub struct Dependency {
     /// The package's path, such as `github.com/acme/stripe`.
     pub name: String,
-    /// The version requirement, such as `1.4`.
-    pub requirement: String,
+    /// The version requirement, such as `1.4`. A package in a directory may
+    /// have none.
+    pub requirement: Option<String>,
+    /// The directory of the package, relative to this file.
+    pub path: Option<String>,
     pub features: Vec<String>,
     /// From `[dev-dependencies]`: usable only by tests.
     pub dev: bool,
@@ -109,6 +112,7 @@ stable_hash_fields!(PackageInfo {
 stable_hash_fields!(Dependency {
     name,
     requirement,
+    path,
     features,
     dev,
     span
@@ -446,10 +450,10 @@ impl Checker {
                 format!("`{}` isn't a valid package name", e.key),
             );
         }
-        let (requirement, features, at) = match &e.item.value {
-            Value::Str(s) => (s.clone(), Vec::new(), (e.item.lo, e.item.hi)),
+        let (requirement, path, features, at) = match &e.item.value {
+            Value::Str(s) => (Some(s.clone()), None, Vec::new(), (e.item.lo, e.item.hi)),
             Value::Table(t) => {
-                let mut version = None;
+                let (mut version, mut path) = (None, None);
                 let mut at = (e.item.lo, e.item.hi);
                 let mut features = Vec::new();
                 for f in &t.entries {
@@ -458,39 +462,38 @@ impl Checker {
                             version = self.string(&f.item, "version");
                             at = (f.item.lo, f.item.hi);
                         }
+                        "path" => path = self.string(&f.item, "path"),
                         "features" => features = self.strings(&f.item, "features"),
                         _ => self.unknown(
                             f,
-                            &["version", "features"],
+                            &["version", "path", "features"],
                             &format!("dependency `{}`", e.key),
                         ),
                     }
                 }
-                let Some(v) = version else {
+                if version.is_none() && path.is_none() {
                     self.error(
                         e.item.lo,
                         e.item.hi,
-                        format!("dependency `{}` has no `version`", e.key),
+                        format!("dependency `{}` has no `version` and no `path`", e.key),
                     );
                     return None;
-                };
-                (v, features, at)
+                }
+                (version, path, features, at)
             }
             _ => {
                 self.wrong_type(&e.item, "a version string or a table", &e.key);
                 return None;
             }
         };
-        if !valid_version(&requirement, 1, 3) {
-            self.error(
-                at.0,
-                at.1,
-                format!("`{requirement}` isn't a version requirement such as `1.4`"),
-            );
+        if let Some(r) = requirement.as_ref().filter(|r| !valid_version(r, 1, 3)) {
+            let msg = format!("`{r}` isn't a version requirement such as `1.4`");
+            self.error(at.0, at.1, msg);
         }
         Some(Dependency {
             name: e.key.clone(),
             requirement,
+            path,
             features,
             dev,
             span: self.span(e.key_lo, e.key_hi),
@@ -611,6 +614,18 @@ fn valid_version(s: &str, min: usize, max: usize) -> bool {
             .all(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()))
 }
 
+/// Whether the version `found` is enough for `requirement`: `1.4` accepts
+/// `1.4.0` and every later `1.x.y`.
+pub fn accepts(requirement: &str, found: &str) -> bool {
+    let parts = |s: &str| {
+        let mut all: Vec<u64> = s.split('.').filter_map(|p| p.parse().ok()).collect();
+        all.resize(3, 0);
+        all
+    };
+    let (wanted, found) = (parts(requirement), parts(found));
+    wanted[0] == found[0] && found >= wanted
+}
+
 /// The candidate closest to `word`, if it is a likely typo: at most a third of
 /// its letters differ.
 pub fn closest<'a>(word: &str, candidates: impl Iterator<Item = &'a str>) -> Option<&'a str> {
@@ -657,6 +672,8 @@ mod tests {
         assert!(valid_version("1.4", 1, 3));
         assert!(!valid_version("1.4", 3, 3));
         assert!(!valid_version("1.x", 1, 3));
+        assert!(accepts("1.4", "1.4.0") && accepts("1.4", "1.10.2") && accepts("2", "2.0.1"));
+        assert!(!accepts("1.4", "1.3.9") && !accepts("1.4", "2.4.0") && !accepts("1.4.2", "1.4.1"));
     }
 
     #[test]

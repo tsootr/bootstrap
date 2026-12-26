@@ -244,7 +244,19 @@ impl Query for FileScopeQuery {
 
         for imp in &items.imports {
             let target = db.get::<ResolvePath>(&(owner.pkg, imp.path.clone()));
+            if !owner.test {
+                let found = crate::package::only_for_tests(db, owner.pkg, &imp.path, imp.path_span);
+                diagnostics.extend(found);
+            }
             let target = match target {
+                Ok(ModuleRef::External { package, .. }) => {
+                    let msg = format!("the code of `{package}` isn't here");
+                    diagnostics.push(Diagnostic::error(codes::E1205, imp.path_span, msg).help(
+                        "packages can't be downloaded yet: write `{ path = \"…\" }` with the \
+                         directory of the package in `tsootr.toml`",
+                    ));
+                    None
+                }
                 Ok(t) => Some(t),
                 Err(e) => {
                     diagnostics.push(e.diagnostic(imp.path_span));

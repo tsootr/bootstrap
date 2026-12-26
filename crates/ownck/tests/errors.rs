@@ -814,4 +814,17 @@ fn eat(own xs: List<Int>) -> () { discard(xs); }
 test "a table" for xs in [[1], [2]] { eat(xs); } // E0303
 fn closure(xs: List<Int>) -> () { val f = fn() => eat(xs); f(); } // E0303
 "#;
+
+    closures, "errors_closures", r#"
+@derive(Copy) struct Big { items: List<Int>, n: Int }
+struct Hard { file: List<Int>, n: Int }
+fn direct(b: Big) -> Int { val plus = fn(x: Int) => b.n + x + b.n; plus(1) + b.items.len() } // E0303
+fn owned(own b: Big) -> Int { val plus = fn(x: Int) => "{b.n + x}"; plus(1).len() + b.items.len() } // E0302
+fn all(b: Big) -> Int { val plus = fn(x: Int) => b.items.len() + b.n + x; plus(1) } // E0303
+fn hard(b: Hard) -> Int { val plus = fn(x: Int) => b.n + x; plus(1) } // E0303
+fn moved(own b: Hard) -> Int {
+    val plus = fn(x: Int) => b.n + x;
+    plus(1) + b.file.len() // E0301
+}
+"#;
 }

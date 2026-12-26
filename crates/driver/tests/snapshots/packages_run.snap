@@ -1,0 +1,11 @@
+shapes, 9.0, a circle
+0.5, 2.5 m, 3.0
+panic: index 4 is out of bounds for length 1
+  at ../libs/shapes/src/shapes.tsr:12:44 in `at`
+  at src/main.tsr:13:13 in `main`
+---- run
+shapes, 9.0, a circle
+0.5, 2.5 m, 3.0
+panic: index 4 is out of bounds for length 1
+  at ../libs/shapes/src/shapes.tsr:12:44 in `at`
+  at src/main.tsr:13:13 in `main`

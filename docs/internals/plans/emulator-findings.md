@@ -51,5 +51,5 @@ The compiler made no mistake in this step. What was found:
 
 | | Kind | Finding | Decision |
 |---|---|---|---|
-| 15 | unclear message | `val wants = fn(bit: Int) => self.wanted >> bit & 1 == 1;` reads one byte, but a closure in a variable owns what it uses. The help says to write `self.copy()`, which copies the whole screen. It could say to put the field into a variable first | open |
-| 16 | unclear message | `BytesBuilder` has `write_byte`, but `put_u16_le` for larger numbers. The error for `write_u8` or `push` suggests no other name | open |
+| 15 | unclear message | `val wants = fn(bit: Int) => self.wanted >> bit & 1 == 1;` reads one byte, but a closure in a variable owns what it uses. The help says to write `self.copy()`, which copies the whole screen. It could say to put the field into a variable first | corrected: the help says to write `val wanted = self.wanted;` before the closure |
+| 16 | unclear message | `BytesBuilder` has `write_byte`, but `put_u16_le` for larger numbers. The error for `write_u8` or `push` suggests no other name | corrected: the help proposes `write_byte` |

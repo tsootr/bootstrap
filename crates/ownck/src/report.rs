@@ -117,6 +117,37 @@ impl Report {
         d.fix(format!("copy `{name}`"), at.span, text)
     }
 
+    /// The advice for a closure that only reads one field of `name`, whose
+    /// type is `ty`: to read it before the closure at `span`.
+    fn read_before(&self, b: &Body, (name, ty): (&str, Ty), span: Span) -> Option<String> {
+        let path = self.only_field(b, name, ty, span)?;
+        let field = path.rsplit('.').next()?;
+        let field = match field.starts_with(|c: char| c.is_ascii_digit()) {
+            true => "part",
+            false => field,
+        };
+        Some(format!(
+            "the closure only reads `{path}`: write `val {field} = {path};` before it, and use `{field}` inside"
+        ))
+    }
+
+    /// `name.field`, if the closure at `span` uses nothing else of the
+    /// variable `name`, whose type is `ty`, and the field is copied
+    /// implicitly.
+    fn only_field(&self, b: &Body, name: &str, ty: Ty, span: Span) -> Option<String> {
+        let db = b.kinds.db;
+        let parsed = db.get::<ParseFile>(&self.file);
+        let closure = closure_at(parsed.parse.root(), span)?;
+        let mut field = None;
+        if !same_field(closure, name, &mut field) {
+            return None;
+        }
+        let field = field?;
+        let fields = types::shape::fields(db, ty)?;
+        let (_, t) = fields.iter().find(|(n, _)| **n == *field)?;
+        types::shape::is_plain(db, *t, b.kinds.bounds()).then(|| format!("{name}.{field}"))
+    }
+
     // ---- Moves --------------------------------------------------------------
 
     /// `p` is given away at `at`, and used again at `later`.
@@ -147,7 +178,11 @@ impl Report {
                     .label("this use needs to own the value")
                     .secondary(next, "used here");
             }
-            let d = self.copy(d, &name, &here, " to keep an independent copy");
+            let more = " to keep an independent copy";
+            let d = match self.read_before(b, (&name, ty), at) {
+                Some(advice) => d.help(advice),
+                None => self.copy(d, &name, &here, more),
+            };
             return self.add(d, "E0302");
         }
         let d = if again {
@@ -165,6 +200,10 @@ impl Report {
             )
             .label("used here")
             .secondary(here.span, "moved here")
+        };
+        let d = match self.read_before(b, (&name, ty), at) {
+            Some(advice) => d.help(advice),
+            None => d,
         };
         self.add(d, "E0301");
     }
@@ -248,7 +287,9 @@ impl Report {
         };
         let own = (*why == Fixed::Borrowed && !owned.is_empty()).then_some(owned);
         let mut d = Diagnostic::error(codes::E0303, here.span, message);
-        if self.can_copy(b, ty) {
+        if let Some(advice) = self.read_before(b, (&name, ty), at) {
+            d = d.help(advice);
+        } else if self.can_copy(b, ty) {
             let more = own.map_or(String::new(), |o| format!(", or {o}"));
             d = self.copy(d, &name, &here, &more);
         } else if let Some(o) = own {
@@ -747,6 +788,52 @@ pub fn show(b: &Body, p: &Place) -> String {
         at.proj.push(*step);
     }
     out
+}
+
+/// The closure written at `span`.
+fn closure_at(n: Node, span: Span) -> Option<Node> {
+    let (lo, hi) = n.range();
+    if hi <= span.lo || lo >= span.hi {
+        return None;
+    }
+    if n.kind() == K::CLOSURE && (lo, hi) == (span.lo, span.hi) {
+        return Some(n);
+    }
+    n.child_nodes().find_map(|c| closure_at(c, span))
+}
+
+/// Whether every use of the variable `name` in `n` reads the same field of
+/// it, which is then in `field`.
+fn same_field(n: Node, name: &str, field: &mut Option<String>) -> bool {
+    match n.kind() {
+        K::NAME_REF | K::STRUCT_LIT_FIELD if n.text() == name => return false,
+        K::CALL_EXPR => {
+            // `name.method()` uses all of it.
+            let callee = n.child_nodes().next();
+            if callee.is_some_and(|c| field_of(c, name).is_some()) {
+                return false;
+            }
+        }
+        _ => {}
+    }
+    if let Some(f) = field_of(n, name) {
+        return *field.get_or_insert_with(|| f.to_string()) == f;
+    }
+    n.child_nodes().all(|c| same_field(c, name, field))
+}
+
+/// `field`, if `n` is `name.field`.
+fn field_of<'a>(n: Node<'a>, name: &str) -> Option<&'a str> {
+    let base = n.child_nodes().next()?;
+    if n.kind() != K::FIELD_EXPR || base.kind() != K::NAME_REF || base.text() != name {
+        return None;
+    }
+    Some(
+        n.text()[base.text().len()..]
+            .trim()
+            .strip_prefix('.')?
+            .trim(),
+    )
 }
 
 /// Finds the first use of the variable `first` in `span`, as much of `full`

@@ -8,7 +8,9 @@
 use crate::embed::{self, EmbeddedFile};
 use crate::items::ParseFile;
 use crate::manifest;
-use crate::package::{Dir, DirListing, FileEntry, FileText, VPath, Workspace, WorkspaceInput};
+use crate::package::{
+    Dir, DirListing, FileEntry, FileText, Link, VPath, Workspace, WorkspaceInput,
+};
 use base::diag::Diagnostic;
 use base::source::{FileId, SourceMap};
 use db::Db;
@@ -48,8 +50,11 @@ const EMBEDDED_STD: &str = "std";
 /// What [`load`] found.
 #[derive(Debug)]
 pub struct Loaded {
-    /// The package directories, in the order of [`Workspace::packages`].
+    /// The directories of the packages to build, in the order of
+    /// [`Workspace::packages`].
     pub packages: Vec<PathBuf>,
+    /// Those of the packages that they use, which come after them.
+    pub used: Vec<PathBuf>,
     /// The errors in the `tsootr.toml` of a workspace that is no package. Those
     /// of a package are in its [`crate::PackageManifest`].
     pub diagnostics: Vec<Diagnostic>,
@@ -82,6 +87,7 @@ pub fn load_with(
         db,
         sources,
         shown_from: std::path::absolute(shown_from)?,
+        beside: false,
         read: Vec::new(),
     };
     l.walk(&root)?;
@@ -110,15 +116,21 @@ pub fn load_with(
             l.walk(p)?;
         }
     }
-    l.embedded(&packages);
+    let mut all = packages.clone();
+    let links = l.dependencies(&root, &mut all)?;
+    l.embedded(&all);
     let std = l.std(std)?;
+    let used = all.split_off(packages.len());
     let ws = Workspace {
-        packages: packages.iter().map(|p| vpath(p)).collect(),
+        packages: packages.iter().chain(&used).map(|p| vpath(p)).collect(),
+        used: used.len() as u32,
+        links,
         std,
     };
     l.db.set::<WorkspaceInput>((), Rc::new(ws));
     Ok(Loaded {
         packages,
+        used,
         diagnostics,
     })
 }
@@ -137,6 +149,7 @@ pub fn load_file(
         db,
         sources,
         shown_from: std::path::absolute(shown_from)?,
+        beside: false,
         read: Vec::new(),
     };
     let source = l.read(&file)?;
@@ -171,10 +184,12 @@ pub fn load_file(
     let ws = Workspace {
         packages: vec![root],
         std,
+        ..Default::default()
     };
     l.db.set::<WorkspaceInput>((), Rc::new(ws));
     Ok(Loaded {
         packages: vec![file],
+        used: Vec::new(),
         diagnostics: Vec::new(),
     })
 }
@@ -205,8 +220,22 @@ struct Loader<'a> {
     db: &'a mut Db,
     sources: &'a mut SourceMap,
     shown_from: PathBuf,
+    /// Whether files outside this directory are shown with `..`.
+    beside: bool,
     /// The source files read, with their places on disk.
     read: Vec<(FileId, PathBuf)>,
+}
+
+/// `path` as it is written in the directory `from`: `../shapes/src/shapes.tsr`.
+fn beside(from: &Path, path: &Path) -> PathBuf {
+    let same = from.components().zip(path.components());
+    let same = same.take_while(|(a, b)| a == b).count();
+    let up = from
+        .components()
+        .skip(same)
+        .map(|_| std::ffi::OsStr::new(".."));
+    up.chain(path.components().skip(same).map(|c| c.as_os_str()))
+        .collect()
 }
 
 /// An error that names the file or directory it is about.
@@ -223,11 +252,12 @@ impl Loader<'_> {
 
     fn read(&mut self, path: &Path) -> io::Result<FileId> {
         let text = std::fs::read_to_string(path).map_err(|e| at(path, e))?;
-        let shown = path
-            .strip_prefix(&self.shown_from)
-            .unwrap_or(path)
-            .to_string_lossy()
-            .into_owned();
+        let shown = match path.strip_prefix(&self.shown_from) {
+            Ok(below) => below.to_path_buf(),
+            Err(_) if self.beside => beside(&self.shown_from, path),
+            Err(_) => path.to_path_buf(),
+        };
+        let shown = shown.to_string_lossy().into_owned();
         let id = self.add(shown, text);
         self.read.push((id, path.to_path_buf()));
         Ok(id)
@@ -250,6 +280,52 @@ impl Loader<'_> {
                 self.db.set::<EmbeddedFile>((file, path), Rc::new(contents));
             }
         }
+    }
+
+    /// Finds the packages with a `path` that `packages` need, and what those
+    /// need, and adds them. Everything below `root` was read before. A path
+    /// without a package is reported with its `tsootr.toml`.
+    fn dependencies(&mut self, root: &Path, packages: &mut Vec<PathBuf>) -> io::Result<Vec<Link>> {
+        let (built, mut links) = (packages.len(), Vec::new());
+        self.beside = root.starts_with(&self.shown_from) || self.shown_from.starts_with(root);
+        let mut from = 0;
+        while from < packages.len() {
+            let dir = packages[from].clone();
+            let listing = self.db.try_input::<Dir>(&vpath(&dir)).flatten();
+            let file = listing.and_then(|d| d.file("tsootr.toml").and_then(|f| f.file));
+            let m = file.map(|f| manifest::parse(&self.db.input::<FileText>(&f), f).0);
+            for d in m.iter().flat_map(|m| &m.dependencies) {
+                let Some(path) = &d.path else { continue };
+                if d.dev && from >= built {
+                    continue;
+                }
+                let Ok(found) = dir.join(path).canonicalize() else {
+                    continue;
+                };
+                if !found.join("tsootr.toml").is_file() {
+                    continue;
+                }
+                let known = packages
+                    .iter()
+                    .position(|p| *p == found || p.canonicalize().is_ok_and(|p| p == found));
+                let to = known.unwrap_or(packages.len());
+                if known.is_none() {
+                    let listed = self.db.try_input::<Dir>(&vpath(&found)).flatten();
+                    if !found.starts_with(root) || listed.is_none() {
+                        self.walk(&found)?;
+                    }
+                    packages.push(found);
+                }
+                links.push(Link {
+                    from: from as u32,
+                    name: d.name.as_str().into(),
+                    to: to as u32,
+                    dev: d.dev,
+                });
+            }
+            from += 1;
+        }
+        Ok(links)
     }
 
     /// Loads the standard library; returns its directory.

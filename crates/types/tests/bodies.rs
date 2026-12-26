@@ -1527,6 +1527,7 @@ fn main() -> () {
     for i, cell in row { println("{i} {cell}"); }
     mut m: Option<Option<Str>> = none;
     m = "x";
+    BytesBuilder.new().write_u8(1);
     if '1'.is_digit() || "a".to_uppercase() == "A" || row.length() > row.lenn() {}
     val c = row.nothing_like_it();
 }
