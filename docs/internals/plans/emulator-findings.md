@@ -33,3 +33,23 @@ The compiler made no mistake in this step. What was found:
 | 12 | slow | `json.decode` reads about 2.4 MB in a second | improved to about 4 MB (all files in 40 s instead of 68 s): numbers and keys are read with less work, and texts are compared eight bytes at a time. The rest is in many small calls, which need the optimised build (`--release`) |
 | 13 | missing | `MemFs.with_files` takes only text, not `Bytes`. `fs.write` helps | corrected |
 | 14 | unclear message | Two programs of a package in one folder: "`main` is declared twice". Nothing says that each needs a folder of its own | corrected: the message says so |
+
+## E2: the picture of the Game Boy
+
+The screen of [Tsidy](https://github.com/tsootr/tsidy) draws the background, the window and the objects.
+
+| Test programs | Result |
+|---|---|
+| `dmg-acid2`, a test picture | equal in all 23,040 points |
+| Mooneye, `acceptance/ppu`: the timing of the screen | 12 of 12 |
+| Mooneye, `acceptance`, in total | 63 of 75, 51 before |
+| Blargg | 18 of 18, with `halt_bug`, which only writes to the screen |
+
+A compiled Tsidy draws about 285 pictures in a second. The Game Boy draws 60.
+
+The compiler made no mistake in this step. What was found:
+
+| | Kind | Finding | Decision |
+|---|---|---|---|
+| 15 | unclear message | `val wants = fn(bit: Int) => self.wanted >> bit & 1 == 1;` reads one byte, but a closure in a variable owns what it uses. The help says to write `self.copy()`, which copies the whole screen. It could say to put the field into a variable first | open |
+| 16 | unclear message | `BytesBuilder` has `write_byte`, but `put_u16_le` for larger numbers. The error for `write_u8` or `push` suggests no other name | open |
