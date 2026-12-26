@@ -421,6 +421,12 @@ impl<'t> Layout<'t> {
                 Doc::Soft
             }
         };
+        // A table of numbers fills its lines.
+        let numbers = parent == LIST_EXPR
+            && items.iter().all(|it| {
+                let mut elems = it.pieces.iter().map(|p| p.elem);
+                elems.all(is_number)
+            });
         let mut force = false;
         let mut inner: Vec<Doc> = Vec::new();
         self.last = None;
@@ -431,6 +437,8 @@ impl<'t> Layout<'t> {
                 if it.pieces.first().is_some_and(|p| p.blank_before) {
                     inner.push(Doc::Newlines(2));
                     force = true;
+                } else if numbers {
+                    inner.push(Doc::Fill);
                 } else {
                     inner.push(Doc::Line);
                 }
@@ -969,6 +977,20 @@ fn import_key(e: Element) -> (u8, String, String) {
     // A module sorts before its submodules, a plain import before a list.
     let rest = if rest == ";" { String::new() } else { rest };
     (group, path.replace('/', "\u{0}"), rest)
+}
+
+/// Whether an item of a list is a number or a byte, such as `-1` or `b'a'`.
+fn is_number(e: Element) -> bool {
+    match e {
+        Element::Token(t) => matches!(t.kind(), INT | FLOAT | BYTE | MINUS),
+        Element::Node(n) => {
+            matches!(n.kind(), LITERAL | PREFIX_EXPR)
+                && n.children().all(|c| match c {
+                    Element::Token(t) if t.kind().is_trivia() => true,
+                    c => is_number(c),
+                })
+        }
+    }
 }
 
 /// Whether an argument can carry the line breaks of its list (hugging).

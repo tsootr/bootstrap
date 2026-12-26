@@ -220,13 +220,13 @@ impl<'a, 't> Lowerer<'a, 't> {
 
     /// A call whose result type is known.
     pub(super) fn call_as(&mut self, callee: Callee, mut args: Vec<Arg>, ty: Ty) -> ValueId {
-        self.copy_plain(&mut args);
+        self.copy_read(&mut args);
         self.guarded(Op::Call(Box::new(callee), args), ty)
     }
 
-    /// Copies the plain values that a call reads from what it also changes,
-    /// as in `self.set(self.n)`.
-    fn copy_plain(&mut self, args: &mut [Arg]) {
+    /// Copies what a call reads from a variable that it also changes, as in
+    /// `self.set(self.n)`, when the type is copied implicitly.
+    fn copy_read(&mut self, args: &mut [Arg]) {
         let changed = args.iter().filter_map(|a| match a {
             Arg::Mut(p) => Some(p.clone()),
             _ => None,
@@ -239,12 +239,18 @@ impl<'a, 't> Lowerer<'a, 't> {
             a.base == b.base && a.proj.iter().zip(&b.proj).all(|(a, b)| same(a, b))
         };
         for a in args {
-            if let Arg::Read(p) = a
-                && changed.iter().any(|c| overlap(c, p))
-                && self.is_plain(self.b.place_ty(p))
-            {
-                *a = Arg::Lend(self.b.load(Load::Use, p.clone()));
+            let (Arg::Read(p) | Arg::ReadAs(p, _)) = a else {
+                continue;
+            };
+            let from = self.b.place_ty(p);
+            if !self.is_cheap(from) || !changed.iter().any(|c| overlap(c, p)) {
+                continue;
             }
+            let v = self.b.load(Load::Use, p.clone());
+            *a = Arg::Lend(match a {
+                Arg::ReadAs(_, want) => self.convert(v, from, *want),
+                _ => v,
+            });
         }
     }
 

@@ -21,6 +21,9 @@ pub(crate) enum Doc {
     Line,
     /// Nothing when flat, a line break when broken.
     Soft,
+    /// Like [`Line`](Self::Line), but the line only ends when what follows, up to the
+    /// next place where it can, doesn't fit.
+    Fill,
     /// One or two line feeds (two leave a blank line), whatever the mode.
     Newlines(u8),
     Concat(Vec<Doc>, bool),
@@ -80,7 +83,11 @@ pub(crate) fn print(doc: &Doc) -> String {
         match d {
             Doc::Text(s) => p.text(ind, s),
             Doc::Space => p.space(),
-            Doc::Line if mode == Mode::Flat => p.space(),
+            Doc::Line | Doc::Fill if mode == Mode::Flat => p.space(),
+            Doc::Fill if !p.pending && fits(&[], &stack, WIDTH as isize - p.col as isize - 1) => {
+                p.space()
+            }
+            Doc::Fill => p.newlines(ind, 1),
             Doc::Line => p.newlines(ind, 1),
             Doc::Soft if mode == Mode::Break => p.newlines(ind, 1),
             Doc::Soft => {}
@@ -135,8 +142,8 @@ fn fits(docs: &[Doc], rest: &[Cmd], mut width: isize) -> bool {
                 None => width -= chars(s) as isize,
             },
             Doc::Space => width -= 1,
-            Doc::Line | Doc::Soft if mode == Mode::Break => return true,
-            Doc::Line => width -= 1,
+            Doc::Line | Doc::Soft | Doc::Fill if mode == Mode::Break => return true,
+            Doc::Line | Doc::Fill => width -= 1,
             Doc::Soft | Doc::BreakParent => {}
             Doc::Newlines(_) | Doc::Trailing(_) | Doc::OwnLine(_) => return true,
             Doc::Concat(v, _) | Doc::Indent(v, _) => {

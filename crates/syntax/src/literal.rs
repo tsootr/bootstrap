@@ -52,7 +52,26 @@ pub fn char(text: &str) -> Option<char> {
 /// The bytes of `b"…"`.
 pub fn bytes(text: &str) -> Vec<u8> {
     let inner = text.strip_prefix("b\"").and_then(|t| t.strip_suffix('"'));
-    unescaped(inner.unwrap_or_default()).into_bytes()
+    let mut rest = inner.unwrap_or_default();
+    let mut out = Vec::with_capacity(rest.len());
+    while let Some(at) = rest.find('\\') {
+        out.extend(rest[..at].bytes());
+        let escape = &rest[at..];
+        let len = match escape.as_bytes().get(1) {
+            Some(b'x') => 4,
+            Some(b'u') => escape.find('}').map_or(escape.len(), |i| i + 1),
+            _ => 2,
+        };
+        // A literal with an error can end too early.
+        let (escape, after) = escape.split_at_checked(len).unwrap_or((escape, ""));
+        match escape.strip_prefix("\\x") {
+            Some(hex) => out.extend(u8::from_str_radix(hex, 16)),
+            None => out.extend(unescaped(escape).bytes()),
+        }
+        rest = after;
+    }
+    out.extend(rest.bytes());
+    out
 }
 
 /// The text between the values of a `STRING_EXPR`: one more piece than
@@ -206,6 +225,12 @@ fn unescape(text: &[Placed], braces: bool) -> Vec<Placed> {
                 Some('t') => out.push(('\t', at)),
                 Some('r') => out.push(('\r', at)),
                 Some('0') => out.push(('\0', at)),
+                // Only in a byte, `b'\xE9'`.
+                Some('x') => {
+                    let hex: String = chars.by_ref().take(2).map(|c| c.0).collect();
+                    let n = u8::from_str_radix(&hex, 16).ok();
+                    out.extend(n.map(|b| (char::from(b), at)));
+                }
                 Some('u') => {
                     let hex = chars.by_ref().skip(1).map(|c| c.0);
                     let hex: String = hex.take_while(|c| *c != '}').collect();
@@ -258,6 +283,8 @@ mod tests {
         assert_eq!(duration("5s"), Some(5_000_000_000));
         assert_eq!(duration("1.5ms"), Some(1_500_000));
         assert_eq!(duration("1d"), Some(86_400_000_000_000));
+        assert_eq!(char(r"b'\xE9'"), Some('\u{e9}'));
+        assert_eq!(bytes(r#"b"a\\x\xE0\n\u{e9}{""#), b"a\\x\xE0\n\xC3\xA9{");
         assert_eq!(char("'a'"), Some('a'));
         assert_eq!(char(r"'\u{1F600}'"), Some('\u{1F600}'));
         assert_eq!(char(r"b'\n'"), Some('\n'));

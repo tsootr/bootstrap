@@ -201,14 +201,14 @@ impl Lexer<'_> {
             b'r' if self.peek(1) == b'"' => self.raw_string(),
             b'b' if self.peek(1) == b'\'' => {
                 self.pos += 1;
-                self.char_lit();
+                self.char_lit(true);
                 BYTE
             }
             b'b' if self.peek(1) == b'"' => self.bytes_lit(),
             b'a'..=b'z' | b'A'..=b'Z' | b'_' => self.ident(),
             b'0'..=b'9' => self.number(),
             b'"' => self.string_start(),
-            b'\'' => self.char_lit(),
+            b'\'' => self.char_lit(false),
             b'{' | b'(' | b'[' => {
                 if let Some(i) = self.interps.last_mut() {
                     i.depth += 1;
@@ -433,11 +433,12 @@ impl Lexer<'_> {
         kind
     }
 
-    fn char_lit(&mut self) -> SyntaxKind {
+    /// `'a'`, or what follows the `b` of the byte `b'a'`.
+    fn char_lit(&mut self, byte: bool) -> SyntaxKind {
         let start = self.pos;
         self.pos += 1;
         match self.peek(0) {
-            b'\\' => self.escape(),
+            b'\\' => self.escape(byte),
             b'\'' | b'\n' | 0 => {
                 self.error(start, self.pos, "empty character literal");
             }
@@ -445,6 +446,13 @@ impl Lexer<'_> {
                 let ch = self.text[self.pos..].chars().next().unwrap();
                 self.pos += ch.len_utf8();
             }
+        }
+        let one = &self.text[start + 1..self.pos];
+        let big =
+            one.starts_with("\\u") && crate::literal::char(&format!("'{one}'")) > Some('\u{7f}');
+        if byte && (big || !one.is_ascii()) {
+            let msg = "a byte literal holds one ASCII character; write another byte as `\\xE9`";
+            self.error(start + 1, self.pos, msg);
         }
         if self.peek(0) == b'\'' {
             self.pos += 1;
@@ -466,8 +474,9 @@ impl Lexer<'_> {
         CHAR
     }
 
-    /// Lexes an escape sequence starting at `\`.
-    fn escape(&mut self) {
+    /// Lexes an escape sequence starting at `\`, in a literal of bytes or of
+    /// text.
+    fn escape(&mut self, bytes: bool) {
         let start = self.pos;
         self.pos += 1;
         match self.peek(0) {
@@ -487,6 +496,18 @@ impl Lexer<'_> {
                     }
                 } else {
                     self.error(start, self.pos, "malformed `\\u{…}` escape");
+                }
+            }
+            b'x' => {
+                self.pos += 1;
+                let hex = self.src[self.pos..].iter().take(2);
+                let n = hex.take_while(|b| b.is_ascii_hexdigit()).count();
+                self.pos += n;
+                if !bytes {
+                    let msg = "`\\x` is for bytes, as in `b\"\\xE9\"`; use `\\u{…}` in text";
+                    self.error(start, self.pos, msg);
+                } else if n != 2 {
+                    self.error(start, self.pos, "`\\x` needs two hexadecimal digits");
                 }
             }
             0 => self.error(start, self.pos, "`\\` at the end of the file"),
@@ -518,7 +539,7 @@ impl Lexer<'_> {
                     self.error(start.saturating_sub(1), self.pos, "string is never closed");
                     return close;
                 }
-                b'\\' => self.escape(),
+                b'\\' => self.escape(false),
                 b'{' if self.peek(1) == b'{' => self.pos += 2,
                 b'}' if self.peek(1) == b'}' => self.pos += 2,
                 b'{' => {
@@ -568,7 +589,7 @@ impl Lexer<'_> {
                     self.pos += 1;
                     return BYTES;
                 }
-                b'\\' => self.escape(),
+                b'\\' => self.escape(true),
                 b'\n' | 0 if self.peek(0) == b'\n' || self.pos >= self.src.len() => {
                     self.error(start, self.pos, "byte string is never closed on this line");
                     return BYTES;
@@ -579,7 +600,7 @@ impl Lexer<'_> {
                         self.error(
                             self.pos,
                             self.pos + ch.len_utf8(),
-                            "a byte string holds ASCII text only; use `\\u{…}` in a `Str`",
+                            "a byte string holds ASCII text only; write another byte as `\\xE9`",
                         );
                     }
                     self.pos += ch.len_utf8();

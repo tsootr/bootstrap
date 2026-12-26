@@ -164,19 +164,22 @@ impl<'t> Lowerer<'_, 't> {
         Arg::ReadAs(place, list)
     }
 
-    /// `n`, a part of a variable that the same call changes. A plain value
-    /// that a `subscript` lends is copied, and the access ends before the
-    /// call.
+    /// `n`, a part of a variable that the same call changes. What a
+    /// `subscript` lends is copied when its type is copied implicitly, and
+    /// the access ends before the call.
     pub(super) fn lend_part(&mut self, n: Node<'t>, want: Ty) -> Arg {
         let mark = self.open();
-        match self.lend(n, want) {
-            Arg::Read(p) if self.entries.len() > mark && self.is_plain(want) => {
-                let v = self.b.load(Load::Use, p);
-                self.close(mark);
-                Arg::Lend(v)
-            }
-            arg => arg,
+        let arg = self.lend(n, want);
+        let (Arg::Read(p) | Arg::ReadAs(p, _)) = &arg else {
+            return arg;
+        };
+        let from = self.b.place_ty(p);
+        if self.entries.len() == mark || !self.is_cheap(from) {
+            return arg;
         }
+        let v = self.b.load(Load::Use, p.clone());
+        self.close(mark);
+        Arg::Lend(self.convert(v, from, want))
     }
 
     /// The variable that the place `n` is a part of.

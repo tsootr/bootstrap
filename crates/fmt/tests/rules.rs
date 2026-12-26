@@ -92,6 +92,18 @@ import std/sql;
 import std/fs.{Path, File};
 import ~/links.{SqlLinks, LinkStore};
 val x = 1;
+--- tables of numbers fill their lines
+val short = [1, 2, 3];
+val primes = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113];
+val signs = [-1.5, 2.5, -3.5, 4.5, -5.5, 6.5, -7.5, 8.5, -9.5, 10.5, -11.5, 12.5, -13.5, 14.5, -15.5, 16.5, -17.5];
+val font = [0xF0, 0x90, 0x90, 0x90, 0xF0, // 0
+0x20, 0x60, 0x20, 0x20, 0x70, // 1
+0xF0, 0x10, 0xF0, 0x80, 0xF0 // 2
+];
+val groups = [1, 2, 3,
+
+4, 5];
+val names = [first_long_name, second_long_name, third_long_name, fourth_long_name, fifth_long_name, 6];
 --- strings and quote bodies are kept as written
 val s = "a {  b  } c";
 val q = quote {   fn {name}( ) -> () {}   };

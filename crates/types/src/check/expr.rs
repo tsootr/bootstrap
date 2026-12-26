@@ -2453,6 +2453,7 @@ impl Checker<'_> {
         args: Option<Node<'t>>,
     ) -> Vec<(Option<syntax::Token<'t>>, Node<'t>)> {
         let Some(a) = args else { return Vec::new() };
+        let mut by_name = false;
         a.child_nodes()
             .filter(|n| n.kind() == K::ARG)
             .filter_map(|arg| {
@@ -2467,7 +2468,19 @@ impl Checker<'_> {
                     [n, c, ..] if c.kind() == K::COLON => Some(*n),
                     _ => None,
                 };
-                exprs(arg).first().map(|e| (named, *e))
+                let e = *exprs(arg).first()?;
+                by_name |= named.is_some();
+                // After an argument with a name, the name of a variable is
+                // also that of the parameter: `f(size: 2, most)`.
+                let short = by_name && named.is_none() && e.kind() == K::NAME_REF;
+                Some((
+                    if short {
+                        e.tokens().find(|t| !t.kind().is_trivia())
+                    } else {
+                        named
+                    },
+                    e,
+                ))
             })
             .collect()
     }
@@ -2705,8 +2718,9 @@ impl Checker<'_> {
         for (name, e) in args {
             if name.is_none() && by_name {
                 let msg = "an argument without a name comes after one with a name";
-                let d = Diagnostic::error(codes::E0203, self.span(e), msg)
-                    .help("give the arguments without names first");
+                let d = Diagnostic::error(codes::E0203, self.span(e), msg).help(
+                    "give the arguments without names first, or write the name: `name: value`",
+                );
                 self.push(d);
                 self.expr(e, None);
                 // Which parameters are missing can't be said.
@@ -2724,7 +2738,11 @@ impl Checker<'_> {
                             span,
                             format!("{what} has no parameter `{}`", n.text()),
                         );
-                        if let Some(s) =
+                        if span == self.span(e) {
+                            d = d
+                                .note("after an argument with a name, a variable stands for the parameter with its name")
+                                .help("write the name of the parameter: `name: value`");
+                        } else if let Some(s) =
                             resolve::manifest::closest(n.text(), params.iter().map(|p| &*p.name))
                         {
                             d = d.help(format!("did you mean `{s}`?"));

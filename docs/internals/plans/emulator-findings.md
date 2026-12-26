@@ -11,9 +11,9 @@ The [example project](https://github.com/tsootr/examples/tree/main/projects/chip
 | 1 | bug | `self.set(self.n)` was refused (`E0310`) when `set` changes `self`, even for a number. The reference says that plain values are copied | corrected, for fields, items and what a `subscript` lends |
 | 2 | unclear message | `comptime.embed_str("…")`, a function that doesn't exist, was reported as a variant of an unknown enum | corrected: the message names the two functions |
 | 3 | unclear message | `tsootr test .` said only "no tests to run". The argument is a filter for names, but `check`, `run` and `build` take a path there | corrected: the message names the filter |
-| 4 | missing | A byte literal can't hold every byte: `b"\xE0"` isn't allowed. Tests write `Bytes.from([0xE0])` | open |
-| 5 | awkward | `self.add(self.name)` is refused when `name` is a `Str`, although copying a `Str` is cheap and happens implicitly elsewhere. A local variable helps | open |
-| 6 | awkward | The formatter writes each number of a long table on a line of its own: 80 lines for 80 bytes. Rows of 5, as `[[Byte; 5]; 16]`, look good | open |
-| 7 | awkward | In a call, a name can't stand for both the parameter and the variable, as it can in a struct literal: `.TooLarge(size: n, most: most)` | open |
+| 4 | missing | A byte literal can't hold every byte: `b"\xE0"` isn't allowed. Tests write `Bytes.from([0xE0])` | corrected: `\xE0` in the literals of bytes. `b'\u{1F600}'`, which was accepted as a byte with the value 128512, is an error now |
+| 5 | awkward | `self.add(self.name)` is refused when `name` is a `Str`, although copying a `Str` is cheap and happens implicitly elsewhere. A local variable helps | corrected: every type that is copied implicitly is copied there too |
+| 6 | awkward | The formatter writes each number of a long table on a line of its own: 80 lines for 80 bytes. Rows of 5, as `[[Byte; 5]; 16]`, look good | corrected: a list of numbers fills its lines |
+| 7 | awkward | In a call, a name can't stand for both the parameter and the variable, as it can in a struct literal: `.TooLarge(size: n, most: most)` | corrected: after a named argument, `most` is enough |
 
 What worked well: `match` over parts of a number, errors with a message for each variant, bit operations, fixed-size arrays in a struct, tests with a table of cases, and the fake clock, with which a second of the program takes no time.

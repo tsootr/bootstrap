@@ -171,6 +171,13 @@ fn errors() {
     assert!(toks("\"abc\nx").contains("never closed on this line"));
     assert!(toks("\"a } b\"").contains("a literal `}` in a string is written `}}`"));
     assert!(toks("\"bad \\q\"").contains("unknown escape `\\q`"));
+    assert!(toks(r#""\xE9""#).contains("is for bytes"));
+    assert!(toks(r#"b"\xG0""#).contains("two hexadecimal digits"));
+    assert!(toks(r"b'\u{e9}'").contains("one ASCII character"));
+    assert_eq!(
+        toks(r#"b"\xE9" b'\xff'"#),
+        r#"BYTES(b"\xE9") BYTE(b'\xff')"#
+    );
     assert!(toks("/* open").contains("never closed"));
     assert!(toks("\"{x").contains("never closed"));
     assert!(toks("café").contains("ASCII"));
