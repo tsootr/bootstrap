@@ -1,0 +1,38 @@
+== library and two programs [check]
+-- tsootr.toml
+[package]
+name = "github.com/acme/both"
+version = "0.1.0"
+edition = "2026"
+[[bin]]
+name = "one"
+main = "src/main.tsr"
+[[bin]]
+name = "two"
+main = "src/two/two.tsr"
+-- src/main.tsr
+import ~/lib;
+fn main() -> () { println(lib.x()); }
+-- src/two/two.tsr
+import ~/lib;
+fn main() -> () { println(lib.x()); }
+-- src/lib/lib.tsr
+pub fn x() -> Int => 1;
+== library only [check]
+-- src/lib.tsr
+pub fn x() -> Int => 1;
+== edition [check]
+-- tsootr.toml
+[package]
+name = "a"
+version = "0.1.0"
+edition = "2025"
+-- src/main.tsr
+fn main() -> () {}
+== no edition [check]
+-- tsootr.toml
+[package]
+name = "a"
+version = "0.1.0"
+-- src/main.tsr
+fn main() -> () {}

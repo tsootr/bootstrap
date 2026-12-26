@@ -1,0 +1,17 @@
+== the entries of a map are borrowed, also when they have no `Copy`
+x 2
+y 3
+more
+2
+3
+entry
+entry
+(a, 1)
+x 2
+y 3
+[g: [2, 3, 10], h: [10]]
+
+== an element that nothing uses is still looked up
+panic: index 3 is out of bounds for length 0
+  at test.tsr:9:5 in `main`
+

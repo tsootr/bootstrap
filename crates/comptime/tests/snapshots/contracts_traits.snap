@@ -1,0 +1,42 @@
+== the clauses of a trait, however the method is called
+[1]
+contract violated: requires `self.len() < self.capacity()` of `Queue.push`
+  message:  full
+  caller:   test.tsr:37:37  <- blamed
+  callee:   test.tsr:16:8
+contract violated: requires `self.len() < self.capacity()` of `Queue.push`
+  message:  full
+  caller:   test.tsr:31:49  <- blamed
+  callee:   test.tsr:16:8
+contract violated: requires `self.len() < self.capacity()` of `Queue.push`
+  message:  full
+  caller:   test.tsr:39:49  <- blamed
+  callee:   test.tsr:16:8
+contract violated: ensures `self.xs.contains(old(item))` of `Ring.push`
+  values:   self = Ring { xs: [], max: 1 }
+  function: test.tsr:26:8  <- blamed
+contract violated: ensures `self.fits()` of `Queue.push`
+  clause:   self.len() <= self.capacity() (contract `Queue.fits`, test.tsr:15)
+  function: test.tsr:16:8  <- blamed
+contract violated: invariant `xs.len() < 5` of `Ring`
+  values:   xs = [12, 12, 12, 13, 13, 13]
+  type:     test.tsr:22:8  <- blamed
+contract violated: requires `self.len() < self.capacity()` of `Queue.push`
+  message:  full
+  caller:   test.tsr:19:91  <- blamed
+  callee:   test.tsr:16:8
+contract violated: requires `self.len() == 0` of `Queue.twice`
+  caller:   test.tsr:44:48  <- blamed
+  callee:   test.tsr:19:8
+
+== a capability
+ann
+contract violated: requires `positive(id)` of `Users.find`
+  clause:   n > 0 (contract `positive`, test.tsr:10)
+  values:   id = 0
+  caller:   test.tsr:17:40  <- blamed
+  callee:   test.tsr:13:8
+contract violated: ensures `!result.is_empty()` of `Users.find`
+  values:   result = ""
+  function: test.tsr:13:8  <- blamed
+

@@ -1,0 +1,77 @@
+error[E0124]: no value `expect` in scope
+  --> src/main.tsr:24:27
+   |
+24 | fn helper(n: Int) -> () { expect(n > 1); }
+   |                           ^^^^^^
+   = help: assertions are only for tests: use `assert(…)` in other code
+
+error[E0124]: no value `expect_err` in scope
+  --> src/main.tsr:25:19
+   |
+25 | fn main() -> () { expect_err(parse_port(""), .Empty); }
+   |                   ^^^^^^^^^^
+   = help: assertions are only for tests: use `assert(…)` in other code
+
+error[E0701]: unhandled failure: `parse_port` fails with `PortError`
+  --> src/main.tsr:25:30
+   |
+25 | fn main() -> () { expect_err(parse_port(""), .Empty); }
+   |                              ^^^^^^^^^^
+   = help: mark the call with `try`, or handle the error with `catch`
+
+error[E0201]: this can't fail: it is `Int`
+  --> src/main.tsr:28:16
+   |
+28 |     expect_err(sum(), _);
+   |                ^^^^^
+   = help: `expect_err` takes a call that can fail, or a `Result`
+
+error[E0204]: no variant `Missing` on `PortError`
+  --> src/main.tsr:29:32
+   |
+29 |     expect_err(parse_port(""), .Missing);
+   |                                ^^^^^^^^
+
+error[E0203]: `expect_err` takes a value and a pattern
+  --> src/main.tsr:30:5
+   |
+30 |     expect_err(parse_port(""));
+   |     ^^^^^^^^^^
+
+error[E0201]: this pattern matches a variant `some`, not `Int`
+  --> src/main.tsr:31:25
+   |
+31 |     expect_match(sum(), some(1));
+   |                         ^^^^^^^
+
+error[E0201]: expected `Bool`, found an integer literal
+  --> src/main.tsr:32:12
+   |
+32 |     expect(1);
+   |            ^
+
+error[E0201]: expected an integer literal, found `Str`
+  --> src/main.tsr:33:18
+   |
+33 |     expect_eq(1, "a");
+   |                  ^^^
+
+error[E0604]: `fn() -> _` doesn't implement `Eq`
+  --> src/main.tsr:34:5
+   |
+34 |     expect_eq(fn() => 1, fn() => 2);
+   |     ^^^^^^^^^
+   = note: `expect_eq` requires `T: Eq`
+
+error[E0604]: `fn() -> _` doesn't implement `Debug`
+  --> src/main.tsr:34:5
+   |
+34 |     expect_eq(fn() => 1, fn() => 2);
+   |     ^^^^^^^^^
+   = note: `expect_eq` requires `T: Debug`
+
+error[E0124]: no value `expect_eqq` in scope
+  --> src/main.tsr:35:5
+   |
+35 |     expect_eqq(1, 1);
+   |     ^^^^^^^^^^

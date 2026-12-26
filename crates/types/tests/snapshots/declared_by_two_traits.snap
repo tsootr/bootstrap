@@ -1,0 +1,37 @@
+error[E0601]: `A.Out` is ambiguous: the traits `N` and `M` both declare it
+  --> src/main.tsr:11:11
+   |
+11 | fn one(a: A.Out) -> () {}
+   |           ^^^^^
+   = help: write the type itself
+
+error[E0601]: `T.Out` is ambiguous: the bounds `M` and `N` both declare it
+  --> src/main.tsr:12:28
+   |
+12 | fn both<T: M + N>(t: T, u: T.Out) -> () { println("{t.m()}"); }
+   |                            ^^^^^
+   = help: use two type parameters, each with one of the bounds
+
+error[E1001]: `both` requires capability `Stdio`
+  --> src/main.tsr:12:43
+   |
+12 | fn both<T: M + N>(t: T, u: T.Out) -> () { println("{t.m()}"); }
+   |                                           ^^^^^^^
+   |                                           ------- `println` uses `Stdio`
+   = help: add `with Stdio` to the signature of `both`
+
+error[E0601]: `T.Out` is ambiguous: the bounds `M` and `N` both declare it
+  --> src/main.tsr:12:53
+   |
+12 | fn both<T: M + N>(t: T, u: T.Out) -> () { println("{t.m()}"); }
+   |                                                     ^
+   = help: use two type parameters, each with one of the bounds
+
+error[E0604]: `T.Out` doesn't implement `Show`
+  --> src/main.tsr:12:53
+   |
+12 | fn both<T: M + N>(t: T, u: T.Out) -> () { println("{t.m()}"); }
+   |                                                     ^^^^^
+   = help: add `where T.Out: Show`
+   = note: `{x}` requires `Show`
+

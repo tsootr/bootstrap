@@ -1,0 +1,117 @@
+  ✓ passes
+  ✗ fails twice
+  ✗ require stops
+  ✗ an error
+  ✗ ok of an error
+  ✗ a panic
+  ✓ a snapshot in a loop
+  ✓ a table [a=1, b=1]
+  ✓ a table [a=-2, b=2]
+  ✗ a table [a=-3, b=4]
+  ✗ a table [a=5, b=0]
+  ✓ panics are expected
+  ✓ a property holds
+  ✗ a property fails
+  ✓ inputs that break a clause are left out
+  ✗ never fits
+  ✓ a snapshot
+  ✗ tasks
+  ✗ too long
+  ✗ a deadlock
+  ✗ a stack overflow
+
+── fails twice ── src/main.tsr:29
+  expect_eq(xs, [1, 3])  (line 32)
+    actual:   [1, 2]
+    expected: [1, 3]
+  expect(size(-7) == 7 && size(-8) > 9)  (line 33)
+    size(-7): 7
+    size(-8): 8
+  expect_match(checked(-3), ok(_))  (line 34)
+    actual:   err(Low(3))
+    expected: ok(_)
+  output:
+    written by the test
+    ä after
+
+── require stops ── src/main.tsr:39
+  require(size(1) == 2)  (line 40)
+    size(1): 1
+
+── an error ── src/main.tsr:44
+  error: bad
+
+── ok of an error ── src/main.tsr:46
+  expect_ok(checked(-6))  (line 46)
+    error: bad
+
+── a panic ── src/main.tsr:49
+  panic: index 9 is out of bounds for length 2
+    at src/main.tsr:52:5 in `test "a panic"`
+  output:
+    cleaned up
+
+── a table [a=-3, b=4] ── src/main.tsr:58
+  expect_eq(size(a), b)  (line 61)
+    actual:   3
+    expected: 4
+
+── a table [a=5, b=0] ── src/main.tsr:58
+  panic: no 5
+    at src/main.tsr:59:17 in `test "a table"`
+  output:
+    row 1
+    row -2
+    row -3
+
+── a property fails ── src/main.tsr:71
+  fails for:
+    n: 77
+  expect(size(n) < 77)  (line 73)
+    size(n): 77
+  input 4 of 100, made smaller in 6 steps
+  output:
+    input 77
+
+── never fits ── src/main.tsr:80
+  the test tried too little: it ran for 0 inputs, and `where`, `filter` or `requires` left out 1001
+  generate the inputs so that more of them fit, for example with `gen.range`
+
+── tasks ── src/main.tsr:87
+  expect_eq(a.join() + b.join(), 4)  (line 91)
+    actual:   3
+    expected: 4
+
+── too long ── src/main.tsr:96
+  error: it took longer than its `@timeout`
+
+── a deadlock ── src/main.tsr:99
+  error: deadlock: every task waits for another one
+    at src/main.tsr:102:9 in `test "a deadlock"`: waits in `recv` for a value
+  output:
+    1
+
+── a stack overflow ── src/main.tsr:109
+  error: stack overflow
+    at src/main.tsr:106:59 in `deep`
+    at src/main.tsr:106:59 in `deep`
+    at src/main.tsr:106:59 in `deep`
+    at src/main.tsr:106:59 in `deep`
+    at src/main.tsr:106:59 in `deep`
+    at src/main.tsr:106:59 in `deep`
+    at src/main.tsr:106:59 in `deep`
+    at src/main.tsr:106:59 in `deep`
+    at src/main.tsr:106:59 in `deep`
+    at src/main.tsr:106:59 in `deep`
+    at src/main.tsr:106:59 in `deep`
+    at src/main.tsr:106:59 in `deep`
+    at src/main.tsr:106:59 in `deep`
+    at src/main.tsr:106:59 in `deep`
+    at src/main.tsr:106:59 in `deep`
+    at src/main.tsr:106:59 in `deep`
+    at src/main.tsr:106:59 in `deep`
+    at src/main.tsr:106:59 in `deep`
+    at src/main.tsr:106:59 in `deep`
+    at src/main.tsr:106:59 in `deep`
+
+8 passed, 13

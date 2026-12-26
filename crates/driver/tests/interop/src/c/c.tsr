@@ -1,0 +1,116 @@
+//! The functions of `lib.c`.
+
+import std/interop.{CStr, Handle};
+
+@extern(c, "neg8")
+pub fn neg8(x: Int8) -> Int8;
+@extern(c, "neg16")
+pub fn neg16(x: Int16) -> Int16;
+@extern(c, "neg32")
+pub fn neg32(x: Int32) -> Int32;
+@extern(c, "neg64")
+pub fn neg64(x: Int) -> Int;
+@extern(c, "next8")
+pub fn next8(x: Byte) -> Byte;
+@extern(c, "next16")
+pub fn next16(x: UInt16) -> UInt16;
+@extern(c, "next32")
+pub fn next32(x: UInt32) -> UInt32;
+@extern(c, "next64")
+pub fn next64(x: UInt) -> UInt;
+@extern(c, "half32")
+pub fn half32(x: Float32) -> Float32;
+@extern(c, "half64")
+pub fn half64(x: Float) -> Float;
+@extern(c, "not")
+pub fn negate(x: Bool) -> Bool;
+
+@extern(c, "many")
+pub fn many(
+    a: Int32,
+    b: Float,
+    c: Int,
+    d: Float32,
+    e: Byte,
+    f: Float,
+    g: Int16,
+    h: Float,
+    i: Int32,
+    j: Float,
+    k: Int32,
+    l: Float,
+    m: Bool,
+    n: Float,
+    o: Int8,
+    p: Float,
+    q: Int,
+    r: Float32,
+) -> Float;
+
+@extern(c, "change")
+pub fn change(mut a: Int32, mut b: Float, mut c: Bool, mut d: Byte, mut e: Int) -> Int32;
+
+@extern(c, "sum")
+pub fn sum(data: Bytes) -> UInt;
+@extern(c, "sum")
+pub fn sum_of_text(data: Str) -> UInt;
+@extern(c, "fill")
+pub fn fill(mut to: BytesBuilder, byte: Byte) -> UInt;
+@extern(c, "length")
+pub fn length(s: CStr) -> UInt;
+@extern(c, "length")
+pub fn length_or_null(s: Option<CStr>) -> UInt;
+@extern(c, "twice")
+pub fn twice(s: Option<CStr>) -> Option<CStr>;
+
+/// `struct counter`.
+pub struct Raw {}
+
+@extern(c, "counter_new")
+pub fn counter_new(start: Int32) -> Option<Handle<Raw>>;
+@extern(c, "counter_open")
+pub fn counter_open(start: Int32, mut out: Option<Handle<Raw>>) -> Int32;
+@extern(c, "counter_add")
+pub fn counter_add(c: Handle<Raw>, n: Int32) -> Int32;
+@extern(c, "counter_add")
+pub fn add_or_null(c: Option<Handle<Raw>>, n: Int32) -> Int32;
+@extern(c, "counter_free")
+pub fn counter_free(c: Handle<Raw>) -> ();
+@extern(c, "counters_alive")
+pub fn counters_alive() -> Int32;
+
+@extern(c, "deep")
+pub fn deep() -> Int32;
+@extern(c, "keep")
+pub fn keep(n: Int32) -> Int32;
+@extern(c, "fails_with")
+pub fn fails_with(path: CStr) -> Int32 with Fs;
+@extern(c, "format")
+pub fn format(x: Float) -> Float;
+@extern(c, "say")
+pub fn say(s: CStr) -> () with Stdio;
+
+/// Of the C library of the system, which also has an old version that needs a
+/// second argument.
+@extern(c, "realpath")
+pub fn real_path(path: CStr, room: Option<CStr>) -> Option<CStr> with Fs;
+
+/// The C library checks nothing here.
+@extern(c, "neg32")
+pub fn checked(x: Int32) -> Int32
+    requires x > 0 else "only positive numbers"
+    ensures  result < 0;
+
+@extern(c, "work")
+pub fn work(seed: Int32) -> Int;
+@extern(c, "work")
+@blocking
+pub fn slow_work(seed: Int32) -> Int;
+@extern(c, "wait_ms")
+@blocking
+pub fn wait_ms(n: Int32) -> Int;
+@extern(c, "meet")
+pub fn meet(ms: Int32 = 10) -> Bool;
+@extern(c, "meet")
+@blocking
+pub fn slow_meet(ms: Int32) -> Bool;

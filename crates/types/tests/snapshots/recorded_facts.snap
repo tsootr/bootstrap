@@ -1,0 +1,179 @@
+.Lost(x)
+    High
+    calls Variant(0) recv None (own Low) args [0] -> High fails Never
+x
+    Low
+none
+    Option<Int>
+2
+    Int
+self.a
+    T
+    is Field(0)
+self
+    Pair<T>
+{ yield self.a }
+    ()
+yield self.a
+    ()
+self.a
+    T
+    is Field(0)
+self
+    Pair<T>
+3
+    Int
+1
+    Int
+{ if n > LIMIT { fail .Gone } n + by }
+    Int
+if n > LIMIT { fail .Gone }
+    ()
+n > LIMIT
+    Bool
+n
+    Int
+LIMIT
+    Int
+    is LIMIT[]
+{ fail .Gone }
+    Never
+fail .Gone
+    Never
+.Gone
+    Low
+    is Variant(1)
+n + by
+    Int
+n
+    Int
+by
+    Int
+{ val x = try low(by: 2, n: p[0]); val y = low(x) catch { .Gone => 0, e => Pair.SIZE }; match p.b { some(n @ 1) | some(n) if n > y => p.first(), _ => x, } }
+    Int
+x
+    matches Int with x@_
+try low(by: 2, n: p[0])
+    Int
+    tries option false from ["Low to High"]
+low(by: 2, n: p[0])
+    Int
+    calls low[] recv None (Int, Int) args [1, 0] -> Int fails Low
+low
+    is low[]
+2
+    Int
+p[0]
+    Int
+    calls subscript 0[Int] recv Some(Read) (Int) args [0] -> Int fails Never
+p
+    Pair<Int>
+0
+    Int
+y
+    matches Int with y@_
+low(x) catch { .Gone => 0, e => Pair.SIZE }
+    Int
+    catches Low
+low(x)
+    Int
+    calls low[] recv None (Int, Int) args [0] -> Int fails Low
+low
+    is low[]
+x
+    Int
+.Gone
+    is Member(0)
+    matches Low with Variant(1)()
+0
+    Int
+e
+    matches Low with e@_
+Pair.SIZE
+    Int
+    is AssocConst { imp: ImplKey { pkg: Local(0), module: 0, index: 2 }, name: "SIZE" }[_]
+Pair
+    is Struct
+match p.b { some(n @ 1) | some(n) if n > y => p.first(), _ => x, }
+    Int
+p.b
+    Option<Int>
+    is Field(1)
+p
+    Pair<Int>
+some(n @ 1) | some(n)
+    matches Option<Int> with Variant(0)(n@Lit("1")()) | Variant(0)(n@_)
+n > y
+    Bool
+n
+    Int
+y
+    Int
+p.first()
+    Int
+    calls method first[Int] recv Some(Read) () args [] -> Int fails Never
+p
+    Pair<Int>
+_
+    matches Option<Int> with _
+x
+    Int
+{ for (i, x) in xs.enumerate() { println("{i} {x}"); } fn twice(n: Int) -> Int => n * 2; val ys = xs.map(twice); val t = Result.of(fn() => low(1)); }
+    ()
+for (i, x) in xs.enumerate() { println("{i} {x}"); }
+    ()
+(i, x)
+    matches (Int, Int) with Single(i@_, x@_)
+xs.enumerate()
+    List<(Int, Int)>
+    calls method enumerate[Int] recv Some(Read) () args [] -> List<(Int, Int)> fails Never
+xs
+    List<Int>
+{ println("{i} {x}"); }
+    ()
+println("{i} {x}")
+    ()
+    calls println[Str] recv None (Str) args [0] -> () fails Never
+println
+    is println[Str]
+"{i} {x}"
+    Str
+i
+    Int
+x
+    Int
+n * 2
+    Int
+n
+    Int
+2
+    Int
+ys
+    matches List<Int> with ys@_
+xs.map(twice)
+    List<Int>
+    calls method map[Int, Int, Never] recv Some(Read) (fn(Int) -> Int) args [0] -> List<Int> fails Never
+xs
+    List<Int>
+twice
+    fn(Int) -> Int
+    is nested[]
+t
+    matches Result<Int, Low> with t@_
+Result.of(fn() => low(1))
+    Result<Int, Low>
+    calls method of[Int, Low] recv None (fn() -> Int fails Low) args [0] -> Result<Int, Low> fails Never
+Result.of
+    is method of[Int, Low]
+Result
+    is Struct
+fn() => low(1)
+    fn() -> Int fails Low
+    tries option false from []
+low(1)
+    Int
+    calls low[] recv None (Int, Int) args [0] -> Int fails Low
+low
+    is low[]
+1
+    Int

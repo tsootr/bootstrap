@@ -1,0 +1,85 @@
+== ledger: 34 tests pass
+$ ledger balance january.txt
+assets            3026.30
+  bank            3010.70
+  owed by grace     15.60
+equity           -1000.00
+expenses            73.70
+  food              73.70
+income           -2100.00
+  salary         -2100.00
+$ ledger register january.txt assets:bank
+2026-01-01  Opening balance    assets:bank  1000.00  1000.00
+2026-01-03  Market             assets:bank   -42.50   957.50
+2026-01-08  Employer           assets:bank  2100.00  3057.50
+2026-01-09  Dinner with Grace  assets:bank   -46.80  3010.70
+$ ledger check january.txt
+ok
+
+== tasks: 18 tests pass
+> POST /tasks?title=Buy+milk&tags=home,shop
+201 [ ] 1 Buy milk #home #shop (v1)
+> POST /tasks?title=Fix+the+roof&tags=home
+201 [ ] 2 Fix the roof #home (v1)
+> POST /tasks?title=Call+Ada
+201 [ ] 3 Call Ada (v1)
+> PATCH /tasks/1?state=done
+200 [x] 1 Buy milk #home #shop (v2)
+> PATCH /tasks/2?title=Repair+the+roof&version=1
+200 [ ] 2 Repair the roof #home (v2)
+> PATCH /tasks/2?title=Sell+the+house&version=1
+409 task 2 has version 2, not 1
+> GET /tasks?tag=home
+200 [x] 1 Buy milk #home #shop (v2)
+[ ] 2 Repair the roof #home (v2)
+> GET /tasks?state=open&q=ROOF
+200 [ ] 2 Repair the roof #home (v2)
+> DELETE /tasks/3
+204 
+> GET /tasks/3
+404 no task 3
+> PATCH /tasks/two
+400 `two` isn't a valid id
+> GET /people
+404 nothing at /people
+> hello
+400 `hello` isn't a request
+200 [ ] 8 Task 1 of 2 (v1)
+[ ] 9 Task 2 of 2 (v1)
+[ ] 10 Task 3 of 2 (v1)
+[ ] 11 Task 4 of 2 (v1)
+
+== crawler: 26 tests pass
+4 pages
+  /            Home
+  /docs        Docs
+  /docs/api    (no title)
+  /news        News
+2 broken
+  /old         not found, linked from /docs/api, /news
+  /slow        no answer in 50ms, linked from /docs
+asked for /news 3 times
+
+== logstat summary: 16 tests pass
+requests  60
+errors    11 (18.3 %)
+statuses  2xx 27 · 3xx 11 · 4xx 11 · 5xx 11
+time      p50 6.0 ms · p95 12.5 ms · p99 12.5 ms
+warning: 1 lines were not request records
+
+== logstat top --prefix=/a -n 2 --format json: 16 tests pass
+[
+  {
+    "path": "/api/links",
+    "requests": 17,
+    "errors": 2,
+    "p95_ms": 11.7
+  },
+  {
+    "path": "/api/users",
+    "requests": 17,
+    "errors": 4,
+    "p95_ms": 11.7
+  }
+]
+

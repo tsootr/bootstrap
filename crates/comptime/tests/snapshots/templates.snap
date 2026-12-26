@@ -1,0 +1,22 @@
+== values, types and specifiers
+Str Int Float.1 Bool Piece hello [Ana], [3] [1.2] yes p
+nothing \ { A
+Str two [Ana]
+  lines
+
+
+== a generic function has a plan for each type
+Int generic [5]
+Str generic [s]
+Int generic [6]
+
+== values are computed from left to right, and moved values stay
+say 1
+say 2
+9
+12 3
+
+== in a constant and in other compile-time code
+Int hi [1]
+Str in [it]
+

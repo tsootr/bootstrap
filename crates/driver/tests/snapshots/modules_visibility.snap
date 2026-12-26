@@ -1,0 +1,227 @@
+== less visible type
+error[E1202]: `make` is `pub`, but it uses `Hidden`, which is private to module `~/a`
+  --> src/a/x.tsr:2:8
+   |
+ 1 | struct Hidden {}
+   |        ------ declared here
+ 2 | pub fn make() -> Hidden => Hidden {};
+   |        ^^^^
+   = help: add `pub` to `Hidden`, or let fewer places see `make`
+
+1 error
+== less visible pkg
+error[E1202]: `Out` is `pub`, but it uses `Mid`, which is `pub(pkg)`
+  --> src/main.tsr:3:12
+   |
+ 2 | pub(pkg) struct Mid {}
+   |                 --- declared here
+ 3 | pub struct Out { pub m: Mid }
+   |            ^^^
+   = help: add `pub` to `Mid`, or let fewer places see `Out`
+
+error[E1202]: `f` is `pub`, but it uses `Mid`, which is `pub(pkg)`
+  --> src/main.tsr:4:18
+   |
+ 2 | pub(pkg) struct Mid {}
+   |                 --- declared here
+ 4 | pub trait T { fn f(self, m: Mid) -> (); }
+   |                  ^
+   = help: add `pub` to `Mid`, or let fewer places see `f`
+
+error[E1202]: `A` is `pub`, but it uses `Mid`, which is `pub(pkg)`
+  --> src/main.tsr:5:10
+   |
+ 2 | pub(pkg) struct Mid {}
+   |                 --- declared here
+ 5 | pub type A = Mid;
+   |          ^
+   = help: add `pub` to `Mid`, or let fewer places see `A`
+
+error[E1202]: `E` is `pub`, but it uses `Mid`, which is `pub(pkg)`
+  --> src/main.tsr:6:10
+   |
+ 2 | pub(pkg) struct Mid {}
+   |                 --- declared here
+ 6 | pub enum E { V(Mid) }
+   |          ^
+   = help: add `pub` to `Mid`, or let fewer places see `E`
+
+4 errors
+== less visible in private
+error[E1202]: `g` is `pub`, but it uses `Mid`, which is private to module `~`
+  --> src/main.tsr:4:48
+   |
+ 2 | struct Mid {}
+   |        --- declared here
+ 4 | impl Out { fn f(self) -> Mid => Mid {}; pub fn g(self) -> Mid => Mid {}; }
+   |                                                ^
+   = help: add `pub` to `Mid`, or let fewer places see `g`
+
+1 error
+== a public val
+error[E1202]: `MADE` is `pub`, but it uses `Hidden`, which is private to module `~`
+  --> src/main.tsr:3:9
+   |
+ 2 | struct Hidden { n: Int }
+   |        ------ declared here
+ 3 | pub val MADE = Hidden { n: 1 };
+   |         ^^^^
+   = help: add `pub` to `Hidden`, or let fewer places see `MADE`
+
+1 error
+== a private field and a private method
+2
+== impl of a private trait
+error[E0204]: no method `show2` on `Num`
+  --> src/main.tsr:2:42
+   |
+ 2 | fn main() -> () { println(a.Num { n: 1 }.show2()); }
+   |                                          ^^^^^
+
+1 error
+== `pub(pkg)` and `@internal` in another module
+3
+== tests directory [test]
+  ✓ inside
+  ✓ black box
+
+2
+== tests that share helpers, and use the package [test]
+  ✓ a helper of another file
+  ✓ the root module
+  ✓ a directory below
+
+3
+== tests see only what is public
+error[E1202]: function `far` is private to module `~/a`
+  --> tests/black.tsr:2:13
+   |
+ 2 | import ~/a.{far, near, S};
+   |             ^^^
+  ::: src/a/x.tsr:8:4
+   |
+ 8 | fn far() -> Int => 1;
+   |    --- declared here
+   = help: add `pub` to `far`
+
+error[E1202]: function `near` is `pub(pkg)`: visible only inside its package, and not in `tests/`
+  --> tests/black.tsr:2:18
+   |
+ 2 | import ~/a.{far, near, S};
+   |                  ^^^^
+  ::: src/a/x.tsr:1:13
+   |
+ 1 | pub(pkg) fn near() -> Int => 1;
+   |             ---- declared here
+   = help: add `pub` to `near`
+
+error[E1202]: function `near` is `pub(pkg)`: visible only inside its package
+  --> tests/black.tsr:5:17
+   |
+ 5 |     expect_eq(a.near() + s.n + s.m + s.mid() + s.low(), 0);
+   |                 ^^^^
+  ::: src/a/x.tsr:1:13
+   |
+ 1 | pub(pkg) fn near() -> Int => 1;
+   |             ---- declared here
+
+error[E1202]: field `n` of `S` is `pub(pkg)`: visible only inside its package
+  --> tests/black.tsr:5:28
+   |
+ 5 |     expect_eq(a.near() + s.n + s.m + s.mid() + s.low(), 0);
+   |                            ^
+   = help: add `pub` to the field `n`, or `@open` to the struct `S`
+
+error[E1202]: field `m` of `S` is private to module `~/a`
+  --> tests/black.tsr:5:34
+   |
+ 5 |     expect_eq(a.near() + s.n + s.m + s.mid() + s.low(), 0);
+   |                                  ^
+   = help: add `pub` to the field `m`, or `@open` to the struct `S`
+
+error[E1202]: method `mid` of `S` is `pub(pkg)`: visible only inside its package
+  --> tests/black.tsr:5:40
+   |
+ 5 |     expect_eq(a.near() + s.n + s.m + s.mid() + s.low(), 0);
+   |                                        ^^^
+   = help: add `pub` to `mid`
+
+error[E1202]: method `low` of `S` is private to module `~/a`
+  --> tests/black.tsr:5:50
+   |
+ 5 |     expect_eq(a.near() + s.n + s.m + s.mid() + s.low(), 0);
+   |                                                  ^^^
+   = help: add `pub` to `low`
+
+7 errors
+== tests aren't a module that others can import
+error[E1206]: no module `~/tests` in this package
+  --> src/main.tsr:1:8
+   |
+ 1 | import ~/tests.{helper};
+   |        ^^^^^^^
+
+1 error
+== fields
+error[E1202]: field `hidden` of `S` is private to module `~/a`
+  --> src/main.tsr:2:59
+   |
+ 2 | fn main() -> () { val s = a.make(); println("{s.shown} {s.hidden}"); }
+   |                                                           ^^^^^^
+   = help: add `pub` to the field `hidden`, or `@open` to the struct `S`
+
+1 error
+== open fields
+1
+== private item
+error[E1202]: function `f` is private to module `~/a`
+  --> src/main.tsr:2:21
+   |
+ 2 | fn main() -> () { a.f(); }
+   |                     ^
+  ::: src/a/x.tsr:1:4
+   |
+ 1 | fn f() -> () {}
+   |    - declared here
+
+1 error
+== private methods, functions and constants
+error[E1202]: method `low` of `S` is private to module `~/a`
+  --> src/main.tsr:5:21
+   |
+ 5 |     println(S.new().low());
+   |                     ^^^
+   = help: add `pub` to `low`
+
+error[E1202]: function `made` of `S` is private to module `~/a`
+  --> src/main.tsr:6:15
+   |
+ 6 |     println(S.made().near());
+   |               ^^^^
+   = help: add `pub` to `made`
+
+error[E1202]: constant `SECRET` of `S` is private to module `~/a`
+  --> src/main.tsr:7:15
+   |
+ 7 |     println(S.SECRET + S.OPEN);
+   |               ^^^^^^
+   = help: add `pub` to `SECRET`
+
+error[E1202]: method `low` of `S` is private to module `~/a`
+  --> src/main.tsr:8:30
+   |
+ 8 |     println(Box.new(S.new()).low());
+   |                              ^^^
+   = help: add `pub` to `low`
+
+error[E1202]: subscript `[]` of `Grid` is private to module `~/a`
+  --> src/main.tsr:9:13
+   |
+ 9 |     println(Grid.new()[1]);
+   |             ^^^^^^^^^^^^^
+   = help: add `pub` to the `subscript`
+
+5 errors
+== a private method doesn't hide that of a trait
+loud
+a trait

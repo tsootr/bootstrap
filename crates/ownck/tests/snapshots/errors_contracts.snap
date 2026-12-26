@@ -1,0 +1,71 @@
+error[E0303]: cannot move out of `xs`: it is borrowed
+  --> src/test.tsr:8:56
+   |
+ 8 | fn moves(own xs: List<Int>) -> List<Int> requires take(xs) // E0303
+   |                                                        ^^
+   = help: write `xs.copy()`
+   = fix: replace `xs` (8:56) with `xs.copy()`
+
+error[E0303]: cannot move out of `result`: it is borrowed
+  --> src/test.tsr:9:18
+   |
+ 9 |     ensures take(result) { xs } // E0303
+   |                  ^^^^^^
+   = help: write `result.copy()`
+   = fix: replace `result` (9:18) with `result.copy()`
+
+error[E0303]: cannot move out of `a`: it is borrowed
+  --> src/test.tsr:10:44
+   |
+10 | fn old_place(mut a: Acc) -> () ensures old(a.items).len() == 1 {} // E0303
+   |                                            ^^^^^^^
+   = help: write `a.items.copy()`
+   = fix: replace `a.items` (10:44) with `a.items.copy()`
+
+error[E0301]: the function took `xs`, so an `ensures` clause can't use it
+  --> src/test.tsr:11:50
+   |
+11 | fn given(own xs: List<Int>) -> List<Int> ensures xs.len() == 1 { xs } // E0301
+   |                                                  ^^
+   = help: compute what the clause needs when the function is entered: `old(xs.…)`
+
+error[E0301]: the function took `xs`, so an `ensures` clause can't use it
+  --> src/test.tsr:12:55
+   |
+12 | trait T { fn f(self, own xs: List<Int>) -> () ensures xs.is_empty(); } // E0301
+   |                                                       ^^
+   = help: compute what the clause needs when the function is entered: `old(xs.…)`
+
+error[E0303]: cannot move out of `xs`: it is borrowed
+  --> src/test.tsr:13:37
+   |
+13 | contract eats(xs: List<Int>) = take(xs); // E0303
+   |                                     ^^
+   = help: write `xs.copy()`
+   = fix: replace `xs` (13:37) with `xs.copy()`
+
+error[E0303]: cannot move out of `xs`: it is borrowed
+  --> src/test.tsr:14:44
+   |
+14 | struct Own { xs: List<Int>, invariant take(xs), } // E0303
+   |                                            ^^
+   = help: write `xs.copy()`
+   = fix: replace `xs` (14:44) with `xs.copy()`
+
+error[E1703]: the contract `Acc.p` calls itself through `Acc.q`, `helper`
+  --> src/test.tsr:16:14
+   |
+16 |     contract p(self) = self.q(); // E1703
+   |              ^
+
+error[E1703]: the contract `Acc.q` calls itself through `helper`, `Acc.p`
+  --> src/test.tsr:17:14
+   |
+17 |     contract q(self) = helper(self); // E1703
+   |              ^
+
+error[E1703]: the contract `helper` calls itself through `Acc.p`, `Acc.q`
+  --> src/test.tsr:20:10
+   |
+20 | contract helper(a: Acc) = a.p(); // E1703
+   |          ^^^^^^

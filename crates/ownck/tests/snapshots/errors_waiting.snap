@@ -1,0 +1,46 @@
+error[E0301]: `f` was moved on line 5
+  --> src/test.tsr:5:62
+   |
+ 5 |     select { _ = tx.send(f) catch {} => {}, after(1s) => eat(f) } // E0301
+   |                          - moved here
+   |                                                              ^ used here
+
+error[E0301]: `f` was moved on line 8
+  --> src/test.tsr:9:9
+   |
+ 8 |     select { _ = tx.send(f) catch {} => {}, default => {} }
+   |                          - moved here
+ 9 |     eat(f); // E0301
+   |         ^ used here
+
+error[E0902]: `Rc<Int>` can't be sent to another task
+  --> src/test.tsr:17:32
+   |
+17 |     timeout(1s) { spawn { show(r); } } catch {}; // E0902
+   |                                ^
+   = help: use `Arc<Int>` to share it between tasks
+   = note: `Rc` counts its owners without synchronisation
+
+error[E0301]: `f` was moved on line 15
+  --> src/test.tsr:16:10
+   |
+15 |     timeout(1s) { eat(f); } catch {};
+   |             -- moved here
+16 |     look(f); // E0301
+   |          ^ used here
+
+error[E0902]: `Rc<Int>` can't be sent to another task
+  --> src/test.tsr:23:28
+   |
+23 |     race { spawn { val x = r; } }; // E0902
+   |                            ^
+   = help: use `Arc<Int>` to share it between tasks
+   = note: `Rc` counts its owners without synchronisation
+
+error[E0901]: `n` is mutated by one task and used by another in the same scope
+  --> src/test.tsr:22:42
+   |
+22 |     race { spawn { n += 1; }; spawn show(n) }; // E0901
+   |            ----------------- the other task starts here
+   |                                          ^
+   = help: use `Atomic<Int>`, a channel, or return values with `join()`

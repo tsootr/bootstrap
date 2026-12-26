@@ -1,0 +1,211 @@
+error[E1001]: `no_clock` requires capability `Clock`
+  --> src/main.tsr:5:9
+   |
+ 5 |     _ = timeout(1s) { 1 } catch 0;
+   |         ^^^^^^^^^^^^^^^^^
+   |         ----------------- `timeout` uses `Clock`
+   = help: add `with Clock` to the signature of `no_clock`
+
+error[E1001]: `no_clock` requires capability `Clock`
+  --> src/main.tsr:6:14
+   |
+ 6 |     select { after(1s) => {}, _ = rx.recv() => {} }
+   |              ^^^^^^^^^^^^^^^
+   |              --------------- `after` uses `Clock`
+   = help: add `with Clock` to the signature of `no_clock`
+
+error[E0201]: expected `Duration`, found an integer literal
+  --> src/main.tsr:9:17
+   |
+ 9 |     _ = timeout(5) { 1 } catch 0;
+   |                 ^
+
+error[E0203]: `timeout` takes one duration
+  --> src/main.tsr:10:9
+   |
+10 |     _ = timeout() { 1 } catch 0;
+   |         ^^^^^^^^^^^^^^^
+
+error[E0201]: expected `Duration`, found `Str`
+  --> src/main.tsr:11:20
+   |
+11 |     select { after("x") => {} }
+   |                    ^^^
+
+error[E0701]: unhandled failure: `timeout` fails with `TimedOut`
+  --> src/main.tsr:14:13
+   |
+14 |     val a = timeout(1s) { even(1) };
+   |             ^^^^^^^^^^^^^^^^^^^^^^^
+   = help: mark the call with `try`, or handle the error with `catch`
+
+error[E0701]: unhandled failure: `even` fails with `Bad`
+  --> src/main.tsr:14:27
+   |
+14 |     val a = timeout(1s) { even(1) };
+   |                           ^^^^
+   = help: mark the call with `try`, or handle the error with `catch`
+
+error[E0701]: unhandled failure: `timeout` fails with `Bad`, `TimedOut`
+  --> src/main.tsr:15:13
+   |
+15 |     val b = timeout(1s) { try even(1) };
+   |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   = help: mark the call with `try`, or handle the error with `catch`
+
+error[E0202]: this `catch` doesn't cover `Bad`
+  --> src/main.tsr:16:13
+   |
+16 |     val c = timeout(1s) { try even(1) } catch { TimedOut => 0 };
+   |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   = help: add an arm for it, or `e => …` for every remaining error
+
+error[E0701]: unhandled failure: `race` fails with `Bad`
+  --> src/main.tsr:17:13
+   |
+17 |     val d = race { spawn even(1); spawn 2 };
+   |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   = help: mark the call with `try`, or handle the error with `catch`
+
+error[E0904]: a `race` holds only `spawn` statements
+  --> src/main.tsr:20:12
+   |
+20 |     race { println("no task"); spawn 1; }
+   |            ^^^^^^^^^^^^^^^^^^^
+   = help: do this work before the `race`, or in one of its tasks
+
+error[E0201]: expected `()`, found an integer literal
+  --> src/main.tsr:20:32
+   |
+20 |     race { println("no task"); spawn 1; }
+   |                                ^^^^^^^
+
+error[E0904]: a `race` holds only `spawn` statements
+  --> src/main.tsr:21:12
+   |
+21 |     race { val t = spawn 1; }
+   |            ^^^^^^^^^^^^^^^^
+   = help: do this work before the `race`, or in one of its tasks
+
+error[E0904]: a `race` holds only `spawn` statements
+  --> src/main.tsr:22:12
+   |
+22 |     race { if c { spawn 1; } }
+   |            ^^^^^^^^^^^^^^^^^
+   = help: do this work before the `race`, or in one of its tasks
+
+error[E0904]: this `race` has no tasks
+  --> src/main.tsr:23:5
+   |
+23 |     race {}
+   |     ^^^^^^^
+   = help: start each task with `spawn`
+
+error[E0201]: expected an integer literal, found `Str`
+  --> src/main.tsr:24:29
+   |
+24 |     val x = race { spawn 1; spawn "text" };
+   |                             ^^^^^^^^^^^^
+
+error[E0904]: a `race` holds only `spawn` statements
+  --> src/main.tsr:25:25
+   |
+25 |     scope as s { race { s.spawn { 1 } }; }
+   |                         ^^^^^^^^^^^^^
+   = help: do this work before the `race`, or in one of its tasks
+
+error[E0904]: a `select` arm waits for `recv` or `send` of a channel
+  --> src/main.tsr:28:18
+   |
+28 |     select { _ = sleep(1s) => {} }
+   |                  ^^^^^^^^^
+   = help: do this work in a task that sends its result through a channel
+
+error[E0904]: a `select` arm waits for `recv` or `send` of a channel
+  --> src/main.tsr:29:18
+   |
+29 |     select { x = xs.len() => {}, default => {} }
+   |                  ^^^^^^^^
+   = help: do this work in a task that sends its result through a channel
+
+error[E0904]: a `select` arm waits for `recv` or `send` of a channel
+  --> src/main.tsr:30:18
+   |
+30 |     select { _ = rx.try_recv() => {}, default => {} }
+   |                  ^^^^^^^^^^^^^
+   = help: do this work in a task that sends its result through a channel
+
+error[E0701]: unhandled failure: `send` fails with `Closed`
+  --> src/main.tsr:31:18
+   |
+31 |     select { _ = tx.send(1) => {}, default => {} }
+   |                  ^^
+   = help: mark the call with `try`, or handle the error with `catch`
+
+error[E0201]: expected `Int`, found `Str`
+  --> src/main.tsr:32:26
+   |
+32 |     select { _ = tx.send("x") catch {} => {}, default => {} }
+   |                          ^^^
+
+error[E0208]: `select` needs a pattern that matches every value; `some(x)` doesn't match `none`
+  --> src/main.tsr:33:14
+   |
+33 |     select { some(x) = rx.recv() => {}, default => {} }
+   |              ^^^^^^^
+   = help: use `guard … is some(x) else { … }` or `match`
+
+error[E0201]: expected an integer literal, found `Str`
+  --> src/main.tsr:34:53
+   |
+34 |     val y = select { _ = rx.recv() => 1, default => "text" };
+   |                                                     ^^^^^^
+
+error[E0904]: this `select` has no arms
+  --> src/main.tsr:35:5
+   |
+35 |     select {}
+   |     ^^^^^^^^^
+   = help: without an arm, it would wait forever
+
+error[E0202]: this `catch` doesn't cover `Bad`
+  --> src/main.tsr:38:13
+   |
+38 |     val n = f() catch {};
+   |             ^^^^^^^^^^^^
+   = help: add an arm for it, or `e => …` for every remaining error
+
+error[E0201]: `Even` is a variant: its fields are in parentheses
+  --> src/main.tsr:43:15
+   |
+43 |     match b { Worse.Even { n } => {}, _ => {} }
+   |               ^^^^^^^^^^^^^^^^
+   = help: write `Even(…)`
+
+error[E0201]: this pattern matches `Closed`, not an integer literal
+  --> src/main.tsr:44:15
+   |
+44 |     match 5 { Closed { x } => {} }
+   |               ^^^^^^^^^^^^
+
+error[E0201]: variant `Even` has fields: write `Even(…)`
+  --> src/main.tsr:45:32
+   |
+45 |     worse() catch { Odd => {}, Even => {}, Odder => {}, Closed => {} };
+   |                                ^^^^
+
+error[E0202]: this `catch` doesn't cover `.Odder`
+  --> src/main.tsr:46:5
+   |
+46 |     worse() catch { Bad => {}, Worse.Even(n) => println("{n}"), Closed => {} };
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   = help: add an arm for it, or `e => …` for every remaining error
+
+error[E1001]: `braces` requires capability `Stdio`
+  --> src/main.tsr:46:49
+   |
+46 |     worse() catch { Bad => {}, Worse.Even(n) => println("{n}"), Closed => {} };
+   |                                                 ^^^^^^^
+   |                                                 ------- `println` uses `Stdio`
+   = help: add `with Stdio` to the signature of `braces`
+

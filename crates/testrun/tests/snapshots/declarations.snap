@@ -1,0 +1,40 @@
+  ✓ passes  0.0 ms
+  ✗ an error  0.0 ms
+  ✗ panics  0.0 ms
+  ✓ waits  0.0 ms
+  ✓ group / calls its functions  0.0 ms
+  ✗ group / inner / sees them too  0.0 ms
+  ✓ rows [input="1", good=true]  0.0 ms
+  ✗ rows [input="", good=false]  0.0 ms
+  ✗ rows [input="8x", good=false]  0.0 ms
+  ✗ rows [input="11", good=false]  0.0 ms
+  ✗ iterator [x=1]  0.0 ms
+  ✓ iterator [x=3]  0.0 ms
+  ✓ constant [w="a"]  0.0 ms
+  ✓ constant [w="b"]  0.0 ms
+  ✓ map [k="a", v=1]  0.0 ms
+  ✓ range [i=1]  0.0 ms
+  ✓ range [i=2]  0.0 ms
+  ✓ no rows  0.0 ms
+  ✗ bad table  0.0 ms
+── an error ── src/main.tsr:27
+  error: bad digit x at 1
+── panics ── src/main.tsr:28
+  panic: assertion failed: maths
+    at src/main.tsr:28:17 in `test "panics"`
+── group / inner / sees them too ── src/main.tsr:36
+  panic: assertion failed
+    at src/main.tsr:36:32 in `test "sees them too"`
+── rows [input="", good=false] ── src/main.tsr:40
+  error: no digits
+── rows [input="8x", good=false] ── src/main.tsr:40
+  error: bad digit x at 1
+── rows [input="11", good=false] ── src/main.tsr:40
+  panic: assertion failed: 11 isn't good
+    at src/main.tsr:42:5 in `test "rows"`
+── iterator [x=1] ── src/main.tsr:45
+  panic: assertion failed
+    at src/main.tsr:45:58 in `test "iterator"`
+── bad table ── src/main.tsr:50
+  error: bad digit x at 0
+11 passed, 8 failed (0.0 ms)

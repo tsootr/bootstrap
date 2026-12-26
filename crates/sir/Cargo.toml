@@ -1,0 +1,19 @@
+[package]
+name = "sir"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+base.workspace = true
+db.workspace = true
+resolve.workspace = true
+syntax.workspace = true
+types.workspace = true
+
+[dev-dependencies]
+corpus.workspace = true
+
+[lints]
+workspace = true

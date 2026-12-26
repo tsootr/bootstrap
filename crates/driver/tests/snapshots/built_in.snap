@@ -1,0 +1,323 @@
+// @derive(Eq) on `Point`, built into the compiler, does the same as this code
+impl<T: Eq> Eq for Point<T> {
+    fn eq(self, other: Self) -> Bool {
+        self.x == other.x && self.y == other.y
+    }
+}
+
+// @derive(Ord) on `Point`, built into the compiler, does the same as this code
+impl<T: Ord> Ord for Point<T> {
+    fn cmp(self, other: Self) -> Ordering {
+        match self.x.cmp(other.x) {
+            .Equal => match self.y.cmp(other.y) {
+                .Equal => Ordering.Equal,
+                order => order,
+            }
+            order => order,
+        }
+    }
+}
+
+// @derive(Hash) on `Point`, built into the compiler, does the same as this code
+impl<T: Hash> Hash for Point<T> {
+    fn hash(self, mut h: Hasher) -> () {
+        self.x.hash(&h);
+        self.y.hash(&h);
+    }
+}
+
+// @derive(Debug) on `Point`, built into the compiler, does the same as this code
+impl<T: Debug> Debug for Point<T> {
+    fn debug(self) -> Str {
+        "Point {{ x: {self.x:?}, y: {self.y:?} }}"
+    }
+}
+
+// @derive(Copy) on `Point`, built into the compiler, does the same as this code
+impl<T: Copy> Copy for Point<T> {
+    fn copy(self) -> Self {
+        Self { x: self.x.copy(), y: self.y.copy() }
+    }
+}
+
+// @derive(Default) on `Point`, built into the compiler, does the same as this code
+impl<T: Default> Default for Point<T> {
+    fn default() -> Self {
+        Self { x: T.default(), y: T.default() }
+    }
+}
+
+// @derive(Eq) on `Id`, built into the compiler, does the same as this code
+impl Eq for Id {
+    fn eq(self, other: Self) -> Bool {
+        self.0 == other.0 && self.1 == other.1
+    }
+}
+
+// @derive(Ord) on `Id`, built into the compiler, does the same as this code
+impl Ord for Id {
+    fn cmp(self, other: Self) -> Ordering {
+        match self.0.cmp(other.0) {
+            .Equal => match self.1.cmp(other.1) {
+                .Equal => Ordering.Equal,
+                order => order,
+            }
+            order => order,
+        }
+    }
+}
+
+// @derive(Hash) on `Id`, built into the compiler, does the same as this code
+impl Hash for Id {
+    fn hash(self, mut h: Hasher) -> () {
+        self.0.hash(&h);
+        self.1.hash(&h);
+    }
+}
+
+// @derive(Debug) on `Id`, built into the compiler, does the same as this code
+impl Debug for Id {
+    fn debug(self) -> Str {
+        "Id({self.0:?}, {self.1:?})"
+    }
+}
+
+// @derive(Copy) on `Id`, built into the compiler, does the same as this code
+impl Copy for Id {
+    fn copy(self) -> Self {
+        Self(self.0.copy(), self.1.copy())
+    }
+}
+
+// @derive(Eq) on `Shape`, built into the compiler, does the same as this code
+impl Eq for Shape {
+    fn eq(self, other: Self) -> Bool {
+        match self {
+            .Circle(r) => match other {
+                .Circle(other_r) => r == other_r,
+                _ => false,
+            }
+            .Rect(_0, _1) => match other {
+                .Rect(other_0, other_1) => _0 == other_0 && _1 == other_1,
+                _ => false,
+            }
+            .Dot => match other {
+                .Dot => true,
+                _ => false,
+            }
+            .Line => match other {
+                .Line => true,
+                _ => false,
+            }
+        }
+    }
+}
+
+// @derive(Ord) on `Shape`, built into the compiler, does the same as this code
+impl Ord for Shape {
+    fn cmp(self, other: Self) -> Ordering {
+        match self {
+            .Circle(r) => match other {
+                .Circle(other_r) => match r.cmp(other_r) {
+                    .Equal => Ordering.Equal,
+                    order => order,
+                }
+                .Rect(_, _) | .Dot | .Line => Ordering.Less,
+            }
+            .Rect(_0, _1) => match other {
+                .Rect(other_0, other_1) => match _0.cmp(other_0) {
+                    .Equal => match _1.cmp(other_1) {
+                        .Equal => Ordering.Equal,
+                        order => order,
+                    }
+                    order => order,
+                }
+                .Dot | .Line => Ordering.Less,
+                _ => Ordering.Greater,
+            }
+            .Dot => match other {
+                .Dot => Ordering.Equal,
+                .Line => Ordering.Less,
+                _ => Ordering.Greater,
+            }
+            .Line => match other {
+                .Line => Ordering.Equal,
+                _ => Ordering.Greater,
+            }
+        }
+    }
+}
+
+// @derive(Hash) on `Shape`, built into the compiler, does the same as this code
+impl Hash for Shape {
+    fn hash(self, mut h: Hasher) -> () {
+        match self {
+            .Circle(r) => {
+                0.hash(&h);
+                r.hash(&h);
+            }
+            .Rect(_0, _1) => {
+                1.hash(&h);
+                _0.hash(&h);
+                _1.hash(&h);
+            }
+            .Dot => { 2.hash(&h); }
+            .Line => { 3.hash(&h); }
+        }
+    }
+}
+
+// @derive(Debug) on `Shape`, built into the compiler, does the same as this code
+impl Debug for Shape {
+    fn debug(self) -> Str {
+        match self {
+            .Circle(r) => "Circle(r: {r:?})",
+            .Rect(_0, _1) => "Rect({_0:?}, {_1:?})",
+            .Dot => "Dot",
+            .Line => "Line",
+        }
+    }
+}
+
+// @derive(Copy) on `Shape`, built into the compiler, does the same as this code
+impl Copy for Shape {
+    fn copy(self) -> Self {
+        match self {
+            .Circle(r) => .Circle(r: r.copy()),
+            .Rect(_0, _1) => .Rect(_0.copy(), _1.copy()),
+            .Dot => .Dot,
+            .Line => .Line,
+        }
+    }
+}
+
+// @derive(Default) on `Shape`, built into the compiler, does the same as this code
+impl Default for Shape {
+    fn default() -> Self {
+        .Dot
+    }
+}
+
+// @derive(Default) on `Settings`, built into the compiler, does the same as this code
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            port: 8080,
+            name: Str.default(),
+            tags: List<Str>.default(),
+            shape: Shape.default(),
+            limit: Option<Int>.default(),
+        }
+    }
+}
+
+// @derive(Debug) on `Settings`, built into the compiler, does the same as this code
+impl Debug for Settings {
+    fn debug(self) -> Str {
+        "Settings {{ port: {self.port:?}, name: {self.name:?}, tags: {self.tags:?}, shape: {self.shape:?}, limit: {self.limit:?} }}"
+    }
+}
+
+// @derive(Eq) on `Settings`, built into the compiler, does the same as this code
+impl Eq for Settings {
+    fn eq(self, other: Self) -> Bool {
+        self.port == other.port
+            && self.name == other.name
+            && self.tags == other.tags
+            && self.shape == other.shape
+            && self.limit == other.limit
+    }
+}
+
+// @derive(Copy) on `Empty`, built into the compiler, does the same as this code
+impl Copy for Empty {
+    fn copy(self) -> Self {
+        Self {}
+    }
+}
+
+// @derive(Debug) on `Empty`, built into the compiler, does the same as this code
+impl Debug for Empty {
+    fn debug(self) -> Str {
+        "Empty {{}}"
+    }
+}
+
+// @derive(Default) on `Empty`, built into the compiler, does the same as this code
+impl Default for Empty {
+    fn default() -> Self {
+        Self {}
+    }
+}
+
+// @derive(Error) on `Failure`, built into the compiler, does the same as this code
+impl Show for Failure {
+    fn show(self) -> Str {
+        match self {
+            .Bad(cause) => "cannot parse: {cause}",
+            .Numbered(_0) => "code {_0}",
+            .GoneAway => "gone",
+        }
+    }
+}
+// `source` lends the field that the attribute names, which only the
+// compiler can write.
+impl Error for Failure {
+    fn code(self) -> Str {
+        match self {
+            .Bad(cause) => "bad",
+            .Numbered(_0) => "numbered",
+            .GoneAway => "gone_away",
+        }
+    }
+}
+impl From<ParseIntError> for Failure {
+    fn from(own x: ParseIntError) -> Self {
+        .Bad(cause: x)
+    }
+}
+
+// @derive(Debug) on `Failure`, built into the compiler, does the same as this code
+impl Debug for Failure {
+    fn debug(self) -> Str {
+        match self {
+            .Bad(cause) => "Bad(cause: {cause:?})",
+            .Numbered(_0) => "Numbered({_0:?})",
+            .GoneAway => "GoneAway",
+        }
+    }
+}
+
+// @derive(Error) on `Missing`, built into the compiler, does the same as this code
+impl Show for Missing {
+    fn show(self) -> Str {
+        match self {
+            Missing { what, count } => "no {what}: {count:>3}",
+        }
+    }
+}
+impl Error for Missing {
+    fn code(self) -> Str {
+        match self {
+            Missing { what, count } => "missing",
+        }
+    }
+}
+
+// @derive(Debug) on `Missing`, built into the compiler, does the same as this code
+impl Debug for Missing {
+    fn debug(self) -> Str {
+        "Missing {{ what: {self.what:?}, count: {self.count:?} }}"
+    }
+}
+
+Point { x: 1, y: 2 } false true Less Greater
+Point { x: 0, y: 0 }
+[Id(1, "z"), Id(2, "a"), Id(2, "b")]
+[Circle(r: 4), Circle(r: 5), Rect(1, 1), Rect(1, 2), Dot, Line] Dot
+6 some(1)
+Settings { port: 8080, name: "", tags: [], shape: Dot, limit: none } true
+Empty {} Empty {}
+code 4 numbered gone gone_away
+no disk:   7 missing
+cannot parse: invalid digit 'x' at position 0

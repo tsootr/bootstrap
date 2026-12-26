@@ -1,0 +1,18 @@
+error[E1002]: `with` on an `impl` for `Temp`, which isn't a struct or an enum of this module
+  --> src/main.tsr:4:20
+   |
+ 4 | impl Says for Temp with Clock { fn says(self) -> () {} }
+   |                    ^^^^^^^^^^
+   = help: wrap the type in a struct of this module
+
+error[E1001]: creating `Temp` requires capability `Stdio`
+  --> src/main.tsr:7:22
+   |
+ 7 | fn make() -> Temp => Temp { path: "a" };
+   |                      ^^^^
+  ::: src/files/files.tsr:3:20
+   |
+ 3 | impl Drop for Temp with Stdio {
+   |                    ---------- a `Temp` keeps the `Stdio` it is created with
+   = help: add `with Stdio` to the signature of `make`
+

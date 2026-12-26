@@ -1,0 +1,186 @@
+fn ~.takes(own n: Node) -> File [owned] {
+    val f: File is n.(Leaf).0
+    val b: File is n.(Two).1
+    mut _3: Bool
+    mut _4: Bool
+bb0:
+    live _3
+    v6 = const true : Bool
+    store.init _3, v6
+    live _4
+    v7 = const true : Bool
+    store.init _4, v7
+    v1 = tag n : Int
+    switch v1 { 0 => bb2, 1 => bb3, 2 => bb4, _ => bb5 }
+bb1(v0: File):
+    v8 = load.copy _3 : Bool
+    branch v8 ? bb6 : bb7
+bb2:
+    live f
+    v2 = load.move n.(Leaf).0 : File
+    v11 = const false : Bool
+    store.init _3, v11
+    dead f
+    goto bb1(v2)
+bb3:
+    live b
+    v3 = load.move n.(Two).1 : File
+    v12 = const false : Bool
+    store.init _4, v12
+    dead b
+    goto bb1(v3)
+bb4:
+    v4 = const "e" : Str
+    v5 = call ~.file(v4) : File cleanup bb15
+    drop v4
+    goto bb1(v5)
+bb5:
+    unreachable
+bb6:
+    v9 = load.copy _4 : Bool
+    branch v9 ? bb9 : bb10
+bb7:
+    v10 = load.copy _4 : Bool
+    branch v10 ? bb12 : bb13
+bb8:
+    return v0
+bb9:
+    drop n
+    goto bb11
+bb10:
+    drop n.(Two).0
+    goto bb11
+bb11:
+    goto bb8
+bb12:
+    goto bb14
+bb13:
+    goto bb14
+bb14:
+    goto bb8
+bb15: cleanup
+    drop v4
+    drop n
+    resume
+}
+
+fn ~.borrows(n: Node) -> Int [owned] {
+    val f: File is n.(Leaf).0
+    val a: File is n.(Two).0
+    val b: File is n.(Two).1
+bb0:
+    v1 = tag n : Int
+    switch v1 { 0 => bb2, 1 => bb3, 2 => bb4, _ => bb5 }
+bb1(v0: Int):
+    return v0
+bb2:
+    live f
+    v2 = call std/prelude.Str.len(read n.(Leaf).0.name) : Int
+    dead f
+    goto bb1(v2)
+bb3:
+    live a
+    live b
+    v3 = call ~.log(read n.(Two).0.name) : ()
+    v4 = call std/prelude.Str.len(read n.(Two).1.name) : Int
+    dead b
+    dead a
+    goto bb1(v4)
+bb4:
+    v5 = const 0 : Int
+    goto bb1(v5)
+bb5:
+    unreachable
+}
+
+fn ~.then_used(own n: Node) -> Node [owned] {
+    val f: File is n.(Leaf).0
+bb0:
+    v0 = tag n : Int
+    switch v0 { 0 => bb2, _ => bb3 }
+bb1:
+    v3 = const () : ()
+    v4 = load.move n : Node
+    return v4
+bb2:
+    live f
+    v1 = call ~.log(read n.(Leaf).0.name) : () cleanup bb4
+    dead f
+    goto bb1
+bb3:
+    v2 = const () : ()
+    goto bb1
+bb4: cleanup
+    drop n
+    resume
+}
+
+fn ~.guard_borrows(own o: Option<File>) -> () [owned] {
+    val f: File is o.(some).0
+    mut _2: Bool
+bb0:
+    live _2
+    v7 = const true : Bool
+    store.init _2, v7
+    v0 = tag o : Int
+    switch v0 { 0 => bb2, 1 => bb6, _ => bb7 }
+bb1:
+    v5 = const () : ()
+    v6 = const () : ()
+    v8 = load.copy _2 : Bool
+    branch v8 ? bb8 : bb9
+bb2:
+    live f
+    v1 = call ~.look(read o.(some).0) : Bool cleanup bb11
+    branch v1 ? bb3 : bb4
+bb3:
+    v2 = load.move o.(some).0 : File
+    v9 = const false : Bool
+    store.init _2, v9
+    v3 = call ~.keep(own v2) : ()
+    dead f
+    goto bb1
+bb4:
+    dead f
+    goto bb5
+bb5:
+    v4 = const () : ()
+    goto bb1
+bb6:
+    goto bb5
+bb7:
+    unreachable
+bb8:
+    drop o
+    goto bb10
+bb9:
+    goto bb10
+bb10:
+    return v6
+bb11: cleanup
+    drop o
+    resume
+}
+
+fn ~.destructured(own p: (File, File)) -> () [owned] {
+    val a: File is p.0
+    val b: File is p.1
+bb0:
+    live a
+    live b
+    v0 = call ~.log(read p.0.name) : () cleanup bb1
+    v1 = load.move p.1 : File
+    v2 = call ~.keep(own v1) : () cleanup bb2
+    v3 = const () : ()
+    dead b
+    dead a
+    drop p.0
+    return v3
+bb1: cleanup
+    drop p
+    resume
+bb2: cleanup
+    drop p.0
+    resume
+}
+

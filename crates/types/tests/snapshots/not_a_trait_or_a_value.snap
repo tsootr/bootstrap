@@ -1,0 +1,66 @@
+error[E0124]: expected a trait, found the type `(A, A)`
+  --> src/main.tsr:3:6
+   |
+ 3 | impl (A, A) for Str {}
+   |      ^^^^^^
+
+error[E0124]: expected a trait, found the type `[A; 2]`
+  --> src/main.tsr:4:6
+   |
+ 4 | impl [A; 2] for Int {}
+   |      ^^^^^^
+
+error[E0205]: the type `E` can't be called
+  --> src/main.tsr:5:27
+   |
+ 5 | fn f<E>() -> () { val a = E(1); E; }
+   |                           ^
+
+error[E0124]: `E` is a type, not a value
+  --> src/main.tsr:5:33
+   |
+ 5 | fn f<E>() -> () { val a = E(1); E; }
+   |                                 ^
+
+error[E0124]: `T.Item` is an associated type, not a trait
+  --> src/main.tsr:8:14
+   |
+ 8 | impl<T: Put> T.Item for H<T> {}
+   |              ^^^^^^
+
+error[E0124]: `T.Item` is an associated type, not a trait
+  --> src/main.tsr:9:17
+   |
+ 9 | fn g<T: Put, U: T.Item>(u: U) -> () {}
+   |                 ^^^^^^
+
+error[E0124]: `Self.Item` is an associated type, not a trait
+  --> src/main.tsr:10:12
+   |
+10 | trait Own: Self.Item { type Item; }
+   |            ^^^^^^^^^
+
+error[E0124]: expected a trait, found the type `Self`
+  --> src/main.tsr:11:25
+   |
+11 | trait Same { fn same<T: Self>(self, x: T) -> (); }
+   |                         ^^^^
+
+error[E0204]: no method `len` on `Never`
+  --> src/main.tsr:13:24
+   |
+13 |     val a = panic("x").len();
+   |                        ^^^
+
+error[E0604]: `Never` doesn't implement `Index`
+  --> src/main.tsr:14:13
+   |
+14 |     val b = panic("x")[0];
+   |             ^^^^^^^^^^^^^
+
+error[E0604]: `Never` doesn't implement `Iterable`
+  --> src/main.tsr:15:14
+   |
+15 |     for x in panic("x") {}
+   |              ^^^^^^^^^^
+

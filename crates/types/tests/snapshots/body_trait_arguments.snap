@@ -1,0 +1,15 @@
+error[E0606]: `Sub` is implemented twice for `M`
+  --> src/main.tsr:5:1
+   |
+ 3 | impl Sub for M { type Output = Int; fn sub(self, other: M) -> Int => self.n - other.n; }
+   | ---------------------------------------------------------------------------------------- the other implementation
+ 5 | impl Sub<M> for M { type Output = Int; fn sub(self, other: M) -> Int => 0; }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[E0604]: `M` doesn't implement `Sub<Str>`
+  --> src/main.tsr:7:28
+   |
+ 7 | fn wrong(a: M) -> M => a - "x";
+   |                            ^^^
+   = note: `-` requires `Sub`
+

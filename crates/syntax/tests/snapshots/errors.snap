@@ -1,0 +1,47 @@
+== fn f( { }
+(FN_DECL fn f (PARAM_LIST ( (PARAM)) (BLOCK { }))
+!! 6..7: expected a name, found `{`
+
+== fn f(a: dyn Shape, b: List<dyn A + B>) -> dyn C { a }
+(FN_DECL fn f (PARAM_LIST ( (PARAM a : dyn (PATH_TYPE (PATH Shape))) , (PARAM b : (PATH_TYPE (PATH List) (TYPE_ARGS < dyn (TRAIT_SUM_TYPE (BOUNDS (PATH_TYPE (PATH A)) + (PATH_TYPE (PATH B)))) >))) )) (RET_TYPE -> dyn (PATH_TYPE (PATH C))) (BLOCK { (NAME_REF a) }))
+!! 8..11: Tsootr has no `dyn`
+   instead: leave it out: the name of a trait is already a type
+!! 27..30: Tsootr has no `dyn`
+   instead: leave it out: the name of a trait is already a type
+!! 42..45: Tsootr has no `dyn`
+   instead: leave it out: the name of a trait is already a type
+
+== val x = ;
+(LET_STMT val (IDENT_PAT x) = ;)
+!! 8..9: expected an expression, found `;`
+
+== struct S { a: Int b: Int }
+(STRUCT_DECL struct S (FIELD_LIST { (FIELD a : (PATH_TYPE (PATH Int))) (FIELD b : (PATH_TYPE (PATH Int))) }))
+!! 18..19: expected `,` between fields, found `b`
+
+== fn g() -> () { val y = 1 val z = 2; }
+(FN_DECL fn g (PARAM_LIST ( )) (RET_TYPE -> (TUPLE_TYPE ( ))) (BLOCK { (LET_STMT val (IDENT_PAT y) = (LITERAL 1)) (LET_STMT val (IDENT_PAT z) = (LITERAL 2) ;) }))
+!! 25..28: expected `;`, found `val`
+
+== impl T { 42 fn ok() -> () {} }
+(IMPL_DECL impl (PATH_TYPE (PATH T)) (ITEM_LIST { (ERROR_NODE 42) (FN_DECL fn ok (PARAM_LIST ( )) (RET_TYPE -> (TUPLE_TYPE ( ))) (BLOCK { })) }))
+!! 9..11: expected a function, constant or type, found a number
+
+== class Foo {}
+(ERROR_NODE class Foo { })
+!! 0..5: Tsootr has no classes
+   instead: use `struct Foo { … }` with `impl Foo { … }`; for types that share functions, use a `trait`
+
+== val s = a < b < c;
+(LET_STMT val (IDENT_PAT s) = (BIN_EXPR (BIN_EXPR (NAME_REF a) < (NAME_REF b)) < (NAME_REF c)) ;)
+!! 14..15: `<` can't follow another operator of the same kind: add parentheses
+
+== fn h() -> () { if P { a: 1 }.a == 1 {} while x { outer: for i in y {} } }
+   fn j() -> () { match 1 { 1 => , _ => } val z = 1 catch ; }
+(FN_DECL fn h (PARAM_LIST ( )) (RET_TYPE -> (TUPLE_TYPE ( ))) (BLOCK { (EXPR_STMT (IF_EXPR if (BIN_EXPR (FIELD_EXPR (STRUCT_LIT (NAME_REF P) { (STRUCT_LIT_FIELD a : (LITERAL 1)) }) . a) == (LITERAL 1)) (BLOCK { }))) (WHILE_EXPR while (NAME_REF x) (BLOCK { (FOR_EXPR (LABEL outer :) for (IDENT_PAT i) in (NAME_REF y) (BLOCK { })) })) }))
+(FN_DECL fn j (PARAM_LIST ( )) (RET_TYPE -> (TUPLE_TYPE ( ))) (BLOCK { (EXPR_STMT (MATCH_EXPR match (LITERAL 1) (MATCH_ARMS { (MATCH_ARM (LITERAL_PAT 1) =>) , (MATCH_ARM (WILDCARD_PAT _) =>) }))) (LET_STMT val (IDENT_PAT z) = (CATCH_EXPR (LITERAL 1) catch) ;) }))
+!! 20..21: a struct literal needs parentheses here: `(T { … })`
+!! 104..105: expected the value of the arm, found `,`
+!! 111..112: expected the value of the arm, found `}`
+!! 129..130: expected a value or a block after `catch`, found `;`
+

@@ -1,0 +1,60 @@
+error[E0002]: the type parameter `T` can't have a default here
+  --> src/main.tsr:1:14
+   |
+ 1 | struct A<T = Int> { x: T }
+   |              ^^^
+   = help: only type parameters of traits and functions can have one
+
+error[E0002]: the type parameter `T` can't have a default here
+  --> src/main.tsr:2:12
+   |
+ 2 | enum B<T = Int> { X(x: T) }
+   |            ^^^
+   = help: only type parameters of traits and functions can have one
+
+error[E0002]: the type parameter `T` can't have a default here
+  --> src/main.tsr:3:12
+   |
+ 3 | type C<T = Int> = List<T>;
+   |            ^^^
+   = help: only type parameters of traits and functions can have one
+
+error[E0002]: the type parameter `T` can't have a default here
+  --> src/main.tsr:4:10
+   |
+ 4 | impl<T = Int> A<T> {}
+   |          ^^^
+   = help: only type parameters of traits and functions can have one
+
+error[E0605]: the type parameter `T` can't have a default in the `impl` of a trait
+  --> src/main.tsr:10:42
+   |
+10 | impl Made for Int { fn made<T: Default = Str>(self) -> T => T.default(); }
+   |                                          ^^^
+   = help: a call uses the default that the trait declares: write it there
+
+error[E0204]: no method `len` on `Int`
+  --> src/main.tsr:20:20
+   |
+20 |     run(fn(n) => n.len());
+   |                    ^^^
+
+error[E0604]: `fn(_, _, _) -> _` doesn't implement `Step<_>`
+  --> src/main.tsr:22:5
+   |
+22 |     run(fn(a, b, c) => a);
+   |     ^^^
+   = note: `run` requires `H: Step<Args>`
+
+error[E0201]: expected `Int`, found `List<_>`
+  --> src/main.tsr:24:18
+   |
+24 |     val a: Int = list();
+   |                  ^^^^^^
+
+error[E0201]: `both` takes 2 type arguments, found 1
+  --> src/main.tsr:27:5
+   |
+27 |     both<Int>(1);
+   |     ^^^^
+

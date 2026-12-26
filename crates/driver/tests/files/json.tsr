@@ -1,0 +1,97 @@
+//! `decode(encode(x)) == x`, for types with `@derive(Data)`.
+
+import std/data.{Data};
+import std/json;
+import std/json.{Json};
+import std/testing/gen;
+
+@derive(Data, Arbitrary, Eq, Debug)
+struct Simple { id: Int, name: Str, share: Float, on: Bool, small: Int8, big: UInt }
+
+@derive(Data, Arbitrary, Eq, Debug)
+enum Plan {
+    Free,
+    Pro,
+    @data(rename: "not so small") Big,
+}
+
+@derive(Data, Arbitrary, Eq, Debug)
+enum Payment { Cash, Card(last4: Str, plan: Plan), Pair(Int, Str), Whole(Simple) }
+
+@derive(Data, Arbitrary, Eq, Debug)
+struct Id(Int);
+
+@derive(Data, Arbitrary, Eq, Debug)
+struct Pair(Str, Option<Bool>);
+
+@derive(Data, Arbitrary, Eq, Debug)
+@data(rename_all: "camelCase", deny_unknown)
+struct Nested {
+    first_plan: Plan,
+    all_payments: List<Payment>,
+    by_name: Map<Str, List<Int>>,
+    by_id: Map<Int, Pair>,
+    id: Id,
+    note: Option<Str>,
+}
+
+@derive(Data, Arbitrary, Eq, Debug)
+struct Flat {
+    before: Int,
+    @data(flatten) simple: Simple,
+    after: Option<Int>,
+}
+
+@derive(Data, Arbitrary, Eq, Debug)
+struct Page<T> { items: List<T>, to: Int, from: Int }
+
+/// Reads back what is written, in both layouts and dialects, and with every
+/// comma and bracket in place for the dynamic value too.
+fn survives<T: Data + Eq + Debug>(x: T) -> () fails json.DecodeError {
+    val text = json.encode(x);
+    assert(try json.decode<T>(text) == x, "{text}");
+    assert(try json.decode<T>(json.encode(x, pretty: true)) == x, "{text}");
+    assert(try json.decode<T>(text, dialect: .Json5) == x, "{text}");
+    val any = try json.parse(text);
+    assert(try json.parse(json.encode(any)) == any, "{text}");
+}
+
+@cases(25)
+test "simple" for (x: Simple) in any {
+    try survives(x);
+}
+
+@cases(15)
+test "nested" for (x: Nested) in any {
+    try survives(x);
+}
+
+@cases(25)
+test "enums" for (x: Payment) in any {
+    try survives(x);
+}
+
+@cases(25)
+test "flattened" for (x: Flat) in any {
+    try survives(x);
+}
+
+@cases(25)
+test "with type parameters" for (x: Page<Option<Plan>>) in any {
+    try survives(x);
+}
+
+test "strings" for (s: Str) in any {
+    expect_eq(try json.parse(json.encode(s)), Json.Str(s));
+}
+
+/// Whatever the text is, reading it gives a value or an error.
+@cases(300)
+test "no text makes it panic" for (s: Str) in gen.str(0..12, r"""{}[]:,"\u01-+.eE/*ntI' """) {
+    for d in [json.Dialect.Strict, .Json5] {
+        match Result.of(fn() => try json.parse(s, dialect: d)) {
+            ok(v) => if d == .Strict { expect_eq(try json.parse(json.encode(v)), v); }
+            err(e) => expect(e is .Syntax(..)),
+        }
+    }
+}

@@ -1,0 +1,964 @@
+=====
+fn main() -> () {
+    val xs = [1, 2, 3]
+    xs.push(4)
+    val n = 1
+    n = 2
+}
+-----
+error[E0120]: `xs` is a `val`
+  --> src/main.tsr:3:5
+   |
+ 2 |     val xs = [1, 2, 3]
+   |         -- declared here
+ 3 |     xs.push(4)
+   |     ^^
+   = help: declare it with `mut xs = …`
+
+error[E0120]: `n` is a `val`
+  --> src/main.tsr:5:5
+   |
+ 4 |     val n = 1
+   |         - declared here
+ 5 |     n = 2
+   |     ^
+   = help: declare it with `mut n = …`
+
+=====
+enum Color { Red }
+struct Conf { limit: Int }
+trait Lim { val D: Int; val M: Int = 1; }
+struct P { n: Int }
+impl P { val L: List<Int> = [1]; val C: Conf = Conf { limit: 1 }; }
+impl Lim for P { val D: Int = 1; }
+impl P { fn own(self) -> () { Self.D = 2; } }
+val G: Int = 1;
+val XS: List<Int> = [1];
+fn mk() -> Int => 1;
+fn many() -> List<Int> => [1];
+fn bump(mut n: Int) -> () { n += 1; }
+fn of<T: Lim>(x: T) -> () { T.D = 2; }
+
+fn right(own ys: List<Int>) -> () {
+    mut l = P.L.copy();
+    l.push(P.D);
+    mut xs = [G];
+    xs[G - 1] = P.C.limit;
+    for mut x in xs { x += G; }
+    for mut y in ys { y += 1; }
+    val taken = [1];
+    for mut x in own taken { x += 1; }
+    val range = 0..2;
+    for mut i in range { i += 1; }
+    for mut x in many() { x += 1; }
+    many().push(2);
+    _ = mk();
+    val once: Int;
+    once = 1;
+}
+
+fn wrong(ys: List<Int>) -> () {
+    G = 2;
+    G += 1;
+    (G) = 2;
+    XS[0] = 2;
+    XS.push(2);
+    P.D = 2;
+    P.M = 2;
+    P.L.push(2);
+    P.L[0] = 2;
+    P.C.limit = 2;
+    bump(&G);
+    bump(&P.C.limit);
+    for mut x in XS { x += 1; }
+    val zs = [1];
+    for mut z in zs { z += 1; }
+    for mut y in ys { y += 1; }
+    mk() = 2;
+    many()[0] = 2;
+    mk() += 1;
+    Color.Red = .Red;
+    mk = mk;
+    1 = 2;
+}
+-----
+error[E0120]: `Self.D` is a constant, so it can't be changed
+  --> src/main.tsr:7:31
+   |
+ 7 | impl P { fn own(self) -> () { Self.D = 2; } }
+   |                               ^^^^^^
+   = help: change a `mut` variable that starts with its value
+
+error[E0120]: `T.D` is a constant, so it can't be changed
+  --> src/main.tsr:13:29
+   |
+13 | fn of<T: Lim>(x: T) -> () { T.D = 2; }
+   |                             ^^^
+   = help: change a `mut` variable that starts with its value
+
+error[E0120]: `G` is a constant, so it can't be changed
+  --> src/main.tsr:34:5
+   |
+34 |     G = 2;
+   |     ^
+   = help: change a `mut` variable that starts with its value
+
+error[E0120]: `G` is a constant, so it can't be changed
+  --> src/main.tsr:35:5
+   |
+35 |     G += 1;
+   |     ^
+   = help: change a `mut` variable that starts with its value
+
+error[E0120]: `G` is a constant, so it can't be changed
+  --> src/main.tsr:36:6
+   |
+36 |     (G) = 2;
+   |      ^
+   = help: change a `mut` variable that starts with its value
+
+error[E0120]: `XS` is a constant, so it can't be changed
+  --> src/main.tsr:37:5
+   |
+37 |     XS[0] = 2;
+   |     ^^
+   = help: change a `mut` variable that starts with its value
+
+error[E0120]: `XS` is a constant, so it can't be changed
+  --> src/main.tsr:38:5
+   |
+38 |     XS.push(2);
+   |     ^^
+   = help: change a `mut` variable that starts with its value
+
+error[E0120]: `P.D` is a constant, so it can't be changed
+  --> src/main.tsr:39:5
+   |
+39 |     P.D = 2;
+   |     ^^^
+   = help: change a `mut` variable that starts with its value
+
+error[E0120]: `P.M` is a constant, so it can't be changed
+  --> src/main.tsr:40:5
+   |
+40 |     P.M = 2;
+   |     ^^^
+   = help: change a `mut` variable that starts with its value
+
+error[E0120]: `P.L` is a constant, so it can't be changed
+  --> src/main.tsr:41:5
+   |
+41 |     P.L.push(2);
+   |     ^^^
+   = help: change a `mut` variable that starts with its value
+
+error[E0120]: `P.L` is a constant, so it can't be changed
+  --> src/main.tsr:42:5
+   |
+42 |     P.L[0] = 2;
+   |     ^^^
+   = help: change a `mut` variable that starts with its value
+
+error[E0120]: `P.C` is a constant, so it can't be changed
+  --> src/main.tsr:43:5
+   |
+43 |     P.C.limit = 2;
+   |     ^^^
+   = help: change a `mut` variable that starts with its value
+
+error[E0120]: `G` is a constant, so it can't be changed
+  --> src/main.tsr:44:11
+   |
+44 |     bump(&G);
+   |           ^
+   = help: change a `mut` variable that starts with its value
+
+error[E0120]: `P.C` is a constant, so it can't be changed
+  --> src/main.tsr:45:11
+   |
+45 |     bump(&P.C.limit);
+   |           ^^^
+   = help: change a `mut` variable that starts with its value
+
+error[E0120]: `XS` is a constant, so it can't be changed
+  --> src/main.tsr:46:18
+   |
+46 |     for mut x in XS { x += 1; }
+   |                  ^^
+   = help: change a `mut` variable that starts with its value
+
+error[E0120]: `zs` is a `val`
+  --> src/main.tsr:48:18
+   |
+47 |     val zs = [1];
+   |         -- declared here
+48 |     for mut z in zs { z += 1; }
+   |                  ^^
+   = help: declare it with `mut zs = …`
+
+error[E0120]: parameter `ys` can't be changed
+  --> src/main.tsr:49:18
+   |
+33 | fn wrong(ys: List<Int>) -> () {
+   |          -- declared here
+49 |     for mut y in ys { y += 1; }
+   |                  ^^
+   = help: take it as `mut ys` to change the caller's value
+
+error[E0120]: `mk()` isn't a variable or a part of one, so it can't be assigned
+  --> src/main.tsr:50:5
+   |
+50 |     mk() = 2;
+   |     ^^^^
+
+error[E0120]: `many()[0]` isn't a variable or a part of one, so it can't be assigned
+  --> src/main.tsr:51:5
+   |
+51 |     many()[0] = 2;
+   |     ^^^^^^^^^
+
+error[E0120]: `mk()` isn't a variable or a part of one, so it can't be assigned
+  --> src/main.tsr:52:5
+   |
+52 |     mk() += 1;
+   |     ^^^^
+
+error[E0120]: `Color.Red` isn't a variable or a part of one, so it can't be assigned
+  --> src/main.tsr:53:5
+   |
+53 |     Color.Red = .Red;
+   |     ^^^^^^^^^
+
+error[E0120]: `mk` isn't a variable or a part of one, so it can't be assigned
+  --> src/main.tsr:54:5
+   |
+54 |     mk = mk;
+   |     ^^
+
+error[E0120]: `1` isn't a variable or a part of one, so it can't be assigned
+  --> src/main.tsr:55:5
+   |
+55 |     1 = 2;
+   |     ^
+
+=====
+fn f(ok: Bool) -> Str {
+    if ok {
+        val msg = "yes"
+    } else {
+        val msg = "no"
+    }
+    msg
+}
+-----
+error[E0121]: `msg` is not in scope here
+  --> src/main.tsr:7:5
+   |
+ 5 |         val msg = "no"
+   |             --- declared in a block that has ended
+ 7 |     msg
+   |     ^^^
+
+=====
+fn main() -> () {
+    total = 0
+}
+-----
+error[E0122]: `total` is not declared
+  --> src/main.tsr:2:5
+   |
+ 2 |     total = 0
+   |     ^^^^^
+   = help: declare it with `mut total = …`
+
+=====
+fn main() -> () {
+    val x = 1
+    val x = 2
+}
+-----
+error[E0123]: `x` is already declared in this function
+  --> src/main.tsr:3:9
+   |
+ 2 |     val x = 1
+   |         - declared here
+ 3 |     val x = 2
+   |         ^
+   = help: choose another name, or assign to it without `val`
+
+=====
+fn main() -> () {
+    val count = 1
+    val y = coutn + 1
+}
+-----
+error[E0124]: no value `coutn` in scope
+  --> src/main.tsr:3:13
+   |
+ 3 |     val y = coutn + 1
+   |             ^^^^^
+   = help: did you mean `count`?
+
+=====
+fn main() -> Int { 3 }
+-----
+error[E0125]: `main` can't return a value
+  --> src/main.tsr:1:4
+   |
+ 1 | fn main() -> Int { 3 }
+   |    ^^^^
+   = help: write `fn main() -> ()`, `fn main(args: List<Str>) -> ()`, or one of them with `fails`
+
+=====
+fn main(n: Int) -> () {}
+-----
+error[E0125]: `main` takes nothing, or one `List<Str>`
+  --> src/main.tsr:1:4
+   |
+ 1 | fn main(n: Int) -> () {}
+   |    ^^^^
+   = help: write `fn main() -> ()`, `fn main(args: List<Str>) -> ()`, or one of them with `fails`
+
+=====
+fn main(a: List<Str>, b: Int) -> () {}
+-----
+error[E0125]: `main` takes nothing, or one `List<Str>`
+  --> src/main.tsr:1:4
+   |
+ 1 | fn main(a: List<Str>, b: Int) -> () {}
+   |    ^^^^
+   = help: write `fn main() -> ()`, `fn main(args: List<Str>) -> ()`, or one of them with `fails`
+
+=====
+fn main<T>() -> () {}
+-----
+error[E0125]: `main` can't have type parameters
+  --> src/main.tsr:1:4
+   |
+ 1 | fn main<T>() -> () {}
+   |    ^^^^
+   = help: write `fn main() -> ()`, `fn main(args: List<Str>) -> ()`, or one of them with `fails`
+
+=====
+comptime fn main() -> () {}
+-----
+error[E0125]: `main` can't be a `comptime fn`
+  --> src/main.tsr:1:13
+   |
+ 1 | comptime fn main() -> () {}
+   |             ^^^^
+   = help: write `fn main() -> ()`, `fn main(args: List<Str>) -> ()`, or one of them with `fails`
+
+=====
+fn main(args: List<Str>) -> () fails ParseIntError {}
+-----
+=====
+fn main() -> () {
+    val a: Int = "text"
+    val b: Float = max<Float>(1.0, 2)
+    val c: Str = 1
+}
+-----
+error[E0201]: expected `Int`, found `Str`
+  --> src/main.tsr:2:18
+   |
+ 2 |     val a: Int = "text"
+   |                  ^^^^^^
+
+error[E0201]: expected `Float`, found an integer literal
+  --> src/main.tsr:3:36
+   |
+ 3 |     val b: Float = max<Float>(1.0, 2)
+   |                                    ^
+
+error[E0201]: expected `Str`, found an integer literal
+  --> src/main.tsr:4:18
+   |
+ 4 |     val c: Str = 1
+   |                  ^
+
+=====
+fn f() -> Int {
+    "no"
+}
+-----
+error[E0201]: expected `Int`, found `Str`
+  --> src/main.tsr:2:5
+   |
+ 2 |     "no"
+   |     ^^^^
+
+=====
+fn f(x: Int) -> Int {
+    if x > 0 { 1 } else { "two" }
+}
+-----
+error[E0201]: expected `Int`, found `Str`
+  --> src/main.tsr:2:27
+   |
+ 2 |     if x > 0 { 1 } else { "two" }
+   |                           ^^^^^
+
+=====
+enum Shape {
+    Circle(Float),
+    Square(Float),
+}
+
+fn area(s: Shape) -> Float {
+    match s {
+        .Circle(r) => r * r,
+    }
+}
+-----
+error[E0202]: this `match` doesn't cover `.Square(_)`
+  --> src/main.tsr:7:5
+   |
+ 7 |     match s {
+   |     ^^^^^
+   = help: add an arm for it, or `_ => …` for every remaining case
+
+=====
+fn f(o: Option<Bool>) -> Int {
+    match o {
+        some(true) => 1,
+        none => 0,
+    }
+}
+-----
+error[E0202]: this `match` doesn't cover `some(false)`
+  --> src/main.tsr:2:5
+   |
+ 2 |     match o {
+   |     ^^^^^
+   = help: add an arm for it, or `_ => …` for every remaining case
+
+=====
+fn f(xs: List<Int>) -> Int {
+    match xs {
+        [] => 0,
+        [a] => a,
+    }
+}
+-----
+error[E0202]: this `match` doesn't cover `[_, _, ..]`
+  --> src/main.tsr:2:5
+   |
+ 2 |     match xs {
+   |     ^^^^^
+   = help: add an arm for it, or `_ => …` for every remaining case
+
+=====
+fn f(n: Int) -> Int {
+    match n {
+        0 => 1,
+        x if x > 0 => 2,
+    }
+}
+-----
+error[E0202]: this `match` doesn't cover `_`
+  --> src/main.tsr:2:5
+   |
+ 2 |     match n {
+   |     ^^^^^
+   = help: add an arm for it, or `_ => …` for every remaining case
+
+=====
+fn add(a: Int, b: Int) -> Int {
+    a + b
+}
+
+fn main() -> () {
+    add(1)
+    add(1, 2, 3)
+    add(a: 1, c: 2)
+}
+-----
+error[E0203]: missing argument `b` in the call of `add`
+  --> src/main.tsr:6:5
+   |
+ 6 |     add(1)
+   |     ^^^
+
+error[E0203]: `add` takes 2 arguments, found more
+  --> src/main.tsr:7:15
+   |
+ 7 |     add(1, 2, 3)
+   |               ^
+
+error[E0203]: missing argument `b` in the call of `add`
+  --> src/main.tsr:8:5
+   |
+ 8 |     add(a: 1, c: 2)
+   |     ^^^
+
+error[E0203]: `add` has no parameter `c`
+  --> src/main.tsr:8:15
+   |
+ 8 |     add(a: 1, c: 2)
+   |               ^
+   = help: did you mean `a`?
+
+=====
+fn main() -> () {
+    mut a: [Int; 2] = [2, 1]
+    val n: Int = a.len() + a.sum()
+    a.sort()
+    a.push(3)
+}
+-----
+error[E0204]: no method `sort` on `[Int; 2]`
+  --> src/main.tsr:4:7
+   |
+ 4 |     a.sort()
+   |       ^^^^
+
+error[E0204]: no method `push` on `[Int; 2]`
+  --> src/main.tsr:5:7
+   |
+ 5 |     a.push(3)
+   |       ^^^^
+
+=====
+struct User {
+    name: Str,
+}
+
+fn f(u: User) -> Str {
+    u.nmae
+}
+-----
+error[E0204]: no field `nmae` on `User`
+  --> src/main.tsr:6:7
+   |
+ 6 |     u.nmae
+   |       ^^^^
+   = help: did you mean `name`?
+
+=====
+enum Color {
+    Red,
+    Green,
+}
+
+fn f() -> Color {
+    Color.Gren
+}
+-----
+error[E0204]: no variant `Gren` on `Color`
+  --> src/main.tsr:7:11
+   |
+ 7 |     Color.Gren
+   |           ^^^^
+   = help: did you mean `Green`?
+
+=====
+fn main() -> () {
+    val n = 1
+    n(2)
+}
+-----
+error[E0205]: `n` has type `Int`, not a function type
+  --> src/main.tsr:3:5
+   |
+ 3 |     n(2)
+   |     ^
+
+=====
+fn f(o: Option<Int>) -> Int {
+    guard o is some(x) else {
+        val y = 1
+    }
+    x
+}
+-----
+error[E0206]: the `else` block of `guard` must leave the enclosing block
+  --> src/main.tsr:2:29
+   |
+ 2 |     guard o is some(x) else {
+   |                             ^
+   = help: end it with `return`, `fail`, `break` or `continue`
+
+=====
+fn main() -> () {
+    break
+    for i in 0..3 {
+        break i
+    }
+}
+-----
+error[E0207]: `break` outside a loop
+  --> src/main.tsr:2:5
+   |
+ 2 |     break
+   |     ^^^^^
+
+error[E0207]: a `for` or `while` loop has no value: `break` takes no value here
+  --> src/main.tsr:4:15
+   |
+ 4 |         break i
+   |               ^
+
+=====
+fn main() -> () {
+    val o: Option<Int> = none
+    val some(x) = o
+}
+-----
+error[E0208]: `val` needs a pattern that matches every value; `some(x)` doesn't match `none`
+  --> src/main.tsr:3:9
+   |
+ 3 |     val some(x) = o
+   |         ^^^^^^^
+   = help: use `guard … is some(x) else { … }` or `match`
+
+=====
+enum E {
+    A(Int),
+    B(Int),
+    C,
+}
+
+fn f(e: E) -> Int {
+    match e {
+        .A(x) | .C => 0,
+        _ => 1,
+    }
+}
+-----
+error[E0209]: `x` is bound in one alternative of the pattern but not in the other
+  --> src/main.tsr:9:17
+   |
+ 9 |         .A(x) | .C => 0,
+   |                 ^^
+
+=====
+@open
+pub struct Point {
+    pub x: Float,
+    y: Float,
+}
+
+@open
+struct Hidden {
+    a: Int,
+}
+-----
+error[E1203]: field `x` of `@open` struct `Point` has its own visibility
+  --> src/main.tsr:3:5
+   |
+ 3 |     pub x: Float,
+   |     ^^^^^^^^^^^^
+   = help: remove `pub`; `@open` already makes every field `pub`
+
+error[E1203]: `@open` struct `Hidden` is private
+  --> src/main.tsr:7:1
+   |
+ 7 | @open
+   | ^^^^^
+   = help: make it `pub struct Hidden`, or remove `@open`
+
+=====
+trait Columns {
+    fn columns() -> List<Str>;
+}
+
+pub derive Columns(ty: Type) -> Impl {
+    quote {}
+}
+-----
+=====
+struct P {
+    x: Int,
+    y: Int,
+}
+
+fn main() -> () {
+    val p = P { x: 1, x: 2 }
+    val q = P { x: 1 }
+    val P { x } = q
+}
+-----
+error[E0210]: missing field `y` in the literal of `P`
+  --> src/main.tsr:7:13
+   |
+ 7 |     val p = P { x: 1, x: 2 }
+   |             ^
+
+error[E0210]: field `x` is given twice
+  --> src/main.tsr:7:23
+   |
+ 7 |     val p = P { x: 1, x: 2 }
+   |                       ^
+
+error[E0210]: missing field `y` in the literal of `P`
+  --> src/main.tsr:8:13
+   |
+ 8 |     val q = P { x: 1 }
+   |             ^
+
+error[E0210]: missing field `y` in the pattern of `P`
+  --> src/main.tsr:9:9
+   |
+ 9 |     val P { x } = q
+   |         ^^^^^^^
+   = help: add `..` to skip the other fields
+
+=====
+val LOW: Int = 1;
+val HIGH: Int = 2;
+
+fn f(n: Int) -> Int {
+    match n {
+        LOW => 10,
+        HIGH => 20,
+        _ => 30,
+    }
+}
+-----
+error[E0221]: `LOW` is a constant, and a name in a pattern is a new variable
+  --> src/main.tsr:6:9
+   |
+ 6 |         LOW => 10,
+   |         ^^^
+   = help: write `n if n == LOW` to compare with it, or choose another name
+
+error[E0221]: `HIGH` is a constant, and a name in a pattern is a new variable
+  --> src/main.tsr:7:9
+   |
+ 7 |         HIGH => 20,
+   |         ^^^^
+   = help: write `n if n == HIGH` to compare with it, or choose another name
+
+=====
+val LOW: Int = 1;
+val HIGH: Int = 2;
+
+struct P { LOW: Int }
+
+fn f(n: Int, o: Option<Int>, p: P) -> Int {
+    if o is some(HIGH) { return 1; }
+    for HIGH in 0..LOW { assert(HIGH >= 0); }
+    match (n, p) {
+        (1, P { LOW }) => LOW,
+        (LOW | HIGH, _) => 2,
+        (x @ 3, _) => x,
+        (y, _) if y == LOW => 3,
+        (HIGH, _) => 4,
+    }
+}
+-----
+error[E0126]: `LOW` isn't in the style of a field, which is `snake_case`
+  --> src/main.tsr:4:12
+   |
+ 4 | struct P { LOW: Int }
+   |            ^^^
+   = help: call it `low`
+
+error[E0221]: `HIGH` is a constant, and a name in a pattern is a new variable
+  --> src/main.tsr:7:18
+   |
+ 7 |     if o is some(HIGH) { return 1; }
+   |                  ^^^^
+   = help: write `n if n == HIGH` to compare with it, or choose another name
+
+error[E0126]: `HIGH` isn't in the style of a variable, which is `snake_case`
+  --> src/main.tsr:8:9
+   |
+ 8 |     for HIGH in 0..LOW { assert(HIGH >= 0); }
+   |         ^^^^
+   = help: call it `high`
+
+error[E0221]: `LOW` is a constant, and a name in a pattern is a new variable
+  --> src/main.tsr:10:17
+   |
+10 |         (1, P { LOW }) => LOW,
+   |                 ^^^
+   = help: write `n if n == LOW` to compare with it, or choose another name
+
+error[E0221]: `LOW` is a constant, and a name in a pattern is a new variable
+  --> src/main.tsr:11:10
+   |
+11 |         (LOW | HIGH, _) => 2,
+   |          ^^^
+   = help: write `n if n == LOW` to compare with it, or choose another name
+
+error[E0221]: `HIGH` is a constant, and a name in a pattern is a new variable
+  --> src/main.tsr:11:16
+   |
+11 |         (LOW | HIGH, _) => 2,
+   |                ^^^^
+   = help: write `n if n == HIGH` to compare with it, or choose another name
+
+error[E0221]: `HIGH` is a constant, and a name in a pattern is a new variable
+  --> src/main.tsr:14:10
+   |
+14 |         (HIGH, _) => 4,
+   |          ^^^^
+   = help: write `n if n == HIGH` to compare with it, or choose another name
+
+=====
+fn f(v: Bool) -> Int {
+    match v {
+        true => 1,
+        false => 2,
+        _ => 3,
+    }
+}
+-----
+error[E0220]: this arm can never run
+  --> src/main.tsr:5:9
+   |
+ 5 |         _ => 3,
+   |         ^
+   = help: the arms before it match all of its values: remove it or move it up
+
+=====
+fn f(v: Int) -> Int {
+    match v {
+        1 | 2 => 1,
+        2 => 2,
+        _ => 3,
+    }
+}
+-----
+error[E0220]: this arm can never run
+  --> src/main.tsr:4:9
+   |
+ 4 |         2 => 2,
+   |         ^
+   = help: the arms before it match all of its values: remove it or move it up
+
+=====
+fn f(v: Option<Int>) -> Int {
+    match v {
+        some(x) => x,
+        some(0) => 2,
+        none => 3,
+    }
+}
+-----
+error[E0220]: this arm can never run
+  --> src/main.tsr:4:9
+   |
+ 4 |         some(0) => 2,
+   |         ^^^^^^^
+   = help: the arms before it match all of its values: remove it or move it up
+
+=====
+fn f(v: (Bool, Bool)) -> Int {
+    match v {
+        (true, _) => 1,
+        (_, true) => 2,
+        (true, false) => 3,
+        _ => 4,
+    }
+}
+-----
+error[E0220]: this arm can never run
+  --> src/main.tsr:5:9
+   |
+ 5 |         (true, false) => 3,
+   |         ^^^^^^^^^^^^^
+   = help: the arms before it match all of its values: remove it or move it up
+
+=====
+fn f(v: List<Int>) -> Int {
+    match v {
+        [a, ..] => a,
+        [_, b] => b,
+        [] => 0,
+    }
+}
+-----
+error[E0220]: this arm can never run
+  --> src/main.tsr:4:9
+   |
+ 4 |         [_, b] => b,
+   |         ^^^^^^
+   = help: the arms before it match all of its values: remove it or move it up
+
+=====
+@derive(Error, Debug)
+@{ msg: "a" }
+struct A { n: Int }
+
+@derive(Error, Debug)
+@{ msg: "b" }
+struct B {}
+
+fn g() -> Int fails A, B => 1;
+
+fn f() -> Int => g() catch {
+    A { n: 1 } => 1,
+    A => 2,
+    B => 3,
+    _ => 4,
+};
+
+fn h() -> Int => g() catch {
+    e => 1,
+    B => 2,
+};
+-----
+error[E0220]: this arm can never run
+  --> src/main.tsr:15:5
+   |
+15 |     _ => 4,
+   |     ^
+   = help: the arms before it match all of its values: remove it or move it up
+
+error[E0220]: this arm can never run
+  --> src/main.tsr:20:5
+   |
+20 |     B => 2,
+   |     ^
+   = help: the arms before it match all of its values: remove it or move it up
+
+=====
+enum E { A(Int), B(x: Bool), C }
+
+fn f(e: E, n: Int, xs: List<Int>, o: Option<(Bool, Int)>) -> Int {
+    val a = match e { .A(0) => 0, .A(_) => 1, .B(x: true) => 2, .B(..) | .C => 3 };
+    val b = match n { x if x > 3 => 0, 0..=9 => 1, 3 => 2, -1 | 1 => 3, _ => 4 };
+    val c = match xs { [1, ..] => 1, [.., 1] => 2, [_] => 3, [] => 4, [..] => 5 };
+    val d = match o { some((true, 1)) => 1, some((_, 1)) => 2, some((true, _)) => 3, some(_) => 4, none => 5 };
+    a + b + c + d
+}
+-----
+error[E0220]: this arm can never run
+  --> src/main.tsr:5:52
+   |
+ 5 |     val b = match n { x if x > 3 => 0, 0..=9 => 1, 3 => 2, -1 | 1 => 3, _ => 4 };
+   |                                                    ^
+   = help: the arms before it match all of its values: remove it or move it up
+
+=====
+struct P {
+    x: Int,
+    y: Str,
+}
+
+impl P {
+    fn new() -> Self => Self { x: "1", z: 2 }
+}
+-----
+error[E0210]: missing field `y` in the literal of `P`
+  --> src/main.tsr:7:25
+   |
+ 7 |     fn new() -> Self => Self { x: "1", z: 2 }
+   |                         ^^^^
+
+error[E0201]: expected `Int`, found `Str`
+  --> src/main.tsr:7:35
+   |
+ 7 |     fn new() -> Self => Self { x: "1", z: 2 }
+   |                                   ^^^
+
+error[E0204]: no field `z` on `P`
+  --> src/main.tsr:7:40
+   |
+ 7 |     fn new() -> Self => Self { x: "1", z: 2 }
+   |                                        ^
+   = help: did you mean `x`?
+

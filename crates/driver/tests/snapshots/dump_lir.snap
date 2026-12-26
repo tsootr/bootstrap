@@ -1,0 +1,158 @@
+fn main() {
+    s0: 16 align 8
+    s1: 24 align 8
+    s2: 16 align 8
+    s3: 32 align 8
+    s4: 24 align 8
+    s5: 16 align 8
+    s6: 24 align 8
+    s7: 24 align 8
+    s8: 24 align 8
+    s9: 24 align 8
+b0:
+    goto b1
+b1:
+    v0: i32 = const 2
+    v1: i8 = const 1
+    v2: i64 = const 40
+    store [s2 + 8], v1
+    store [s2], v2
+    v3: i8 = const 1
+    store [s3], v3
+    store [s3 + 24], v0
+    copy [s3 + 8], [s2], 16
+    v4: i64 = address [s3]
+    v5: i64 = call get(v4) unwind b7 line 0
+    v6: i64 = const 42
+    v7: i8 = ne v5, v6
+    branch v7 ? b3 : b2
+b2:
+    v14: i64 = const 1
+    v15: i64 = const 2
+    store [s5], v14
+    store [s5 + 8], v15
+    copy [s0], [s5], 16
+    v16: i64 = const 1
+    v17: i64 = const 2
+    v18: i8 = ge.u v16, v17
+    exit v18 to b10
+    v27: i64 = const 8
+    v28: i64 = mul v16, v27
+    v29: i64 = address [s0]
+    v30: i64 = add v29, v28
+    v31: i64 = load [v30]
+    v32: i64 = const 2
+    v33: i8 = eq v31, v32
+    branch v33 ? b6 : b5
+b3:
+    v8: i64 = data 1
+    store [s4], v8
+    v9: i64 = const 5
+    store [s4 + 8], v9
+    v10: i64 = const 0
+    store [s4 + 16], v10
+    v11: i64 = address [s4]
+    call std/runtime.start_panic(v11) unwind b8 line 2
+    v12: i64 = address [s4]
+    call std/runtime.end_text(v12) line 2
+    unreachable
+b4:
+    v40: i64 = address [s1]
+    call std/runtime.start_panic(v40) unwind b9 line 7
+    v41: i64 = address [s1]
+    call std/runtime.end_text(v41) line 7
+    unreachable
+b5:
+    v37: i64 = data 1
+    store [s9], v37
+    v38: i64 = const 5
+    store [s9 + 8], v38
+    v39: i64 = const 0
+    store [s9 + 16], v39
+    copy [s1], [s9], 24
+    goto b4
+b6:
+    v34: i64 = data 6
+    store [s8], v34
+    v35: i64 = const 5
+    store [s8 + 8], v35
+    v36: i64 = const 0
+    store [s8 + 16], v36
+    copy [s1], [s8], 24
+    goto b4
+b7:
+    call std/runtime.go_on() line 0
+    unreachable
+b8:
+    v13: i64 = address [s4]
+    call std/runtime.end_text(v13) line 2
+    call std/runtime.go_on() line 2
+    unreachable
+b9:
+    v42: i64 = address [s1]
+    call std/runtime.end_text(v42) line 7
+    call std/runtime.go_on() line 7
+    unreachable
+b10:
+    v19: i64 = data 3
+    store [s6], v19
+    v20: i64 = const 6
+    store [s6 + 8], v20
+    v21: i64 = const 0
+    store [s6 + 16], v21
+    v22: i64 = data 4
+    store [s7], v22
+    v23: i64 = const 30
+    store [s7 + 8], v23
+    v24: i64 = const 0
+    store [s7 + 16], v24
+    v25: i64 = address [s6]
+    v26: i64 = address [s7]
+    call std/runtime.panic_int(v25, v16, v26) line 5
+    unreachable
+}
+
+fn get(v0: i64) -> i64 {
+    s0: 4 align 4
+    s1: 16 align 8
+    s2: 24 align 8
+b0:
+    goto b1
+b1:
+    v2: i8 = load [v0]
+    v3: i64 = extend.u v2
+    v4: i64 = const 0
+    v5: i8 = eq v3, v4
+    branch v5 ? b3 : b6
+b2(v1: i64):
+    return v1
+b3:
+    v8: i64 = const 0
+    goto b2(v8)
+b4:
+    v9: i32 = load [v0 + 24]
+    store [s0], v9
+    v10: i32 = load [s0]
+    v11: i64 = extend.s v10
+    v12: i64 = load [v0 + 8]
+    v13: i64 = add.s v11, v12 else b8
+    goto b2(v13)
+b5:
+    unreachable
+b6:
+    v6: i64 = const 1
+    v7: i8 = eq v3, v6
+    branch v7 ? b4 : b7
+b7:
+    goto b5
+b8:
+    v14: i64 = data 10
+    store [s2], v14
+    v15: i64 = const 45
+    store [s2 + 8], v15
+    v16: i64 = const 0
+    store [s2 + 16], v16
+    v17: i64 = address [s2]
+    call std/runtime.start_panic(v17) line 99
+    unreachable
+}

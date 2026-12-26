@@ -1,0 +1,32 @@
+error[E0410]: `T` can't be the length of an array
+  --> src/main.tsr:2:46
+   |
+ 2 | struct Grid<T, comptime N: Int> { cells: [T; T], fine: [T; N] }
+   |                                              ^
+   = help: a length is an integer, a module-level `val`, or a length or `comptime` parameter
+
+error[E0410]: `T` can't be the length of an array
+  --> src/main.tsr:3:61
+   |
+ 3 | impl<T, comptime N: Int> Grid<T, N> { fn row(self) -> [Int; T] => self.row(); }
+   |                                                             ^
+   = help: a length is an integer, a module-level `val`, or a length or `comptime` parameter
+
+error[E1206]: no module `std/log` in the standard library
+  --> src/main.tsr:5:21
+   |
+ 5 | struct Missing(List<log>, [Int; log], List<log.Level>);
+   |                     ^^^
+
+error[E1206]: no module `std/log` in the standard library
+  --> src/main.tsr:5:33
+   |
+ 5 | struct Missing(List<log>, [Int; log], List<log.Level>);
+   |                                 ^^^
+
+error[E1206]: no module `std/log` in the standard library
+  --> src/main.tsr:5:44
+   |
+ 5 | struct Missing(List<log>, [Int; log], List<log.Level>);
+   |                                            ^^^^^^^^^
+

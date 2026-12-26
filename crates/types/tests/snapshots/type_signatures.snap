@@ -1,0 +1,14 @@
+struct Holder { value: {error} }
+type Loop = {error}
+type Loop2 = {error}
+struct Mine;
+type Pair<T> = (T, T)
+struct Pair2<T> { a: T }
+struct User { id: Int, name: {error}, tags: {error}, shape: Shape, other: {error} }
+fn area(s: Shape, f: fn(Int) -> Bool, d: Show, e: Show) -> Float fails Error
+fn bad(x: {error}, m: {error}, n: {error}, o: {error}) -> {error}
+fn bound<T: {error}, U: Ord>(t: T, u: U) -> T where U: Hash
+fn main() -> ()
+fn pair(p: (Int, Int), q: Map<Str, (Bool, Bool)>) -> [UInt8; 4]
+impl<T> {error}
+impl Pair2<{error}>

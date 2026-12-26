@@ -1,0 +1,14 @@
+error[E1209]: import cycle: ~/a -> ~/b -> ~/c -> ~/a
+  --> src/c/c.tsr:1:8
+   |
+ 1 | import ~/a;
+   |        ^^^
+   = help: move what both modules need into a third module that both import
+
+error[E1209]: module `~/s` imports itself
+  --> src/s/s.tsr:1:8
+   |
+ 1 | import ~/s.{n};
+   |        ^^^
+   = help: remove the import: a module's items can be used in all its files without one
+

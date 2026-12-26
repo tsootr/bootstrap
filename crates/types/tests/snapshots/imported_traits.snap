@@ -1,0 +1,42 @@
+error[E1208]: unused import `plain`
+  --> src/main.tsr:2:1
+   |
+ 2 | import ~/plain;
+   | ^^^^^^^^^^^^^^^
+   = fix: remove `import ~/plain;` (2:1)
+
+error[E0204]: no method `hidden` on `Str`
+  --> src/main.tsr:6:17
+   |
+ 6 |     println("x".hidden());
+   |                 ^^^^^^
+
+error[E0124]: no type `Paint` in scope
+  --> src/main.tsr:7:12
+   |
+ 7 |     val p: Paint = "x";
+   |            ^^^^^
+
+error[E1001]: `both` requires capability `Stdio`
+  --> src/both/both.tsr:4:19
+   |
+ 4 | fn both() -> () { println("x".pale()); }
+   |                   ^^^^^^^
+   |                   ------- `println` uses `Stdio`
+   = help: add `with Stdio` to the signature of `both`
+
+error[E0601]: `pale` is ambiguous: `Other.pale` and `Pale.pale` both apply
+  --> src/both/both.tsr:4:31
+   |
+ 4 | fn both() -> () { println("x".pale()); }
+   |                               ^^^^
+   = help: call it through the trait: `Other.pale(…)`
+
+error[E1001]: `one` requires capability `Stdio`
+  --> src/both/both.tsr:5:18
+   |
+ 5 | fn one() -> () { println("x".red()); }
+   |                  ^^^^^^^
+   |                  ------- `println` uses `Stdio`
+   = help: add `with Stdio` to the signature of `one`
+

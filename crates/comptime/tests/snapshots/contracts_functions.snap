@@ -1,0 +1,73 @@
+== requires blames the caller
+2
+contract violated: requires `positive(n)` of `half`
+  clause:   n > 0 (contract `positive`, test.tsr:10)
+  values:   n = -2
+  caller:   test.tsr:18:24  <- blamed
+  callee:   test.tsr:12:4
+contract violated: requires `n % 2 == 0` of `half`
+  message:  3 is odd
+  values:   n = 3
+  caller:   test.tsr:19:24  <- blamed
+  callee:   test.tsr:12:4
+panic: contract violated: requires `positive(n)` of `half`
+  clause:   n > 0 (contract `positive`, test.tsr:10)
+  values:   n = 0
+  caller:   test.tsr:20:5  <- blamed
+  callee:   test.tsr:12:4
+  at test.tsr:20:5 in `main`
+
+== ensures blames the function
+1
+contract violated: ensures `b.items.len() == old(b.items.len()) + 1` of `push`
+  message:  pushed 0
+  values:   b = Box2 { items: [0, 0] }
+  function: test.tsr:14:4  <- blamed
+contract violated: ensures `result == b.items.len()` of `push`
+  values:   result = 7, b = Box2 { items: [1] }
+  function: test.tsr:14:4  <- blamed
+
+== ensures is for success only
+-1
+-1
+2
+contract violated: ensures `result > 1` of `f`
+  values:   result = -3
+  function: test.tsr:13:4  <- blamed
+
+== values that are given away and values that are kept
+drop b
+a
+drop a
+drop a
+drop b
+contract violated: ensures `result.0 == old(a.0.copy())` of `keep`
+  message:  gave b
+  function: test.tsr:12:4  <- blamed
+drop a
+drop a
+contract violated: requires `a.0 != b.0` of `keep`
+  caller:   test.tsr:19:24  <- blamed
+  callee:   test.tsr:12:4
+end
+
+== generic functions, function values, recursion and closures in clauses
+a 10
+contract violated: requires `sorted(xs)` of `first`
+  clause:   xs.windows(2).all(fn(w) => w[0] <= w[1]) (contract `sorted`, test.tsr:12)
+  caller:   test.tsr:21:24  <- blamed
+  callee:   test.tsr:13:4
+contract violated: requires `sorted(xs)` of `plus`
+  clause:   xs.windows(2).all(fn(w) => w[0] <= w[1]) (contract `sorted`, test.tsr:12)
+  values:   xs = [2, 1]
+  caller:   test.tsr:22:24  <- blamed
+  callee:   test.tsr:16:4
+contract violated: requires `n >= 0` of `down`
+  values:   n = -1
+  caller:   test.tsr:23:30  <- blamed
+  callee:   test.tsr:17:4
+contract violated: requires `k != 1` of `inner`
+  values:   k = 1
+  caller:   test.tsr:25:44  <- blamed
+  callee:   test.tsr:24:8
+

@@ -1,0 +1,9 @@
+== strings, numbers, lists and maps
+a
+2
+Path { s: "yes" } Path { s: "zero" } Path { s: "n4" } some(Path { s: "o" }) Path { s: "/home" }
+Object(["id": Num(7.0), "neg": Num(-2.0), "x": Num(1.5), "items": Array([Bool(true), Array([]), Object([:]), Str("p")]), "n": Null])
+5
+Path { s: "default.txt" } some(Path { s: "x" })
+Path { s: "d/f" } true
+

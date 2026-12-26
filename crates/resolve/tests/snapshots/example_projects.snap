@@ -1,0 +1,16 @@
+== logstat 0.1.0 (edition 2026)
+bin logstat = src/main.tsr
+~          main.tsr  | tests: main_test.tsr
+~/logs     request.tsr  | tests: logs_test.tsr
+~/report   print.tsr report.tsr  | tests: report_test.tsr
+== shorty 0.1.0 (edition 2026)
+bin shorty = src/main.tsr
+~          main.tsr  | tests: 
+~/links    create.tsr link.tsr store.tsr  | tests: links_test.tsr
+~/web      routes.tsr  | tests: routes_test.tsr
+== tinygen 0.1.0 (edition 2026)
+bin tinygen = src/main.tsr
+~          main.tsr  | tests: 
+~/gen      generator.tsr text.tsr  | tests: gen_test.tsr
+~/model    counting.tsr forward.tsr model.tsr  | tests: model_test.tsr
+~/web      routes.tsr  | tests: routes_test.tsr

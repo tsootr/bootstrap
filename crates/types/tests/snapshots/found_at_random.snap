@@ -1,0 +1,130 @@
+error[E1001]: code that runs during compilation has no `Stdio`
+  --> src/main.tsr:6:9
+   |
+ 6 | val B = println;
+   |         ^^^^^^^
+   |         ------- `println` uses `Stdio`
+   = help: compute the value while the program runs
+
+error[E0604]: `Str` doesn't implement `Error`
+  --> src/main.tsr:8:26
+   |
+ 8 |     val f = fn() => fail "text";
+   |                          ^^^^^^
+   = note: a function can fail only with errors
+
+error[E0604]: `No` doesn't implement `Error`
+  --> src/main.tsr:9:26
+   |
+ 9 |     val g = fn() => fail No(1);
+   |                          ^^^^^
+   = note: a function can fail only with errors
+
+error[E0201]: this pattern matches a variant `some`, not an integer literal
+  --> src/main.tsr:11:13
+   |
+11 |     if n is some(_) {}
+   |             ^^^^^^^
+
+error[E0201]: this pattern matches a tuple, not an integer literal
+  --> src/main.tsr:12:9
+   |
+12 |     val (a, b) = 10;
+   |         ^^^^^^
+
+error[E0202]: this `match` doesn't cover `_`
+  --> src/main.tsr:13:5
+   |
+13 |     match 2 { 1 => {} }
+   |     ^^^^^
+   = help: add an arm for it, or `_ => …` for every remaining case
+
+error[E0201]: this pattern matches a variant `One`, not an integer literal
+  --> src/main.tsr:14:15
+   |
+14 |     match 2 { .One(x) => {}, _ => {} }
+   |               ^^^^^^^
+
+error[E0203]: `Int(…)` converts one number, found 0
+  --> src/main.tsr:15:15
+   |
+15 |     val c = "{Int()} {UInt8(1, 2)}";
+   |               ^^^
+
+error[E0203]: `UInt8(…)` converts one number, found 2
+  --> src/main.tsr:15:23
+   |
+15 |     val c = "{Int()} {UInt8(1, 2)}";
+   |                       ^^^^^
+
+error[E0208]: a declaration without a value has a name, not the pattern `(d, e)`
+  --> src/main.tsr:16:9
+   |
+16 |     mut (d, e);
+   |         ^^^^^^
+   = help: give it a value with `=`, or declare each name by itself
+
+error[E0218]: `h` has no value and no type
+  --> src/main.tsr:17:9
+   |
+17 |     val h;
+   |         ^
+   = help: write `h: Type`, or give it a value with `=`
+
+error[E0124]: `Spawner` is a type, not a value
+  --> src/main.tsr:18:13
+   |
+18 |     val j = Spawner;
+   |             ^^^^^^^
+
+error[E0201]: `+%` needs an integer, found `fn(_) -> ()`
+  --> src/main.tsr:19:24
+   |
+19 |     val k = println +% 1;
+   |                        ^
+
+error[E0903]: `spawn` outside a `scope`
+  --> src/main.tsr:20:22
+   |
+20 |     scope { comptime spawn {}; }
+   |                      ^^^^^
+   = help: name the scope with `scope as s { … }`, and write `s.spawn …`
+   = note: the body of a task or a closure has no scope of its own
+
+error[E0124]: `Mark` is a derive, not a value
+  --> src/main.tsr:21:13
+   |
+21 |     val l = Mark;
+   |             ^^^^
+   = help: write `@derive(Mark)` before a type
+
+error[E0124]: `Self` is only allowed in an `impl` block or a trait
+  --> src/main.tsr:22:13
+   |
+22 |     val m = Self { a: 1 };
+   |             ^^^^
+
+error[E0124]: expected a trait, found the type `(Stdio, Stdio)`
+  --> src/main.tsr:23:11
+   |
+23 |     using (Stdio, Stdio) = 3 {}
+   |           ^^^^^^^^^^^^^^
+
+error[E0124]: `Int` isn't a struct
+  --> src/main.tsr:24:15
+   |
+24 |     val o = "{Int {}:?} {No {}} {Str { a: 1 }}";
+   |               ^^^
+
+error[E0124]: `No` isn't a struct
+  --> src/main.tsr:24:26
+   |
+24 |     val o = "{Int {}:?} {No {}} {Str { a: 1 }}";
+   |                          ^^
+
+error[E0124]: `Str` isn't a struct
+  --> src/main.tsr:24:34
+   |
+24 |     val o = "{Int {}:?} {No {}} {Str { a: 1 }}";
+   |                                  ^^^
+

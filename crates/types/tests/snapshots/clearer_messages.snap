@@ -1,0 +1,48 @@
+error[E0201]: this pattern matches a tuple, not `Str`
+  --> src/main.tsr:5:9
+   |
+ 5 |     for i, cell in row { println("{i} {cell}"); }
+   |         ^^^^^^^
+   = help: for the position of each item, go through `.enumerate()`
+
+error[E0201]: expected `Option<Option<Str>>`, found `Str`
+  --> src/main.tsr:7:9
+   |
+ 7 |     m = "x";
+   |         ^^^
+   = help: a value becomes an `Option` by itself only once: write `some(…)`
+
+error[E0204]: no method `is_digit` on `Char`
+  --> src/main.tsr:8:12
+   |
+ 8 |     if '1'.is_digit() || "a".to_uppercase() == "A" || row.length() > row.lenn() {}
+   |            ^^^^^^^^
+   = help: did you mean `is_numeric`?
+
+error[E0204]: no method `to_uppercase` on `Str`
+  --> src/main.tsr:8:30
+   |
+ 8 |     if '1'.is_digit() || "a".to_uppercase() == "A" || row.length() > row.lenn() {}
+   |                              ^^^^^^^^^^^^
+   = help: did you mean `to_upper`?
+
+error[E0204]: no method `length` on `List<Str>`
+  --> src/main.tsr:8:59
+   |
+ 8 |     if '1'.is_digit() || "a".to_uppercase() == "A" || row.length() > row.lenn() {}
+   |                                                           ^^^^^^
+   = help: did you mean `len`?
+
+error[E0204]: no method `lenn` on `List<Str>`
+  --> src/main.tsr:8:74
+   |
+ 8 |     if '1'.is_digit() || "a".to_uppercase() == "A" || row.length() > row.lenn() {}
+   |                                                                          ^^^^
+   = help: did you mean `len`?
+
+error[E0204]: no method `nothing_like_it` on `List<Str>`
+  --> src/main.tsr:9:17
+   |
+ 9 |     val c = row.nothing_like_it();
+   |                 ^^^^^^^^^^^^^^^
+

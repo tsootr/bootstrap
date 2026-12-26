@@ -1,0 +1,20 @@
+error[E1302]: the value of `A` panicked: contract violated: requires `k > 1` of `half`
+  values:   k = 0
+  --> test.tsr:4:9
+   |
+ 4 | val A = half(0);
+   |         ^^^^^^^
+
+error[E1302]: the value of `B` panicked: contract violated: ensures `result * 2 == k` of `half`
+  values:   result = 3, k = 7
+  --> test.tsr:5:9
+   |
+ 5 | val B = half(7);
+   |         ^^^^^^^
+
+error[E1302]: the value of `C` panicked: contract violated: invariant `n % 2 == 0` of `Even`
+  values:   n = 3
+  --> test.tsr:6:9
+   |
+ 6 | val C = Even { n: 3 };
+   |         ^^^^^^^^^^^^^

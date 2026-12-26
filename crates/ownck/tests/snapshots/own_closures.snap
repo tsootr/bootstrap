@@ -1,0 +1,130 @@
+fn ~.run(f: fn() -> Int) -> Int [owned] {
+bb0:
+    v0 = call value f() : Int
+    return v0
+}
+
+fn ~.stays(own f: fn() -> Int) -> fn() -> Int [owned] {
+bb0:
+    v0 = load.move f : fn() -> Int
+    return v0
+}
+
+fn ~.borrows() -> Int [owned] {
+    val f: File
+    val n: Int
+bb0:
+    v0 = const "a" : Str
+    v1 = call ~.file(v0) : File cleanup bb1
+    drop v0
+    live f
+    store.init f, v1
+    v2 = closure 0 [read f] : fn() -> Int
+    v3 = call ~.run(v2) : Int cleanup bb3
+    drop v2 cleanup bb2
+    live n
+    store.init n, v3
+    v4 = load.move f : File
+    v5 = call ~.keep(own v4) : ()
+    v6 = load.copy n : Int
+    dead n
+    dead f
+    return v6
+bb1: cleanup
+    drop v0
+    resume
+bb2: cleanup
+    drop f
+    resume
+bb3: cleanup
+    drop v2
+    goto bb2
+}
+
+fn ~.borrows.{closure 0}(f: File) -> Int [owned] {
+bb0:
+    v0 = call std/prelude.Str.len(read f.name) : Int
+    return v0
+}
+
+fn ~.owns() -> fn() -> Int [owned] {
+    val f: File
+bb0:
+    v0 = const "a" : Str
+    v1 = call ~.file(v0) : File cleanup bb1
+    drop v0
+    live f
+    store.init f, v1
+    v2 = load.move f : File
+    v3 = closure 0 [own v2] : fn() -> Int
+    v4 = call ~.stays(own v3) : fn() -> Int
+    dead f
+    return v4
+bb1: cleanup
+    drop v0
+    resume
+}
+
+fn ~.owns.{closure 0}(own f: File) -> Int [owned] {
+bb0:
+    v0 = call std/prelude.Str.len(read f.name) : Int
+    return v0
+}
+
+fn ~.changes() -> Int [owned] {
+    mut n: Int
+bb0:
+    v0 = const 0 : Int
+    live n
+    store.init n, v0
+    v1 = closure 0 [&n] : fn() -> Int
+    v2 = call ~.run(v1) : Int cleanup bb1
+    drop v1
+    v3 = load.copy n : Int
+    v4 = add v2, v3 : Int
+    dead n
+    return v4
+bb1: cleanup
+    drop v1
+    resume
+}
+
+fn ~.changes.{closure 0}(mut n: Int) -> Int [owned] {
+bb0:
+    v0 = const 1 : Int
+    v1 = load.copy n : Int
+    v2 = add v1, v0 : Int
+    store.init n, v2
+    v3 = load.copy n : Int
+    return v3
+}
+
+fn ~.wrapped(own o: Option<File>) -> Option<Bool> [owned] {
+bb0:
+    v0 = load.move o : Option<File>
+    v1 = closure 0 [] : fn(File) -> Bool
+    v2 = closure 1 [own v1] : fn(own File) -> Bool
+    v3 = call std/prelude.Option<T>.map<File, Bool, Never>(own v0, v2) : Option<Bool> cleanup bb1
+    drop v2
+    return v3
+bb1: cleanup
+    drop v2
+    resume
+}
+
+fn ~.wrapped.{closure 0}(_0: File) -> Bool [owned] {
+bb0:
+    v0 = call ~.look(read _0) : Bool
+    return v0
+}
+
+fn ~.wrapped.{closure 1}(own _0: fn(File) -> Bool, own _1: File) -> Bool [owned] {
+bb0:
+    v0 = call value _0(read _1) : Bool cleanup bb1
+    drop _1
+    return v0
+bb1: cleanup
+    drop _1
+    resume
+}
+

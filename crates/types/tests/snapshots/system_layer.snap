@@ -1,0 +1,24 @@
+error[E1901]: only the standard library can import `std/sys`
+  --> src/main.tsr:1:8
+   |
+ 1 | import std/sys;
+   |        ^^^^^^^
+
+error[E1901]: only the standard library can import `std/runtime`
+  --> src/main.tsr:2:8
+   |
+ 2 | import std/runtime.{allocate};
+   |        ^^^^^^^^^^^
+
+error[E1901]: `@system` is only allowed in the standard library and the runtime
+  --> src/main.tsr:3:1
+   |
+ 3 | @system
+   | ^^^^^^^
+
+error[E1901]: `@system` is only allowed in the standard library and the runtime
+  --> src/main.tsr:7:5
+   |
+ 7 |     @system
+   |     ^^^^^^^
+

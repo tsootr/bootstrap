@@ -1,0 +1,21 @@
+== defer and drops, last first
+make a
+make b
+end
+two
+drop b
+one
+drop a
+
+== errdefer runs on an error only
+always
+1
+always
+undo
+0
+
+== an error from main
+make a
+drop a
+error: no file
+

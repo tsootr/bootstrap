@@ -1,0 +1,128 @@
+error[E0901]: `total` is mutated by two tasks in the same scope
+  --> src/test.tsr:9:17
+   |
+ 8 |         spawn { total += 1; }
+   |         --------------------- the other task starts here
+ 9 |         spawn { total += 1; } // E0901
+   |                 ^^^^^
+   = help: use `Atomic<Int>`, a channel, or return values with `join()`
+
+error[E0901]: `total` is mutated by one task and used by another in the same scope
+  --> src/test.tsr:15:20
+   |
+14 |         spawn show(total);
+   |         ----------------- the other task starts here
+15 |         spawn add(&total); // E0901
+   |                    ^^^^^
+   = help: use `Atomic<Int>`, a channel, or return values with `join()`
+
+error[E0901]: `total` is mutated by one task and used by another in the same scope
+  --> src/test.tsr:19:20
+   |
+18 |         spawn add(&total);
+   |         ----------------- the other task starts here
+19 |         spawn show(total); // E0901
+   |                    ^^^^^
+   = help: use `Atomic<Int>`, a channel, or return values with `join()`
+
+error[E0901]: `total` is mutated by several tasks: this `spawn` runs more than once
+  --> src/test.tsr:32:24
+   |
+32 |             spawn add(&total); // E0901
+   |                        ^^^^^
+   = help: use `Atomic<Int>`, a channel, or return values with `join()`
+
+error[E0310]: cannot use `total` while it is borrowed as `mut` by a task (line 41)
+  --> src/test.tsr:42:14
+   |
+41 |         if c { spawn add(&total); }
+   |                ----------------- borrowed here
+42 |         show(total); // E0310
+   |              ^^^^^
+
+error[E0310]: cannot mutate `total` while it is borrowed by a task (line 50)
+  --> src/test.tsr:52:9
+   |
+50 |         spawn show(total);
+   |         ----------------- borrowed here
+52 |         total += 1; // E0310
+   |         ^^^^^
+
+error[E0310]: cannot mutate `fs` while it is borrowed by a task (line 53)
+  --> src/test.tsr:55:9
+   |
+53 |         val t = spawn fs.len();
+   |                 -------------- borrowed here
+55 |         fs.clear(); // E0310
+   |         ^^
+
+error[E0310]: cannot use `total` while it is borrowed as `mut` by a task (line 59)
+  --> src/test.tsr:58:20
+   |
+58 |         defer show(total); // E0310
+   |                    ^^^^^
+59 |         spawn add(&total);
+   |         ----------------- borrowed here
+
+error[E0310]: cannot use `total` while it is borrowed as `mut` by a task (line 66)
+  --> src/test.tsr:65:18
+   |
+65 |             show(total); // E0310
+   |                  ^^^^^
+66 |             spawn add(&total); // E0901
+   |             ----------------- borrowed here
+
+error[E0901]: `total` is mutated by several tasks: this `spawn` runs more than once
+  --> src/test.tsr:66:24
+   |
+66 |             spawn add(&total); // E0901
+   |                        ^^^^^
+   = help: use `Atomic<Int>`, a channel, or return values with `join()`
+
+error[E0901]: `f` is mutated by two tasks in the same scope
+  --> src/test.tsr:76:25
+   |
+75 |             spawn fill(&f);
+   |             -------------- the other task starts here
+76 |             spawn fill(&f); // E0901
+   |                         ^
+   = help: use `Mutex<File>`, a channel, or return values with `join()`
+
+error[E0310]: cannot use `fs` while it is borrowed as `mut` by a task (line 80)
+  --> src/test.tsr:81:9
+   |
+80 |         for mut f in fs { spawn fill(&f); }
+   |                           -------------- borrowed here
+81 |         fs.len(); // E0310
+   |         ^^
+
+error[E0310]: cannot mutate `fs` while it is borrowed as `mut` by a task
+  --> src/test.tsr:85:26
+   |
+85 |             for mut f in fs { spawn fill(&f); } // E0310
+   |                          ^^
+   |                               -------------- borrowed here
+
+error[E0310]: cannot mutate `p.left` while it is borrowed by a task (line 94)
+  --> src/test.tsr:95:15
+   |
+94 |         match p { Pair { left, right, n } => { spawn look(left); spawn look(right); } }
+   |                                                ---------------- borrowed here
+95 |         fill(&p.left); // E0310
+   |               ^
+
+error[E0310]: cannot move `f` while it is borrowed by a task (line 100)
+   --> src/test.tsr:101:14
+    |
+100 |         spawn look(f);
+    |         ------------- borrowed here
+101 |         keep(f); // E0310
+    |              ^
+
+error[E0301]: `f` was moved on line 106
+   --> src/test.tsr:107:14
+    |
+106 |         spawn keep(f);
+    |                    - moved here
+107 |         look(f); // E0301
+    |              ^ used here

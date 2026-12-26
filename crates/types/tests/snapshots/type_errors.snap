@@ -1,0 +1,92 @@
+error[E0124]: no type `Usr` in scope
+  --> src/main.tsr:4:30
+   |
+ 4 | struct User { id: Int, name: Usr, tags: List<Str, Int>, shape: shapes.Shape, other: shapes.Nope }
+   |                              ^^^
+   = help: did you mean `User`?
+
+error[E0201]: `List` takes 1 type argument, found 2
+  --> src/main.tsr:4:41
+   |
+ 4 | struct User { id: Int, name: Usr, tags: List<Str, Int>, shape: shapes.Shape, other: shapes.Nope }
+   |                                         ^^^^
+
+error[E0124]: no type `Nope` in module `~/shapes`
+  --> src/main.tsr:4:92
+   |
+ 4 | struct User { id: Int, name: Usr, tags: List<Str, Int>, shape: shapes.Shape, other: shapes.Nope }
+   |                                                                                            ^^^^
+
+error[E0124]: `area` is a function, not a type
+  --> src/main.tsr:6:11
+   |
+ 6 | fn bad(x: area, m: shapes, n: Int<Str>, o: Option) -> Self { todo() }
+   |           ^^^^
+
+error[E0124]: `shapes` is a module, not a type
+  --> src/main.tsr:6:20
+   |
+ 6 | fn bad(x: area, m: shapes, n: Int<Str>, o: Option) -> Self { todo() }
+   |                    ^^^^^^
+
+error[E0201]: `Int` takes no type arguments
+  --> src/main.tsr:6:31
+   |
+ 6 | fn bad(x: area, m: shapes, n: Int<Str>, o: Option) -> Self { todo() }
+   |                               ^^^
+
+error[E0201]: `Option` takes 1 type argument, found 0
+  --> src/main.tsr:6:44
+   |
+ 6 | fn bad(x: area, m: shapes, n: Int<Str>, o: Option) -> Self { todo() }
+   |                                            ^^^^^^
+
+error[E0124]: `Self` is only allowed in an `impl` block or a trait
+  --> src/main.tsr:6:55
+   |
+ 6 | fn bad(x: area, m: shapes, n: Int<Str>, o: Option) -> Self { todo() }
+   |                                                       ^^^^
+
+error[E0216]: type alias `Loop` refers to itself
+  --> src/main.tsr:8:6
+   |
+ 8 | type Loop = Loop2;
+   |      ^^^^
+
+error[E0216]: type alias `Loop2` refers to itself
+  --> src/main.tsr:9:6
+   |
+ 9 | type Loop2 = Loop;
+   |      ^^^^^
+
+error[E0124]: `Int` is a struct, not a trait
+  --> src/main.tsr:12:13
+   |
+12 | fn bound<T: Int, U: Ord>(t: T, u: U) -> T where U: Hash { t }
+   |             ^^^
+
+error[E0124]: no type `T` in scope
+  --> src/main.tsr:13:24
+   |
+13 | struct Holder { value: T }
+   |                        ^
+
+error[E0124]: no type `Holder2` in scope
+  --> src/main.tsr:14:9
+   |
+14 | impl<T> Holder2<T> {}
+   |         ^^^^^^^
+   = help: did you mean `Holder`?
+
+error[E0124]: no type `T` in scope
+  --> src/main.tsr:15:12
+   |
+15 | impl Pair2<T> {}
+   |            ^
+
+error[E1901]: `@builtin` is only allowed in the standard library
+  --> src/main.tsr:17:1
+   |
+17 | @builtin
+   | ^^^^^^^^
+

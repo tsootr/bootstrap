@@ -1,0 +1,103 @@
+== fn main() -> () { let x = 1; var y: Int = 2; let mut z = 3; let (a, b) = (1, 2); }
+(FN_DECL fn main (PARAM_LIST ( )) (RET_TYPE -> (TUPLE_TYPE ( ))) (BLOCK { (LET_STMT let (IDENT_PAT x) = (LITERAL 1) ;) (LET_STMT var (IDENT_PAT y) : (PATH_TYPE (PATH Int)) = (LITERAL 2) ;) (LET_STMT let mut (IDENT_PAT z) = (LITERAL 3) ;) (LET_STMT let (TUPLE_PAT ( (IDENT_PAT a) , (IDENT_PAT b) )) = (TUPLE_EXPR ( (LITERAL 1) , (LITERAL 2) )) ;) }))
+!! 18..21: Tsootr has no `let`
+   instead: write `val x = …`, or `mut x = …` for a variable that changes
+!! 29..32: Tsootr has no `var`
+   instead: write `val y = …`, or `mut y = …` for a variable that changes
+!! 45..48: Tsootr has no `let`
+   instead: write `mut z = …`
+!! 60..63: Tsootr has no `let`
+   instead: write `val`, or `mut` for variables that change
+
+== fn main() -> () { let some(x) = o else { return; }; if let some(y) = o { f(y); } }
+(FN_DECL fn main (PARAM_LIST ( )) (RET_TYPE -> (TUPLE_TYPE ( ))) (BLOCK { (LET_STMT let (VARIANT_PAT (PATH_TYPE (PATH some)) ( (FIELD_PAT (IDENT_PAT x)) )) = (NAME_REF o) else (BLOCK { (EXPR_STMT (RETURN_EXPR return) ;) }) ;) (IF_EXPR if (ERROR_NODE let (VARIANT_PAT (PATH_TYPE (PATH some)) ( (FIELD_PAT (IDENT_PAT y)) )) = (NAME_REF o)) (BLOCK { (EXPR_STMT (CALL_EXPR (NAME_REF f) (ARG_LIST ( (ARG (NAME_REF y)) ))) ;) })) }))
+!! 18..21: Tsootr has no `let`
+   instead: write `guard value is pattern else { … }`, or use `match`
+!! 55..58: Tsootr has no `let` in a condition
+   instead: write `value is pattern`, such as `if user is some(u) { … }`
+
+== static mut COUNT: Int = 1;
+(LET_STMT static mut (IDENT_PAT COUNT) : (PATH_TYPE (PATH Int)) = (LITERAL 1) ;)
+!! 0..6: Tsootr has no `static`
+   instead: write `val COUNT = …`: outside functions, its value is computed when the program is built
+
+== pub class Foo<T>(a: Int) extends Bar { let x: Int; }
+   fn next() -> () {}
+(ERROR_NODE (VISIBILITY pub) class Foo < T > ( a : Int ) extends Bar { let x : Int ; })
+(FN_DECL fn next (PARAM_LIST ( )) (RET_TYPE -> (TUPLE_TYPE ( ))) (BLOCK { }))
+!! 4..9: Tsootr has no classes
+   instead: use `struct Foo { … }` with `impl Foo { … }`; for types that share functions, use a `trait`
+
+== actor A { }
+   effect E { }
+   macro m() { }
+(ERROR_NODE actor A { })
+(ERROR_NODE effect E { })
+(ERROR_NODE macro m ( ) { })
+!! 0..5: Tsootr has no actors
+   instead: use a task that owns the data and receives from a channel
+!! 12..18: Tsootr has no effects
+   instead: use a capability: `capability trait E { … }`
+!! 25..30: Tsootr has no macros
+   instead: use a function, a `comptime` function, or a `derive`
+
+== struct A extends B { x: Int }
+   trait C extends D, E { fn f(self) -> (); }
+(STRUCT_DECL struct A extends (PATH_TYPE (PATH B)) (FIELD_LIST { (FIELD x : (PATH_TYPE (PATH Int))) }))
+(TRAIT_DECL trait C extends (PATH_TYPE (PATH D)) , (PATH_TYPE (PATH E)) (ITEM_LIST { (FN_DECL fn f (PARAM_LIST ( (SELF_PARAM self) )) (RET_TYPE -> (TUPLE_TYPE ( ))) ;) }))
+!! 9..16: Tsootr has no `extends`
+   instead: put the other struct in a field, or the functions they share in a `trait`
+!! 38..45: Tsootr has no `extends`
+   instead: write `trait A: B`
+
+== pub async fn f() -> () {}
+   unsafe impl Send for A {}
+   impl A { static async fn new() -> A {} }
+(FN_DECL (VISIBILITY pub) async fn f (PARAM_LIST ( )) (RET_TYPE -> (TUPLE_TYPE ( ))) (BLOCK { }))
+(IMPL_DECL unsafe impl (PATH_TYPE (PATH Send)) for (PATH_TYPE (PATH A)) (ITEM_LIST { }))
+(IMPL_DECL impl (PATH_TYPE (PATH A)) (ITEM_LIST { (FN_DECL static async fn new (PARAM_LIST ( )) (RET_TYPE -> (PATH_TYPE (PATH A))) (BLOCK { })) }))
+!! 4..9: Tsootr has no `async`
+   instead: remove it: any function can wait, and `spawn` starts a task
+!! 26..32: Tsootr has no `unsafe`
+   instead: remove it: only the system layer of the standard library has such code
+!! 61..67: Tsootr has no `static`
+   instead: remove it: a function in an `impl` block without `self` belongs to the type
+!! 68..73: Tsootr has no `async`
+   instead: remove it: any function can wait, and `spawn` starts a task
+
+== fn f(inout x: Int, sink s: Str, y: inout Int, z: dyn Show) -> () {}
+(FN_DECL fn f (PARAM_LIST ( (PARAM inout x : (PATH_TYPE (PATH Int))) , (PARAM sink s : (PATH_TYPE (PATH Str))) , (PARAM y : inout (PATH_TYPE (PATH Int))) , (PARAM z : dyn (PATH_TYPE (PATH Show))) )) (RET_TYPE -> (TUPLE_TYPE ( ))) (BLOCK { }))
+!! 5..10: Tsootr writes in-out parameters as `mut x: T`
+   instead: write `mut` before the name of the parameter
+!! 19..23: Tsootr writes ownership-taking parameters as `own s: T`
+   instead: write `own` before the name of the parameter
+!! 35..40: Tsootr writes in-out parameters as `mut x: T`
+   instead: write `mut` before the name of the parameter
+!! 49..52: Tsootr has no `dyn`
+   instead: leave it out: the name of a trait is already a type
+
+== fn main() -> () { f().await; val x = await g(1) + 2; }
+(FN_DECL fn main (PARAM_LIST ( )) (RET_TYPE -> (TUPLE_TYPE ( ))) (BLOCK { (EXPR_STMT (FIELD_EXPR (CALL_EXPR (NAME_REF f) (ARG_LIST ( ))) . await) ;) (LET_STMT val (IDENT_PAT x) = await (BIN_EXPR (CALL_EXPR (NAME_REF g) (ARG_LIST ( (ARG (LITERAL 1)) ))) + (LITERAL 2)) ;) }))
+!! 22..27: Tsootr has no `await`
+   instead: remove it: a call waits for its result by itself
+!! 37..42: Tsootr has no `await`
+   instead: remove it: a call waits for its result by itself
+
+== fn main() -> () { unsafe { f(); } async { g(); } val h = async fn(x) => x; }
+(FN_DECL fn main (PARAM_LIST ( )) (RET_TYPE -> (TUPLE_TYPE ( ))) (BLOCK { unsafe (EXPR_STMT (BLOCK { (EXPR_STMT (CALL_EXPR (NAME_REF f) (ARG_LIST ( ))) ;) })) async (EXPR_STMT (BLOCK { (EXPR_STMT (CALL_EXPR (NAME_REF g) (ARG_LIST ( ))) ;) })) (LET_STMT val (IDENT_PAT h) = async (CLOSURE fn (CLOSURE_PARAMS ( (CLOSURE_PARAM x) )) => (NAME_REF x)) ;) }))
+!! 18..24: Tsootr has no `unsafe`
+   instead: remove it: only the system layer of the standard library has such code
+!! 34..39: Tsootr has no `async`
+   instead: write `spawn { … }` for a task, inside a `scope`
+!! 57..62: Tsootr has no `async`
+   instead: remove it: any function can wait, and `spawn` starts a task
+
+== fn main() -> () { val x = a and b == 1 or not c; }
+(FN_DECL fn main (PARAM_LIST ( )) (RET_TYPE -> (TUPLE_TYPE ( ))) (BLOCK { (LET_STMT val (IDENT_PAT x) = (BIN_EXPR (BIN_EXPR (NAME_REF a) and (BIN_EXPR (NAME_REF b) == (LITERAL 1))) or (PREFIX_EXPR not (NAME_REF c))) ;) }))
+!! 28..31: Tsootr has no operator `and`
+   instead: write `a && b`
+!! 39..41: Tsootr has no operator `or`
+   instead: write `a || b`
+!! 42..45: Tsootr has no operator `not`
+   instead: write `!a`
+

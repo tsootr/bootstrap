@@ -1,0 +1,88 @@
+error[E1204]: `My App` isn't a valid package name
+  --> tsootr.toml:2:8
+   |
+ 2 | name = "My App"
+   |        ^^^^^^^^
+   = help: use lowercase letters, digits, `_`, `-` and `.`, with `/` between segments, such as `github.com/acme/billing`
+
+error[E1204]: version `1.0` must be written `MAJOR.MINOR.PATCH`, such as `0.1.0`
+  --> tsootr.toml:3:11
+   |
+ 3 | version = "1.0"
+   |           ^^^^^
+
+error[E1204]: unknown field `editon` in `[package]`
+  --> tsootr.toml:4:1
+   |
+ 4 | editon = "2026"
+   | ^^^^^^
+   = help: did you mean `edition`?
+
+error[E1204]: `[package]` has no `edition`
+  --> tsootr.toml:1:2
+   |
+ 1 | [package]
+   |  ^^^^^^^
+
+error[E1204]: `stripe` must be a version string or a table, not an integer
+  --> tsootr.toml:7:10
+   |
+ 7 | stripe = 14
+   |          ^^
+
+error[E1204]: unknown field `feature` in dependency `github.com/acme/billing`
+  --> tsootr.toml:8:48
+   |
+ 8 | "github.com/acme/billing" = { version = "1.x", feature = ["a"] }
+   |                                                ^^^^^^^
+   = help: did you mean `features`?
+
+error[E1204]: `1.x` isn't a version requirement such as `1.4`
+  --> tsootr.toml:8:41
+   |
+ 8 | "github.com/acme/billing" = { version = "1.x", feature = ["a"] }
+   |                                         ^^^^^
+
+error[E1204]: `[[bin]]` has no `name`
+  --> tsootr.toml:14:1
+   |
+14 | [[bin]]
+   | ^^^^^^^
+
+error[E1204]: the level of lint `prefer-val` must be "allow", "warn" or "deny"
+  --> tsootr.toml:18:14
+   |
+18 | prefer-val = "loud"
+   |              ^^^^^^
+
+error[E1204]: `comptime_steps` must be a positive integer, not 0
+  --> tsootr.toml:21:18
+   |
+21 | comptime_steps = 0
+   |                  ^
+
+error[E1204]: `release.lto` must be `true` or `false`, not a string
+  --> tsootr.toml:22:15
+   |
+22 | release.lto = "yes"
+   |               ^^^^^
+
+error[E1204]: `libs` needs `c = true` next to it
+  --> tsootr.toml:25:1
+   |
+25 | libs = ["libz.so.1"]
+   | ^^^^
+
+error[E1204]: unknown section `[tests]`
+  --> tsootr.toml:27:2
+   |
+27 | [tests]
+   |  ^^^^^
+
+error[E1204]: `main` of binary `app`: file `src/missing.tsr` doesn't exist
+  --> tsootr.toml:12:8
+   |
+12 | main = "src/missing.tsr"
+   |        ^^^^^^^^^^^^^^^^^
+   = help: `main` is relative to the directory of `tsootr.toml`
+

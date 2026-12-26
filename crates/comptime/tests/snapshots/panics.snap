@@ -1,0 +1,74 @@
+== drops of every function
+make a
+make b
+defer g
+drop b
+drop a
+panic: boom x
+  at test.tsr:6:26 in `boom`
+  at test.tsr:8:73 in `g`
+  at test.tsr:9:35 in `main`
+
+== in an argument
+make a
+drop a
+panic: boom x
+  at test.tsr:6:26 in `boom`
+  at test.tsr:9:29 in `main`
+
+== in a loop
+make a
+make b
+drop a
+drop b
+panic: boom x
+  at test.tsr:6:26 in `boom`
+  at test.tsr:9:57 in `main`
+
+== in a defer
+make a
+end
+drop a
+panic: boom defer
+  at test.tsr:6:26 in `boom`
+  at test.tsr:10:17 in `main`
+
+== in a drop, while leaving normally
+make a
+make part
+end
+drop part
+drop a
+panic: boom drop
+  at test.tsr:6:26 in `boom`
+  at test.tsr:9:49 in `<Drop for B>.drop`
+  at test.tsr:10:57 in `main`
+
+== in a drop, during another panic
+aborted
+panic: boom first
+  at test.tsr:6:26 in `boom`
+  at test.tsr:10:37 in `main`
+panic: boom drop
+  at test.tsr:6:26 in `boom`
+  at test.tsr:9:49 in `<Drop for B>.drop`
+  at test.tsr:10:19 in `main`
+
+== overflow
+panic: overflow: the result of `+` doesn't fit `Int`
+  at test.tsr:8:27 in `main`
+
+== division by zero
+panic: division by zero
+  at test.tsr:8:28 in `main`
+
+== an index
+panic: index 3 is out of bounds for length 1
+  at test.tsr:8:30 in `main`
+
+== endless recursion
+stack overflow, 50000 deep, last call at test.tsr:9:27 in `main`
+
+== implementations inside each other without end
+stack overflow, 50000 deep, last call at test.tsr:11:46 in `main`
+

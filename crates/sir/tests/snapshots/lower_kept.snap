@@ -1,0 +1,61 @@
+fn ~.<Drop for Temp>.drop(mut self: Temp) -> () with Stdio, Clock from self [raw] {
+bb0:
+    cleans_up true
+    v0 = call std/prelude.println<Str>(read self.path) : ()
+    v1 = const () : ()
+    cleans_up false
+    return v1
+}
+
+fn ~.<Show for Temp>.show(self: Temp) -> Str with Stdio from self [raw] {
+bb0:
+    v0 = closure 0 [] : fn() -> ()
+    v1 = call ~.each(v0) : ()
+    v2 = const "t" : Str
+    return v2
+}
+
+fn ~.<Show for Temp>.show.{closure 0}() -> () with Stdio [raw] {
+bb0:
+    v0 = const "shown" : Str
+    v1 = call std/prelude.println<Str>(v0) : ()
+    return v1
+}
+
+fn ~.<Show for Way>.show(self: Way) -> Str with Stdio from self [raw] {
+bb0:
+    v0 = const "w" : Str
+    v1 = call std/prelude.println<Str>(v0) : ()
+    v2 = const "way" : Str
+    return v2
+}
+
+fn ~.create() -> Temp with Stdio, Clock [raw] {
+bb0:
+    v0 = const "a" : Str
+    v1 = make (v0) with Stdio, Clock : Temp
+    return v1
+}
+
+fn ~.ways() -> (Way, Way) with Stdio [raw] {
+bb0:
+    v0 = make (Left) () with Stdio : Way
+    v1 = const 1 : Int
+    v2 = make (Right) (v1) with Stdio : Way
+    v3 = make (v0, v2) : (Way, Way)
+    return v3
+}
+
+fn ~.text(t: Temp) -> Str [raw] {
+bb0:
+    v0 = call std/prelude.Show.show for Temp(read t) : Str
+    return v0
+}
+
+fn ~.each(f: fn() -> ()) -> () [raw] {
+bb0:
+    v0 = call value f() : ()
+    v1 = const () : ()
+    return v1
+}
+

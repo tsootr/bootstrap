@@ -1,0 +1,14 @@
+== buffered, limited and provided streams
+HEAD:
+rest of
+(name, ada)
+(role, admin)
+[ab][cd][ab][cd]
+4
+21 21 0
+<hi><3><buffered
+!><105>
+none
+err(UnexpectedEof)
+stderr: to stderr
+

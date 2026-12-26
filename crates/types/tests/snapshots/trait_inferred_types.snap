@@ -1,0 +1,16 @@
+self: Countdown
+self: Money
+other: Money
+x: Int
+f: fn(Int) -> Int fails E
+i: Int
+j: Int
+sum: Money
+x: Int
+double: fn(Int) -> Int
+n: Int
+x: Int
+k: Int
+e: Error
+c: Int
+r: Result<Int, IoError, ParseError>

@@ -1,0 +1,84 @@
+== an error stops the other tasks and the block
+defer other
+drop other
+drop b
+drop a
+Odd(n: 3)
+the block ends
+drop b
+defer other
+drop other
+drop a
+Odd(n: 0)
+
+== a catch after the scope
+Odd(n: 1)
+6
+5
+
+== only the first error counts
+Named(s: "first")
+
+== the error of a joined task goes to its join
+6
+caught
+104
+caught
+-1
+
+== scopes in scopes
+defer inner task
+drop inner task
+drop c
+drop b
+defer outer task
+drop outer task
+drop a
+Odd(n: 9)
+drop d
+defer inner
+drop inner
+Odd(n: 7)
+defer deepest
+drop deepest
+drop deep 0
+drop deep 1
+drop deep 2
+Odd(n: 5)
+
+== a panic goes on from the scope
+defer other
+drop other
+drop b
+defer main
+drop a
+panic: boom
+  at test.tsr:25:17 in `main.{closure 1}`
+
+== isolate stops a panic, and no cancellation
+stopped: boom
+defer in isolate
+drop in isolate
+end
+
+== a cancelled task stops at its first output
+cancelled
+defer
+drop x
+end
+
+== cleaning up waits as usual
+cancelled
+defer f
+drop f
+cleaned up
+end
+
+== a panic while cleaning up
+defer t
+drop t
+aborted
+stopped: the task was cancelled
+panic: second
+  at test.tsr:22:33 in `main.{closure 0}`
+

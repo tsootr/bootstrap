@@ -1,0 +1,24 @@
+== style of a module [check]
+-- src/main.tsr
+import ~/badDir;
+fn main() -> () { badDir.a(); }
+-- src/badDir/a.tsr
+pub fn a() -> () {}
+== style of names [check]
+-- src/main.tsr
+fn main() -> () { val maxSize = 1; println(maxSize); }
+struct http_client { Port: Int }
+val limit: Int = 1;
+== mut at the top [check]
+-- src/main.tsr
+mut total = 0;
+fn main() -> () {}
+== names that hide the prelude [check]
+-- src/main.tsr
+struct List {}
+fn max(a: Int) -> Int => a;
+fn f(a: List<Int>) -> () {}
+fn main() -> () { val println = 2; println("a"); val log = 1; log.info("a"); print(max(1, 2)); }
+== before the declaration [check]
+-- src/main.tsr
+fn main() -> () { print(b); val b = 1; val c = c + 1; print(b); }

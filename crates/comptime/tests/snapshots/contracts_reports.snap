@@ -1,0 +1,51 @@
+== clauses of a contract, and contracts in it
+contract violated: requires `(both(a, b))` of `pay`
+  clause:   n > 0 (contract `positive`, test.tsr:10)
+  message:  for both
+  message:  can't pay
+  values:   a = Money { cents: 0, currency: "EUR" }, b = Money { cents: 2, currency: "EUR" }
+  caller:   test.tsr:25:18  <- blamed
+  callee:   test.tsr:20:4
+contract violated: requires `(both(a, b))` of `pay`
+  clause:   from.currency == to.currency (contract `valid`, test.tsr:17)
+  message:  currency mismatch: EUR vs USD
+  message:  for both
+  message:  can't pay
+  values:   a = Money { cents: 1, currency: "EUR" }, b = Money { cents: 1, currency: "USD" }
+  caller:   test.tsr:26:18  <- blamed
+  callee:   test.tsr:20:4
+contract violated: requires `h.0 == n && n != 0` of `quiet`
+  values:   n = 0
+  caller:   test.tsr:27:18  <- blamed
+  callee:   test.tsr:21:4
+false
+
+== a panic in a clause, in a contract and in a message
+contract violated: requires `xs[2] == 1` of `a`
+  panic:    index 2 is out of bounds for length 1
+  caller:   test.tsr:19:18  <- blamed
+  callee:   test.tsr:13:4
+contract violated: requires `near(xs, 0)` of `b`
+  panic:    index 1 is out of bounds for length 1
+  caller:   test.tsr:20:18  <- blamed
+  callee:   test.tsr:14:4
+contract violated: requires `n > 0` of `c`
+  panic:    division by zero
+  caller:   test.tsr:21:18  <- blamed
+  callee:   test.tsr:15:4
+contract violated: requires `e(n) == 1` of `d`
+  panic:    contract violated: requires `n > 5` of `e`
+      values:   n = 1
+      caller:   test.tsr:16:29  <- blamed
+      callee:   test.tsr:17:4
+  caller:   test.tsr:22:18  <- blamed
+  callee:   test.tsr:16:4
+
+== the caller behind the standard library
+panic: contract violated: requires `n >= 0` of `root`
+  values:   n = -4
+  caller:   test.tsr:15:16  <- blamed
+  callee:   test.tsr:12:4
+  at test.tsr:15:16 in `main.{closure 0}`
+  at test.tsr:15:9 in `main`
+

@@ -1,0 +1,114 @@
+error[E0902]: `fn() -> Int` can't be sent to another task
+  --> src/test.tsr:6:19
+   |
+ 6 |     scope { spawn f(); } // E0902
+   |                   ^
+   = help: declare the parameter as `own f`
+   = note: `f` is borrowed, and may have captured something that isn't `Send`
+
+error[E0902]: `fn() -> Int` can't be sent to another task
+  --> src/test.tsr:13:23
+   |
+13 |         scope { spawn f(); } // E0902
+   |                       ^
+   = help: declare the parameter as `own f`
+   = note: `f` is borrowed, and may have captured something that isn't `Send`
+
+error[E0902]: `f` can't be given to a parameter that isn't a function
+  --> src/test.tsr:19:13
+   |
+19 |     generic(f); // E0902
+   |             ^
+   = help: declare the parameter as `own f`
+   = note: a function value can cross into another task
+   = note: `f` is borrowed, and may have captured something that isn't `Send`
+
+error[E0902]: this closure can't be kept: it captured `r` of type `Rc<Int>`
+  --> src/test.tsr:22:13
+   |
+22 |     fn() => r.count() // E0902
+   |             ^
+   = help: use `Arc<Int>` to share it between tasks
+   = note: a function value can cross into another task
+   = note: `Rc` counts its owners without synchronisation
+
+error[E0902]: this closure can't be kept: it captured `r` of type `Rc<Int>`
+  --> src/test.tsr:25:24
+   |
+25 |     t.add(fn(n) => n + r.count()); // E0902
+   |     ----------------------------- kept here
+   |                        ^
+   = help: use `Arc<Int>` to share it between tasks
+   = note: a function value can cross into another task
+   = note: `Rc` counts its owners without synchronisation
+
+error[E0902]: this closure can't be kept: it captured `r` of type `Rc<Int>`
+  --> src/test.tsr:26:34
+   |
+26 |     val b = Button { on: fn() => r.count() }; // E0902
+   |             -------------------------------- kept here
+   |                                  ^
+   = help: use `Arc<Int>` to share it between tasks
+   = note: a function value can cross into another task
+   = note: `Rc` counts its owners without synchronisation
+
+error[E0902]: this closure can't be kept: it captured `r` of type `Rc<Int>`
+  --> src/test.tsr:27:34
+   |
+27 |     val fs = [fn() => 1, fn() => r.count()]; // E0902
+   |              ------------------------------ kept here
+   |                                  ^
+   = help: use `Arc<Int>` to share it between tasks
+   = note: a function value can cross into another task
+   = note: `Rc` counts its owners without synchronisation
+
+error[E0902]: this closure can't be kept: it captured `r` of type `Rc<Int>`
+  --> src/test.tsr:28:26
+   |
+28 |     val o = some(fn() => r.count()); // E0902
+   |             ----------------------- kept here
+   |                          ^
+   = help: use `Arc<Int>` to share it between tasks
+   = note: a function value can cross into another task
+   = note: `Rc` counts its owners without synchronisation
+
+error[E0902]: this closure can't be kept: it captured `r` of type `Rc<Int>`
+  --> src/test.tsr:32:24
+   |
+32 |     if c { f = fn() => r.count(); } // E0902
+   |                        ^
+34 |     val b = Button { on: g };
+   |             ---------------- kept here
+   = help: use `Arc<Int>` to share it between tasks
+   = note: a function value can cross into another task
+   = note: `Rc` counts its owners without synchronisation
+
+error[E0902]: this closure can't be kept: it captured `r` of type `Rc<Int>`
+  --> src/test.tsr:35:47
+   |
+35 |     val h = if c { fn() => 1 } else { fn() => r.count() }; // E0902
+   |                                               ^
+36 |     generic(h);
+   |     ---------- kept here
+   = help: use `Arc<Int>` to share it between tasks
+   = note: a function value can cross into another task
+   = note: `Rc` counts its owners without synchronisation
+
+error[E0902]: this closure can't be kept: it captured `r` of type `Rc<Int>`
+  --> src/test.tsr:40:28
+   |
+40 |     run(fn() { f = fn() => r.count(); }); // E0902
+   |                ---------------------- kept here
+   |                            ^
+   = help: use `Arc<Int>` to share it between tasks
+   = note: a function value can cross into another task
+   = note: `Rc` counts its owners without synchronisation
+
+error[E0902]: `fn() -> Int` can't be sent to another task
+  --> src/test.tsr:45:19
+   |
+45 |     scope { spawn g(); } // E0902
+   |                   ^
+   = help: use `Arc<Int>` to share it between tasks
+   = note: `g` captured `r` of type `Rc<Int>`
+   = note: `Rc` counts its owners without synchronisation

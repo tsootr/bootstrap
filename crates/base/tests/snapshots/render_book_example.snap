@@ -1,0 +1,9 @@
+error[E0302]: `names` is used later (line 4)
+  --> src/team.tsr:3:23
+   |
+ 3 |     val team = Team { names }
+   |                       ^^^^^ moved here
+ 4 |     println("{names}")
+   |               ----- used later here
+   = help: write `names.copy()` to keep an independent copy
+   = fix: replace `names` (3:23) with `names: names.copy()`

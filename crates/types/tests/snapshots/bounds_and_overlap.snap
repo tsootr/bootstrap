@@ -1,0 +1,32 @@
+error[E0606]: `Text` is implemented twice for `Same`
+  --> src/main.tsr:6:1
+   |
+ 4 | impl<T: Eq> Text for T { fn text(self) -> Str => "eq"; }
+   | -------------------------------------------------------- the other implementation
+ 6 | impl Text for Same { fn text(self) -> Str => "same"; }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[E0606]: `Text` is implemented twice for `List<Same>`
+  --> src/main.tsr:8:1
+   |
+ 4 | impl<T: Eq> Text for T { fn text(self) -> Str => "eq"; }
+   | -------------------------------------------------------- the other implementation
+ 8 | impl Text for List<Same> { fn text(self) -> Str => "sames"; }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[E0606]: `Text` is implemented twice for `Set<T>`
+  --> src/main.tsr:9:1
+   |
+ 4 | impl<T: Eq> Text for T { fn text(self) -> Str => "eq"; }
+   | -------------------------------------------------------- the other implementation
+ 9 | impl<T> Text for Set<T> where T: Show { fn text(self) -> Str => "set"; }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[E0606]: `Count` is implemented twice for `List<T>`
+  --> src/main.tsr:13:1
+   |
+11 | impl<A: Eq, T> Count<A> for List<T> { fn count(self) -> Int => 1; }
+   | ------------------------------------------------------------------- the other implementation
+13 | impl<T> Count<Same> for List<T> { fn count(self) -> Int => 3; }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+

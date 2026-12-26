@@ -1,0 +1,66 @@
+error[E0201]: expected `Path`, found `Str`
+  --> src/main.tsr:15:10
+   |
+15 |     take(name);
+   |          ^^^^
+   = help: only a literal converts by itself; write `Path.from(…)`
+
+error[E0201]: expected `Path`, found an integer literal
+  --> src/main.tsr:16:10
+   |
+16 |     take(5);
+   |          ^
+
+error[E0211]: parameter `p` is `mut`: its argument must be a variable or a part of one
+  --> src/main.tsr:17:12
+   |
+17 |     change("a");
+   |            ^^^
+   = help: store the value in a `mut` variable, and pass that with `&`
+
+error[E0601]: `Num` implements `From` for several types of this literal
+  --> src/main.tsr:18:18
+   |
+18 |     val n: Num = 5;
+   |                  ^
+   = help: store the literal in a `val` with its type, and write `Num.from(…)` with it
+
+error[E0601]: `Many` implements `From` for several types of this literal
+  --> src/main.tsr:19:19
+   |
+19 |     val m: Many = ["a"];
+   |                   ^^^^^
+   = help: store the literal in a `val` with its type, and write `Many.from(…)` with it
+
+error[E0201]: expected `Str`, found `Path`
+  --> src/main.tsr:20:54
+   |
+20 |     println("{same(Path { s: "a" }, "a")} {same("a", Path { s: "a" })}");
+   |                                                      ^^^^^^^^^^^^^^^
+
+error[E0201]: this pattern matches `Str`, not `Path`
+  --> src/main.tsr:21:29
+   |
+21 |     match Path { s: "x" } { "x" => {}, _ => {} }
+   |                             ^^^
+
+error[E0201]: expected `Path`, found `Str`
+  --> src/main.tsr:22:20
+   |
+22 |     take(if true { name } else { "b" });
+   |                    ^^^^
+   = help: only a literal converts by itself; write `Path.from(…)`
+
+error[E0201]: expected `Path`, found `Str`
+  --> src/main.tsr:23:29
+   |
+23 |     val many: List<Path> = [name, "b"];
+   |                             ^^^^
+   = help: only a literal converts by itself; write `Path.from(…)`
+
+error[E0201]: expected `Rc<Path>`, found `Str`
+  --> src/main.tsr:24:23
+   |
+24 |     val r: Rc<Path> = "x";
+   |                       ^^^
+

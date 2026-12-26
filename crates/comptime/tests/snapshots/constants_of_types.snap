@@ -1,0 +1,7 @@
+== constants of types as comptime arguments
+3 7 -4 4 5 9 9223372036854775807
+31 27 2 327 83
+[0, 0, 0]
+10 6 3
+3
+

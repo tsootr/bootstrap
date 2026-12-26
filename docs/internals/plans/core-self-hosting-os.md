@@ -1,0 +1,231 @@
+# Plan: a stable core, then a compiler and an operating system in Tsootr
+
+This page says what comes next, and in which order. The first goal is a core language that no longer changes. Two larger goals build on it: a compiler written in Tsootr, and an operating system written in Tsootr. Finishing every module of the standard library is not a priority.
+
+The [development plan](../specs/development-plan.md) records what has been built, phase by phase. Where the two pages disagree about the order, this one decides. Sizes (S, M, L, XL) mean the same on both.
+
+> **Status.** Approved on 24 December 2026. Stage S has begun.
+
+**Decided:**
+
+1. The order is: close the gaps of the core, write an emulator as a test, boot a program without an operating system, freeze the core, then write the compiler in Tsootr.
+2. A package may contain system code (addresses, processor instructions) when it declares it. Today only the standard library may.
+3. The compiler gets an optimiser of its own before it gets LLVM.
+4. The speed, memory and size budgets on every page are goals, not requirements. Missing one doesn't hold up a step or a stage: a stable core and a compiler written in Tsootr come first. The benchmark still runs, so that a large slowdown is seen.
+
+## Where things stand
+
+Counted in the code on 24 December 2026:
+
+- Tsootr programs are checked, run on the interpreter, and compiled for Linux on x86-64. Tasks use all cores. Programs can call C, and use files, the network and HTTP/1.1. All 225 blocks of the documentation that the test compares give the same result interpreted and compiled.
+- Of 500 blocks and fixtures of the documentation, 299 pass and 201 fail. 82 of these name a module of the standard library that doesn't exist, and 58 use code of such a block. Most of the others name a missing item of a module that exists.
+
+## What the development plan leaves
+
+| Phase | Left | What happens now |
+|---|---|---|
+| 2 and 3 | three exit criteria that wait for the standard library | they count for the core only, in stage S |
+| 4, native code | steps 4.3, 4.6 and 4.7 aren't ticked, although most of what they name exists | each is reviewed: ticked, or its missing parts listed |
+| 5, standard library | 27 modules, and parts of others | paused, except for what the stages below need |
+| 6, release builds and platforms | LLVM, arm64, macOS, Windows, WebAssembly | the compiler's own optimiser comes first, as stage O. The rest is later |
+| 7, incremental builds and tools | the saved database, `watch`, the language server, packages | packages in a local directory come first (S6). The rest is later |
+| 8 and 9, test tools and GPU | everything | later |
+| 10, self-hosting | everything | stage H |
+
+## Stage S: a stable core
+
+The *core* is the grammar, types, memory, errors, traits and generics, capabilities, contracts, tasks, code that runs during compilation, modules, tests, the prelude and `std/sync`.
+
+- [x] **S1 A test for every rule.** The [reference](https://github.com/tsootr/reference/blob/main/README.md) has 623 numbered rules. Each one gets a test, or is marked *planned*. A small tool lists the rules that have neither, and CI runs it. This step comes first, because it finds the gaps that nobody knows about. (L)
+- [x] **S2 Known gaps.** (L)
+  - Done: what the checker accepted and nothing could run is built, or refused with an error that says why ([SIR](../specs/sir.md#not-represented-yet)). Built: `for … in own` over an array, alternatives that give one name to different parts, `for mut` over other types, and `xs[1..]`. Refused: `using Std`, a method used as a value, nested functions that use the variables around them, open ranges as values, changing a part `xs[a..b]`, `context` on an error that isn't `Error`, and a guard on a `catch` arm for errors of several types.
+  - Done: `match` on an array knows its length; `.copy()` on a function value is an error; `impl<T: Shape> Named for T` covers the trait type `Shape`; the bounds of a struct or an enum are checked where the type is only written; a literal in the range of an earlier arm is reported.
+  - Done: the answers of `@derive(Problem)` have a base URI for `type`, and a request id from 500 on ([errors](https://github.com/tsootr/reference/blob/main/errors.md#http-responses), found by S1).
+  - Done: the lints `pub-error-type` ([errors](https://github.com/tsootr/reference/blob/main/errors.md#error-types)) and `unnamed-literal-arg` ([functions](https://github.com/tsootr/reference/blob/main/functions.md#arguments)).
+  - Done: `FakeClock` and `SeededRand` ([std/testing](https://github.com/tsootr/std-docs/blob/main/testing.md#fakes), found by S1), with the methods of `Clock` and `Rand` and the functions of `rand`. `CaptureLog` and `FakeProcess` are marked *planned*: they come with `std/log` and `Command`, when the work on the standard library goes on.
+  - Done: black-box tests in `tests/` ([modules](https://github.com/tsootr/reference/blob/main/modules.md#visibility), found by S1). The methods, functions, constants and subscripts of a type have a visibility: the check used to accept private ones everywhere.
+  - Done: a `subscript` can lend what a pattern names, such as the value inside an `Option` ([memory](https://github.com/tsootr/reference/blob/main/memory.md#projections)), and a test that only copies ends its access. It can't lend a value of its own any more, and nothing changes a read-only argument or a shared value through it.
+  - Done: `T.try_from(x)` and `x.truncate<T>()` between number types, and `comptime.embed_file` with `comptime.embed_bytes`.
+- [x] **S3 Nothing is ignored without a word.** Attributes and lints work, or using them is an error that says they aren't built yet. A `with` clause on `main` still has no effect: `fn main() -> () with Fs` can print and read the environment. Step B9 decides about it. (M)
+- [x] **S4 Open questions of the language.** Each is decided, written in the reference and tested. (M)
+  - Moving a variable that something keeps as an implementation of a capability is a panic, and the variable is still destroyed ([capabilities](https://github.com/tsootr/reference/blob/main/capabilities.md#providing-capabilities)).
+  - A struct that keeps such an implementation can be taken apart ([capabilities](https://github.com/tsootr/reference/blob/main/capabilities.md#implementations-that-need-capabilities)).
+  - After a panic everything is destroyed exactly once, and a second panic meanwhile ends the program at once ([memory](https://github.com/tsootr/reference/blob/main/memory.md#destruction)).
+  - Destroying a value never uses up the stack, also in compiled programs.
+  - There are no channels without a limit.
+  - Literals of `Decimal` and `BigInt` don't belong to the core. They come with `std/math`.
+- [x] **S5 Random programs for the checks.** Random programs test the back end, type checking and the ownership pass: no crash in an hour, and no accepted program that the later stages refuse. The unclear messages found by the [trial of the memory model](../specs/memory-model-trial.md#unclear-messages) are corrected. (M)
+  - Done: `testrun/tests/fuzz.rs` changes the programs of the documentation and of the tests at random, and compares the interpreter with the compiled program. The last hour, about 300,000 programs, had no crash and no difference.
+  - Done: each mistake that it found is corrected, with a test. The unclear messages of the trial are corrected too.
+- [ ] **R Several repositories.** The compilers `bootstrap` and `tsootr` share the standard library, the examples, the tests and the documentation, each in a repository of its own, as git submodules. Links between repositories are full addresses, and a check looks them up. Nothing changes in how the compiler works. (M)
+- [ ] **S6 Packages in a local directory.** `[dependencies]` is read, but the code of a dependency isn't loaded. Dependencies with a path work, for checking, running, building and testing. The C libraries, the embedded files and the tests of a dependency work too. Versions and downloads are later. (M)
+- [ ] **S7 CI.** One recorded run on GitHub passes. (S)
+- [ ] **S8 The same source gives the same program.** Two builds of one package in different folders give the same bytes, and CI compares them. With `--strip` this holds today for a small program. Without it, the debug information contains the path of the folder. A choice is made between a path relative to the package and an option of `tsootr build`. (S)
+
+**Exit criteria:**
+- [x] every rule of the core has a test that passes, or is marked *planned*;
+- [ ] the list "Not represented yet" is empty;
+- [ ] no attribute and no setting is accepted without an effect, except the clause of `main`, which waits for B9;
+- [ ] two builds in different folders give the same program;
+- [ ] CI passes.
+
+## Stage G: a real program as a test
+
+An emulator is written in Tsootr, to find what is wrong or missing before the freeze: first CHIP-8, a very small machine, then the first Game Boy. Public test programs say whether it is right, so a mistake of the compiler is easy to tell from one of the emulator. CHIP-8 is an example project. The Game Boy gets a repository of its own.
+
+E0 to E2 need no window, no C and no other package, so they can begin after R, before S6 is done. E3 begins after S6. S7 and S8 run in between. Stage B begins after the review of E5, and the freeze waits for the findings.
+
+- [ ] **E0 CHIP-8.** The machine with about 35 instructions, in `examples/projects/chip8`. It draws in the terminal and takes its keys from a recording. (S)
+- [ ] **E1 The processor of the Game Boy.** Instructions, memory, timers and interrupts. The public tests for single instructions pass. (M)
+- [ ] **E2 The picture.** Background, window and objects at 160×144. The public test picture is equal, point by point. (M)
+- [ ] **E3 Window and keys.** A package calls SDL3, which is written in C, and has a fake for tests. A game can be controlled. (M)
+- [ ] **E4 Sound and larger games.** Four sound channels, the common kinds of cartridges, and saved games. (M)
+- [ ] **E5 Finish.** One freely licensed game can be played from start to end. The findings are reviewed. (S)
+
+Every test runs interpreted and compiled, with the same result. The goal is at least 60 pictures per second in a compiled program. No commercial game is used, and a foreign file is only added when its licence allows it.
+
+The findings are kept in a list. A bug is corrected here first, with a test. A change of the language is decided like any other. The standard library gets nothing new for the emulator.
+
+A larger project, the game engine AGES with the game Elatra, comes later. No stage waits for it.
+
+## Stage B: a program that boots without an operating system
+
+This stage comes before the freeze, because it decides rules of the language that are hard to add later. For each step the reference is written first, and reviewed.
+
+- [ ] **B1 System code in packages.** The rules are in [the system layer](https://github.com/tsootr/reference/blob/main/system-layer.md#system-code-in-packages). (L)
+  - `[system]` in `tsootr.toml`, with `code` and `allow`.
+  - `@system { … }` as a block, and `@system` functions that only such a block can call. The compiler checks every call by its declaration. Today it looks for the names of the built-in functions, and not at all inside the runtime.
+  - `Safety:` texts are required, and `tsootr audit --system` lists them.
+  - The runtime and the standard library get the new marks. This is the first test of the rules.
+  - Still open: whether a type that contains an address is `Send`, and who may say so. The rule is written before the step begins.
+- [ ] **B2 Memory layout.** `@repr(C)`, `@repr(packed)`, fields that share their place, and `offset_of`. A test compares sizes and offsets with those of a C compiler. (M)
+- [ ] **B3 Memory access.** `volatile_read` and `volatile_write`, for memory that a device reads or writes. Weaker orders for atomics, and fences: today only the strongest order exists. `--sys-check` finds reads and writes outside a block of memory or after its release, with the line, and is on in the tests of packages with system code. (L)
+- [ ] **B4 A target without a system.** `tsootr build --target=x86_64-none` makes a program with its own entry point, no system calls, and the load addresses that it asks for. The runtime gets three layers: a *core* that never allocates, an *alloc* layer for which the program supplies pages, and the *system* layer of today. The program says how a panic is reported. (L)
+- [ ] **B5 Processor instructions.** Ports, control registers, `rdmsr` and `wrmsr`, `cpuid`, `lgdt` and `lidt`, `invlpg`, `hlt`, `cli` and `sti`. Functions that an interrupt enters, which save every register, the ones for floats included. They don't rely on the stack check of tasks. (M)
+- [ ] **B6 No hidden allocation.** An attribute for functions that must not allocate. If such a function can reach an allocation, the error shows the path of calls to it. The crate `mono` already follows these calls. (M)
+- [ ] **B7 The boot test.** A program that boots in an emulator, writes to the serial port and exits. (M)
+- [ ] **B8 Building blocks for a kernel.** Prototypes that hide system code behind ordinary functions, so that a kernel rarely needs marks: (L)
+  - a table whose entries are named by checked numbers, for run queues and linked structures;
+  - a lock that lends its value for the length of a call, and a way to hold it while tasks are switched, which such a lock alone can't do;
+  - a value that exists once in the program or once for each processor, lent with interrupts off;
+  - typed registers of devices, and page tables;
+  - a buffer that belongs to an operation until the device has confirmed the end.
+
+  A trial with the timers of the runtime worked: written with such a table, they need no marks, and agree with a simple model for 6,000 random steps. It also showed two rough edges, which S2 removed: a `subscript` couldn't lend what is inside an `Option`, and `guard x[i] is some(n)` kept `x` borrowed even when `n` was only a number.
+- [ ] **B9 The rights of a program.** `main` can declare the capabilities it needs, and then holds no others. A `main` without a clause keeps every capability, as today. The compiler prints the capabilities of a whole program, and the packages that contain system code. A target can lack a capability, such as starting other programs; using it there is an error. (M)
+
+**Exit criteria:**
+- [ ] in CI, the program boots 1,000 times in a row in QEMU, without any C. Each time it prints, handles a timer interrupt and exits;
+- [ ] a fault made on purpose prints a readable report;
+- [ ] a program that uses a capability its `main` doesn't declare is refused, and so is one that the target lacks;
+- [ ] at most 15 % of the lines of the prototypes of B8 are system code, and they are at most 10 % slower than the same code with addresses;
+- [ ] the result of B8 is reviewed. If most of a kernel would have to be system code, the language is reviewed before the freeze.
+
+## Stage F: the freeze
+
+The reference of the core becomes version 1.0 for the edition 2026. From then on, the core changes only by additions that keep every program working, or with a new edition. A change log begins. The pages about modules of the standard library, GPU programming and SIMD say that they aren't part of the freeze.
+
+**Exit criteria:**
+- [ ] stages S and B are done;
+- [ ] the example projects are kept as they are at the freeze, and CI compiles these copies from then on.
+
+## Stage O: an optimiser
+
+Compiled programs keep every variable in memory today, and call every small function. A compiler written in Tsootr would be slow. `tsootr build --release` turns the optimiser on, and debug builds stay as fast as they are. Each step is measured, and the random programs compare its result with the interpreter.
+
+- [ ] **O1** Variables in registers. (L)
+- [ ] **O2** Small functions become part of their callers. (M)
+- [ ] **O3** Checks of bounds and overflow that can't fail are removed, first those that the [reference](https://github.com/tsootr/reference/blob/main/expressions.md#indexing-and-bounds-checks) lists. (M)
+- [ ] **O4** Copies, and changes of reference counts, that cancel out are removed. (M)
+- [ ] **O5** Code without an effect is removed. (S)
+
+**Exit criterion:**
+- [ ] `logstat` and a lexer written in Tsootr take at most twice the time of the same program in Rust, or the measured difference is accepted in a review.
+
+## Stage H: the compiler in Tsootr
+
+The compiler has about 75,000 lines of Rust, without the test tools for the documentation and the benchmarks. It uses no `unsafe` code and no library from outside. This is what has to change:
+
+| The Rust compiler uses | In Tsootr |
+|---|---|
+| structs that borrow (about 600 lines name such a borrow) | positions in a table, `Rc`, or a parameter |
+| `RefCell` and `Cell` | `Cell<T>`, in few places |
+| answers of any type in the query engine | a new design, such as one enum of all queries and answers |
+| starting another program | `Command` of [std/os](https://github.com/tsootr/std-docs/blob/main/os.md), which doesn't exist yet |
+| files that can be executed | permissions in [std/fs](https://github.com/tsootr/std-docs/blob/main/fs.md), which don't exist yet |
+| deep recursion | a larger stack for one task, or loops |
+
+Each part is compared with the one in Rust on the whole documentation and all examples, through what `tsootr parse --tree` and `tsootr dump` print.
+
+The compiler won't be able to do everything for a long time. The shared repositories say what is right, and contain no mark for a compiler. What the compiler in Tsootr can't do yet is in its own file `not-yet.txt`:
+
+```text
+stage: check
+tests/rules/concurrency.md#5   select isn't checked yet
+examples/wire/                 needs derives
+```
+
+1. The first line says how far the compiler has come: `parse`, `format`, `resolve`, `check`, `lower`, `run` or `build`. Every program is tested up to this stage, and the result is compared with that of the Rust compiler.
+2. The other lines name what fails within that stage, with a reason.
+3. A failure that isn't listed fails the tests. So does a listed test that passes, or that no longer exists.
+4. Each compiler uses the versions of the shared repositories that its submodules name. A new test there changes nothing until the submodule moves.
+
+- [ ] **H1** `base` and `syntax`, about 6,300 lines. This is the trial: it measures speed and memory, and records where the language gets in the way. It is reviewed before H2. (L)
+- [ ] **H2** `fmt`. (S)
+- [ ] **H3** `db` and `resolve`. (L)
+- [ ] **H4** `types`, the largest part with 21,300 lines. (XL)
+- [ ] **H5** `sir` and `ownck`. (L)
+- [ ] **H6** `mono`, `lir`, `cg-fast` and `link`. (L)
+- [ ] **H7** `comptime`, `testrun` and `driver`. (L)
+
+**Exit criteria:**
+- [ ] the Rust compiler builds compiler A, A builds B, and B builds C. B and C are the same, byte for byte;
+- [ ] every test passes with B: `not-yet.txt` says `stage: build`, and lists nothing.
+
+A goal, which doesn't hold up the stage: B checks at least 150,000 lines per second on one core, with ownership.
+
+Afterwards each release is built by the release before it. The Rust compiler is kept until two releases were built this way.
+
+## What an operating system needs
+
+The kernel, its system calls and its services are a project of their own, in another repository. Tsootr has to offer this:
+
+| Need | Where it comes from |
+|---|---|
+| programs without a system and without C, with their own entry point and addresses | B4 |
+| exact memory layout, access to devices, atomics, processor instructions | B2, B3, B5 |
+| the certainty that a function doesn't allocate | B6 |
+| system code outside the standard library, listed for review | B1 |
+| state that several cores share, without stored borrows | B8 |
+| the capabilities of a program, known before it starts. The system still has to enforce them itself | B9 |
+| programs that can be built again and compared | S8 |
+| fast programs | stage O. A server is also compared with one on Linux that is written in another language |
+| a compiler that runs on the system | stage H. Building a program needs files, but starts no other program. Running its tests does |
+| encrypted connections | TLS and cryptography in Tsootr: the first modules of the standard library after the freeze |
+| memory that a device still writes after an operation was cancelled | the rule that [files over io_uring](../specs/lir.md#rings) follow: the operation keeps the memory until the device has confirmed the end |
+| console and network of a virtual machine, and an HTTP service on them | a package after the freeze, on the *core* and *alloc* layers of the runtime |
+| a second kind of processor, arm64 | after the first system works |
+
+## Order
+
+```text
+S1 ─ S2 to S5 ─ R ─ S6 ─ E3 to E5 (review) ─ B1 to B9 ─ F ─ O1 to O3 ─ H1 (review) ─ O4, O5 ─ H2 to H7
+                    │ └─ S7, S8                         └─ a kernel can begin here
+                    └─ E0 to E2
+```
+
+E0 to E2 can begin after R, beside S6.
+
+Until the freeze, the standard library gets corrections, `Command` and file permissions, and nothing else. After it, TLS and cryptography can be written beside stages O and H, because they need no change of the language.
+
+**The next slice** is S1, S3 and the 14 failures of the interpreter. The list that S1 gives then decides the size of S2.
+
+## Risks
+
+| Risk | Answer |
+|---|---|
+| S1 finds many more gaps than expected | its list is reviewed before S2 begins |
+| the compiler or a kernel needs stored borrows after all | B8 and H1 try it early, B8 before the freeze |
+| two compilers have to be kept alike during stage H | the language gets no new features between the freeze and H7 |
+| the emulator takes time from the compiler | the review of E5, and findings count more than features of the emulator |
+| the standard library stands still for long | a program that needs a module is a reason to review this order |

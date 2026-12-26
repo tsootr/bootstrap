@@ -1,0 +1,84 @@
+error[E0303]: cannot move out of `f`: it is borrowed
+  --> src/test.tsr:6:10
+   |
+ 6 |     keep(f); // E0303
+   |          ^
+   = help: declare the parameter as `own f`
+
+error[E0303]: cannot move out of `t`: it is borrowed
+  --> src/test.tsr:9:5
+   |
+ 9 |     t.left // E0303
+   |     ^^^^^^
+   = help: declare the parameter as `own t`
+
+error[E0303]: cannot move out of `t`: it is borrowed
+  --> src/test.tsr:12:5
+   |
+12 |     t.names // E0303
+   |     ^^^^^^^
+   = help: write `t.names.copy()`, or declare the parameter as `own t`
+   = fix: replace `t.names` (12:5) with `t.names.copy()`
+
+error[E0303]: cannot move an element out of `fs`
+  --> src/test.tsr:15:5
+   |
+15 |     fs[0] // E0303
+   |     ^^
+   = help: write `fs[…].copy()`
+
+error[E0303]: cannot move an element out of `fs`
+  --> src/test.tsr:19:5
+   |
+19 |     fs[0] // E0303
+   |     ^^
+
+error[E0303]: cannot move out of `f`: it is borrowed
+  --> src/test.tsr:23:14
+   |
+23 |         keep(f); // E0303
+   |              ^
+
+error[E0303]: cannot move out of `f`: it is borrowed
+  --> src/test.tsr:29:14
+   |
+29 |         keep(f); // E0303
+   |              ^
+
+error[E0303]: cannot move out of `TITLES`: it is a module-level `val`
+  --> src/test.tsr:33:5
+   |
+33 |     TITLES // E0303
+   |     ^^^^^^
+   = help: write `TITLES.copy()`
+   = fix: replace `TITLES` (33:5) with `TITLES.copy()`
+
+error[E0303]: cannot move `t.names` out of `Team`, which implements `Drop`
+  --> src/test.tsr:36:5
+   |
+36 |     t.names // E0303
+   |     ^^^^^^^
+   = help: write `t.names.copy()`
+   = fix: replace `t.names` (36:5) with `t.names.copy()`
+
+error[E0303]: cannot move out of `f`: the closure captured it
+  --> src/test.tsr:40:22
+   |
+40 |     run(fn() => keep(f)); // E0303
+   |                      ^
+
+error[E0303]: cannot move out of `f`: it is borrowed
+  --> src/test.tsr:43:10
+   |
+43 |     keep(f); // E0303
+   |          ^
+   = help: give `f` a new value before the function ends
+
+error[E0303]: cannot move out of `f`: it is borrowed
+  --> src/test.tsr:47:15
+   |
+47 |     val old = f; // E0303
+   |               ^
+48 |     f = file("b");
+   |         --------- this may panic
+   = help: give `f` a new value before anything that can panic

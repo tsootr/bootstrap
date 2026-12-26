@@ -1,0 +1,93 @@
+== style of a module [check]
+error[E0126]: `badDir` isn't in the style of a module, which is `snake_case`
+  --> src/badDir/a.tsr:1:1
+   |
+ 1 | pub fn a() -> () {}
+   | ^
+   = help: call it `bad_dir`
+
+1 error
+== style of names [check]
+error[E0126]: `maxSize` isn't in the style of a variable, which is `snake_case`
+  --> src/main.tsr:1:23
+   |
+ 1 | fn main() -> () { val maxSize = 1; println(maxSize); }
+   |                       ^^^^^^^
+   = help: call it `max_size`
+
+error[E0126]: `http_client` isn't in the style of a type, which is `UpperCamel`
+  --> src/main.tsr:2:8
+   |
+ 2 | struct http_client { Port: Int }
+   |        ^^^^^^^^^^^
+   = help: call it `HttpClient`
+
+error[E0126]: `Port` isn't in the style of a field, which is `snake_case`
+  --> src/main.tsr:2:22
+   |
+ 2 | struct http_client { Port: Int }
+   |                      ^^^^
+   = help: call it `port`
+
+error[E0126]: `limit` isn't in the style of a constant, which is `SCREAMING_SNAKE`
+  --> src/main.tsr:3:5
+   |
+ 3 | val limit: Int = 1;
+   |     ^^^^^
+   = help: call it `LIMIT`
+
+4 errors
+== mut at the top [check]
+error[E0002]: expected an item: `fn`, `struct`, `enum`, `trait`, `impl`, `val`, `test`, …, found `mut`
+  --> src/main.tsr:1:1
+   |
+ 1 | mut total = 0;
+   | ^^^
+
+1 error
+== names that hide the prelude [check]
+error[E0201]: `List` takes 0 type arguments, found 1
+  --> src/main.tsr:3:9
+   |
+ 3 | fn f(a: List<Int>) -> () {}
+   |         ^^^^
+   = note: this `List` hides the `List` of the prelude
+
+error[E0205]: `println` has type `Int`, not a function type
+  --> src/main.tsr:4:36
+   |
+ 4 | fn main() -> () { val println = 2; println("a"); val log = 1; log.info("a"); print(max(1, 2)); }
+   |                                    ^^^^^^^
+   = note: this `println` hides the `println` of the prelude
+
+error[E0204]: no method `info` on an integer literal
+  --> src/main.tsr:4:67
+   |
+ 4 | fn main() -> () { val println = 2; println("a"); val log = 1; log.info("a"); print(max(1, 2)); }
+   |                                                                   ^^^^
+   = note: this `log` hides the `log` of the prelude
+
+error[E0203]: `max` takes 1 argument, found more
+  --> src/main.tsr:4:91
+   |
+ 4 | fn main() -> () { val println = 2; println("a"); val log = 1; log.info("a"); print(max(1, 2)); }
+   |                                                                                           ^
+   = note: this `max` hides the `max` of the prelude
+
+4 errors
+== before the declaration [check]
+error[E0121]: `b` is not in scope here
+  --> src/main.tsr:1:25
+   |
+ 1 | fn main() -> () { print(b); val b = 1; val c = c + 1; print(b); }
+   |                         ^
+   |                                 - it exists from the end of its declaration
+
+error[E0121]: `c` is not in scope here
+  --> src/main.tsr:1:48
+   |
+ 1 | fn main() -> () { print(b); val b = 1; val c = c + 1; print(b); }
+   |                                            - it exists from the end of its declaration
+   |                                                ^
+
+2 errors

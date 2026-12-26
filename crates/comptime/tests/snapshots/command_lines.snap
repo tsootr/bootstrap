@@ -1,0 +1,154 @@
+== options, commands, help texts and errors
+Shop: the web shop.
+With admin commands.
+
+Usage: shop [options] <command>
+
+Commands:
+  serve       Run the HTTP server.
+  migrate
+  user        Manage user accounts.
+  copy-files  Copies files.
+
+Options:
+  -v, --verbose                      More output.
+  -q, --quiet                        No output.
+      --[no-]color                   Coloured output.
+      --database-url <database-url>  Where the database is. [env: DATABASE_URL] [default: local]
+  -h, --help                         Print help
+      --version                      Print version
+--
+Run the HTTP server.
+
+Usage: shop serve --host <host> [options]
+
+Options:
+  -p, --port <port>    Port to listen on. [env: PORT] [default: 8080]
+  -t, --tag <tag>...
+      --host <host>
+      --ratio <ratio>
+      --log <log>
+  -h, --help           Print help
+
+Global options:
+  -v, --verbose                      More output.
+  -q, --quiet                        No output.
+      --[no-]color                   Coloured output.
+      --database-url <database-url>  Where the database is. [env: DATABASE_URL] [default: local]
+--
+Usage: shop user create [options] <email>
+
+Arguments:
+  <email>
+
+Options:
+      --admin
+  -h, --help   Print help
+
+Global options:
+  -v, --verbose                      More output.
+  -q, --quiet                        No output.
+      --[no-]color                   Coloured output.
+      --database-url <database-url>  Where the database is. [env: DATABASE_URL] [default: local]
+--
+Copies files.
+
+Usage: shop copy-files [options] <from> <to...>
+
+Arguments:
+  <from>
+  <to...>
+
+Options:
+      --max-size <max-size>
+  -l, --level <level>
+  -h, --help                 Print help
+
+Global options:
+  -v, --verbose                      More output.
+  -q, --quiet                        No output.
+      --[no-]color                   Coloured output.
+      --database-url <database-url>  Where the database is. [env: DATABASE_URL] [default: local]
+Args { global: Global { verbose: false, quiet: false, color: true, database_url: "local", trace: false }, command: Serve(Serve { port: 8080, tag: [], host: "h", ratio: some(0.5), log_file: none }) }
+Args { global: Global { verbose: true, quiet: true, color: false, database_url: "local", trace: false }, command: Serve(Serve { port: 90, tag: ["a", "b", "c"], host: "h", ratio: some(-1.5), log_file: some("/x/y") }) }
+Args { global: Global { verbose: true, quiet: false, color: true, database_url: "local", trace: false }, command: Migrate }
+Args { global: Global { verbose: false, quiet: false, color: true, database_url: "local", trace: false }, command: User(Create(email: "a@b", admin: true)) }
+Args { global: Global { verbose: false, quiet: false, color: true, database_url: "local", trace: false }, command: User(Create(email: "--admin", admin: false)) }
+Args { global: Global { verbose: false, quiet: false, color: true, database_url: "local", trace: true }, command: CopyFiles(from: "a", to: ["b", "c"], max_size: some(3), level: some(VeryHigh)) }
+[copy-files, a]: Missing(name: "<to>"): missing required argument <to>
+[copy-files]: Missing(name: "<from>"): missing required argument <from>
+Args { global: Global { verbose: false, quiet: false, color: true, database_url: "local", trace: false }, command: CopyFiles(from: "a", to: ["-", "-5"], max_size: none, level: none) }
+[user]: Missing(name: "<command>"): missing required argument <command>
+[]: Missing(name: "<command>"): missing required argument <command>
+[usr]: UnknownCommand(name: "usr", hint: "; did you mean \"user\"?"): unknown command "usr"; did you mean "user"?
+[sumary]: UnknownCommand(name: "sumary", hint: ""): unknown command "sumary"
+[serve, --hots, x]: UnknownOption(name: "--hots", hint: "; did you mean --host?"): unknown option --hots; did you mean --host?
+[serve, --host]: NoValue(name: "--host"): option --host needs a value
+[serve, --host, -p, 1]: NoValue(name: "--host"): option --host needs a value
+[serve, -p, x, --host, a]: Invalid(name: "-p", value: "x", reason: "invalid digit 'x' at position 0"): invalid value "x" for -p: invalid digit 'x' at position 0
+[serve, -x]: UnknownOption(name: "-x", hint: ""): unknown option -x
+[serve, --host, a, b]: Unexpected(value: "b"): unexpected argument "b"
+[migrate, x]: Unexpected(value: "x"): unexpected argument "x"
+[copy-files, a, b, -l, low1]: Invalid(name: "-l", value: "low1", reason: "expected low or very-high"): invalid value "low1" for -l: expected low or very-high
+HELP
+Shop: the web shop.
+With admin commands.
+
+Usage: shop [options] <command>
+
+Commands:
+  serve       Run the HTTP server.
+  migrate
+  user        Manage user accounts.
+  copy-files  Copies files.
+
+Options:
+  -v, --verbose                      More output.
+  -q, --quiet                        No output.
+      --[no-]color                   Coloured output.
+      --database-url <database-url>  Where the database is. [env: DATABASE_URL] [default: local]
+  -h, --help                         Print help
+      --version                      Print version|
+HELP
+Manage user accounts.
+
+Usage: shop user <command>
+
+Commands:
+  create
+  disable
+
+Options:
+  -h, --help  Print help
+
+Global options:
+  -v, --verbose                      More output.
+  -q, --quiet                        No output.
+      --[no-]color                   Coloured output.
+      --database-url <database-url>  Where the database is. [env: DATABASE_URL] [default: local]|
+HELP
+Usage: shop user create [options] <email>
+
+Arguments:
+  <email>
+
+Options:
+      --admin
+  -h, --help   Print help
+
+Global options:
+  -v, --verbose                      More output.
+  -q, --quiet                        No output.
+      --[no-]color                   Coloured output.
+      --database-url <database-url>  Where the database is. [env: DATABASE_URL] [default: local]|
+[--version]: Version(text: "shop 1.4.0"): version requested
+[serve, --version]: Version(text: "shop 1.4.0"): version requested
+Args { global: Global { verbose: false, quiet: false, color: true, database_url: "local", trace: false }, command: Serve(Serve { port: 8080, tag: [""], host: "a", ratio: some(0.5), log_file: none }) }
+[serve, --host, a, --verbose=maybe]: Invalid(name: "--verbose", value: "maybe", reason: "expected true or false"): invalid value "maybe" for --verbose: expected true or false
+Args { global: Global { verbose: false, quiet: false, color: true, database_url: "local", trace: false }, command: Secret }
+[secrt]: UnknownCommand(name: "secrt", hint: ""): unknown command "secrt"
+[serve]: Missing(name: "--host"): missing required argument --host
+Args { global: Global { verbose: false, quiet: false, color: true, database_url: "local", trace: false }, command: Serve(Serve { port: 8080, tag: [], host: "b", ratio: some(0.5), log_file: none }) }
+Args { global: Global { verbose: false, quiet: false, color: true, database_url: "db", trace: false }, command: Serve(Serve { port: 99, tag: [], host: "h", ratio: some(0.5), log_file: none }) }
+err(Invalid(name: "PORT", value: "99x", reason: "invalid digit 'x' at position 2"))
+

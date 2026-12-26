@@ -1,0 +1,32 @@
+//! What `tsootr-bench io` does with files, in several tasks: `files CASE TASKS
+//! COUNT`, in the directory with the files `0`, `1` and so on. It says how long
+//! it took, and ends with its input, so that somebody can look at its CPU time.
+import std/fs;
+import std/fs.{FsError, Path};
+import std/io.{stdin};
+
+fn one(what: Str, n: Int) -> () fails FsError with Fs {
+    match what {
+        "read" => discard(try fs.read(Path.new("{n % 16}"))),
+        "cold" => discard(try fs.read(Path.new("{n}"))),
+        "stat" => discard(try fs.metadata(Path.new("{n % 16}"))),
+        "write" => try fs.write(Path.new("out{n % 64}"), b"0123456789"),
+        _ => panic("no case {what}"),
+    }
+}
+
+fn main(args: List<Str>) -> () fails Error {
+    val what = args[0];
+    val tasks = try args[1].parse<Int>();
+    val count = try args[2].parse<Int>();
+    val t = Instant.now();
+    scope {
+        for k in 0..tasks {
+            spawn {
+                for i in 0..count / tasks { try one(what, i * tasks + k); }
+            };
+        }
+    }
+    println(t.elapsed().as_nanos());
+    discard(try stdin().read_line());
+}

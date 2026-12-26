@@ -1,0 +1,83 @@
+== every shape of `Data`, and the errors
+{"id":7,"customerId":42,"items":[{"sku":"A\"\n\u0001é😀","qty":2}],"note":null}
+  Order { id: 7, customer_id: 42, items: [Item { sku: "A\"\n\u{1}é😀", qty: 2 }], note: none, internal: 0 }
+{
+  "id": 7,
+  "customerId": 42,
+  "items": [
+    {
+      "sku": "A\"\n\u0001é😀",
+      "qty": 2
+    }
+  ],
+  "note": null
+}
+{"id":7,"customerId":"x","items":[]}
+{"id":7,"customerId":"x","items":[]}  ->  expected integer at `customerId`, found string
+["Free","Pro","enterprise"]
+  [Free, Pro, Big]
+[{"type":"Cash"},{"type":"Card","last4":"42","brand":"enterprise"},{"type":"Pair","0":1,"1":"x"},{"type":"One","0":{"sku":"s","qty":1}}]
+  [Cash, Card(last4: "42", brand: Big), Pair(1, "x"), One(Item { sku: "s", qty: 1 })]
+[null,1,"s",[3,4],{"item":{"sku":"s","qty":1}},[1,null]]
+  [No, N(1), S("s"), P(3, 4), I(item: Item { sku: "s", qty: 1 }), L([N(1), No])]
+[{"kind":"sign_up","user":"ann"},{"kind":"log_out"}]
+  [SignUp(user: "ann"), LogOut]
+{"userName":"a","maxAge":2,"retryCountMax":3}
+  Cfg { user_name: "a", max_age: 2, retry_count_max: some(3) }
+Cfg { user_name: "b", max_age: 31, retry_count_max: none }
+{"userName": "b", "x": 1}  ->  unknown key `x`
+{"a":1,"sku":"i","qty":3,"z":9,"two":[1,"b"],"u":{},"m":{"x":1.5,"y":2.0},"k":[[1,true],[2,false]],"s":[3,1],"next":4}
+  Outer { a: 1, item: Item { sku: "i", qty: 3 }, z: Id(9), two: Two(1, "b"), u: Unit {}, m: ["x": 1.5, "y": 2.0], k: [1: true, 2: false], s: {3, 1}, next: some(Id(4)) }
+{"items":[1,2],"to":1,"from":2}
+  Page { items: [1, 2], to: 1, from: 2 }
+{
+  "a": 1,
+  "sku": "i",
+  "qty": 3,
+  "z": 9,
+  "two": [
+    1,
+    "b"
+  ],
+  "u": {},
+  "m": {},
+  "k": [],
+  "s": [],
+  "next": null
+}
+{"id":1}  ->  missing key `customerId`
+{"id":1.5}  ->  expected integer at `id`, found 1.5
+[1]  ->  expected object at `$`, found array
+  ->  invalid JSON at line 1, column 1: expected a value, found the end of the text
+{  ->  invalid JSON at line 1, column 2: expected a key in quotes, found the end of the text
+{"id" 1}  ->  invalid JSON at line 1, column 7: expected `:`, found '1'
+{id: 1}  ->  invalid JSON at line 1, column 2: expected a key in quotes, found 'i'
+{"id": 1,}  ->  invalid JSON at line 1, column 10: a comma before the end
+{"id": 01}  ->  invalid JSON at line 1, column 8: a number that starts with 0
+{"id": nul}  ->  invalid JSON at line 1, column 8: expected a value, found 'n'
+{"id": 1
+  "x"}  ->  invalid JSON at line 2, column 3: expected `,` or the end of the object, found '"'
+{"id": 1, "customerId": 2, "items": [{"sku": "a", "qty": 1}, {"sku": "b", "qty": true}]}  ->  expected integer at `items[1].qty`, found boolean
+{"id": 1, "customerId": 2, "items": [], "x": [1, {"a": null}]} x  ->  invalid JSON at line 1, column 64: expected the end of the text, found 'x'
+{"id": 99999999999999999999}  ->  expected integer at `id`, found 99999999999999999999
+"Nope"   ->  unknown variant "Nope" at `$`
+[{"type": "Nope"}]  ->  unknown variant "Nope" at `[0].type`
+{}  ->  missing key `type`
+{}  ->  expected a value of `Any` at `$`, found object
+Card(last4: "x", brand: Free)
+"é 😀 / \n"
+"\ud83d"   ->  invalid JSON at line 1, column 8: half of a character
+"\q"   ->  invalid JSON at line 1, column 3: an unknown escape: \ and 'q'
+"a
+b"  ->  invalid JSON at line 1, column 3: a control character in a string: write \n
+"abc  ->  invalid JSON at line 1, column 5: a string without end
+"é" é  ->  invalid JSON at line 1, column 5: expected the end of the text, found 'é'
+300  ->  expected integer from -128 to 127 at `$`, found 300
+[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[  ->  invalid JSON at line 1, column 129: more than 128 levels
+2 true true {"items":[{"qty":2}],"next":null}
+{"sku":"A\"\n\u0001é😀","qty":2} ["qty": 2]
+Object(["a": Num(8080.0), "b": Num(0.5), "c": Num(5.0), "$d": Array([Num(inf), Num(-inf), Num(1000.0)]), "e": Str("it's  ok")])
+{ // c
+ a: 0x1F90, 'b': +.5, "c": 5., /* x */ $d: [Infinity, -Infinity, 1e3,], e: 'it\'s \
+ ok' , }  ->  invalid JSON at line 1, column 3: expected a key in quotes, found '/'
+

@@ -1,0 +1,65 @@
+error[E0218]: the type of the value before `+` isn't known here
+  --> src/main.tsr:3:26
+   |
+ 3 |     val f = fn(x) => x + "a"; println(f("b"));
+   |                          ^^^
+   = help: write the type of the variable, such as `fn(x: Int) => …`
+
+----
+error[E0218]: the type of the value before `[…]` isn't known here
+  --> src/main.tsr:3:22
+   |
+ 3 |     val f = fn(x) => x[0]; println(f([1]));
+   |                      ^^^^
+   = help: write the type of the variable, such as `fn(x: Int) => …`
+
+----
+error[E0218]: the type of the value that this `for` goes through isn't known here
+  --> src/main.tsr:3:30
+   |
+ 3 |     val f = fn(x) { for y in x {} }; f([1]);
+   |                              ^
+   = help: write the type of the variable, such as `fn(x: Int) => …`
+
+----
+error[E0218]: the type of the value that is called isn't known here
+  --> src/main.tsr:3:22
+   |
+ 3 |     val f = fn(x) => x(); println(f(fn() => 1));
+   |                      ^
+   = help: write the type of the variable, such as `fn(x: Int) => …`
+
+----
+error[E0604]: `N` doesn't implement `Ord`
+  --> src/main.tsr:3:27
+   |
+ 3 |     val f = fn(x, y) => x < y; f(N { n: 1 }, N { n: 2 });
+   |                           ^
+   = note: `<` requires `Ord`
+
+----
+error[E0604]: `Int` doesn't implement `Contains<Int>`
+  --> src/main.tsr:3:22
+   |
+ 3 |     val f = fn(x) => 1 in x; f(5);
+   |                      ^^^^^^
+   = note: `in` requires `Contains`
+
+----
+error[E0604]: `Str` doesn't implement `Neg`
+  --> src/main.tsr:3:22
+   |
+ 3 |     val f = fn(x) => -x; f("a");
+   |                      ^^
+   = note: unary `-` requires `Neg`
+
+----
+error[E0604]: `N` doesn't implement `Show`
+  --> src/main.tsr:3:24
+   |
+ 3 |     val f = fn(x) => "{x}"; f(N { n: 1 });
+   |                        ^
+   = note: `{x}` requires `Show`
+
+----
+----

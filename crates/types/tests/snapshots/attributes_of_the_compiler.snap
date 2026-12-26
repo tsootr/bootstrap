@@ -1,0 +1,146 @@
+warning[deprecated]: `OldTx` is deprecated: use `Tx`
+  --> src/main.tsr:18:12
+   |
+18 | fn take(t: OldTx) -> Int => t.id;
+   |            ^^^^^
+
+error[E0222]: the result of `begin` must be used
+  --> src/main.tsr:20:5
+   |
+20 |     begin(1);
+   |     ^^^^^^^^
+   = help: write `_ = …;` if you really don't need it
+
+error[E0222]: the result of `begin` must be used
+  --> src/main.tsr:21:6
+   |
+21 |     (begin(2));
+   |      ^^^^^^^^
+   = help: write `_ = …;` if you really don't need it
+
+error[E0222]: the result of `risky` must be used
+  --> src/main.tsr:23:9
+   |
+23 |     try risky(1);
+   |         ^^^^^^^^
+   = help: write `_ = …;` if you really don't need it
+
+error[E0222]: the result of `risky` must be used
+  --> src/main.tsr:24:5
+   |
+24 |     risky(1) catch { _ => 2 };
+   |     ^^^^^^^^
+   = help: write `_ = …;` if you really don't need it
+
+error[E0222]: the result of `begin` must be used
+  --> src/main.tsr:25:15
+   |
+25 |     if true { begin(1); }
+   |               ^^^^^^^^
+   = help: write `_ = …;` if you really don't need it
+
+error[E0222]: the result of `commit` must be used
+  --> src/main.tsr:27:5
+   |
+27 |     t.commit();
+   |     ^^^^^^^^^^
+   = help: write `_ = …;` if you really don't need it
+
+warning[deprecated]: `old` is deprecated: use `begin`
+  --> src/main.tsr:28:5
+   |
+28 |     old(1);
+   |     ^^^
+
+warning[deprecated]: `old` is deprecated: use `begin`
+  --> src/main.tsr:29:13
+   |
+29 |     val f = old;
+   |             ^^^
+
+warning[deprecated]: `Crimson` is deprecated: use Red
+  --> src/main.tsr:31:19
+   |
+31 |     val c = Color.Crimson;
+   |                   ^^^^^^^
+
+warning[deprecated]: `y` is deprecated: use x
+  --> src/main.tsr:34:15
+   |
+34 |     val y = p.y;
+   |               ^
+
+error[E1301]: `@inline` is written `@inline` or `@inline(never)`
+  --> src/main.tsr:36:2
+   |
+36 | @inline(sometimes)
+   |  ^^^^^^
+
+error[E1301]: `@cold` is written `@cold`
+  --> src/main.tsr:38:2
+   |
+38 | @cold(1)
+   |  ^^^^
+
+error[E1301]: `@deprecated` is written `@deprecated("what to use instead")`
+  --> src/main.tsr:40:2
+   |
+40 | @deprecated
+   |  ^^^^^^^^^^
+
+error[E1301]: `@internal` is for `pub` items: others aren't documented anyway
+  --> src/main.tsr:42:2
+   |
+42 | @internal
+   |  ^^^^^^^^
+
+error[E1301]: `@tailrec` is written `@tailrec`
+  --> src/main.tsr:44:2
+   |
+44 | @tailrec(yes)
+   |  ^^^^^^^
+
+error[E1301]: `@repr` is written `@repr(Int)`, `@repr(C)` or `@repr(packed)`
+  --> src/main.tsr:48:2
+   |
+48 | @repr(nonsense)
+   |  ^^^^
+
+error[E0003]: `@repr(C)` isn't built yet
+  --> src/main.tsr:50:2
+   |
+50 | @repr(C)
+   |  ^^^^
+
+error[E1301]: this `@repr` doesn't apply to a struct
+  --> src/main.tsr:52:2
+   |
+52 | @repr(Int)
+   |  ^^^^
+   = help: a struct can have `@repr(C)` and `@repr(packed)`
+
+error[E1210]: `C` and `A` both have the number 3
+  --> src/main.tsr:55:25
+   |
+55 | enum E4 { A = 3, B = 2, C }
+   |                         ^
+
+error[E1301]: `@repr(Int)` is for an enum whose variants carry no data
+  --> src/main.tsr:56:2
+   |
+56 | @repr(Int)
+   |  ^^^^
+
+error[E1301]: a variant has a number only in an enum with `@repr(Int)`
+  --> src/main.tsr:58:15
+   |
+58 | enum E6 { A = 1 }
+   |               ^
+   = help: write `@repr(Int)` on the line above the enum
+
+error[E0003]: `@secret` isn't built yet
+  --> src/main.tsr:59:2
+   |
+59 | @secret
+   |  ^^^^^^
+

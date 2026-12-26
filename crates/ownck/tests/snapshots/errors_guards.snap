@@ -1,0 +1,11 @@
+error[E0303]: cannot move out of `f`: it is borrowed
+  --> src/test.tsr:5:30
+   |
+ 5 |     match o { some(f) if eat(f) => {}, _ => {} } // E0303
+   |                              ^
+
+error[E0303]: cannot move out of `left`: it is borrowed
+  --> src/test.tsr:8:56
+   |
+ 8 |     match o { some(p) if p is Pair { left, .. } && eat(left) => {}, _ => {} } // E0303
+   |                                                        ^^^^

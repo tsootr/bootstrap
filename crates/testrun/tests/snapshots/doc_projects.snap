@@ -1,0 +1,15 @@
+── gone.md:1
+  project `nowhere` has no tsootr.toml
+── good.md:1
+  ── adds ── app/src/main.tsr:5
+    expect_eq(one() + two(), 4)  (line 5)
+      actual:   3
+      expected: 4
+── page.md:1
+  ── adds ── app/src/main.tsr:5
+    expect_eq(one() + two(), 4)  (line 5)
+      actual:   3
+      expected: 4
+── page.md:9
+  app/src/main.tsr: the part starting with `fn two() -> Int => 3;` doesn't appear (consecutively, in order) in the file
+3 blocks passed, 4 failed (0.0 ms)

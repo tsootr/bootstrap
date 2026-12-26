@@ -1,0 +1,32 @@
+── fixtures/bad-fixture.tsr:1
+  error[E0201]: expected `Int`, found `Str`
+    --> fixtures/bad-fixture.tsr:1:18
+     |
+   1 | fn f() -> Int => "a";
+     |                  ^^^
+── clash.md:5
+  error[E1210]: `A` is declared twice in module `~`
+    --> clash.md:6:8
+     |
+   6 | struct A { x: Int }
+     |        ^
+    ::: clash.md:2:8
+     |
+   2 | struct A {}
+     |        - the other declaration
+── setup.md:1
+  panic: from setup
+    at fixtures/setup.tsr:1:32 in `setup`
+── uses.md:1
+  error[E1206]: no module `std/nothing` in the standard library
+    --> uses.md:2:8
+     |
+   2 | import std/nothing.{Thing};
+     |        ^^^^^^^^^^^
+── uses.md:5
+  error: it uses code of this page that has errors
+    error[E1206]: no module `std/nothing` in the standard library
+── uses.md:9
+  error: it uses code of this page that has errors
+    error[E1206]: no module `std/nothing` in the standard library
+4 blocks passed, 6 failed (0.0 ms)

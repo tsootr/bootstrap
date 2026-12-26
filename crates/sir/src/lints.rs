@@ -1,0 +1,178 @@
+//! The lints about variables (`https://github.com/tsootr/reference/blob/main/cli.md`, lints): one that
+//! nothing reads, and a `mut` that nothing changes.
+//!
+//! They look at raw SIR, where every use of a name is resolved. Only
+//! variables of a `val` or `mut` statement count: a parameter belongs to the
+//! signature, and a pattern has to name what it takes apart.
+
+use crate::ir::*;
+use base::diag::{Diagnostic, Edit, Fix};
+use base::idx::Idx;
+use base::source::Span;
+use db::Db;
+use resolve::lints::{PREFER_VAL, UNREAD_VARIABLE};
+use syntax::{Node, SyntaxKind as K};
+
+/// What a function does with a variable.
+#[derive(Clone, Copy, Default)]
+struct Use {
+    read: bool,
+    changed: bool,
+    /// The block in which it starts to exist.
+    live: Option<BlockId>,
+    stores: u32,
+}
+
+/// Adds what the lints find in `f` and its closures. `root` is the syntax
+/// tree of its file.
+pub fn check(db: &Db, f: &Function, root: Node, out: &mut Vec<Diagnostic>) {
+    let mut uses = vec![Use::default(); f.locals.len()];
+    for (at, b) in f.blocks.iter_enumerated() {
+        for i in &b.insts {
+            inst(i.op.inner(), at, &mut uses);
+        }
+        if let Some(Term::Yield { mutable, place, .. }) = &b.term {
+            touch(&mut uses, place, *mutable);
+        }
+    }
+    for (id, local) in f.locals.iter_enumerated() {
+        let u = uses[id.index()];
+        let Some(name) = local.name.as_deref() else {
+            continue;
+        };
+        // Code that is never reached is left out of SIR.
+        if local.param.is_some() || name.starts_with('_') || u.live.is_none() {
+            continue;
+        }
+        let Some(at) = declared(root, local.span, name) else {
+            continue;
+        };
+        if !u.read {
+            // It is there for what happens at the end.
+            if types::shape::has_drop(db, local.ty) {
+                continue;
+            }
+            let msg = format!("nothing reads the variable `{name}`");
+            let help = format!("remove it, or call it `_{name}` if it is there on purpose");
+            out.push(Diagnostic::warning(UNREAD_VARIABLE, at.name, msg).help(help));
+        } else if local.mutable && at.alone && !u.changed && u.stores == 1 {
+            let msg = format!("nothing changes the variable `{name}`");
+            let mut d = Diagnostic::warning(PREFER_VAL, at.name, msg);
+            d.fixes.push(Fix {
+                title: "declare it with `val`".into(),
+                edits: vec![Edit {
+                    span: at.word,
+                    text: "val".into(),
+                }],
+            });
+            out.push(d);
+        }
+    }
+    for c in &f.closures {
+        check(db, c, root, out);
+    }
+}
+
+/// How a variable is declared.
+struct Declared {
+    name: Span,
+    /// The word `val` or `mut`.
+    word: Span,
+    /// The statement declares nothing else.
+    alone: bool,
+}
+
+/// The declaration of `name` in the `val` or `mut` statement at `at`. `None`
+/// for a variable of another kind.
+fn declared(root: Node, at: Span, name: &str) -> Option<Declared> {
+    let mut stmt = root;
+    while stmt.kind() != K::LET_STMT || stmt.range() != (at.lo, at.hi) {
+        let around = |n: &Node| {
+            let (lo, hi) = n.range();
+            lo <= at.lo && at.hi <= hi
+        };
+        stmt = stmt.child_nodes().find(around)?;
+    }
+    let pattern = stmt.child_nodes().next()?;
+    // The value may have patterns of its own.
+    let mut words = pattern.all_nodes().flat_map(|n| n.tokens());
+    let name = words.find(|t| t.kind() == K::IDENT && t.text() == name)?;
+    let word = stmt.tokens().find(|t| !t.kind().is_trivia())?;
+    let span = |(lo, hi)| Span::new(at.file, lo, hi);
+    Some(Declared {
+        name: span(name.range()),
+        word: span(word.range()),
+        alone: pattern.kind() == K::IDENT_PAT,
+    })
+}
+
+fn local(place: &Place) -> Option<usize> {
+    match place.base {
+        Base::Local(l) => Some(l.index()),
+        _ => None,
+    }
+}
+
+fn touch(uses: &mut [Use], place: &Place, changes: bool) {
+    if let Some(l) = local(place) {
+        uses[l].read = true;
+        uses[l].changed |= changes;
+    }
+}
+
+fn args(uses: &mut [Use], all: &[Arg]) {
+    for a in all {
+        match a {
+            Arg::Own(_) | Arg::Lend(_) => {}
+            Arg::Read(p) | Arg::ReadAs(p, _) => touch(uses, p, false),
+            Arg::Mut(p) => touch(uses, p, true),
+        }
+    }
+}
+
+fn callee(uses: &mut [Use], c: &Callee) {
+    if let Callee::Place(p) = c {
+        touch(uses, p, false);
+    }
+}
+
+fn inst(op: &Op, at: BlockId, uses: &mut [Use]) {
+    match op {
+        Op::Live(l) => uses[l.index()].live = Some(at),
+        Op::Store(_, p, _) => {
+            if let Some(l) = local(p) {
+                let u = &mut uses[l];
+                u.stores += 1;
+                // A later value, or one that may be given more than once.
+                u.changed |= !p.proj.is_empty() || u.live != Some(at) || u.stores > 1;
+            }
+        }
+        Op::Load(_, p) | Op::Tag(p) => touch(uses, p, false),
+        Op::Bind { mutable, place, .. } | Op::BeginAccess { mutable, place } => {
+            touch(uses, place, *mutable);
+        }
+        // Its methods may change it.
+        Op::Provide { place, .. } | Op::DropPlace(place) | Op::LetGo(place) => {
+            touch(uses, place, true)
+        }
+        Op::MakeClosure(_, all) | Op::Spawn { args: all, .. } => args(uses, all),
+        Op::Call(c, all) => {
+            callee(uses, c);
+            args(uses, all);
+        }
+        Op::Project {
+            mutable,
+            callee: c,
+            args: all,
+        } => {
+            callee(uses, c);
+            args(uses, all);
+            for a in all {
+                if let Arg::Read(p) = a {
+                    touch(uses, p, *mutable);
+                }
+            }
+        }
+        _ => {}
+    }
+}

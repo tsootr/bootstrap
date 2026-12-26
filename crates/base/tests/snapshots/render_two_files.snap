@@ -1,0 +1,14 @@
+warning[unused-import]: `~/b` is not used
+  --> src/a.tsr:1:8
+   |
+ 1 | import ~/b;
+   |        ^^^ imported here
+  ::: src/b.tsr:12:2
+   |
+12 |     pub fn f() {}
+   |     --- declared here
+   = note: imports that nothing uses are errors in a package build
+   = fix: remove `import ~/b;` (1:1)
+
+error: no `tsootr.toml` found
+   = help: run `tsootr new` to create a project

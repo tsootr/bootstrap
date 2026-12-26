@@ -1,0 +1,12 @@
+deadlock
+  at test.tsr:23:5 in `main`: waits for the tasks of its scope
+  at test.tsr:24:21 in `main.{closure 0}`: waits in `recv` for a value
+  at test.tsr:25:21 in `main.{closure 1}`: waits in `recv` for a value
+
+==
+deadlock
+  at test.tsr:21:1 in `main`: waits in `send` for room in a channel
+
+==
+deadlock
+  at test.tsr:21:1 in `main`: waits in `select`

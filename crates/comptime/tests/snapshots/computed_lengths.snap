@@ -1,0 +1,55 @@
+== computed lengths and written ones
+3 4 4
+[1, 2, 3]
+[0, 0, 0] [0, 0, 0] [0, 0, 0]
+6 2 2 4
+[0, 0, 0] [0, 0, 0] [0, 0, 0]
+Held { a: [0, 0, 0] }
+
+== other lengths
+error[E0201]: expected `2`, found `comptime _`
+  --> test.tsr:6:47
+   |
+ 6 | fn param(comptime n: Int) -> [Int; 2] => fill(comptime n + 0);
+   |                                               ^^^^^^^^^^^^^^
+   = note: the value isn't known while this function is checked
+
+error[E0201]: expected `3`, found `comptime _`
+  --> test.tsr:7:48
+   |
+ 7 | fn hidden(comptime w: Int) -> [Int; 3] => fill(comptime w + 0);
+   |                                                ^^^^^^^^^^^^^^
+   = note: the value isn't known while this function is checked
+
+error[E0201]: expected `3`, found `comptime _`
+  --> test.tsr:9:45
+   |
+ 9 | fn circle() -> Int { val a: [Int; 3] = fill(comptime Y + 0); a[0] }
+   |                                             ^^^^^^^^^^^^^^
+   = note: the value isn't known while this function is checked
+
+error[E0201]: expected `5`, found `3`
+  --> test.tsr:11:28
+   |
+11 |     val a: [Int; 5] = fill(P.D);
+   |                            ^^^
+
+error[E0201]: expected `[Int; 5]`, found `[Int; 4]`
+  --> test.tsr:12:23
+   |
+12 |     val b: [Int; 5] = [0; comptime W + 1];
+   |                       ^^^^^^^^^^^^^^^^^^^
+
+error[E0201]: expected `3`, found `4`
+  --> test.tsr:14:14
+   |
+14 |     c = fill(comptime W + 1);
+   |              ^^^^^^^^^^^^^^
+
+== a length that panics
+error[E1302]: the `comptime` expression panicked: division by zero
+  --> test.tsr:4:56
+   |
+ 4 | fn main() -> () { val a: [Int; 5] = fill(comptime 1 / (W - 3)); println(a); }
+   |                                                        ^^^^^
+

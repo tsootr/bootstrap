@@ -1,0 +1,3497 @@
+=====
+fn sum<I: Iterator<Item = Int>>(own it: I) -> Int => it.fold(0, fn(a, x) => a + x);
+fn bad<I: Iterator>(own it: I) -> Int => sum(it);
+fn other<I: Iterator<Item = Str>>(own it: I) -> Int { mut n = 0; for x in own it { n += x; } n }
+fn wrong<I: Iterator<Itm = Int>>(own it: I) -> () {}
+fn plain(xs: List<Item = Int>) -> () {}
+fn boxed(xs: Iterator<Item = Int>) -> () {}
+trait Ints: Iterator<Item = Int> {}
+fn main() -> () {
+    println(sum(["a"].iter()));
+    println([1].iter().chain(["a"].iter()).collect());
+}
+-----
+error[E0604]: `I.Item` isn't known to be `Int`
+  --> src/main.tsr:2:42
+   |
+ 2 | fn bad<I: Iterator>(own it: I) -> Int => sum(it);
+   |                                          ^^^
+   = note: `sum` requires `I.Item = Int`
+
+error[E0201]: expected an integer literal, found `Str`
+  --> src/main.tsr:3:89
+   |
+ 3 | fn other<I: Iterator<Item = Str>>(own it: I) -> Int { mut n = 0; for x in own it { n += x; } n }
+   |                                                                                         ^
+
+error[E0124]: the trait `Iterator` declares no associated type `Itm`
+  --> src/main.tsr:4:22
+   |
+ 4 | fn wrong<I: Iterator<Itm = Int>>(own it: I) -> () {}
+   |                      ^^^
+
+error[E0201]: `List` takes 1 type argument, found 0
+  --> src/main.tsr:5:14
+   |
+ 5 | fn plain(xs: List<Item = Int>) -> () {}
+   |              ^^^^
+
+error[E0201]: an associated type can't be given here
+  --> src/main.tsr:5:19
+   |
+ 5 | fn plain(xs: List<Item = Int>) -> () {}
+   |                   ^^^^^^^^^^
+   = help: write it in the bound of a type parameter or in a `where` clause: `<I: Iterator<Item = Int>>`
+
+error[E0201]: an associated type can't be given here
+  --> src/main.tsr:7:22
+   |
+ 7 | trait Ints: Iterator<Item = Int> {}
+   |                      ^^^^^^^^^^
+   = help: write it in the bound of a type parameter or in a `where` clause: `<I: Iterator<Item = Int>>`
+
+error[E0604]: `Iter<Str>.Item` is `Str`, expected `Int`
+  --> src/main.tsr:9:13
+   |
+ 9 |     println(sum(["a"].iter()));
+   |             ^^^
+   = note: `sum` requires `I.Item = Int`
+
+error[E0604]: `Iter<Str>.Item` is `Str`, expected an integer literal
+  --> src/main.tsr:10:13
+   |
+10 |     println([1].iter().chain(["a"].iter()).collect());
+   |             ^^^^^^^^^^
+   = note: `chain` requires `J.Item = Iter<_>.Item`
+
+error[E0204]: no method `collect` on `ChainIter<Iter<_>, Iter<Str>>`
+  --> src/main.tsr:10:44
+   |
+10 |     println([1].iter().chain(["a"].iter()).collect());
+   |                                            ^^^^^^^
+
+=====
+struct Money { cents: Int }
+
+fn biggest<T: Ord>(a: T, b: T) -> T {
+    if a.cmp(b) == .Greater { a } else { b }
+}
+
+fn main() -> () {
+    val x = biggest(1, 2);
+    val m = biggest(Money { cents: 1 }, Money { cents: 2 });
+}
+-----
+error[E0604]: `Money` doesn't implement `Ord`
+  --> src/main.tsr:9:13
+   |
+ 9 |     val m = biggest(Money { cents: 1 }, Money { cents: 2 });
+   |             ^^^^^^^
+   = note: `biggest` requires `T: Ord`
+
+=====
+trait Area {
+    fn area(self) -> Float;
+}
+
+trait Size {
+    fn area(self) -> Float;
+}
+
+struct Square { side: Float }
+
+impl Area for Square {
+    fn area(self) -> Float => self.side * self.side;
+}
+
+impl Size for Square {
+    fn area(self) -> Float => self.side;
+}
+
+struct Circle { r: Float }
+
+impl Area for Circle {
+    fn area(self) -> Float => 3.14 * self.r * self.r;
+}
+
+fn total<T: Area>(xs: List<T>) -> Float {
+    xs.fold(0.0, fn(acc, x) => acc + x.area())
+}
+
+fn main() -> () {
+    val c = Circle { r: 1.0 }.area();
+    val s = Square { side: 2.0 }.area();
+    val a = Area.area(Square { side: 2.0 });
+    val t = total([Circle { r: 1.0 }]);
+    val n = c.nothing();
+}
+-----
+error[E0601]: `area` is ambiguous: `Area.area` and `Size.area` both apply
+  --> src/main.tsr:31:34
+   |
+31 |     val s = Square { side: 2.0 }.area();
+   |                                  ^^^^
+   = help: call it through the trait: `Area.area(…)`
+
+error[E0204]: no method `nothing` on `Float`
+  --> src/main.tsr:34:15
+   |
+34 |     val n = c.nothing();
+   |               ^^^^^^^
+
+=====
+trait Shape {
+    fn area(self) -> Float;
+    fn name(self) -> Str => "shape";
+}
+
+struct Dot {}
+
+impl Shape for Dot {
+    fn perimeter(self) -> Float => 0.0;
+}
+
+impl Shape for Dot {
+    fn area(self) -> Float => 0.0;
+}
+
+@derive(Eq)
+struct Point { x: Int }
+
+impl Eq for Point {
+    fn eq(self, other: Self) -> Bool => true;
+}
+
+impl Point {
+    fn copy(self) -> Point => Point { x: self.x };
+}
+-----
+error[E0605]: `impl Shape for Dot` doesn't define `area`
+  --> src/main.tsr:8:1
+   |
+ 8 | impl Shape for Dot {
+   | ^^^^^^^^^^^^^^^^^^^^
+   = help: add `fn area(self) -> Float { … }`
+
+error[E0605]: `perimeter` isn't a method of `Shape`
+  --> src/main.tsr:9:8
+   |
+ 9 |     fn perimeter(self) -> Float => 0.0;
+   |        ^^^^^^^^^
+
+error[E0606]: `Shape` is implemented twice for `Dot`
+  --> src/main.tsr:12:1
+   |
+ 8 | impl Shape for Dot {
+   | -------------------- the other implementation
+12 | impl Shape for Dot {
+   | ^^^^^^^^^^^^^^^^^^^^
+
+error[E0606]: `Eq` is implemented twice for `Point`
+  --> src/main.tsr:19:1
+   |
+16 | @derive(Eq)
+   |         -- also derived here
+19 | impl Eq for Point {
+   | ^^^^^^^^^^^^^^^^^^^
+
+error[E0602]: `copy` is reserved for the `Copy` trait
+  --> src/main.tsr:24:8
+   |
+24 |     fn copy(self) -> Point => Point { x: self.x };
+   |        ^^^^
+   = help: choose another name (`copy_to`)
+
+=====
+trait Shape {
+    fn area(self) -> Float;
+    fn merge(self, other: Self) -> Self;
+}
+
+struct Dot {}
+
+impl Shape for Dot {
+    fn area(self) -> Float => 0.0;
+    fn merge(self, other: Self) -> Self => self;
+}
+
+fn show(s: Shape) -> Float {
+    val m = s.merge(s);
+    s.area()
+}
+
+fn main() -> () {
+    val a = show(Dot {});
+    val b = show(1);
+}
+-----
+error[E0608]: `merge` can't be called on `Shape`: it takes `Self` as a parameter
+  --> src/main.tsr:14:15
+   |
+14 |     val m = s.merge(s);
+   |               ^^^^^
+
+error[E0604]: `Int` doesn't implement `Shape`
+  --> src/main.tsr:20:18
+   |
+20 |     val b = show(1);
+   |                  ^
+
+=====
+trait Shape { fn grow(mut self) -> (); }
+trait Other {}
+struct Dot(Int);
+impl Shape for Dot { fn grow(mut self) -> () { self.0 += 1; } }
+impl Other for Dot {}
+
+fn grow(mut s: Shape) -> () { s.grow(); }
+fn pass_on(mut s: Shape) -> () { grow(&s); }
+
+fn main() -> () {
+    mut a: Shape = Dot(1);
+    grow(&a);
+    mut b: Box<Shape> = Box.new(Dot(1));
+    grow(&b);
+    mut c = Dot(1);
+    grow(&c);
+    mut d = 1;
+    grow(&d);
+    mut e: Other = Dot(1);
+    grow(&e);
+    mut f = Box.new(Dot(1));
+    grow(&f);
+    val g: fn(mut Shape) -> () = grow;
+    g(&c);
+}
+-----
+error[E0201]: expected `Shape`, found `Dot`
+  --> src/main.tsr:16:11
+   |
+16 |     grow(&c);
+   |           ^
+   = help: declare the variable with the type `Shape`
+   = note: a `mut` argument is changed in place, so it isn't converted
+
+error[E0201]: expected `Shape`, found an integer literal
+  --> src/main.tsr:18:11
+   |
+18 |     grow(&d);
+   |           ^
+   = help: declare the variable with the type `Shape`
+   = note: a `mut` argument is changed in place, so it isn't converted
+
+error[E0201]: expected `Shape`, found `Other`
+  --> src/main.tsr:20:11
+   |
+20 |     grow(&e);
+   |           ^
+   = help: declare the variable with the type `Shape`
+   = note: a `mut` argument is changed in place, so it isn't converted
+
+error[E0201]: expected `Shape`, found `Box<Dot>`
+  --> src/main.tsr:22:11
+   |
+22 |     grow(&f);
+   |           ^
+   = help: declare the variable with the type `Shape`
+   = note: a `mut` argument is changed in place, so it isn't converted
+
+error[E0201]: expected `Shape`, found `Dot`
+  --> src/main.tsr:24:8
+   |
+24 |     g(&c);
+   |        ^
+   = help: declare the variable with the type `Shape`
+   = note: a `mut` argument is changed in place, so it isn't converted
+
+=====
+@derive(Error, Debug) enum Bad { @{ msg: "oops" } Oops }
+fn opt(mut o: Option<Int>) -> () { o = none; }
+fn swap(mut f: fn() -> Int fails Bad) -> () { f = fn() => { fail Bad.Oops; }; }
+fn num(mut n: Int) -> () { n += 1; }
+
+fn right() -> () {
+    mut a: Option<Int> = 3;
+    opt(&a);
+    mut b = none;
+    opt(&b);
+    mut c: fn() -> Int fails Bad = fn() => 1;
+    swap(&c);
+    mut d = Box.new(1);
+    num(&d);
+}
+
+fn wrong() -> () {
+    mut a = 3;
+    opt(&a);
+    mut b: fn() -> Int = fn() => 1;
+    swap(&b);
+    mut c: Str = "a";
+    num(&c);
+}
+-----
+error[E0201]: expected `Option<Int>`, found an integer literal
+  --> src/main.tsr:19:10
+   |
+19 |     opt(&a);
+   |          ^
+   = help: declare the variable with the type `Option<Int>`
+   = note: a `mut` argument is changed in place, so it isn't converted
+
+error[E0201]: expected `fn() -> Int fails Bad`, found `fn() -> Int`
+  --> src/main.tsr:21:11
+   |
+21 |     swap(&b);
+   |           ^
+   = help: declare the variable with the type `fn() -> Int fails Bad`
+   = note: a `mut` argument is changed in place, so it isn't converted
+
+error[E0201]: expected `Int`, found `Str`
+  --> src/main.tsr:23:10
+   |
+23 |     num(&c);
+   |          ^
+
+=====
+fn next(mut it: Iterator<Item = Int>) -> Option<Int> => it.next();
+fn sum(own it: Iterator<Item = Int>) -> Int { mut n = 0; for x in it { n += x; } n }
+fn first<I: Iterator>(own it: I) -> Option<I.Item> { mut i = it; i.next() }
+trait Convert { type In; type Out; fn go(self, x: Self.In) -> Self.Out; }
+struct Len {}
+impl Convert for Len { type In = Str; type Out = Int; fn go(self, x: Str) -> Int => x.len(); }
+
+fn right() -> () {
+    mut a: Iterator<Item = Int> = [1].iter();
+    val b: Option<Int> = next(&a);
+    val c: Option<Int> = first(a);
+    val d: Convert<Out = Int, In = Str> = Len {};
+    val e: Int = d.go("a");
+    val f: Convert<In = Str> = d;
+    val g: Iterator = ["a"].iter();
+}
+
+fn wrong() -> () {
+    val a = sum(["a"].iter());
+    mut b: Iterator = [1].iter();
+    val c: Str = b.next();
+    for x in b {}
+    val d: Option<Str> = Iterator.next(&b);
+    val e = sum(b);
+    val f: Iterator = [1].iter();
+    val g: Option<Str> = first(f);
+    val h: Iterator<Itm = Int> = [1].iter();
+}
+-----
+error[E0604]: `Iter<Str>.Item` is `Str`, expected `Int`
+  --> src/main.tsr:19:17
+   |
+19 |     val a = sum(["a"].iter());
+   |                 ^^^^^^^^^^^^
+
+error[E0608]: `next` can't be called on `Iterator`: the type doesn't say what `Item` is
+  --> src/main.tsr:21:20
+   |
+21 |     val c: Str = b.next();
+   |                    ^^^^
+   = help: give it in the type: `Iterator<Item = …>`
+
+error[E0608]: `for` can't go through `Iterator`: the type doesn't say what `Item` is
+  --> src/main.tsr:22:14
+   |
+22 |     for x in b {}
+   |              ^
+   = help: give it in the type: `Iterator<Item = …>`
+
+error[E0201]: expected `Iterator.Item`, found `Str`
+  --> src/main.tsr:23:26
+   |
+23 |     val d: Option<Str> = Iterator.next(&b);
+   |                          ^^^^^^^^^^^^^
+
+error[E0604]: `Iterator.Item` isn't known to be `Int`
+  --> src/main.tsr:24:17
+   |
+24 |     val e = sum(b);
+   |                 ^
+
+error[E0201]: expected `Iterator.Item`, found `Str`
+  --> src/main.tsr:26:26
+   |
+26 |     val g: Option<Str> = first(f);
+   |                          ^^^^^
+
+error[E0124]: the trait `Iterator` declares no associated type `Itm`
+  --> src/main.tsr:27:21
+   |
+27 |     val h: Iterator<Itm = Int> = [1].iter();
+   |                     ^^^
+
+=====
+trait T: Copy {
+    fn many(self) -> List<Self>;
+    fn pair(self) -> (Self, Int);
+    fn next(self) -> Option<Self>;
+    fn eat(self, o: Self) -> Int;
+    fn with<U>(self, x: U) -> Int;
+    fn len(self) -> List<Int>;
+}
+
+fn right(d: T) -> () {
+    val a: T = d.copy();
+    val b: Option<T> = d.next();
+    val c: Option<T> = T.next(d);
+    val e: List<Int> = T.len(d);
+}
+
+fn generic<U: T>(d: U, e: U) -> Int => T.eat(d, e) + T.with(d, 1) + d.many().len();
+
+fn wrong(d: T, e: T) -> () {
+    val a = d.many();
+    val b = d.pair();
+    val c = T.many(d);
+    val f = T.eat(d, e);
+    val g = T.with(d, 1);
+}
+-----
+error[E0608]: `many` can't be called on `T`: it returns `Self` inside another type
+  --> src/main.tsr:20:15
+   |
+20 |     val a = d.many();
+   |               ^^^^
+
+error[E0608]: `pair` can't be called on `T`: it returns `Self` inside another type
+  --> src/main.tsr:21:15
+   |
+21 |     val b = d.pair();
+   |               ^^^^
+
+error[E0608]: `many` can't be called on `T`: it returns `Self` inside another type
+  --> src/main.tsr:22:15
+   |
+22 |     val c = T.many(d);
+   |               ^^^^
+
+error[E0608]: `eat` can't be called on `T`: it takes `Self` as a parameter
+  --> src/main.tsr:23:15
+   |
+23 |     val f = T.eat(d, e);
+   |               ^^^
+
+error[E0608]: `with` can't be called on `T`: it has type parameters
+  --> src/main.tsr:24:15
+   |
+24 |     val g = T.with(d, 1);
+   |               ^^^^
+
+=====
+trait Num: Eq { fn n(self) -> Int; }
+trait Make { fn make() -> Self; }
+trait With { fn with<U>(self, x: U) -> Int; }
+trait Fine: Show { fn n(self) -> Int; fn add(self, o: Self) -> Int => self.n() + o.n(); }
+struct Pair<T: Eq> { a: T }
+fn same<T: Eq>(a: T, b: T) -> Bool => a == b;
+fn num<T: Num>(a: T) -> Int => a.n();
+fn make<T: Make>(a: T) -> T => T.make();
+fn use_with<T: With>(a: T) -> Int => a.with(1);
+fn fine<T: Fine>(a: T) -> Int => a.add(a);
+fn eq(a: Eq) -> () {}
+
+fn right(d: Num, f: Fine) -> () {
+    eq(d);
+    val a = d.n() + Num.n(d) + fine(f);
+    val b = "{f}";
+}
+
+fn wrong(d: Num, m: Make, w: With) -> () {
+    val a = d == d;
+    val b = same(d, d);
+    val c = num(d);
+    val e = make(m);
+    val g = use_with(w);
+    val h: Map<Num, Int> = Map.new();
+    val i: Make = Make.make();
+}
+
+fn lists(xs: List<Num>, d: Num) -> () {
+    val a = xs == xs;
+    val b = xs.contains(d);
+}
+-----
+error[E0604]: the type `Num` doesn't implement the trait `Eq`
+  --> src/main.tsr:20:15
+   |
+20 |     val a = d == d;
+   |               ^^
+   = help: values of the type `Num` can have different types; for values of one type, use a type parameter: `<T: Num>`
+   = note: `==` requires `Eq`
+   = note: `eq` can't be called on `Num`: it takes `Self` as a parameter
+
+error[E0604]: the type `Num` doesn't implement the trait `Eq`
+  --> src/main.tsr:21:13
+   |
+21 |     val b = same(d, d);
+   |             ^^^^
+   = help: values of the type `Num` can have different types; for values of one type, use a type parameter: `<T: Num>`
+   = note: `same` requires `T: Eq`
+   = note: `eq` can't be called on `Num`: it takes `Self` as a parameter
+
+error[E0604]: the type `Num` doesn't implement the trait `Num`
+  --> src/main.tsr:22:13
+   |
+22 |     val c = num(d);
+   |             ^^^
+   = help: values of the type `Num` can have different types; for values of one type, use a type parameter: `<T: Num>`
+   = note: `num` requires `T: Num`
+   = note: `eq` can't be called on `Num`: it takes `Self` as a parameter
+
+error[E0604]: the type `Make` doesn't implement the trait `Make`
+  --> src/main.tsr:23:13
+   |
+23 |     val e = make(m);
+   |             ^^^^
+   = help: values of the type `Make` can have different types; for values of one type, use a type parameter: `<T: Make>`
+   = note: `make` requires `T: Make`
+   = note: `make` can't be called on `Make`: it has no `self` parameter
+
+error[E0604]: the type `With` doesn't implement the trait `With`
+  --> src/main.tsr:24:13
+   |
+24 |     val g = use_with(w);
+   |             ^^^^^^^^
+   = help: values of the type `With` can have different types; for values of one type, use a type parameter: `<T: With>`
+   = note: `use_with` requires `T: With`
+   = note: `with` can't be called on `With`: it has type parameters
+
+error[E0604]: the type `Num` doesn't implement the trait `Hash`
+  --> src/main.tsr:25:28
+   |
+25 |     val h: Map<Num, Int> = Map.new();
+   |                            ^^^^^^^
+   = note: `new` requires `Hash`
+
+error[E0608]: `make` can't be called on `Make`: it has no `self` parameter
+  --> src/main.tsr:26:24
+   |
+26 |     val i: Make = Make.make();
+   |                        ^^^^
+
+error[E0604]: `List<Num>` doesn't implement `Eq`
+  --> src/main.tsr:30:16
+   |
+30 |     val a = xs == xs;
+   |                ^^
+   = note: `==` requires `Eq`
+
+error[E0604]: the type `Num` doesn't implement the trait `Eq`
+  --> src/main.tsr:31:13
+   |
+31 |     val b = xs.contains(d);
+   |             ^^
+   = help: values of the type `Num` can have different types; for values of one type, use a type parameter: `<T: Num>`
+   = note: `contains` requires `T: Eq`
+   = note: `eq` can't be called on `Num`: it takes `Self` as a parameter
+
+=====
+trait Shape { fn area(self) -> Int; }
+struct Sq {}
+struct Un {}
+impl Shape for Sq { fn area(self) -> Int => 1; }
+fn area(s: Shape) -> () {}
+fn taken(own s: Shape) -> () {}
+fn changed(mut s: Shape) -> () {}
+fn opt(s: Option<Int>) -> () {}
+fn items(it: Iterator<Item = Int>) -> () {}
+
+fn right() -> () {
+    area(Box.new(Sq {}));
+    area(Rc.new(Box.new(Sq {})));
+    opt(Arc.new(1));
+    items(Box.new([1].iter()));
+}
+
+fn wrong() -> () {
+    taken(Box.new(Sq {}));
+    mut c = Box.new(Sq {});
+    changed(&c);
+    area(Box.new(Un {}));
+    opt(Box.new("a"));
+    items(Box.new(["a"].iter()));
+}
+-----
+error[E0604]: `Box<Sq>` doesn't implement `Shape`
+  --> src/main.tsr:19:11
+   |
+19 |     taken(Box.new(Sq {}));
+   |           ^^^^^^^^^^^^^^
+
+error[E0201]: expected `Shape`, found `Box<Sq>`
+  --> src/main.tsr:21:14
+   |
+21 |     changed(&c);
+   |              ^
+   = help: declare the variable with the type `Shape`
+   = note: a `mut` argument is changed in place, so it isn't converted
+
+error[E0604]: `Box<Un>` doesn't implement `Shape`
+  --> src/main.tsr:22:10
+   |
+22 |     area(Box.new(Un {}));
+   |          ^^^^^^^^^^^^^^
+
+error[E0201]: expected `Option<Int>`, found `Box<Str>`
+  --> src/main.tsr:23:9
+   |
+23 |     opt(Box.new("a"));
+   |         ^^^^^^^^^^^^
+
+error[E0604]: `Box<Iter<Str>>` doesn't implement `Iterator`
+  --> src/main.tsr:24:11
+   |
+24 |     items(Box.new(["a"].iter()));
+   |           ^^^^^^^^^^^^^^^^^^^^^
+
+=====
+trait Named { fn name(self) -> Str; }
+trait Shape: Named { fn area(self) -> Int; }
+trait Queue<T> { fn first(self) -> T; }
+trait Other {}
+struct Sq(Int);
+struct Re(Int, Int);
+impl Named for Sq { fn name(self) -> Str => "sq"; }
+impl Named for Re { fn name(self) -> Str => "re"; }
+impl Shape for Sq { fn area(self) -> Int => self.0 * self.0; }
+impl Shape for Re { fn area(self) -> Int => self.0 * self.1; }
+impl Other for Sq {}
+impl Queue<Int> for Sq { fn first(self) -> Int => self.0; }
+
+fn name(s: Named) -> Str => s.name();
+fn area(s: Shape) -> Int => s.area();
+fn maybe(own s: Option<Shape>) -> Int => match s { some(x) => x.area(), none => 0 };
+fn pick(n: Int) -> Shape => if n == 0 { Sq(2) } else { Re(2, 3) };
+fn arm(n: Int) -> Shape { match n { 0 => Sq(3), _ => Re(3, 4) } }
+fn make(f: fn() -> Shape) -> Int => f().area();
+fn grow(mut l: List<Shape>) -> () {}
+fn texts(q: Queue<Str>) -> () {}
+fn sq() -> Sq => Sq(1);
+struct No {}
+
+fn right() -> () {
+    val l: List<Shape> = [Sq(1), Re(2, 3)];
+    val a = maybe(Sq(4)) + maybe(some(Sq(4))) + maybe(none);
+    val b = make(fn() => Sq(5));
+    val c = name(pick(0));
+    val both: Shape + Other = Sq(6);
+    val d = area(both);
+    val boxed: Box<Shape> = Box.new(Sq(7));
+    val e = area(boxed);
+}
+
+fn wrong() -> () {
+    val a = area(No {});
+    val b: No = pick(0);
+    mut c = [Sq(3)];
+    grow(&c);
+    val d = maybe(No {});
+    pick(0).nosuch();
+    val e: Queue<Int> = Sq(8);
+    texts(e);
+    val f: Other = Sq(1);
+    val g = area(f);
+    val h = make(sq);
+}
+-----
+error[E0604]: `No` doesn't implement `Shape`
+  --> src/main.tsr:37:18
+   |
+37 |     val a = area(No {});
+   |                  ^^^^^
+
+error[E0201]: expected `No`, found `Shape`
+  --> src/main.tsr:38:17
+   |
+38 |     val b: No = pick(0);
+   |                 ^^^^^^^
+
+error[E0201]: expected `List<Shape>`, found `List<Sq>`
+  --> src/main.tsr:40:11
+   |
+40 |     grow(&c);
+   |           ^
+
+error[E0604]: `No` doesn't implement `Shape`
+  --> src/main.tsr:41:19
+   |
+41 |     val d = maybe(No {});
+   |                   ^^^^^
+
+error[E0204]: no method `nosuch` on `Shape`
+  --> src/main.tsr:42:13
+   |
+42 |     pick(0).nosuch();
+   |             ^^^^^^
+
+error[E0604]: the type `Queue<Int>` doesn't implement the trait `Queue<Str>`
+  --> src/main.tsr:44:11
+   |
+44 |     texts(e);
+   |           ^
+
+error[E0604]: the type `Other` doesn't implement the trait `Shape`
+  --> src/main.tsr:46:18
+   |
+46 |     val g = area(f);
+   |                  ^
+
+error[E0201]: expected `fn() -> Shape`, found `fn() -> Sq`
+  --> src/main.tsr:47:18
+   |
+47 |     val h = make(sq);
+   |                  ^^
+
+=====
+trait Shape { fn area(self) -> Int; fn made() -> Int => 1; }
+trait Named { fn name(self) -> Str; }
+struct Sq(Int);
+struct Dot {}
+impl Shape for Sq { fn area(self) -> Int => self.0; }
+impl Named for Sq { fn name(self) -> Str => "sq"; }
+impl Shape for Dot { fn area(self) -> Int => 0; }
+type AnyShape = Shape;
+type Both = Shape + Named;
+struct Holder { one: Shape, many: List<Shape>, maybe: Option<Shape + Named> }
+fn typed(x: Shape + Named) -> Str => "{x.name()} {x.area()}";
+fn bound<T: Shape + Named>(x: T) -> Str => "{x.name()} {x.area()}";
+fn each(f: fn(Shape) -> Int, own g: fn() -> Shape + Named) -> Int => f(g());
+
+fn right() -> () {
+    val h = Holder { one: Dot {}, many: [Dot {}, Sq(1)], maybe: Sq(2) };
+    mut l = List<Shape>.new();
+    l.push(Dot {});
+    l.push(Sq(1));
+    val a: AnyShape = Sq(3);
+    val b: Both = Sq(4);
+    val c = typed(b) + bound(b) + typed(Sq(5));
+    val d = each(fn(s: Shape) => s.area(), fn() => Sq(6));
+}
+
+fn wrong() -> () {
+    val mixed = [Sq(1), Dot {}];
+    val a = typed(Dot {});
+    val b: Shape + Int = Sq(1);
+    val c: Iterator.Item = 1;
+}
+
+fn larger(a: Ord, b: Ord) -> Bool => a > b;
+-----
+error[E0201]: expected `Sq`, found `Dot`
+  --> src/main.tsr:27:25
+   |
+27 |     val mixed = [Sq(1), Dot {}];
+   |                         ^^^^^^
+
+error[E0604]: `Dot` doesn't implement `Named`
+  --> src/main.tsr:28:19
+   |
+28 |     val a = typed(Dot {});
+   |                   ^^^^^^
+
+error[E0124]: `Int` is a struct, not a trait
+  --> src/main.tsr:29:20
+   |
+29 |     val b: Shape + Int = Sq(1);
+   |                    ^^^
+
+error[E0124]: `Iterator` is a trait, so it doesn't say what `Item` is
+  --> src/main.tsr:30:12
+   |
+30 |     val c: Iterator.Item = 1;
+   |            ^^^^^^^^^^^^^
+   = help: write `T.Item`, where `T: Iterator` is a type parameter
+
+error[E0604]: the type `Ord` doesn't implement the trait `Ord`
+  --> src/main.tsr:33:40
+   |
+33 | fn larger(a: Ord, b: Ord) -> Bool => a > b;
+   |                                        ^
+   = help: values of the type `Ord` can have different types; for values of one type, use a type parameter: `<T: Ord>`
+   = note: `>` requires `Ord`
+   = note: `cmp` can't be called on `Ord`: it takes `Self` as a parameter
+
+=====
+trait Shape { fn area(self) -> Int; }
+trait Named { fn name(self) -> Str; }
+trait Sized { fn size(self) -> Int; }
+type AnyShape = Shape;
+impl Named for Shape { fn name(self) -> Str => "shape"; }
+impl Named for AnyShape { fn name(self) -> Str => "shape"; }
+impl Shape { fn twice(self) -> Int => self.area() * 2; }
+impl<T: Shape> Sized for T { fn size(self) -> Int => self.area(); }
+impl Shape + Named for Int {}
+-----
+error[E0124]: `impl Named for Shape`: `Shape` is a trait, not a struct or an enum
+  --> src/main.tsr:5:1
+   |
+ 5 | impl Named for Shape { fn name(self) -> Str => "shape"; }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   = help: for every type that implements `Shape`, write `impl<T: Shape> Named for T`
+
+error[E0124]: `impl Named for Shape`: `Shape` is a trait, not a struct or an enum
+  --> src/main.tsr:6:1
+   |
+ 6 | impl Named for AnyShape { fn name(self) -> Str => "shape"; }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   = help: for every type that implements `Shape`, write `impl<T: Shape> Named for T`
+
+error[E0124]: `impl Shape`: `Shape` is a trait, not a struct or an enum
+  --> src/main.tsr:7:1
+   |
+ 7 | impl Shape { fn twice(self) -> Int => self.area() * 2; }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   = help: declare the methods in `Shape`, with a default body
+
+error[E0124]: expected one trait, found `Shape + Named`
+  --> src/main.tsr:9:6
+   |
+ 9 | impl Shape + Named for Int {}
+   |      ^^^^^^^^^^^^^
+
+=====
+struct Pt { x: Int, y: Int, x: Str }
+enum Kind { One, Two(at: Int, at: Str), One(Int) }
+struct P { size: Int }
+impl P {
+    fn a(self) -> Int => 1;
+    fn a(self, n: Int) -> Int => n;
+    val K: Int = 1;
+    val K: Str = "a";
+    fn K() -> Int => 1;
+}
+impl P { fn b(self) -> Int => 1; fn a() -> Int => 3; }
+impl Kind { fn Two() -> Int => 1; }
+trait T { type I; val I: Int; fn f(self) -> Int; fn f(self) -> Int => 1; fn f(self) -> Str; }
+trait U { type J; val L: Int; fn g(self) -> Int; }
+impl U for P {
+    type J = Int;
+    type J = Str;
+    val L: Int = 1;
+    val L: Int = 2;
+    fn g(self) -> Int => 1;
+    fn g(self) -> Int => 2;
+}
+struct Id<T> { of: T }
+impl Id<Int> { fn show_it(self) -> Int => 1; }
+impl Id<Str> { fn show_it(self) -> Int => 2; }
+impl<T> Id<T> { fn show_it(self) -> Int => 3; }
+
+// Each of these names has one meaning.
+trait V { fn size(self) -> Int; fn b(self) -> Int; }
+impl V for P { fn size(self) -> Int => self.size; fn b(self) -> Int => 2; }
+impl P { fn size(self) -> Int => self.size; }
+impl Kind { fn One(self) -> Int => 1; }
+-----
+error[E1210]: `x` is declared twice in `Pt`
+  --> src/main.tsr:1:29
+   |
+ 1 | struct Pt { x: Int, y: Int, x: Str }
+   |             - the other declaration
+   |                             ^
+
+error[E1210]: `at` is declared twice in the variant `Two`
+  --> src/main.tsr:2:31
+   |
+ 2 | enum Kind { One, Two(at: Int, at: Str), One(Int) }
+   |                      -- the other declaration
+   |                               ^^
+
+error[E1210]: `One` is declared twice in `Kind`
+  --> src/main.tsr:2:41
+   |
+ 2 | enum Kind { One, Two(at: Int, at: Str), One(Int) }
+   |             --- the other declaration
+   |                                         ^^^
+
+error[E1210]: `a` is declared twice in this `impl` block
+  --> src/main.tsr:6:8
+   |
+ 5 |     fn a(self) -> Int => 1;
+   |        - the other declaration
+ 6 |     fn a(self, n: Int) -> Int => n;
+   |        ^
+
+error[E1210]: `K` is declared twice in this `impl` block
+  --> src/main.tsr:8:9
+   |
+ 7 |     val K: Int = 1;
+   |         - the other declaration
+ 8 |     val K: Str = "a";
+   |         ^
+
+error[E1210]: `K` is declared twice in this `impl` block
+  --> src/main.tsr:9:8
+   |
+ 7 |     val K: Int = 1;
+   |         - the other declaration
+ 9 |     fn K() -> Int => 1;
+   |        ^
+
+error[E0126]: `K` isn't in the style of a function, which is `snake_case`
+  --> src/main.tsr:9:8
+   |
+ 9 |     fn K() -> Int => 1;
+   |        ^
+   = help: call it `k`
+
+error[E1210]: `a` is declared twice for `P`
+  --> src/main.tsr:11:37
+   |
+ 5 |     fn a(self) -> Int => 1;
+   |        - the other declaration
+11 | impl P { fn b(self) -> Int => 1; fn a() -> Int => 3; }
+   |                                     ^
+
+error[E1210]: `Two` is already a variant of `Kind`
+  --> src/main.tsr:12:16
+   |
+12 | impl Kind { fn Two() -> Int => 1; }
+   |                ^^^
+
+error[E0126]: `Two` isn't in the style of a function, which is `snake_case`
+  --> src/main.tsr:12:16
+   |
+12 | impl Kind { fn Two() -> Int => 1; }
+   |                ^^^
+   = help: call it `two`
+
+error[E1210]: `I` is declared twice in `T`
+  --> src/main.tsr:13:23
+   |
+13 | trait T { type I; val I: Int; fn f(self) -> Int; fn f(self) -> Int => 1; fn f(self) -> Str; }
+   |                - the other declaration
+   |                       ^
+
+error[E1210]: `f` is declared twice in `T`
+  --> src/main.tsr:13:53
+   |
+13 | trait T { type I; val I: Int; fn f(self) -> Int; fn f(self) -> Int => 1; fn f(self) -> Str; }
+   |                                  - the other declaration
+   |                                                     ^
+
+error[E1210]: `f` is declared twice in `T`
+  --> src/main.tsr:13:77
+   |
+13 | trait T { type I; val I: Int; fn f(self) -> Int; fn f(self) -> Int => 1; fn f(self) -> Str; }
+   |                                  - the other declaration
+   |                                                                             ^
+
+error[E1210]: `J` is declared twice in this `impl` block
+  --> src/main.tsr:17:10
+   |
+16 |     type J = Int;
+   |          - the other declaration
+17 |     type J = Str;
+   |          ^
+
+error[E1210]: `L` is declared twice in this `impl` block
+  --> src/main.tsr:19:9
+   |
+18 |     val L: Int = 1;
+   |         - the other declaration
+19 |     val L: Int = 2;
+   |         ^
+
+error[E1210]: `g` is declared twice in this `impl` block
+  --> src/main.tsr:21:8
+   |
+20 |     fn g(self) -> Int => 1;
+   |        - the other declaration
+21 |     fn g(self) -> Int => 2;
+   |        ^
+
+error[E1210]: `show_it` is declared twice for `Id<T>`
+  --> src/main.tsr:26:20
+   |
+24 | impl Id<Int> { fn show_it(self) -> Int => 1; }
+   |                   ------- the other declaration
+26 | impl<T> Id<T> { fn show_it(self) -> Int => 3; }
+   |                    ^^^^^^^
+
+error[E1210]: `show_it` is declared twice for `Id<T>`
+  --> src/main.tsr:26:20
+   |
+25 | impl Id<Str> { fn show_it(self) -> Int => 2; }
+   |                   ------- the other declaration
+26 | impl<T> Id<T> { fn show_it(self) -> Int => 3; }
+   |                    ^^^^^^^
+
+error[E0126]: `One` isn't in the style of a function, which is `snake_case`
+  --> src/main.tsr:32:16
+   |
+32 | impl Kind { fn One(self) -> Int => 1; }
+   |                ^^^
+   = help: call it `one`
+
+=====
+struct Grid<T, comptime N: Int> { items: [T; N] }
+fn size<comptime N: Int>() -> Int => N;
+val W: Int = 2;
+val WORD: Str = "a";
+val INFERRED = true;
+fn swapped(g: Grid<2, Int>) -> () {}
+fn no_type(g: List<2>, h: List<W>) -> () {}
+fn no_length<T>(g: Grid<Int, T>) -> () {}
+fn large(g: Grid<Int, 99999999999999999999>) -> () {}
+fn word(g: Grid<Int, WORD>, h: [Int; WORD]) -> () {}
+fn inferred(g: Grid<Int, INFERRED>) -> () {}
+fn param(comptime b: Bool, g: Grid<Int, b>) -> () {}
+fn other(g: Grid<Int, 3>) -> Grid<Int, W> => g;
+fn body() -> () {
+    val a = size<Int>();
+    val b = Grid<2, Int> { items: [1, 2] };
+    val c: Grid<Int, 3> = Grid { items: [1, 2] };
+}
+
+// All of these are lengths.
+fn written(g: Grid<Int, 2>) -> Grid<Int, W> => g;
+fn hidden<comptime WORD: Int>(g: Grid<Int, WORD>) -> Int => WORD;
+fn value(comptime n: Int, g: Grid<Int, n>) -> Int => n;
+-----
+error[E0201]: `Grid` takes a type for `T`, and `2` isn't one
+  --> src/main.tsr:6:20
+   |
+ 6 | fn swapped(g: Grid<2, Int>) -> () {}
+   |                    ^
+
+error[E0201]: `Grid` takes a length for `N`, and `Int` isn't one
+  --> src/main.tsr:6:23
+   |
+ 6 | fn swapped(g: Grid<2, Int>) -> () {}
+   |                       ^^^
+   = help: a length is an integer, a module-level `val` of type `Int`, or a length or `comptime` parameter
+
+error[E0201]: `List` takes a type for `T`, and `2` isn't one
+  --> src/main.tsr:7:20
+   |
+ 7 | fn no_type(g: List<2>, h: List<W>) -> () {}
+   |                    ^
+
+error[E0201]: `List` takes a type for `T`, and `W` isn't one
+  --> src/main.tsr:7:32
+   |
+ 7 | fn no_type(g: List<2>, h: List<W>) -> () {}
+   |                                ^
+
+error[E0201]: `Grid` takes a length for `N`, and `T` isn't one
+  --> src/main.tsr:8:30
+   |
+ 8 | fn no_length<T>(g: Grid<Int, T>) -> () {}
+   |                              ^
+   = help: a length is an integer, a module-level `val` of type `Int`, or a length or `comptime` parameter
+
+error[E0201]: `99999999999999999999` is too large for a length
+  --> src/main.tsr:9:23
+   |
+ 9 | fn large(g: Grid<Int, 99999999999999999999>) -> () {}
+   |                       ^^^^^^^^^^^^^^^^^^^^
+
+error[E0201]: a length is an `Int`, and `WORD` has the type `Str`
+  --> src/main.tsr:10:22
+   |
+10 | fn word(g: Grid<Int, WORD>, h: [Int; WORD]) -> () {}
+   |                      ^^^^
+
+error[E0201]: a length is an `Int`, and `WORD` has the type `Str`
+  --> src/main.tsr:10:38
+   |
+10 | fn word(g: Grid<Int, WORD>, h: [Int; WORD]) -> () {}
+   |                                      ^^^^
+
+error[E0201]: a length is an `Int`, and `INFERRED` has the type `Bool`
+  --> src/main.tsr:11:26
+   |
+11 | fn inferred(g: Grid<Int, INFERRED>) -> () {}
+   |                          ^^^^^^^^
+
+error[E0201]: a length is an `Int`, and `b` has the type `Bool`
+  --> src/main.tsr:12:41
+   |
+12 | fn param(comptime b: Bool, g: Grid<Int, b>) -> () {}
+   |                                         ^
+
+error[E0201]: expected `Grid<Int, 2>`, found `Grid<Int, 3>`
+  --> src/main.tsr:13:46
+   |
+13 | fn other(g: Grid<Int, 3>) -> Grid<Int, W> => g;
+   |                                              ^
+
+error[E0201]: `size` takes a length for `N`, and `Int` isn't one
+  --> src/main.tsr:15:18
+   |
+15 |     val a = size<Int>();
+   |                  ^^^
+   = help: a length is an integer, a module-level `val` of type `Int`, or a length or `comptime` parameter
+
+error[E0201]: `Grid` takes a type for `T`, and `2` isn't one
+  --> src/main.tsr:16:18
+   |
+16 |     val b = Grid<2, Int> { items: [1, 2] };
+   |                  ^
+
+error[E0201]: `Grid` takes a length for `N`, and `Int` isn't one
+  --> src/main.tsr:16:21
+   |
+16 |     val b = Grid<2, Int> { items: [1, 2] };
+   |                     ^^^
+   = help: a length is an integer, a module-level `val` of type `Int`, or a length or `comptime` parameter
+
+error[E0201]: expected an array of 3 items, found 2
+  --> src/main.tsr:17:41
+   |
+17 |     val c: Grid<Int, 3> = Grid { items: [1, 2] };
+   |                                         ^^^^^^
+
+=====
+trait Conv<T> { val D: Int; fn d() -> Int; fn to(self) -> T; fn n(self) -> Int; fn take(self, x: T) -> Int; }
+struct P { x: Int }
+impl Conv<Int> for P { val D: Int = 1; fn d() -> Int => 1; fn to(self) -> Int => 1; fn n(self) -> Int => 1; fn take(self, x: Int) -> Int => 1; }
+impl Conv<Str> for P { val D: Int = 2; fn d() -> Int => 2; fn to(self) -> Str => "s"; fn n(self) -> Int => 2; fn take(self, x: Str) -> Int => 2; }
+fn unclear(p: P) -> () {
+    val a = P.D;
+    val b = P.d();
+    val c = p.n();
+    val d = p.to();
+    val e = Conv.n(p);
+    val f = [1].map(fn(i) => P { x: i }.n());
+}
+fn bounds<T: Conv<Int> + Conv<Str>>(x: T) -> Int => x.n() + T.D;
+fn wrong(p: P) -> () {
+    val a = Conv<Int, Int>.n(p);
+    val b = Conv<Bool>.n(p);
+    val c = Conv<3>.n(p);
+    val d = Conv<Nope>.n(p);
+    val e = Conv<Int>.d();
+}
+
+// The types say which one is meant.
+fn clear<T: Conv<Int> + Conv<Str>>(x: T, p: P) -> Int {
+    val a: Str = p.to();
+    val b = p.to();
+    val c: Int = b;
+    p.take(1) + p.take("a") + x.take(1) + x.take("a") + Conv<Int>.n(p) + Conv<Str>.n(x) + c
+}
+-----
+error[E0601]: `D` is ambiguous: `Conv<Int>.D` and `Conv<Str>.D` both apply
+  --> src/main.tsr:6:15
+   |
+ 6 |     val a = P.D;
+   |               ^
+   = help: read it in a function `fn f<T: Conv<Int>>`, where `T` has only this trait: `T.D`
+
+error[E0601]: `d` is ambiguous: `Conv<Int>.d` and `Conv<Str>.d` both apply
+  --> src/main.tsr:7:15
+   |
+ 7 |     val b = P.d();
+   |               ^
+   = help: call it in a function `fn f<T: Conv<Int>>`, where `T` has only this trait: `T.d(…)`
+
+error[E0601]: `n` is ambiguous: `Conv<Int>.n` and `Conv<Str>.n` both apply
+  --> src/main.tsr:8:15
+   |
+ 8 |     val c = p.n();
+   |               ^
+   = help: call it through the trait: `Conv<Int>.n(…)`
+
+error[E0601]: `to` is ambiguous: `Conv<Int>.to` and `Conv<Str>.to` both apply
+  --> src/main.tsr:9:15
+   |
+ 9 |     val d = p.to();
+   |               ^^
+   = help: call it through the trait: `Conv<Int>.to(…)`
+
+error[E0601]: `n` is ambiguous: `Conv<Int>.n` and `Conv<Str>.n` both apply
+  --> src/main.tsr:10:18
+   |
+10 |     val e = Conv.n(p);
+   |                  ^
+   = help: call it through the trait: `Conv<Int>.n(…)`
+
+error[E0601]: `n` is ambiguous: `Conv<Int>.n` and `Conv<Str>.n` both apply
+  --> src/main.tsr:11:41
+   |
+11 |     val f = [1].map(fn(i) => P { x: i }.n());
+   |                                         ^
+   = help: call it through the trait: `Conv<Int>.n(…)`
+
+error[E0601]: `n` is ambiguous: `Conv<Int>.n` and `Conv<Str>.n` both apply
+  --> src/main.tsr:13:55
+   |
+13 | fn bounds<T: Conv<Int> + Conv<Str>>(x: T) -> Int => x.n() + T.D;
+   |                                                       ^
+   = help: call it through the trait: `Conv<Int>.n(…)`
+
+error[E0601]: `D` is ambiguous: `Conv<Int>.D` and `Conv<Str>.D` both apply
+  --> src/main.tsr:13:63
+   |
+13 | fn bounds<T: Conv<Int> + Conv<Str>>(x: T) -> Int => x.n() + T.D;
+   |                                                               ^
+   = help: read it in a function `fn f<T: Conv<Int>>`, where `T` has only this trait: `T.D`
+
+error[E0201]: `Conv` takes 1 type argument, found 2
+  --> src/main.tsr:15:13
+   |
+15 |     val a = Conv<Int, Int>.n(p);
+   |             ^^^^
+
+error[E0604]: `P` doesn't implement `Conv<Bool>`
+  --> src/main.tsr:16:13
+   |
+16 |     val b = Conv<Bool>.n(p);
+   |             ^^^^^^^^^^^^
+   = note: `Conv.n` requires `Conv<Bool>`
+
+error[E0201]: `Conv` takes a type for `T`, and `3` isn't one
+  --> src/main.tsr:17:18
+   |
+17 |     val c = Conv<3>.n(p);
+   |                  ^
+
+error[E0124]: no type `Nope` in scope
+  --> src/main.tsr:18:18
+   |
+18 |     val d = Conv<Nope>.n(p);
+   |                  ^^^^
+
+error[E0204]: nothing says for which type `d` is called
+  --> src/main.tsr:19:23
+   |
+19 |     val e = Conv<Int>.d();
+   |                       ^
+   = help: write a type that implements the trait before `.d`
+
+=====
+fn f<T, U, T>(x: T, y: U) -> () {}
+struct S<T, T> { x: T }
+enum E<T, comptime T: Int> { A(T) }
+type Al<T, T> = List<T>;
+fn n<N>(comptime N: Int, x: N) -> Int => N;
+struct Id<T> { of: T }
+impl<T, T> Id<T> { fn one(self) -> Int => 1; }
+impl<T> Id<T> { fn pair<U, T: Show>(self, x: T) -> Str => "{x}"; }
+trait G<T> { fn g<T>(self, x: T) -> Int; }
+struct Row<comptime N: Int> { of: [Int; N] }
+impl<comptime N: Int> Row<N> { fn at(self, comptime N: Int) -> Int => N; }
+fn outer() -> () { fn inner<T, T>(x: T) -> () {} }
+
+// Each of these has its own names.
+fn first<T: Show>(x: T) -> Str { fn second<T: Show>(y: T) -> Str => "{y}"; second(1) + second(x) }
+impl<T> Id<T> { fn a<U>(self, x: U) -> Int => 1; fn b<U>(self, x: U) -> Int => 2; }
+fn same<x>(x: Int) -> Int => x;
+-----
+error[E1210]: `T` is declared twice in `f`
+  --> src/main.tsr:1:12
+   |
+ 1 | fn f<T, U, T>(x: T, y: U) -> () {}
+   |      - the other declaration
+   |            ^
+
+error[E1210]: `T` is declared twice in `S`
+  --> src/main.tsr:2:13
+   |
+ 2 | struct S<T, T> { x: T }
+   |          - the other declaration
+   |             ^
+
+error[E1210]: `T` is declared twice in `E`
+  --> src/main.tsr:3:20
+   |
+ 3 | enum E<T, comptime T: Int> { A(T) }
+   |        - the other declaration
+   |                    ^
+
+error[E1210]: `T` is declared twice in `Al`
+  --> src/main.tsr:4:12
+   |
+ 4 | type Al<T, T> = List<T>;
+   |         - the other declaration
+   |            ^
+
+error[E1210]: `N` is declared twice in `n`
+  --> src/main.tsr:5:18
+   |
+ 5 | fn n<N>(comptime N: Int, x: N) -> Int => N;
+   |      - the other declaration
+   |                  ^
+
+error[E0126]: `N` isn't in the style of a parameter, which is `snake_case`
+  --> src/main.tsr:5:18
+   |
+ 5 | fn n<N>(comptime N: Int, x: N) -> Int => N;
+   |                  ^
+   = help: call it `n`
+
+error[E1210]: `T` is declared twice in this `impl` block
+  --> src/main.tsr:7:9
+   |
+ 7 | impl<T, T> Id<T> { fn one(self) -> Int => 1; }
+   |      - the other declaration
+   |         ^
+
+error[E1210]: `T` is already a type parameter of this `impl` block
+  --> src/main.tsr:8:28
+   |
+ 8 | impl<T> Id<T> { fn pair<U, T: Show>(self, x: T) -> Str => "{x}"; }
+   |      - the other declaration
+   |                            ^
+   = help: give one of them another name
+
+error[E1210]: `T` is already a type parameter of `G`
+  --> src/main.tsr:9:19
+   |
+ 9 | trait G<T> { fn g<T>(self, x: T) -> Int; }
+   |         - the other declaration
+   |                   ^
+   = help: give one of them another name
+
+error[E1210]: `N` is already a type parameter of this `impl` block
+  --> src/main.tsr:11:53
+   |
+11 | impl<comptime N: Int> Row<N> { fn at(self, comptime N: Int) -> Int => N; }
+   |               - the other declaration
+   |                                                     ^
+   = help: give one of them another name
+
+error[E0126]: `N` isn't in the style of a parameter, which is `snake_case`
+  --> src/main.tsr:11:53
+   |
+11 | impl<comptime N: Int> Row<N> { fn at(self, comptime N: Int) -> Int => N; }
+   |                                                     ^
+   = help: call it `n`
+
+error[E1210]: `T` is declared twice in `inner`
+  --> src/main.tsr:12:32
+   |
+12 | fn outer() -> () { fn inner<T, T>(x: T) -> () {} }
+   |                             - the other declaration
+   |                                ^
+
+error[E0126]: `x` isn't in the style of a type parameter, which is `UpperCamel`
+  --> src/main.tsr:17:9
+   |
+17 | fn same<x>(x: Int) -> Int => x;
+   |         ^
+   = help: call it `X`
+
+=====
+trait Greet { fn greet(self, times: Int = 1) -> Int; fn part(self, from: Int) -> Int; }
+struct P { x: Int }
+impl Greet for P {
+    fn greet(self, times: Int = 5) -> Int => times;
+    fn part(self, from: Int = 0) -> Int => from;
+}
+struct Q { x: Int }
+impl Greet for Q {
+    fn greet(self, times: Int) -> Int => times;
+    fn part(self, from: Int) -> Int => from;
+}
+impl Q { fn own(self, n: Int = 5) -> Int => n; }
+fn calls(q: Q, g: Greet) -> Int => q.greet() + g.greet() + q.own();
+-----
+error[E0605]: the parameter `times` can't have a default value in the `impl` of a trait
+  --> src/main.tsr:4:33
+   |
+ 4 |     fn greet(self, times: Int = 5) -> Int => times;
+   |                                 ^
+   = help: a call uses the default value that the trait declares: write it there
+
+error[E0605]: the parameter `from` can't have a default value in the `impl` of a trait
+  --> src/main.tsr:5:31
+   |
+ 5 |     fn part(self, from: Int = 0) -> Int => from;
+   |                               ^
+   = help: a call uses the default value that the trait declares: write it there
+
+=====
+struct P { x: Int }
+impl Show for P { fn show(self) -> Str => "P"; }
+fn unknown(n: Int, x: Float) -> () with Stdio {
+    println("{n:zz} {n:} {n: } {n:+} {n:#x} {n:0} {n:<08} {n:>} {x:.} {n:??} {n:>8?} {n:99999} {x:.99999}");
+}
+fn wrong(n: Int, x: Float, b: Bool, s: Str, c: Char, p: P, o: Option<Float>) -> () with Stdio {
+    println("{n:.2} {n:.2x} {5:.2} {x:x} {b:.2} {b:08} {b:x} {s:08} {s:e} {c:x} {p:.1}");
+    println("{[1.5]:.1}");
+}
+fn generic<T: Show>(x: T) -> () with Stdio { println("{x:.2} {x:>8}"); }
+@derive(Error, Debug)
+enum E {
+    @{ msg: "{at:.2} {0:zz} {part:>8.1}" } One(at: Int, part: Float),
+    @{ msg: "{0:x}" } Two(Str),
+}
+
+// All of these are right.
+fn right(n: Int, u: UInt8, x: Float, b: Bool, s: Str, c: Char, p: P) -> () with Stdio {
+    println("{n:>8} {n:*^8} {n:?>8} {n::<8} {n:0>8} {n:8} {n:08} {n:x} {n:08X} {u:b} {n:o} {n:e} {n:?} {n:#?}");
+    println("{x:.0} {x:8.2} {x:08.2} {x:>8.2e} {1.5:.1} {255:x} {-1:e}");
+    println("{b:>8} {s:.2} {s:<8.2} {c:^3} {p:>8}");
+}
+-----
+error[E0217]: `zz` isn't a format specifier
+  --> src/main.tsr:4:17
+   |
+ 4 |     println("{n:zz} {n:} {n: } {n:+} {n:#x} {n:0} {n:<08} {n:>} {x:.} {n:??} {n:>8?} {n:99999} {x:.99999}");
+   |                 ^^
+   = help: a specifier is a width (`>8`, `<8`, `^8`, `08`), decimals (`.2`), one of `x`, `X`, `b`, `o` and `e`, these together (`>8.2`), `?` or `#?`
+
+error[E0217]: a format specifier is missing after `:`
+  --> src/main.tsr:4:23
+   |
+ 4 |     println("{n:zz} {n:} {n: } {n:+} {n:#x} {n:0} {n:<08} {n:>} {x:.} {n:??} {n:>8?} {n:99999} {x:.99999}");
+   |                       ^
+   = help: without a specifier, there is no `:` either
+
+error[E0217]: ` ` isn't a format specifier
+  --> src/main.tsr:4:29
+   |
+ 4 |     println("{n:zz} {n:} {n: } {n:+} {n:#x} {n:0} {n:<08} {n:>} {x:.} {n:??} {n:>8?} {n:99999} {x:.99999}");
+   |                             ^
+   = help: a specifier is a width (`>8`, `<8`, `^8`, `08`), decimals (`.2`), one of `x`, `X`, `b`, `o` and `e`, these together (`>8.2`), `?` or `#?`
+
+error[E0217]: `+` isn't a format specifier
+  --> src/main.tsr:4:35
+   |
+ 4 |     println("{n:zz} {n:} {n: } {n:+} {n:#x} {n:0} {n:<08} {n:>} {x:.} {n:??} {n:>8?} {n:99999} {x:.99999}");
+   |                                   ^
+   = help: a specifier is a width (`>8`, `<8`, `^8`, `08`), decimals (`.2`), one of `x`, `X`, `b`, `o` and `e`, these together (`>8.2`), `?` or `#?`
+
+error[E0217]: `#x` isn't a format specifier
+  --> src/main.tsr:4:41
+   |
+ 4 |     println("{n:zz} {n:} {n: } {n:+} {n:#x} {n:0} {n:<08} {n:>} {x:.} {n:??} {n:>8?} {n:99999} {x:.99999}");
+   |                                         ^^
+   = help: a specifier is a width (`>8`, `<8`, `^8`, `08`), decimals (`.2`), one of `x`, `X`, `b`, `o` and `e`, these together (`>8.2`), `?` or `#?`
+
+error[E0217]: `0` isn't a format specifier
+  --> src/main.tsr:4:48
+   |
+ 4 |     println("{n:zz} {n:} {n: } {n:+} {n:#x} {n:0} {n:<08} {n:>} {x:.} {n:??} {n:>8?} {n:99999} {x:.99999}");
+   |                                                ^
+   = help: a specifier is a width (`>8`, `<8`, `^8`, `08`), decimals (`.2`), one of `x`, `X`, `b`, `o` and `e`, these together (`>8.2`), `?` or `#?`
+
+error[E0217]: `<08` isn't a format specifier
+  --> src/main.tsr:4:54
+   |
+ 4 |     println("{n:zz} {n:} {n: } {n:+} {n:#x} {n:0} {n:<08} {n:>} {x:.} {n:??} {n:>8?} {n:99999} {x:.99999}");
+   |                                                      ^^^
+   = help: a specifier is a width (`>8`, `<8`, `^8`, `08`), decimals (`.2`), one of `x`, `X`, `b`, `o` and `e`, these together (`>8.2`), `?` or `#?`
+
+error[E0217]: `>` isn't a format specifier
+  --> src/main.tsr:4:62
+   |
+ 4 |     println("{n:zz} {n:} {n: } {n:+} {n:#x} {n:0} {n:<08} {n:>} {x:.} {n:??} {n:>8?} {n:99999} {x:.99999}");
+   |                                                              ^
+   = help: a specifier is a width (`>8`, `<8`, `^8`, `08`), decimals (`.2`), one of `x`, `X`, `b`, `o` and `e`, these together (`>8.2`), `?` or `#?`
+
+error[E0217]: `.` isn't a format specifier
+  --> src/main.tsr:4:68
+   |
+ 4 |     println("{n:zz} {n:} {n: } {n:+} {n:#x} {n:0} {n:<08} {n:>} {x:.} {n:??} {n:>8?} {n:99999} {x:.99999}");
+   |                                                                    ^
+   = help: a specifier is a width (`>8`, `<8`, `^8`, `08`), decimals (`.2`), one of `x`, `X`, `b`, `o` and `e`, these together (`>8.2`), `?` or `#?`
+
+error[E0217]: `??` isn't a format specifier
+  --> src/main.tsr:4:74
+   |
+ 4 |     println("{n:zz} {n:} {n: } {n:+} {n:#x} {n:0} {n:<08} {n:>} {x:.} {n:??} {n:>8?} {n:99999} {x:.99999}");
+   |                                                                          ^^
+   = help: a specifier is a width (`>8`, `<8`, `^8`, `08`), decimals (`.2`), one of `x`, `X`, `b`, `o` and `e`, these together (`>8.2`), `?` or `#?`
+
+error[E0217]: `>8?` isn't a format specifier
+  --> src/main.tsr:4:81
+   |
+ 4 |     println("{n:zz} {n:} {n: } {n:+} {n:#x} {n:0} {n:<08} {n:>} {x:.} {n:??} {n:>8?} {n:99999} {x:.99999}");
+   |                                                                                 ^^^
+   = help: a specifier is a width (`>8`, `<8`, `^8`, `08`), decimals (`.2`), one of `x`, `X`, `b`, `o` and `e`, these together (`>8.2`), `?` or `#?`
+
+error[E0217]: `99999` isn't a format specifier
+  --> src/main.tsr:4:89
+   |
+ 4 |     println("{n:zz} {n:} {n: } {n:+} {n:#x} {n:0} {n:<08} {n:>} {x:.} {n:??} {n:>8?} {n:99999} {x:.99999}");
+   |                                                                                         ^^^^^
+   = help: a specifier is a width (`>8`, `<8`, `^8`, `08`), decimals (`.2`), one of `x`, `X`, `b`, `o` and `e`, these together (`>8.2`), `?` or `#?`
+
+error[E0217]: `.99999` isn't a format specifier
+  --> src/main.tsr:4:99
+   |
+ 4 |     println("{n:zz} {n:} {n: } {n:+} {n:#x} {n:0} {n:<08} {n:>} {x:.} {n:??} {n:>8?} {n:99999} {x:.99999}");
+   |                                                                                                   ^^^^^^
+   = help: a specifier is a width (`>8`, `<8`, `^8`, `08`), decimals (`.2`), one of `x`, `X`, `b`, `o` and `e`, these together (`>8.2`), `?` or `#?`
+
+error[E0217]: the format specifier `.2` doesn't work on `Int`
+  --> src/main.tsr:7:17
+   |
+ 7 |     println("{n:.2} {n:.2x} {5:.2} {x:x} {b:.2} {b:08} {b:x} {s:08} {s:e} {c:x} {p:.1}");
+   |                 ^^
+   = note: decimals are for floats; of a `Str`, they are the number of characters
+
+error[E0217]: the format specifier `.2` doesn't work on `Int`
+  --> src/main.tsr:7:24
+   |
+ 7 |     println("{n:.2} {n:.2x} {5:.2} {x:x} {b:.2} {b:08} {b:x} {s:08} {s:e} {c:x} {p:.1}");
+   |                        ^^^
+   = note: decimals are for floats; of a `Str`, they are the number of characters
+
+error[E0217]: the format specifier `.2` doesn't work on `Int`
+  --> src/main.tsr:7:32
+   |
+ 7 |     println("{n:.2} {n:.2x} {5:.2} {x:x} {b:.2} {b:08} {b:x} {s:08} {s:e} {c:x} {p:.1}");
+   |                                ^^
+   = note: decimals are for floats; of a `Str`, they are the number of characters
+
+error[E0217]: the format specifier `x` doesn't work on `Float`
+  --> src/main.tsr:7:39
+   |
+ 7 |     println("{n:.2} {n:.2x} {5:.2} {x:x} {b:.2} {b:08} {b:x} {s:08} {s:e} {c:x} {p:.1}");
+   |                                       ^
+   = note: `x`, `X`, `b` and `o` are for integers
+
+error[E0217]: the format specifier `.2` doesn't work on `Bool`
+  --> src/main.tsr:7:45
+   |
+ 7 |     println("{n:.2} {n:.2x} {5:.2} {x:x} {b:.2} {b:08} {b:x} {s:08} {s:e} {c:x} {p:.1}");
+   |                                             ^^
+   = note: decimals are for floats; of a `Str`, they are the number of characters
+
+error[E0217]: the format specifier `08` doesn't work on `Bool`
+  --> src/main.tsr:7:52
+   |
+ 7 |     println("{n:.2} {n:.2x} {5:.2} {x:x} {b:.2} {b:08} {b:x} {s:08} {s:e} {c:x} {p:.1}");
+   |                                                    ^^
+   = note: zeros are for numbers
+
+error[E0217]: the format specifier `x` doesn't work on `Bool`
+  --> src/main.tsr:7:59
+   |
+ 7 |     println("{n:.2} {n:.2x} {5:.2} {x:x} {b:.2} {b:08} {b:x} {s:08} {s:e} {c:x} {p:.1}");
+   |                                                           ^
+   = note: `x`, `X`, `b` and `o` are for integers
+
+error[E0217]: the format specifier `08` doesn't work on `Str`
+  --> src/main.tsr:7:65
+   |
+ 7 |     println("{n:.2} {n:.2x} {5:.2} {x:x} {b:.2} {b:08} {b:x} {s:08} {s:e} {c:x} {p:.1}");
+   |                                                                 ^^
+   = note: zeros are for numbers
+
+error[E0217]: the format specifier `e` doesn't work on `Str`
+  --> src/main.tsr:7:72
+   |
+ 7 |     println("{n:.2} {n:.2x} {5:.2} {x:x} {b:.2} {b:08} {b:x} {s:08} {s:e} {c:x} {p:.1}");
+   |                                                                        ^
+   = note: `e` is for numbers
+
+error[E0217]: the format specifier `x` doesn't work on `Char`
+  --> src/main.tsr:7:78
+   |
+ 7 |     println("{n:.2} {n:.2x} {5:.2} {x:x} {b:.2} {b:08} {b:x} {s:08} {s:e} {c:x} {p:.1}");
+   |                                                                              ^
+   = note: `x`, `X`, `b` and `o` are for integers
+
+error[E0217]: the format specifier `.1` doesn't work on `P`
+  --> src/main.tsr:7:84
+   |
+ 7 |     println("{n:.2} {n:.2x} {5:.2} {x:x} {b:.2} {b:08} {b:x} {s:08} {s:e} {c:x} {p:.1}");
+   |                                                                                    ^^
+   = note: decimals are for floats; of a `Str`, they are the number of characters
+
+error[E0217]: the format specifier `.1` doesn't work on `List<Float>`
+  --> src/main.tsr:8:21
+   |
+ 8 |     println("{[1.5]:.1}");
+   |                     ^^
+   = note: decimals are for floats; of a `Str`, they are the number of characters
+
+error[E0217]: the format specifier `.2` doesn't work on `T`
+  --> src/main.tsr:10:58
+   |
+10 | fn generic<T: Show>(x: T) -> () with Stdio { println("{x:.2} {x:>8}"); }
+   |                                                          ^^
+   = note: decimals are for floats; of a `Str`, they are the number of characters
+
+error[E0217]: the format specifier `.2` doesn't work on `Int`
+  --> src/main.tsr:13:18
+   |
+13 |     @{ msg: "{at:.2} {0:zz} {part:>8.1}" } One(at: Int, part: Float),
+   |                  ^^
+   = note: decimals are for floats; of a `Str`, they are the number of characters
+
+error[E0217]: `zz` isn't a format specifier
+  --> src/main.tsr:13:25
+   |
+13 |     @{ msg: "{at:.2} {0:zz} {part:>8.1}" } One(at: Int, part: Float),
+   |                         ^^
+   = help: a specifier is a width (`>8`, `<8`, `^8`, `08`), decimals (`.2`), one of `x`, `X`, `b`, `o` and `e`, these together (`>8.2`), `?` or `#?`
+
+error[E0217]: the format specifier `x` doesn't work on `Str`
+  --> src/main.tsr:14:17
+   |
+14 |     @{ msg: "{0:x}" } Two(Str),
+   |                 ^
+   = note: `x`, `X`, `b` and `o` are for integers
+
+=====
+@derive(Error) @{ msg: "a" } struct Derived {}
+struct ByHand {}
+impl Show for ByHand { fn show(self) -> Str => "b"; }
+impl Error for ByHand {}
+
+@derive(Error) @{ msg: "wrong password" } struct Secret { password: Str }
+impl Debug for Secret { fn debug(self) -> Str => "Secret"; }
+
+@derive(Error, Debug) @{ msg: "{part}" } struct Failed<T> { part: T }
+@derive(Show) enum OnlyShow { One }
+@derive(Debug) struct OnlyDebug {}
+
+@derive(Error, Debug)
+enum Kept { @{ msg: "kept", source: cause } Other(cause: Error) }
+
+fn any(e: Error) -> Str => "{e} {e:?}";
+fn each<E: Error>(e: E) -> Str => "{e} {e:?}";
+
+fn right(own k: Kept) -> () {
+    val a = any(k) + each(k) + each(Failed { part: 1 }) + any(Secret { password: "p" });
+}
+
+fn wrong() -> () {
+    val a = each(Failed { part: OnlyShow.One });
+    val b = each(Failed { part: OnlyDebug {} });
+}
+-----
+error[E0604]: `Derived` doesn't implement `Debug`
+  --> src/main.tsr:1:9
+   |
+ 1 | @derive(Error) @{ msg: "a" } struct Derived {}
+   |         ^^^^^
+   = help: add `Debug` to the derive
+   = note: `Error` requires `Debug`
+
+error[E0604]: `ByHand` doesn't implement `Debug`
+  --> src/main.tsr:4:1
+   |
+ 4 | impl Error for ByHand {}
+   | ^^^^^^^^^^^^^^^^^^^^^^^^
+   = help: write `impl Debug for ByHand { … }`, or derive it
+   = note: `Error` requires `Debug`
+
+error[E0604]: `Failed<OnlyShow>` doesn't implement `Error`
+  --> src/main.tsr:24:13
+   |
+24 |     val a = each(Failed { part: OnlyShow.One });
+   |             ^^^^
+   = note: `each` requires `E: Error`
+
+error[E0604]: `Failed<OnlyDebug>` doesn't implement `Error`
+  --> src/main.tsr:25:13
+   |
+25 |     val b = each(Failed { part: OnlyDebug {} });
+   |             ^^^^
+   = note: `each` requires `E: Error`
+
+=====
+enum ParseError { Empty, Bad(at: Int) }
+enum IoError { Closed }
+enum AppError { Parse(ParseError), Io(IoError) }
+
+impl From<ParseError> for AppError {
+    fn from(own e: ParseError) -> Self => .Parse(e);
+}
+
+fn parse(s: Str) -> Int fails ParseError {
+    if s.is_empty() { fail .Empty; }
+    fail .Missing;
+}
+
+fn read() -> Str fails IoError {
+    fail .Closed
+}
+
+fn run() -> Int fails AppError {
+    val n = try parse("1");
+    val s = try read();
+    parse("2")
+}
+
+fn quiet() -> Int {
+    try parse("3")
+}
+-----
+error[E0604]: `ParseError` doesn't implement `Error`
+  --> src/main.tsr:9:31
+   |
+ 9 | fn parse(s: Str) -> Int fails ParseError {
+   |                               ^^^^^^^^^^
+   = help: use a type of your own with `@derive(Error, Debug)` and a message
+   = note: a function can fail only with errors
+
+error[E0703]: no type of the error set of `parse` has a variant `.Missing`
+  --> src/main.tsr:11:10
+   |
+11 |     fail .Missing;
+   |          ^^^^^^^^
+
+error[E0604]: `IoError` doesn't implement `Error`
+  --> src/main.tsr:14:24
+   |
+14 | fn read() -> Str fails IoError {
+   |                        ^^^^^^^
+   = help: use a type of your own with `@derive(Error, Debug)` and a message
+   = note: a function can fail only with errors
+
+error[E0604]: `AppError` doesn't implement `Error`
+  --> src/main.tsr:18:23
+   |
+18 | fn run() -> Int fails AppError {
+   |                       ^^^^^^^^
+   = help: use a type of your own with `@derive(Error, Debug)` and a message
+   = note: a function can fail only with errors
+
+error[E0702]: `IoError` isn't in the error set of `run`
+  --> src/main.tsr:20:13
+   |
+20 |     val s = try read();
+   |             ^^^^^^^^^^
+   = help: add it to the `fails` clause, or implement `From` for a type of the set
+   = note: `run` fails with `AppError`
+
+error[E0701]: unhandled failure: `parse` fails with `ParseError`
+  --> src/main.tsr:21:5
+   |
+21 |     parse("2")
+   |     ^^^^^
+   = help: mark the call with `try`, or handle the error with `catch`
+
+error[E0702]: `ParseError` isn't in the error set of `quiet`
+  --> src/main.tsr:25:5
+   |
+25 |     try parse("3")
+   |     ^^^^^^^^^^^^^^
+   = help: add `fails ParseError` to `quiet`
+   = note: `quiet` has no `fails` clause, so it can't fail
+
+=====
+enum ParseError { Empty, Bad(at: Int) }
+enum IoError { Closed }
+
+fn parse(s: Str) -> Int fails ParseError {
+    fail .Empty
+}
+
+fn both(s: Str) -> Int fails ParseError, IoError {
+    fail .Closed
+}
+
+fn main() -> () {
+    val a = parse("x") catch 0;
+    val b = parse("x") catch e { 1 };
+    val c = parse("x") catch {
+        .Empty => 0,
+        .Bad(at) => at,
+    };
+    val d = both("x") catch {
+        .Empty => 0,
+        .Closed => 1,
+    };
+    val e = both("x") catch {
+        .Closed => 1,
+    };
+    // Alternatives: of one type, of two types, and two that miss a case.
+    val f = parse("x") catch { .Empty | .Bad(_) => 0 };
+    val g = both("x") catch { .Bad(_) | .Closed | .Empty => 0 };
+    val h = both("x") catch { .Empty | .Closed => 0 };
+    val i = both("x") catch { .Bad(at) | .Closed => 0, .Empty => 1 };
+}
+-----
+error[E0604]: `ParseError` doesn't implement `Error`
+  --> src/main.tsr:4:31
+   |
+ 4 | fn parse(s: Str) -> Int fails ParseError {
+   |                               ^^^^^^^^^^
+   = help: use a type of your own with `@derive(Error, Debug)` and a message
+   = note: a function can fail only with errors
+
+error[E0604]: `ParseError` doesn't implement `Error`
+  --> src/main.tsr:8:30
+   |
+ 8 | fn both(s: Str) -> Int fails ParseError, IoError {
+   |                              ^^^^^^^^^^
+   = help: use a type of your own with `@derive(Error, Debug)` and a message
+   = note: a function can fail only with errors
+
+error[E0604]: `IoError` doesn't implement `Error`
+  --> src/main.tsr:8:42
+   |
+ 8 | fn both(s: Str) -> Int fails ParseError, IoError {
+   |                                          ^^^^^^^
+   = help: use a type of your own with `@derive(Error, Debug)` and a message
+   = note: a function can fail only with errors
+
+error[E0202]: this `catch` doesn't cover `.Bad(_)`
+  --> src/main.tsr:19:13
+   |
+19 |     val d = both("x") catch {
+   |             ^^^^^^^^^^^^^^^^^
+   = help: add an arm for it, or `e => …` for every remaining error
+
+error[E0202]: this `catch` doesn't cover `ParseError`
+  --> src/main.tsr:23:13
+   |
+23 |     val e = both("x") catch {
+   |             ^^^^^^^^^^^^^^^^^
+   = help: add an arm for it, or `e => …` for every remaining error
+
+error[E0202]: this `catch` doesn't cover `.Bad(_)`
+  --> src/main.tsr:29:13
+   |
+29 |     val h = both("x") catch { .Empty | .Closed => 0 };
+   |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   = help: add an arm for it, or `e => …` for every remaining error
+
+error[E0209]: `at` is bound in one alternative of the pattern but not in the other
+  --> src/main.tsr:30:42
+   |
+30 |     val i = both("x") catch { .Bad(at) | .Closed => 0, .Empty => 1 };
+   |                                          ^^^^^^^
+
+=====
+struct Door {}
+
+impl Opens for Door {
+    fn open(self) -> () {}
+}
+
+fn main() -> () {
+    Door {}.open();
+    Door {}.close();
+}
+-----
+error[E0124]: no trait `Opens` in scope
+  --> src/main.tsr:3:6
+   |
+ 3 | impl Opens for Door {
+   |      ^^^^^
+
+error[E0204]: no method `close` on `Door`
+  --> src/main.tsr:9:13
+   |
+ 9 |     Door {}.close();
+   |             ^^^^^
+
+=====
+enum ParseError { Empty }
+
+fn parse(s: Str) -> Int fails ParseError {
+    fail .Empty
+}
+
+fn apply<E>(x: Str, f: fn(Str) -> Int fails E) -> Int fails E {
+    try f(x)
+}
+
+fn main() -> () {
+    val double = fn(x: Int) => x * 2;
+    val n = double(4);
+    val r = Result.of(fn() => parse("1"));
+    val m = apply("x", fn(s) => s.len());
+    val k = apply("x", fn(s) => try parse(s)) catch 0;
+    val bad = apply("x", fn(s) => parse(s)) catch 0;
+    outer: for x in [1, 2] {
+        val g = fn() => if x == 1 { break outer; };
+    }
+}
+-----
+error[E0604]: `ParseError` doesn't implement `Error`
+  --> src/main.tsr:3:31
+   |
+ 3 | fn parse(s: Str) -> Int fails ParseError {
+   |                               ^^^^^^^^^^
+   = help: use a type of your own with `@derive(Error, Debug)` and a message
+   = note: a function can fail only with errors
+
+error[E0701]: unhandled failure: `parse` fails with `ParseError`
+  --> src/main.tsr:17:35
+   |
+17 |     val bad = apply("x", fn(s) => parse(s)) catch 0;
+   |                                   ^^^^^
+   = help: mark the call with `try`, or handle the error with `catch`
+
+error[E0215]: `break outer` is inside a closure; it can't leave the loop `outer`
+  --> src/main.tsr:19:37
+   |
+19 |         val g = fn() => if x == 1 { break outer; };
+   |                                     ^^^^^^^^^^^
+
+=====
+struct Money { cents: Int }
+
+impl Add for Money {
+    fn add(self, other: Money) -> Money => Money { cents: self.cents + other.cents };
+}
+
+impl Eq for Money {
+    fn eq(self, other: Money) -> Bool => self.cents == other.cents;
+}
+
+struct Point { x: Int }
+
+fn main() -> () {
+    val a = Money { cents: 1 } + Money { cents: 2 };
+    val same = a == Money { cents: 3 };
+    val p = Point { x: 1 } + Point { x: 2 };
+    val q = Point { x: 1 } == Point { x: 2 };
+}
+-----
+error[E0604]: `Point` doesn't implement `Add<Point>`
+  --> src/main.tsr:16:30
+   |
+16 |     val p = Point { x: 1 } + Point { x: 2 };
+   |                              ^^^^^^^^^^^^^^
+   = note: `+` requires `Add`
+
+error[E0604]: `Point` doesn't implement `Eq`
+  --> src/main.tsr:17:28
+   |
+17 |     val q = Point { x: 1 } == Point { x: 2 };
+   |                            ^^
+   = note: `==` requires `Eq`
+
+=====
+struct Countdown { n: Int }
+
+impl Iterator for Countdown {
+    type Item = Int;
+
+    fn next(mut self) -> Option<Int> {
+        if self.n == 0 { return none; }
+        self.n = self.n - 1;
+        some(self.n)
+    }
+}
+
+struct Grid { cells: List<Str> }
+
+impl Index<Int> for Grid {
+    type Output = Str;
+
+    fn index(self, key: Int) -> Str => self.cells[key];
+}
+
+struct Money { cents: Int }
+
+impl Neg for Money {
+    fn neg(self) -> Money => Money { cents: -self.cents };
+}
+
+impl Show for Money {
+    fn show(self) -> Str => "{self.cents} cents";
+}
+
+trait Greet {
+    fn name(self) -> Str;
+    fn greet(self) -> Str => "hello {self.name()}";
+}
+
+impl Greet for Money {
+    fn name(self) -> Str => "money";
+}
+
+@derive(Error, Debug)
+@{ msg: "low level" }
+struct LowError {}
+
+@derive(Error, Debug)
+enum HighError {
+    @{ msg: "low", source: cause } Low(cause: LowError),
+}
+
+fn low() -> Int fails LowError {
+    fail LowError {}
+}
+
+fn high() -> Int fails HighError {
+    try low()
+}
+
+capability trait Clock {
+    fn now(self) -> Int;
+}
+
+fn stamp() -> Int with Clock {
+    Clock.now()
+}
+
+fn main() -> () {
+    mut total = 0;
+    for i in Countdown { n: 3 } {
+        total += i;
+    }
+    val g = Grid { cells: ["a", "b"] };
+    val first: Str = g[0];
+    val m = -Money { cents: 5 };
+    val s = "{m}";
+    val hi = m.greet();
+    val n = high() catch 0;
+}
+-----
+=====
+@derive(Plain)
+struct Name { id: Int, text: Str }
+
+@derive(Plain)
+enum Shape { Dot, Tag(Int, Str), Box { label: Str } }
+
+struct Inner { n: Int }
+
+@derive(Plain, Debug)
+struct Outer(Int, Inner);
+
+@derive(Plain)
+struct Maybe { note: Option<Str> }
+
+@derive(Plain)
+struct Holder<T> { items: List<T> }
+
+struct Hand { n: Int }
+
+impl Plain for Hand {}
+
+@derive(Show)
+struct Money { cents: Int }
+
+@derive(Show, Debug)
+enum Event { Start, Stop(Int) }
+
+@derive(Plain)
+struct Pair<T> { a: T, b: T }
+
+fn twice<T: Plain>(x: T) -> () {}
+
+fn main() -> () {
+    twice(Pair { a: "x", b: "y" });
+    twice(some("x"));
+}
+-----
+error[E0609]: `@derive(Plain)` requires every field to be plain; `text: Str` is not
+  --> src/main.tsr:1:9
+   |
+ 1 | @derive(Plain)
+   |         ^^^^^
+ 2 | struct Name { id: Int, text: Str }
+   |                              --- not plain
+   = help: use `@derive(Copy)` and call `.copy()` where you need a duplicate
+
+error[E0609]: `@derive(Plain)` requires every field to be plain; `Str` in `.Tag` is not
+  --> src/main.tsr:4:9
+   |
+ 4 | @derive(Plain)
+   |         ^^^^^
+ 5 | enum Shape { Dot, Tag(Int, Str), Box { label: Str } }
+   |                            --- not plain
+   = help: use `@derive(Copy)` and call `.copy()` where you need a duplicate
+
+error[E0609]: `@derive(Plain)` requires every field to be plain; `Inner` is not
+  --> src/main.tsr:9:9
+   |
+ 9 | @derive(Plain, Debug)
+   |         ^^^^^
+10 | struct Outer(Int, Inner);
+   |                   ----- not plain
+   = help: use `@derive(Copy)` and call `.copy()` where you need a duplicate
+
+error[E0604]: `Inner` doesn't implement `Debug`
+  --> src/main.tsr:10:19
+   |
+ 9 | @derive(Plain, Debug)
+   |                ----- derived here
+10 | struct Outer(Int, Inner);
+   |                   ^^^^^
+   = note: `@derive(Debug)` on `Outer` requires it of every field
+
+error[E0609]: `@derive(Plain)` requires every field to be plain; `note: Option<Str>` is not
+  --> src/main.tsr:12:9
+   |
+12 | @derive(Plain)
+   |         ^^^^^
+13 | struct Maybe { note: Option<Str> }
+   |                      ----------- not plain
+   = help: use `@derive(Copy)` and call `.copy()` where you need a duplicate
+
+error[E0609]: `@derive(Plain)` requires every field to be plain; `items: List<T>` is not
+  --> src/main.tsr:15:9
+   |
+15 | @derive(Plain)
+   |         ^^^^^
+16 | struct Holder<T> { items: List<T> }
+   |                           ------- not plain
+   = help: use `@derive(Copy)` and call `.copy()` where you need a duplicate
+
+error[E0609]: `Plain` can't be implemented by hand
+  --> src/main.tsr:20:1
+   |
+20 | impl Plain for Hand {}
+   | ^^^^^^^^^^^^^^^^^^^^^^
+   = help: write `@derive(Plain)` above the type
+
+error[E0603]: `Show` can only be derived for an enum whose variants have no data
+  --> src/main.tsr:22:9
+   |
+22 | @derive(Show)
+   |         ^^^^
+   = help: write `impl Show for Money { fn show(self) -> Str => … }`, or derive `Debug` for developer output
+
+error[E0603]: `Show` can only be derived for an enum whose variants have no data
+  --> src/main.tsr:25:9
+   |
+25 | @derive(Show, Debug)
+   |         ^^^^
+   = help: write `impl Show for Event { fn show(self) -> Str => … }`, or derive `Debug` for developer output
+
+error[E0604]: `Pair<Str>` doesn't implement `Plain`
+  --> src/main.tsr:34:5
+   |
+34 |     twice(Pair { a: "x", b: "y" });
+   |     ^^^^^
+   = note: `twice` requires `T: Plain`
+
+error[E0604]: `Option<Str>` doesn't implement `Plain`
+  --> src/main.tsr:35:5
+   |
+35 |     twice(some("x"));
+   |     ^^^^^
+   = note: `twice` requires `T: Plain`
+
+=====
+struct U {}
+trait Named { fn name(self) -> Str; }
+@derive(Eq, Debug) struct A { id: Int, u: U }
+@derive(Copy) struct B(Int, List<U>);
+@derive(Eq, Ord, Hash) enum C { None, One(Int, U), Two { u: Option<U> } }
+@derive(Ord) struct NoEq { n: Int }
+@derive(Hash) struct Keyed<T> { n: T }
+@derive(Default) struct D { u: U, v: U = U {} }
+@derive(Default) enum NoDefault { One(Int), Two(Int) }
+@derive(Eq) struct Dynamic { d: Eq }
+@derive(Debug) struct Function { f: fn() -> Int }
+@derive(Hash, Eq) struct Real { f: Float }
+@derive(Debug) struct Items<I: Iterator> { all: List<I.Item>, it: I }
+@derive(Error) @{ msg: "{a} {b:?} {c:#?} {d:>5} {a}" } struct Bad { a: U, b: U, c: U, d: U, e: U }
+@derive(Error) @{ msg: "{a} {b:?}" } struct Param<T> { a: T, b: T }
+@derive(Error) enum Worse {
+    @{ msg: "one {0}" } One(Int),
+    @{ msg: "two {1}", source: cause } Two(n: Int, why: U, cause: U),
+}
+
+@derive(Eq, Hash, Copy, Debug) struct Pair<T> { a: T, b: T }
+@derive(Eq) struct Id<T> { n: Int, of: Option<T> }
+fn same<T: Eq>(a: T, b: T) -> Bool => a == b;
+fn open<T>(p: Pair<T>) -> Bool => p == p;
+
+fn main() -> () {
+    val p = Pair { a: U {}, b: U {} };
+    val a = p == p;
+    val b = same(p, p);
+    val c: Map<Pair<U>, Int> = Map.new();
+    val d = p.copy();
+    val e = "{p:?}";
+    val f: Id<U> = Id { n: 1, of: none };
+    val g = f == f;
+}
+-----
+error[E0604]: `U` doesn't implement `Debug`
+  --> src/main.tsr:3:43
+   |
+ 3 | @derive(Eq, Debug) struct A { id: Int, u: U }
+   |             ----- derived here
+   |                                           ^
+   = note: `@derive(Debug)` on `A` requires it of every field
+
+error[E0604]: `U` doesn't implement `Eq`
+  --> src/main.tsr:3:43
+   |
+ 3 | @derive(Eq, Debug) struct A { id: Int, u: U }
+   |         -- derived here
+   |                                           ^
+   = note: `@derive(Eq)` on `A` requires it of every field
+
+error[E0604]: `List<U>` doesn't implement `Copy`
+  --> src/main.tsr:4:29
+   |
+ 4 | @derive(Copy) struct B(Int, List<U>);
+   |         ---- derived here
+   |                             ^^^^^^^
+   = note: `@derive(Copy)` on `B` requires it of every field
+
+error[E0604]: `U` doesn't implement `Eq`
+  --> src/main.tsr:5:48
+   |
+ 5 | @derive(Eq, Ord, Hash) enum C { None, One(Int, U), Two { u: Option<U> } }
+   |         -- derived here
+   |                                                ^
+   = note: `@derive(Eq)` on `C` requires it of every field
+
+error[E0604]: `U` doesn't implement `Hash`
+  --> src/main.tsr:5:48
+   |
+ 5 | @derive(Eq, Ord, Hash) enum C { None, One(Int, U), Two { u: Option<U> } }
+   |                  ---- derived here
+   |                                                ^
+   = note: `@derive(Hash)` on `C` requires it of every field
+
+error[E0604]: `U` doesn't implement `Ord`
+  --> src/main.tsr:5:48
+   |
+ 5 | @derive(Eq, Ord, Hash) enum C { None, One(Int, U), Two { u: Option<U> } }
+   |             --- derived here
+   |                                                ^
+   = note: `@derive(Ord)` on `C` requires it of every field
+
+error[E0604]: `NoEq` doesn't implement `Eq`
+  --> src/main.tsr:6:9
+   |
+ 6 | @derive(Ord) struct NoEq { n: Int }
+   |         ^^^
+   = help: add `Eq` to the derive
+   = note: `Ord` requires `Eq`
+
+error[E0604]: `Keyed<T>` doesn't implement `Eq`
+  --> src/main.tsr:7:9
+   |
+ 7 | @derive(Hash) struct Keyed<T> { n: T }
+   |         ^^^^
+   = help: add `Eq` to the derive
+   = note: `Hash` requires `Eq`
+
+error[E0604]: `U` doesn't implement `Default`
+  --> src/main.tsr:8:32
+   |
+ 8 | @derive(Default) struct D { u: U, v: U = U {} }
+   |         ------- derived here
+   |                                ^
+   = note: `@derive(Default)` on `D` requires it of every field
+
+error[E0604]: `Default` can't be derived for `NoDefault`
+  --> src/main.tsr:9:9
+   |
+ 9 | @derive(Default) enum NoDefault { One(Int), Two(Int) }
+   |         ^^^^^^^
+   = help: write `impl Default for NoDefault { … }`
+   = note: the default of an enum is its first variant without fields
+
+error[E0604]: the type `Eq` doesn't implement the trait `Eq`
+  --> src/main.tsr:10:33
+   |
+10 | @derive(Eq) struct Dynamic { d: Eq }
+   |         -- derived here
+   |                                 ^^
+   = help: values of the type `Eq` can have different types; for values of one type, use a type parameter: `<T: Eq>`
+   = note: `@derive(Eq)` on `Dynamic` requires it of every field
+   = note: `eq` can't be called on `Eq`: it takes `Self` as a parameter
+
+error[E0604]: `fn() -> Int` doesn't implement `Debug`
+  --> src/main.tsr:11:37
+   |
+11 | @derive(Debug) struct Function { f: fn() -> Int }
+   |         ----- derived here
+   |                                     ^^^^^^^^^^^
+   = note: `@derive(Debug)` on `Function` requires it of every field
+
+error[E0604]: `Float` doesn't implement `Hash`
+  --> src/main.tsr:12:36
+   |
+12 | @derive(Hash, Eq) struct Real { f: Float }
+   |         ---- derived here
+   |                                    ^^^^^
+   = note: `@derive(Hash)` on `Real` requires it of every field
+
+error[E0604]: `List<I.Item>` doesn't implement `Debug`
+  --> src/main.tsr:13:49
+   |
+13 | @derive(Debug) struct Items<I: Iterator> { all: List<I.Item>, it: I }
+   |         ----- derived here
+   |                                                 ^^^^^^^^^^^^
+   = note: `@derive(Debug)` on `Items` requires it of every field
+
+error[E0604]: `Bad` doesn't implement `Debug`
+  --> src/main.tsr:14:9
+   |
+14 | @derive(Error) @{ msg: "{a} {b:?} {c:#?} {d:>5} {a}" } struct Bad { a: U, b: U, c: U, d: U, e: U }
+   |         ^^^^^
+   = help: add `Debug` to the derive
+   = note: `Error` requires `Debug`
+
+error[E0604]: `U` doesn't implement `Show`
+  --> src/main.tsr:14:72
+   |
+14 | @derive(Error) @{ msg: "{a} {b:?} {c:#?} {d:>5} {a}" } struct Bad { a: U, b: U, c: U, d: U, e: U }
+   |         ----- derived here
+   |                                                                        ^
+   = note: the message of `Bad` shows this field with `Show`
+
+error[E0604]: `U` doesn't implement `Debug`
+  --> src/main.tsr:14:78
+   |
+14 | @derive(Error) @{ msg: "{a} {b:?} {c:#?} {d:>5} {a}" } struct Bad { a: U, b: U, c: U, d: U, e: U }
+   |         ----- derived here
+   |                                                                              ^
+   = note: the message of `Bad` shows this field with `Debug`
+
+error[E0604]: `U` doesn't implement `Debug`
+  --> src/main.tsr:14:84
+   |
+14 | @derive(Error) @{ msg: "{a} {b:?} {c:#?} {d:>5} {a}" } struct Bad { a: U, b: U, c: U, d: U, e: U }
+   |         ----- derived here
+   |                                                                                    ^
+   = note: the message of `Bad` shows this field with `Debug`
+
+error[E0604]: `U` doesn't implement `Show`
+  --> src/main.tsr:14:90
+   |
+14 | @derive(Error) @{ msg: "{a} {b:?} {c:#?} {d:>5} {a}" } struct Bad { a: U, b: U, c: U, d: U, e: U }
+   |         ----- derived here
+   |                                                                                          ^
+   = note: the message of `Bad` shows this field with `Show`
+
+error[E0604]: `Param<T>` doesn't implement `Debug`
+  --> src/main.tsr:15:9
+   |
+15 | @derive(Error) @{ msg: "{a} {b:?}" } struct Param<T> { a: T, b: T }
+   |         ^^^^^
+   = help: add `Debug` to the derive
+   = note: `Error` requires `Debug`
+
+error[E0604]: `Worse` doesn't implement `Debug`
+  --> src/main.tsr:16:9
+   |
+16 | @derive(Error) enum Worse {
+   |         ^^^^^
+   = help: add `Debug` to the derive
+   = note: `Error` requires `Debug`
+
+error[E0604]: `U` doesn't implement `Show`
+  --> src/main.tsr:18:57
+   |
+16 | @derive(Error) enum Worse {
+   |         ----- derived here
+18 |     @{ msg: "two {1}", source: cause } Two(n: Int, why: U, cause: U),
+   |                                                         ^
+   = note: the message of `Worse` shows this field with `Show`
+
+error[E0604]: `U` doesn't implement `Error`
+  --> src/main.tsr:18:67
+   |
+16 | @derive(Error) enum Worse {
+   |         ----- derived here
+18 |     @{ msg: "two {1}", source: cause } Two(n: Int, why: U, cause: U),
+   |                                                                   ^
+   = note: `source` names a field that is an error
+
+error[E0604]: `Pair<T>` doesn't implement `Eq`
+  --> src/main.tsr:24:37
+   |
+24 | fn open<T>(p: Pair<T>) -> Bool => p == p;
+   |                                     ^^
+   = note: `==` requires `Eq`
+
+error[E0604]: `Pair<U>` doesn't implement `Eq`
+  --> src/main.tsr:28:15
+   |
+28 |     val a = p == p;
+   |               ^^
+   = note: `==` requires `Eq`
+
+error[E0604]: `Pair<U>` doesn't implement `Eq`
+  --> src/main.tsr:29:13
+   |
+29 |     val b = same(p, p);
+   |             ^^^^
+   = note: `same` requires `T: Eq`
+
+error[E0604]: `Pair<U>` doesn't implement `Hash`
+  --> src/main.tsr:30:32
+   |
+30 |     val c: Map<Pair<U>, Int> = Map.new();
+   |                                ^^^^^^^
+   = note: `new` requires `Hash`
+
+error[E0204]: no method `copy` on `Pair<U>`
+  --> src/main.tsr:31:15
+   |
+31 |     val d = p.copy();
+   |               ^^^^
+
+error[E0604]: `Pair<U>` doesn't implement `Debug`
+  --> src/main.tsr:32:15
+   |
+32 |     val e = "{p:?}";
+   |               ^
+   = note: `{x:?}` requires `Debug`
+
+error[E0604]: `Id<U>` doesn't implement `Eq`
+  --> src/main.tsr:34:15
+   |
+34 |     val g = f == f;
+   |               ^^
+   = note: `==` requires `Eq`
+
+=====
+@derive(Eq, Ord, Hash, Debug, Copy, Default)
+struct Node { value: Int, next: Option<Box<Node>> }
+@derive(Eq, Debug, Copy)
+enum Tree<T> { Leaf, Branch(T, List<Tree<T>>) }
+@derive(Eq, Debug, Copy, Default)
+struct Grid<T, comptime N: Int> { cells: [T; N], name: Str }
+struct Opaque {}
+@derive(Default)
+struct Filled { o: Opaque = Opaque {}, n: Int }
+@derive(Ord)
+struct Version { n: Int }
+impl Eq for Version { fn eq(self, other: Self) -> Bool => self.n == other.n; }
+@derive(Hash, Eq)
+struct Ordered<T: Ord> { x: T }
+@derive(Debug)
+struct Items<I: Iterator> where I.Item: Debug { all: List<I.Item>, it: I }
+trait Holds { type Of: Debug; }
+@derive(Debug)
+struct Held<H: Holds> { of: H.Of, h: H }
+@derive(Default)
+enum Mode { Fast(Int), Off }
+@derive(Error, Debug)
+enum Failure<T> { @{ msg: "bad {0}" } Bad(T), @{ msg: "io", source: cause } Io(cause: Low) }
+@derive(Error, Debug)
+@{ msg: "low {n:?} {n:>5}" }
+struct Low { n: Int }
+
+fn twice<comptime N: Int>(t: Tree<Str>, g: Grid<Str, N>) -> Bool => t == t.copy() && g == g.copy();
+fn main() -> () {
+    val f: Failure<Int> = .Bad(1);
+    val s = "{f} {f:?} {Filled.default().n}";
+}
+-----
+=====
+struct A { n: Int }
+impl Ord for A { fn cmp(self, other: Self) -> Ordering => self.n.cmp(other.n); }
+struct B { n: Int }
+impl Hash for B { fn hash(self, mut h: Hasher) -> () => self.n.hash(&h); }
+struct C {}
+impl Error for C {}
+trait Named { fn name(self) -> Str; }
+trait Shape: Named + Debug {}
+impl Shape for C {}
+struct W<T> { t: T }
+impl<T: Eq> Eq for W<T> { fn eq(self, other: Self) -> Bool => self.t == other.t; }
+trait Same: Eq {}
+impl<T> Same for W<T> {}
+trait Bag<X> { type Of: Debug + From<X>; type Me: Copy = Self; }
+impl Bag<Str> for C { type Of = C; }
+
+fn most<T: Ord>(a: T) -> () {}
+fn main() -> () { most(A { n: 1 }); }
+-----
+error[E0604]: `A` doesn't implement `Eq`
+  --> src/main.tsr:2:1
+   |
+ 2 | impl Ord for A { fn cmp(self, other: Self) -> Ordering => self.n.cmp(other.n); }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   = help: write `impl Eq for A { … }`, or derive it
+   = note: `Ord` requires `Eq`
+
+error[E0604]: `B` doesn't implement `Eq`
+  --> src/main.tsr:4:1
+   |
+ 4 | impl Hash for B { fn hash(self, mut h: Hasher) -> () => self.n.hash(&h); }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   = help: write `impl Eq for B { … }`, or derive it
+   = note: `Hash` requires `Eq`
+
+error[E0604]: `C` doesn't implement `Show`
+  --> src/main.tsr:6:1
+   |
+ 6 | impl Error for C {}
+   | ^^^^^^^^^^^^^^^^^^^
+   = help: write `impl Show for C { … }`
+   = note: `Error` requires `Show`
+
+error[E0604]: `C` doesn't implement `Debug`
+  --> src/main.tsr:6:1
+   |
+ 6 | impl Error for C {}
+   | ^^^^^^^^^^^^^^^^^^^
+   = help: write `impl Debug for C { … }`, or derive it
+   = note: `Error` requires `Debug`
+
+error[E0604]: `C` doesn't implement `Named`
+  --> src/main.tsr:9:1
+   |
+ 9 | impl Shape for C {}
+   | ^^^^^^^^^^^^^^^^^^^
+   = help: write `impl Named for C { … }`
+   = note: `Shape` requires `Named`
+
+error[E0604]: `C` doesn't implement `Debug`
+  --> src/main.tsr:9:1
+   |
+ 9 | impl Shape for C {}
+   | ^^^^^^^^^^^^^^^^^^^
+   = help: write `impl Debug for C { … }`, or derive it
+   = note: `Shape` requires `Debug`
+
+error[E0604]: `W<T>` doesn't implement `Eq`
+  --> src/main.tsr:13:1
+   |
+13 | impl<T> Same for W<T> {}
+   | ^^^^^^^^^^^^^^^^^^^^^^^^
+   = help: add the bounds that it needs to this `impl`
+   = note: `Same` requires `Eq`
+
+error[E0604]: `C` doesn't implement `Debug`
+  --> src/main.tsr:15:1
+   |
+15 | impl Bag<Str> for C { type Of = C; }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   = note: `Bag` declares `type Of: Debug`
+
+error[E0604]: `C` doesn't implement `From<Str>`
+  --> src/main.tsr:15:1
+   |
+15 | impl Bag<Str> for C { type Of = C; }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   = note: `Bag` declares `type Of: From<Str>`
+
+error[E0604]: `C` doesn't implement `Copy`
+  --> src/main.tsr:15:1
+   |
+15 | impl Bag<Str> for C { type Of = C; }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   = note: `Bag` declares `type Me: Copy`
+
+=====
+fn needs<T: Ord>(a: T) -> () {}
+fn uses<I: Iterator>(own it: I, d: I.Item) -> () with Stdio {
+    val a = "{d:?}";
+    val b = d == d;
+    val c = d + d;
+    needs(d);
+    val e = d.copy();
+    val f = d.name;
+    for x in it { println(x); }
+}
+fn deep<C: Iterable>(c: C) -> () with Stdio where C.Iter.Item: Debug {
+    for x in c { println("{x:?} {x}"); }
+}
+fn sum<T: Add>(own a: T, own b: T, own c: T, own d: T) -> T.Output => a + b + c + d;
+struct Pair<I: Iterator> { it: I, d: I.Item }
+impl<I: Iterator> Pair<I> { fn text(self) -> Str => "{self.d:?}"; }
+trait Holds { type Of; fn of(self) -> Self.Of; fn text(self) -> Str => "{self.of():?}"; }
+-----
+error[E0604]: `I.Item` doesn't implement `Debug`
+  --> src/main.tsr:3:15
+   |
+ 3 |     val a = "{d:?}";
+   |               ^
+   = help: add `where I.Item: Debug`
+   = note: `{x:?}` requires `Debug`
+
+error[E0604]: `I.Item` doesn't implement `Eq`
+  --> src/main.tsr:4:15
+   |
+ 4 |     val b = d == d;
+   |               ^^
+   = help: add `where I.Item: Eq`
+   = note: `==` requires `Eq`
+
+error[E0604]: `I.Item` doesn't implement `Add<I.Item>`
+  --> src/main.tsr:5:17
+   |
+ 5 |     val c = d + d;
+   |                 ^
+   = help: add `where I.Item: Add<I.Item>`
+   = note: `+` requires `Add`
+
+error[E0604]: `I.Item` doesn't implement `Ord`
+  --> src/main.tsr:6:5
+   |
+ 6 |     needs(d);
+   |     ^^^^^
+   = help: add `where I.Item: Ord`
+   = note: `needs` requires `T: Ord`
+
+error[E0204]: no method `copy` on `I.Item`
+  --> src/main.tsr:7:15
+   |
+ 7 |     val e = d.copy();
+   |               ^^^^
+
+error[E0204]: no field `name` on `I.Item`
+  --> src/main.tsr:8:15
+   |
+ 8 |     val f = d.name;
+   |               ^^^^
+
+error[E0604]: `I.Item` doesn't implement `Show`
+  --> src/main.tsr:9:19
+   |
+ 9 |     for x in it { println(x); }
+   |                   ^^^^^^^
+   = help: add `where I.Item: Show`
+   = note: `println` requires `T: Show`
+
+error[E0604]: `C.Iter.Item` doesn't implement `Show`
+  --> src/main.tsr:12:34
+   |
+12 |     for x in c { println("{x:?} {x}"); }
+   |                                  ^
+   = help: add `where C.Iter.Item: Show`
+   = note: `{x}` requires `Show`
+
+error[E0604]: `T.Output` doesn't implement `Add<T>`
+  --> src/main.tsr:14:79
+   |
+14 | fn sum<T: Add>(own a: T, own b: T, own c: T, own d: T) -> T.Output => a + b + c + d;
+   |                                                                               ^
+   = help: add `where T.Output: Add<T>`
+   = note: `+` requires `Add`
+
+error[E0604]: `I.Item` doesn't implement `Debug`
+  --> src/main.tsr:16:55
+   |
+16 | impl<I: Iterator> Pair<I> { fn text(self) -> Str => "{self.d:?}"; }
+   |                                                       ^^^^^^
+   = help: add `where I.Item: Debug`
+   = note: `{x:?}` requires `Debug`
+
+error[E0604]: `Self.Of` doesn't implement `Debug`
+  --> src/main.tsr:17:74
+   |
+17 | trait Holds { type Of; fn of(self) -> Self.Of; fn text(self) -> Str => "{self.of():?}"; }
+   |                                                                          ^^^^^^^^^
+   = help: add `where Self.Of: Debug`
+   = note: `{x:?}` requires `Debug`
+
+=====
+@derive(Eq, Debug)
+struct V { n: Int }
+impl Ord for V { fn cmp(self, other: Self) -> Ordering => self.n.cmp(other.n); }
+struct W<T> { t: T }
+impl<T> Eq for W<T> where T: Eq { fn eq(self, other: Self) -> Bool => self.t == other.t; }
+impl<T: Ord> Ord for W<T> { fn cmp(self, other: Self) -> Ordering => self.t.cmp(other.t); }
+trait Node: Debug { type Next: Node; fn next(self) -> Self.Next; }
+impl Node for V { type Next = V; fn next(self) -> V => V { n: self.n + 1 }; }
+trait Bag { type Of: Plain + Send; fn of(self) -> Self.Of; }
+impl Bag for V { type Of = Int; fn of(self) -> Int => self.n; }
+
+fn third<N: Node>(n: N) -> Str { val a = n.next().next().next(); "{a:?}" }
+fn twice<B: Bag>(b: B) -> (B.Of, B.Of) { val k = b.of(); (k, k) }
+fn send<T: Send>(own t: T) -> () {}
+fn sent<B: Bag>(b: B) -> () => send(b.of());
+fn texts<I: Iterator>(own it: I) -> Str where I.Item: Debug + Ord + Copy {
+    mut out = "";
+    for x in it { out = "{out}{x:?}{x.copy() < x}"; }
+    out
+}
+fn count<C: Iterable>(c: C) -> Int => c.iter().count();
+fn first<C: Iterable>(c: C) -> Str where C.Iter.Item: Debug => "{c.iter().next():?}";
+fn total<I: Iterator<Item = Int>>(own it: I) -> Int { mut n = 0; for x in it { n += x; } n }
+fn sum<T: Add<Output = T>>(own a: T, own b: T, own c: T) -> T => a + b + c;
+-----
+=====
+struct P<I: Iterator> { it: I, d: I.Item }
+struct Two<I: Iterator>(I, I.Item);
+enum E<I: Iterator> { A(I.Item), B }
+trait Source { type Of; fn of(self) -> Self.Of; fn text(self) -> Str => self.of(); }
+fn number(a: Int) -> () {}
+fn give<I: Iterator>(own it: I, own d: I.Item) -> Int => d;
+fn pass<I: Iterator>(own it: I, d: I.Item) -> () => number(d);
+fn other<I: Iterator, J: Iterator>(own i: I, own j: J, own d: I.Item) -> J.Item => d;
+fn list<I: Iterator>(own it: I) -> List<Int> => it.collect();
+fn first<I: Iterator>(own it: I) -> Option<Str> => it.first();
+fn param<I: Iterator, T>(own it: I, own d: I.Item) -> T => d;
+fn add<T: Add>(own a: T, own b: T) -> T => a + b;
+fn field<I: Iterator>(own p: P<I>) -> Int => p.d;
+fn variant<I: Iterator>(own e: E<I>) -> Int => match e { .A(n) => n, .B => 0 };
+
+fn main() -> () {
+    val p = P { it: [1].iter(), d: "a" };
+    val q = P { d: "a", it: [1].iter() };
+    val t = Two([1].iter(), "a");
+    val e: E<Iter<Int>> = .A("a");
+    val f: E<Iter<Int>> = E<Iter<Str>>.B;
+}
+-----
+error[E0201]: expected `Str`, found `Self.Of`
+  --> src/main.tsr:4:73
+   |
+ 4 | trait Source { type Of; fn of(self) -> Self.Of; fn text(self) -> Str => self.of(); }
+   |                                                                         ^^^^^^^^^
+
+error[E0201]: expected `Int`, found `I.Item`
+  --> src/main.tsr:6:58
+   |
+ 6 | fn give<I: Iterator>(own it: I, own d: I.Item) -> Int => d;
+   |                                                          ^
+   = help: a bound can say which type it is: `I: Iterator<Item = Int>`
+
+error[E0201]: expected `Int`, found `I.Item`
+  --> src/main.tsr:7:60
+   |
+ 7 | fn pass<I: Iterator>(own it: I, d: I.Item) -> () => number(d);
+   |                                                            ^
+   = help: a bound can say which type it is: `I: Iterator<Item = Int>`
+
+error[E0201]: expected `J.Item`, found `I.Item`
+  --> src/main.tsr:8:84
+   |
+ 8 | fn other<I: Iterator, J: Iterator>(own i: I, own j: J, own d: I.Item) -> J.Item => d;
+   |                                                                                    ^
+   = help: a bound can say which type it is: `I: Iterator<Item = J.Item>`
+
+error[E0201]: expected `List<Int>`, found `List<I.Item>`
+  --> src/main.tsr:9:49
+   |
+ 9 | fn list<I: Iterator>(own it: I) -> List<Int> => it.collect();
+   |                                                 ^^^^^^^^^^^^
+
+error[E0201]: expected `Option<Str>`, found `Option<I.Item>`
+  --> src/main.tsr:10:52
+   |
+10 | fn first<I: Iterator>(own it: I) -> Option<Str> => it.first();
+   |                                                    ^^^^^^^^^^
+
+error[E0201]: expected `T`, found `I.Item`
+  --> src/main.tsr:11:60
+   |
+11 | fn param<I: Iterator, T>(own it: I, own d: I.Item) -> T => d;
+   |                                                            ^
+   = help: a bound can say which type it is: `I: Iterator<Item = T>`
+
+error[E0201]: expected `T`, found `T.Output`
+  --> src/main.tsr:12:44
+   |
+12 | fn add<T: Add>(own a: T, own b: T) -> T => a + b;
+   |                                            ^^^^^
+   = help: a bound can say which type it is: `T: Add<Output = T>`
+
+error[E0201]: expected `Int`, found `I.Item`
+  --> src/main.tsr:13:46
+   |
+13 | fn field<I: Iterator>(own p: P<I>) -> Int => p.d;
+   |                                              ^^^
+   = help: a bound can say which type it is: `I: Iterator<Item = Int>`
+
+error[E0201]: expected `Int`, found `I.Item`
+  --> src/main.tsr:14:67
+   |
+14 | fn variant<I: Iterator>(own e: E<I>) -> Int => match e { .A(n) => n, .B => 0 };
+   |                                                                   ^
+   = help: a bound can say which type it is: `I: Iterator<Item = Int>`
+
+error[E0201]: expected an integer literal, found `Str`
+  --> src/main.tsr:17:36
+   |
+17 |     val p = P { it: [1].iter(), d: "a" };
+   |                                    ^^^
+
+error[E0201]: expected an integer literal, found `Str`
+  --> src/main.tsr:18:17
+   |
+18 |     val q = P { d: "a", it: [1].iter() };
+   |                 ^
+
+error[E0201]: expected an integer literal, found `Str`
+  --> src/main.tsr:19:13
+   |
+19 |     val t = Two([1].iter(), "a");
+   |             ^^^
+
+error[E0201]: expected `Int`, found `Str`
+  --> src/main.tsr:20:30
+   |
+20 |     val e: E<Iter<Int>> = .A("a");
+   |                              ^^^
+
+error[E0201]: expected `E<Iter<Int>>`, found `E<Iter<Str>>`
+  --> src/main.tsr:21:27
+   |
+21 |     val f: E<Iter<Int>> = E<Iter<Str>>.B;
+   |                           ^^^^^^^^^^^^^^
+
+=====
+struct P<I: Iterator> { it: I, d: I.Item }
+struct Two<I: Iterator>(I, I.Item);
+enum E<I: Iterator> { A(I.Item), B }
+trait Source { type Of; fn of(self) -> Self.Of; }
+@derive(Plain)
+struct Q<A: Source> where A.Of: Plain { of: A.Of, n: Int }
+fn add<T: Add<Output = T>>(own a: T, own b: T) -> T => a + b;
+fn out<T: Add>(own a: T, own b: T) -> T.Output => a + b;
+fn negated<T: Neg>(own a: T) -> T => -a;
+fn field<I: Iterator<Item = Int>>(p: P<I>) -> Int => p.d + 1;
+fn build<I: Iterator<Item = Int>>(own it: I) -> P<I> => P { it: it, d: 3 };
+fn tuple<I: Iterator<Item = Int>>(t: Two<I>) -> Int => t.1 + 1;
+fn variant<I: Iterator<Item = Int>>(e: E<I>) -> Int => match e { .A(n) => n + 1, .B => 0 };
+fn all(e: E<Iter<Bool>>) -> Int => match e { .A(true) => 1, .A(false) => 2, .B => 3 };
+fn both<I: Iterator, J: Iterator<Item = I.Item>>(own i: I, own j: J) -> List<I.Item> {
+    mut l = i.collect();
+    for x in j { l.push(x); }
+    l
+}
+fn some_of<I: Iterator>(own it: I, own d: I.Item) -> Option<I.Item> => d;
+fn main() -> () {
+    val p = P { d: 1, it: [1].iter() };
+    val n: Int = p.d;
+}
+-----
+=====
+trait T<A> { fn k(self, own a: A) -> A; fn n<B: Debug>(self, b: B) -> Str; }
+fn result<A: T<Int>>(a: A) -> Str => a.k(1);
+fn arg<A: T<Int>>(a: A) -> Int => a.k("s");
+fn bound<B: T<Int>>(b: B) -> Str => b.n(b);
+-----
+error[E0201]: expected `Str`, found `Int`
+  --> src/main.tsr:2:38
+   |
+ 2 | fn result<A: T<Int>>(a: A) -> Str => a.k(1);
+   |                                      ^^^^^^
+
+error[E0201]: expected `Int`, found `Str`
+  --> src/main.tsr:3:39
+   |
+ 3 | fn arg<A: T<Int>>(a: A) -> Int => a.k("s");
+   |                                       ^^^
+
+error[E0604]: `B` doesn't implement `Debug`
+  --> src/main.tsr:4:37
+   |
+ 4 | fn bound<B: T<Int>>(b: B) -> Str => b.n(b);
+   |                                     ^
+   = note: `n` requires `B: Debug`
+
+=====
+@derive(Error, Debug)
+struct NoMessage {}
+@derive(Error, Debug) @{ msg: "low" }
+struct Lower {}
+@derive(Error, Debug) @{ msg: "{pth} {zz:?} {size + 1} {self.size} {path}", code: "a{size}", source: caus }
+struct Bad { path: Str, size: Int, cause: Lower }
+@derive(Error, Debug)
+enum Each {
+    @{ msg: "{n}" } A(n: Int),
+    @{ msg: "{n} {count}" } B(count: Int),
+    @{ msg: "{0} {1}", source: 1 } C(Lower),
+    @{ msg: "{x}" } D,
+    @{ msg: 3, code: 4 } E,
+    @msg F,
+}
+@derive(Error, Debug)
+enum Right {
+    @{ msg: "{n} {n:?} {n:>4} {{x}}", code: "a_b" } A(n: Int),
+    @{ msg: r"raw {x}" } B,
+    @{ msg: "{0} {1}", source: 0 } C(Lower, Int),
+    @msg("{cause}") @source(cause) D(cause: Lower),
+}
+-----
+error[E1301]: missing attribute `msg` on `NoMessage`
+  --> src/main.tsr:2:8
+   |
+ 2 | struct NoMessage {}
+   |        ^^^^^^^^^
+
+error[E1301]: `pth` isn't a field of the struct
+  --> src/main.tsr:5:33
+   |
+ 5 | @derive(Error, Debug) @{ msg: "{pth} {zz:?} {size + 1} {self.size} {path}", code: "a{size}", source: caus }
+   |                                 ^^^
+   = help: did you mean `path`?
+
+error[E1301]: `zz` isn't a field of the struct
+  --> src/main.tsr:5:39
+   |
+ 5 | @derive(Error, Debug) @{ msg: "{pth} {zz:?} {size + 1} {self.size} {path}", code: "a{size}", source: caus }
+   |                                       ^^
+
+error[E1301]: `size + 1` isn't a field of the struct
+  --> src/main.tsr:5:46
+   |
+ 5 | @derive(Error, Debug) @{ msg: "{pth} {zz:?} {size + 1} {self.size} {path}", code: "a{size}", source: caus }
+   |                                              ^^^^^^^^
+   = help: a message can only show fields: write `impl Show` and `impl Error` for anything else
+
+error[E1301]: `self.size` isn't a field of the struct
+  --> src/main.tsr:5:57
+   |
+ 5 | @derive(Error, Debug) @{ msg: "{pth} {zz:?} {size + 1} {self.size} {path}", code: "a{size}", source: caus }
+   |                                                         ^^^^^^^^^
+   = help: a message can only show fields: write `impl Show` and `impl Error` for anything else
+
+error[E1301]: the attribute `code` needs a text in quotes, without values in it
+  --> src/main.tsr:5:83
+   |
+ 5 | @derive(Error, Debug) @{ msg: "{pth} {zz:?} {size + 1} {self.size} {path}", code: "a{size}", source: caus }
+   |                                                                                   ^^^^^^^^^
+
+error[E1301]: `caus` isn't a field of the struct
+  --> src/main.tsr:5:102
+   |
+ 5 | @derive(Error, Debug) @{ msg: "{pth} {zz:?} {size + 1} {self.size} {path}", code: "a{size}", source: caus }
+   |                                                                                                      ^^^^
+   = help: did you mean `cause`?
+
+error[E1301]: `n` isn't a field of the variant `B`
+  --> src/main.tsr:10:15
+   |
+10 |     @{ msg: "{n} {count}" } B(count: Int),
+   |               ^
+
+error[E1301]: `1` isn't a field of the variant `C`
+  --> src/main.tsr:11:19
+   |
+11 |     @{ msg: "{0} {1}", source: 1 } C(Lower),
+   |                   ^
+   = help: did you mean `0`?
+
+error[E1301]: `1` isn't a field of the variant `C`
+  --> src/main.tsr:11:32
+   |
+11 |     @{ msg: "{0} {1}", source: 1 } C(Lower),
+   |                                ^
+   = help: did you mean `0`?
+
+error[E1301]: `x` isn't a field of the variant `D`
+  --> src/main.tsr:12:15
+   |
+12 |     @{ msg: "{x}" } D,
+   |               ^
+
+error[E1301]: the attribute `msg` needs a text in quotes
+  --> src/main.tsr:13:13
+   |
+13 |     @{ msg: 3, code: 4 } E,
+   |             ^
+
+error[E1301]: the attribute `code` needs a text in quotes, without values in it
+  --> src/main.tsr:13:22
+   |
+13 |     @{ msg: 3, code: 4 } E,
+   |                      ^
+
+error[E1301]: the attribute `msg` needs a text in quotes
+  --> src/main.tsr:14:5
+   |
+14 |     @msg F,
+   |     ^^^^
+
+=====
+trait T { type K; val D: Int; val E: Self.K; val F: Int = 1; val G: Int = "g"; }
+struct Missing {}
+impl T for Missing { type K = Int; }
+struct Wrong {}
+impl T for Wrong { type K = Int; val D: Str = "d"; val E: Bool = true; val F: Int = "f"; val H: Int = 1; }
+struct Right {}
+impl T for Right { type K = Str; val D: Int = 1; val E: Str = "e"; }
+trait Other { val D: Int; }
+impl Other for Right { val D: Int = 2; }
+struct Box2<A> { a: A }
+impl<A> Other for Box2<A> { val D: Int = A.D; }
+fn bound<X: T>(x: X) -> Int => X.D;
+fn uses<X>(x: X, d: T) -> () {
+    val a = Right.D;
+    val b: Int = Right.E;
+    val c = X.D;
+    val e = T.D;
+    val f = bound(d);
+    val g: Str = Right.F;
+}
+-----
+error[E0201]: expected `Int`, found `Str`
+  --> src/main.tsr:1:75
+   |
+ 1 | trait T { type K; val D: Int; val E: Self.K; val F: Int = 1; val G: Int = "g"; }
+   |                                                                           ^^^
+
+error[E0605]: `impl T for Missing` doesn't define the constant `D`
+  --> src/main.tsr:3:1
+   |
+ 3 | impl T for Missing { type K = Int; }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   = help: add `val D: Int = …;`
+
+error[E0605]: `impl T for Missing` doesn't define the constant `E`
+  --> src/main.tsr:3:1
+   |
+ 3 | impl T for Missing { type K = Int; }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   = help: add `val E: Self.K = …;`
+
+error[E0605]: `D` of `impl T for Wrong` doesn't match the trait: `val D: Int`
+  --> src/main.tsr:5:38
+   |
+ 5 | impl T for Wrong { type K = Int; val D: Str = "d"; val E: Bool = true; val F: Int = "f"; val H: Int = 1; }
+   |                                      ^
+   = note: it has the type `Str`, and the trait's constant has the type `Int`
+
+error[E0605]: `E` of `impl T for Wrong` doesn't match the trait: `val E: Self.K`
+  --> src/main.tsr:5:56
+   |
+ 5 | impl T for Wrong { type K = Int; val D: Str = "d"; val E: Bool = true; val F: Int = "f"; val H: Int = 1; }
+   |                                                        ^
+   = note: it has the type `Bool`, and the trait's constant has the type `Int`
+
+error[E0201]: expected `Int`, found `Str`
+  --> src/main.tsr:5:85
+   |
+ 5 | impl T for Wrong { type K = Int; val D: Str = "d"; val E: Bool = true; val F: Int = "f"; val H: Int = 1; }
+   |                                                                                     ^^^
+
+error[E0605]: `H` isn't a constant of `T`
+  --> src/main.tsr:5:94
+   |
+ 5 | impl T for Wrong { type K = Int; val D: Str = "d"; val E: Bool = true; val F: Int = "f"; val H: Int = 1; }
+   |                                                                                              ^
+
+error[E0204]: no method `D` on `A`
+  --> src/main.tsr:11:44
+   |
+11 | impl<A> Other for Box2<A> { val D: Int = A.D; }
+   |                                            ^
+
+error[E0601]: `D` is ambiguous: `Other.D` and `T.D` both apply
+  --> src/main.tsr:14:19
+   |
+14 |     val a = Right.D;
+   |                   ^
+   = help: read it in a function `fn f<T: Other>`, where `T` has only this trait: `T.D`
+
+error[E0201]: expected `Int`, found `Str`
+  --> src/main.tsr:15:18
+   |
+15 |     val b: Int = Right.E;
+   |                  ^^^^^^^
+
+error[E0204]: no method `D` on `X`
+  --> src/main.tsr:16:15
+   |
+16 |     val c = X.D;
+   |               ^
+
+error[E0204]: `T.D` doesn't say whose constant it is
+  --> src/main.tsr:17:15
+   |
+17 |     val e = T.D;
+   |               ^
+   = help: write a type that implements `T` before `.D`
+
+error[E0604]: the type `T` doesn't implement the trait `T`
+  --> src/main.tsr:18:13
+   |
+18 |     val f = bound(d);
+   |             ^^^^^
+   = help: values of the type `T` can have different types; for values of one type, use a type parameter: `<T: T>`
+   = note: `bound` requires `X: T`
+   = note: the type `T` has no value for the constant `D`
+
+error[E0201]: expected `Str`, found `Int`
+  --> src/main.tsr:19:18
+   |
+19 |     val g: Str = Right.F;
+   |                  ^^^^^^^
+
+=====
+@derive(Error, Debug) @{ msg: "x" } struct X {}
+@derive(Error, Debug) @{ msg: "y" } struct Y {}
+struct R { n: Int }
+trait T<A> {
+    type K;
+    fn direct(self) -> Int;
+    fn assoc(self) -> Self.K;
+    fn whole(self) -> List<Self>;
+    fn arg(self, x: A) -> ();
+    fn lent(self, x: Str) -> ();
+    fn given(self, own x: Str) -> ();
+    fn changed(self, mut x: Int) -> ();
+    fn reads(self) -> ();
+    fn changes(mut self) -> ();
+    fn takes(own self) -> ();
+    fn fails_x(self) -> Int fails X;
+    fn fails_y(self) -> Int fails X;
+    fn safe(self) -> Int;
+    fn plain(self) -> Int;
+    fn two<B, C>(self, own b: B, own c: C) -> B;
+    fn free<B>(self, b: B) -> ();
+    fn items<I: Iterator>(self, own i: I) -> ();
+}
+impl T<Int> for R {
+    type K = Int;
+    fn direct(self) -> Str => "";
+    fn assoc(self) -> Str => "";
+    fn whole(self) -> List<Int> => [];
+    fn arg(self, x: Str) -> () {}
+    fn lent(self, own x: Str) -> () {}
+    fn given(self, x: Str) -> () {}
+    fn changed(self, x: Int) -> () {}
+    fn reads(mut self) -> () {}
+    fn changes(self) -> () {}
+    fn takes(self) -> () {}
+    fn fails_x(self) -> Int => 1;
+    fn fails_y(self) -> Int fails X, Y => 1;
+    fn safe(self) -> Int fails X => 1;
+    fn plain<B>(self) -> Int => 1;
+    fn two<B, C>(self, own b: C, own c: B) -> C => b;
+    fn free<B: Debug>(self, b: B) -> () {}
+    fn items<I: Iterator<Item = Int>>(self, own i: I) -> () {}
+}
+-----
+error[E0605]: `direct` of `impl T<Int> for R` doesn't match the trait: `fn direct(self) -> Int`
+  --> src/main.tsr:26:8
+   |
+26 |     fn direct(self) -> Str => "";
+   |        ^^^^^^
+   = note: it returns `Str`, and the trait's method returns `Int`
+
+error[E0605]: `assoc` of `impl T<Int> for R` doesn't match the trait: `fn assoc(self) -> Self.K`
+  --> src/main.tsr:27:8
+   |
+27 |     fn assoc(self) -> Str => "";
+   |        ^^^^^
+   = note: it returns `Str`, and the trait's method returns `Int`
+
+error[E0605]: `whole` of `impl T<Int> for R` doesn't match the trait: `fn whole(self) -> List<Self>`
+  --> src/main.tsr:28:8
+   |
+28 |     fn whole(self) -> List<Int> => [];
+   |        ^^^^^
+   = note: it returns `List<Int>`, and the trait's method returns `List<R>`
+
+error[E0605]: `arg` of `impl T<Int> for R` doesn't match the trait: `fn arg(self, x: A) -> ()`
+  --> src/main.tsr:29:8
+   |
+29 |     fn arg(self, x: Str) -> () {}
+   |        ^^^
+   = note: its parameter `x` is `Str`, and the trait's method takes `Int`
+
+error[E0605]: `lent` of `impl T<Int> for R` doesn't match the trait: `fn lent(self, x: Str) -> ()`
+  --> src/main.tsr:30:8
+   |
+30 |     fn lent(self, own x: Str) -> () {}
+   |        ^^^^
+   = note: its parameter `x` is `own Str`, and the trait's method takes `Str`
+
+error[E0605]: `given` of `impl T<Int> for R` doesn't match the trait: `fn given(self, own x: Str) -> ()`
+  --> src/main.tsr:31:8
+   |
+31 |     fn given(self, x: Str) -> () {}
+   |        ^^^^^
+   = note: its parameter `x` is `Str`, and the trait's method takes `own Str`
+
+error[E0605]: `changed` of `impl T<Int> for R` doesn't match the trait: `fn changed(self, mut x: Int) -> ()`
+  --> src/main.tsr:32:8
+   |
+32 |     fn changed(self, x: Int) -> () {}
+   |        ^^^^^^^
+   = note: its parameter `x` is `Int`, and the trait's method takes `mut Int`
+
+error[E0605]: `reads` of `impl T<Int> for R` doesn't match the trait: `fn reads(self) -> ()`
+  --> src/main.tsr:33:8
+   |
+33 |     fn reads(mut self) -> () {}
+   |        ^^^^^
+   = note: it takes `mut self`, and the trait's method takes `self`
+
+error[E0605]: `changes` of `impl T<Int> for R` doesn't match the trait: `fn changes(mut self) -> ()`
+  --> src/main.tsr:34:8
+   |
+34 |     fn changes(self) -> () {}
+   |        ^^^^^^^
+   = note: it takes `self`, and the trait's method takes `mut self`
+
+error[E0605]: `takes` of `impl T<Int> for R` doesn't match the trait: `fn takes(own self) -> ()`
+  --> src/main.tsr:35:8
+   |
+35 |     fn takes(self) -> () {}
+   |        ^^^^^
+   = note: it takes `self`, and the trait's method takes `own self`
+
+error[E0605]: `fails_x` of `impl T<Int> for R` doesn't match the trait: `fn fails_x(self) -> Int fails X`
+  --> src/main.tsr:36:8
+   |
+36 |     fn fails_x(self) -> Int => 1;
+   |        ^^^^^^^
+   = note: it can't fail, and the trait's method `fails X`
+
+error[E0605]: `fails_y` of `impl T<Int> for R` doesn't match the trait: `fn fails_y(self) -> Int fails X`
+  --> src/main.tsr:37:8
+   |
+37 |     fn fails_y(self) -> Int fails X, Y => 1;
+   |        ^^^^^^^
+   = note: it `fails X, Y`, and the trait's method `fails X`
+
+error[E0605]: `safe` of `impl T<Int> for R` doesn't match the trait: `fn safe(self) -> Int`
+  --> src/main.tsr:38:8
+   |
+38 |     fn safe(self) -> Int fails X => 1;
+   |        ^^^^
+   = note: it `fails X`, and the trait's method can't fail
+
+error[E0605]: `plain` of `impl T<Int> for R` doesn't match the trait: `fn plain(self) -> Int`
+  --> src/main.tsr:39:8
+   |
+39 |     fn plain<B>(self) -> Int => 1;
+   |        ^^^^^
+   = note: it has 1 type parameter, and the trait's method has 0
+
+error[E0605]: `two` of `impl T<Int> for R` doesn't match the trait: `fn two<B, C>(self, own b: B, own c: C) -> B`
+  --> src/main.tsr:40:8
+   |
+40 |     fn two<B, C>(self, own b: C, own c: B) -> C => b;
+   |        ^^^
+   = note: its parameter `b` is `own C`, and the trait's method takes `own B`
+
+error[E0605]: `free` of `impl T<Int> for R` doesn't match the trait: `fn free<B>(self, b: B) -> ()`
+  --> src/main.tsr:41:8
+   |
+41 |     fn free<B: Debug>(self, b: B) -> () {}
+   |        ^^^^
+   = note: it requires `B: Debug`, and the trait's method doesn't
+
+error[E0605]: `items` of `impl T<Int> for R` doesn't match the trait: `fn items<I: Iterator>(self, own i: I) -> ()`
+  --> src/main.tsr:42:8
+   |
+42 |     fn items<I: Iterator<Item = Int>>(self, own i: I) -> () {}
+   |        ^^^^^
+   = note: it requires `I.Item = Int`, and the trait's method doesn't
+
+=====
+@derive(Error, Debug) @{ msg: "x" } struct X {}
+@derive(Error, Debug) @{ msg: "y" } struct Y {}
+struct R { n: Int }
+type Num = Int;
+trait T<A = Self> {
+    type K;
+    type E;
+    type D = List<A>;
+    fn names<B: Debug>(self, own x: B, o: Self) -> (B, Self.K);
+    fn same<B>(self, own a: A, own b: B) -> (A, B);
+    fn both(self) -> Int fails X, Y;
+    fn one(self) -> Int fails Self.E;
+    fn default_ty(self) -> Self.D;
+    fn from<I: Iterator<Item = Self.K>>(self, own i: I) -> List<Self.K>;
+    fn call<U, F>(self, f: fn(own Self) -> U fails F) -> U fails F;
+}
+impl T for R {
+    type K = Num;
+    type E = X;
+    fn names<C: Debug>(self, own y: C, other: R) -> (C, Int) => (y, other.n);
+    fn same<A>(self, own a: R, own b: A) -> (R, A) => (a, b);
+    fn both(self) -> Int fails Y, X => 1;
+    fn one(self) -> Int fails X => 1;
+    fn default_ty(self) -> List<R> => [];
+    fn from<J: Iterator<Item = Int>>(self, own i: J) -> List<Self.K> => i.collect();
+    fn call<A, G>(self, f: fn(own R) -> A fails G) -> A fails G => try f(R { n: 5 });
+}
+struct D { d: Int }
+impl Sub for R { type Output = D; fn sub(self, other: R) -> Self.Output => D { d: self.n - other.n }; }
+impl Sub<D> for R { fn sub(self, other: D) -> R => R { n: self.n - other.d }; }
+struct It<T> { t: T }
+impl<T> Iterator for It<T> {
+    type Item = T;
+    fn next(mut self) -> Option<T> => none;
+    fn max(own self) -> Option<T> where T: Ord => none;
+}
+-----
+=====
+@derive(Plain, Eq)
+enum Color { Red, Mix(UInt8, UInt8, UInt8) }
+
+@derive(Plain)
+struct Reading { at: (Int, Float), color: Color, limit: Option<Duration>, cells: [Bool; 4] }
+
+@derive(Plain)
+struct Pair<T> { a: T, b: T }
+
+@derive(Plain)
+struct Node { value: Int, next: Option<Node> }
+
+@derive(Plain)
+struct Marker;
+
+@derive(Show)
+enum Level { Low, High }
+
+@derive(Error, Debug)
+@{ msg: "closed after {seconds}" }
+struct Closed { seconds: Int }
+
+fn twice<T: Plain>(x: T) -> () {}
+
+fn wrap<T: Plain>(x: T) -> () {
+    twice(some(x));
+    twice(Pair { a: x, b: x });
+}
+
+fn main() -> () {
+    twice(Pair { a: 1, b: 2 });
+    twice(some(1));
+    twice(Marker);
+}
+-----
+error[E0216]: `Node` contains itself, so its size has no end
+  --> src/main.tsr:11:8
+   |
+11 | struct Node { value: Int, next: Option<Node> }
+   |        ^^^^
+   = help: store the part elsewhere: `Box<Node>` or `List<Node>`
+
+=====
+trait Plain {
+    fn plain(self) -> Str;
+}
+
+struct Text(Str);
+
+impl Plain for Text {
+    fn plain(self) -> Str => self.0;
+}
+
+fn main() -> () {}
+-----
+=====
+@derive(Error, Debug) @{ msg: "mine {n}" } struct Mine { n: Int }
+@derive(Debug) struct Pair<T> { a: T, b: T }
+struct Plain {}
+type Both = Plain;
+
+fn one() -> () fails Mine, Str {}
+fn alias() -> () fails Both {}
+fn generic() -> () fails Pair<Int> {}
+fn given(f: fn() -> Int fails Int) -> () {}
+fn open<E>(f: fn() -> () fails E) -> () fails E { try f(); }
+fn bounded<E: Error>(f: fn() -> () fails E) -> () fails Error { try f(); }
+fn any(n: Int) -> () fails Error {
+    if n == 0 { fail Mine { n }; }
+    if n == 1 { fail "text"; }
+    val r: Result<Int, Plain> = ok(1);
+    _ = try r.get();
+}
+fn main() -> () fails Error { val f = fn() -> () fails Str { fail "x"; }; }
+-----
+error[E0604]: `Str` doesn't implement `Error`
+  --> src/main.tsr:6:28
+   |
+ 6 | fn one() -> () fails Mine, Str {}
+   |                            ^^^
+   = help: use a type of your own with `@derive(Error, Debug)` and a message
+   = note: a function can fail only with errors
+
+error[E0604]: `Plain` doesn't implement `Error`
+  --> src/main.tsr:7:24
+   |
+ 7 | fn alias() -> () fails Both {}
+   |                        ^^^^
+   = help: use a type of your own with `@derive(Error, Debug)` and a message
+   = note: a function can fail only with errors
+
+error[E0604]: `Pair<Int>` doesn't implement `Error`
+  --> src/main.tsr:8:26
+   |
+ 8 | fn generic() -> () fails Pair<Int> {}
+   |                          ^^^^^^^^^
+   = help: use a type of your own with `@derive(Error, Debug)` and a message
+   = note: a function can fail only with errors
+
+error[E0604]: `Int` doesn't implement `Error`
+  --> src/main.tsr:9:31
+   |
+ 9 | fn given(f: fn() -> Int fails Int) -> () {}
+   |                               ^^^
+   = help: use a type of your own with `@derive(Error, Debug)` and a message
+   = note: a function can fail only with errors
+
+error[E0604]: `Str` doesn't implement `Error`
+  --> src/main.tsr:14:22
+   |
+14 |     if n == 1 { fail "text"; }
+   |                      ^^^^^^
+   = note: a function can fail only with errors
+
+error[E0604]: `Plain` doesn't implement `Error`
+  --> src/main.tsr:16:9
+   |
+16 |     _ = try r.get();
+   |         ^^^^^^^^^^^
+   = note: a function can fail only with errors
+
+error[E0604]: `Str` doesn't implement `Error`
+  --> src/main.tsr:18:56
+   |
+18 | fn main() -> () fails Error { val f = fn() -> () fails Str { fail "x"; }; }
+   |                                                        ^^^
+   = help: use a type of your own with `@derive(Error, Debug)` and a message
+   = note: a function can fail only with errors
+
+=====
+struct Unit;
+struct Pair { a: Int }
+enum Side { Left, Right }
+trait Named { fn name(self) -> Str; fn all() -> Int; }
+impl Named for Unit { fn name(self) -> Str => "unit"; fn all() -> Int => 1; }
+impl Named for Pair { fn name(self) -> Str => "pair"; fn all() -> Int => 2; }
+impl Unit { fn one(self) -> Int => 1; fn make() -> Unit => Unit; }
+impl Pair { fn sum(self) -> Int => self.a; }
+impl Side { fn flip(self) -> Side => .Left; }
+
+fn fine() -> Int => Unit.one() + Unit.make().one() + Unit.all() + Pair.all() + Unit.name().len();
+fn a() -> Int => Pair.sum();
+fn b() -> Int => Pair.sum(Pair { a: 1 });
+fn c() -> Str => Pair.name();
+fn d() -> Side => Side.flip();
+fn e() -> Side => Side.Left.flip();
+fn f() -> Int => Int.abs();
+fn g<T: Named>() -> Str => T.name();
+fn main() -> () {}
+-----
+error[E0204]: `sum` is called on a value of `Pair`, not on the type
+  --> src/main.tsr:12:23
+   |
+12 | fn a() -> Int => Pair.sum();
+   |                       ^^^
+   = help: write the value before `.sum`
+
+error[E0204]: `sum` is called on a value of `Pair`, not on the type
+  --> src/main.tsr:13:23
+   |
+13 | fn b() -> Int => Pair.sum(Pair { a: 1 });
+   |                       ^^^
+   = help: write the value before `.sum`
+
+error[E0204]: `name` is called on a value of `Pair`, not on the type
+  --> src/main.tsr:14:23
+   |
+14 | fn c() -> Str => Pair.name();
+   |                       ^^^^
+   = help: write the value before `.name`
+
+error[E0204]: `flip` is called on a value of `Side`, not on the type
+  --> src/main.tsr:15:24
+   |
+15 | fn d() -> Side => Side.flip();
+   |                        ^^^^
+   = help: write the value before `.flip`
+
+error[E0204]: `abs` is called on a value of `Int`, not on the type
+  --> src/main.tsr:17:22
+   |
+17 | fn f() -> Int => Int.abs();
+   |                      ^^^
+   = help: write the value before `.abs`
+
+error[E0204]: `name` is called on a value of `T`, not on the type
+  --> src/main.tsr:18:30
+   |
+18 | fn g<T: Named>() -> Str => T.name();
+   |                              ^^^^
+   = help: write the value before `.name`
+

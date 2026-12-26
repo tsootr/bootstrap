@@ -1,0 +1,16 @@
+== val (a, [first, .., last], Point { x, y: 0, .. }) = v;
+(LET_STMT val (TUPLE_PAT ( (IDENT_PAT a) , (LIST_PAT [ (IDENT_PAT first) , (REST_PAT ..) , (IDENT_PAT last) ]) , (STRUCT_PAT (PATH_TYPE (PATH Point)) { (FIELD_PAT x) , (FIELD_PAT y : (LITERAL_PAT 0)) , (REST_PAT ..) }) )) = (NAME_REF v) ;)
+
+== match n { 0 | 1 => a, 2..=9 => b, -1 => c, x @ 10..20 => d, 'a' => e, "s" => f, _ => g, }
+(MATCH_EXPR match (NAME_REF n) (MATCH_ARMS { (MATCH_ARM (OR_PAT (LITERAL_PAT 0) | (LITERAL_PAT 1)) => (NAME_REF a)) , (MATCH_ARM (RANGE_PAT 2 ..= 9) => (NAME_REF b)) , (MATCH_ARM (LITERAL_PAT - 1) => (NAME_REF c)) , (MATCH_ARM (BIND_PAT x @ (RANGE_PAT 10 .. 20)) => (NAME_REF d)) , (MATCH_ARM (LITERAL_PAT 'a') => (NAME_REF e)) , (MATCH_ARM (LITERAL_PAT "s") => (NAME_REF f)) , (MATCH_ARM (WILDCARD_PAT _) => (NAME_REF g)) , }))
+
+== fn last(
+       f: fn() -> () fails E, F,
+   ) -> () {}
+   fn h(f: fn(Int, mut Str) -> Bool fails E, d: Show + Eq, t: (Int, Str), a: [Byte; 32], s: Simd<UInt8, 32>) -> Self.Msg {}
+(FN_DECL fn last (PARAM_LIST ( (PARAM f : (FN_TYPE fn ( ) -> (TUPLE_TYPE ( )) (FAILS_CLAUSE fails (PATH_TYPE (PATH E)) , (PATH_TYPE (PATH F))))) , )) (RET_TYPE -> (TUPLE_TYPE ( ))) (BLOCK { }))
+(FN_DECL fn h (PARAM_LIST ( (PARAM f : (FN_TYPE fn ( (PATH_TYPE (PATH Int)) , mut (PATH_TYPE (PATH Str)) ) -> (PATH_TYPE (PATH Bool)) (FAILS_CLAUSE fails (PATH_TYPE (PATH E))))) , (PARAM d : (TRAIT_SUM_TYPE (BOUNDS (PATH_TYPE (PATH Show)) + (PATH_TYPE (PATH Eq))))) , (PARAM t : (TUPLE_TYPE ( (PATH_TYPE (PATH Int)) , (PATH_TYPE (PATH Str)) ))) , (PARAM a : (ARRAY_TYPE [ (PATH_TYPE (PATH Byte)) ; (LITERAL 32) ])) , (PARAM s : (PATH_TYPE (PATH Simd) (TYPE_ARGS < (PATH_TYPE (PATH UInt8)) , (LITERAL 32) >))) )) (RET_TYPE -> (PATH_TYPE (PATH Self . Msg))) (BLOCK { }))
+
+== fn g(x: Map<Str, List<Arc<Mutex<Store>>>>) -> () {}
+(FN_DECL fn g (PARAM_LIST ( (PARAM x : (PATH_TYPE (PATH Map) (TYPE_ARGS < (PATH_TYPE (PATH Str)) , (PATH_TYPE (PATH List) (TYPE_ARGS < (PATH_TYPE (PATH Arc) (TYPE_ARGS < (PATH_TYPE (PATH Mutex) (TYPE_ARGS < (PATH_TYPE (PATH Store)) >)) >)) >)) >))) )) (RET_TYPE -> (TUPLE_TYPE ( ))) (BLOCK { }))
+

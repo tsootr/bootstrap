@@ -1,0 +1,13 @@
+== in a task
+leaves
+drop task
+panic: contract violated: requires `positive(k)` of `work`
+  clause:   n > 0 (contract `positive`, test.tsr:10)
+  values:   k = 0
+  caller:   test.tsr:17:15  <- blamed
+  callee:   test.tsr:12:4
+  at test.tsr:17:15 in `main.{closure 1}`
+
+== during compilation
+4 4
+

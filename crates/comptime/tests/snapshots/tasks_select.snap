@@ -1,0 +1,36 @@
+== the first that is ready
+got 1
+idle
+idle
+got 2
+end
+
+== sending, with a value that isn't sent
+sent 0
+full 1
+drop v1
+end
+drop v0
+
+== errors of an arm
+sent
+closed
+some(1)
+none
+
+== a rendezvous between two selects
+sent
+got some(7)
+
+== the choice is fair, and the same in each run
+true
+
+== a select that is cancelled
+drop kept
+end
+
+== a closed channel doesn't keep a waiting sender out
+9
+19
+true
+

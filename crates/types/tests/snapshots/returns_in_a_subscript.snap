@@ -1,0 +1,18 @@
+error[E0201]: expected `()`, found an integer literal
+  --> src/main.tsr:10:67
+   |
+10 | impl C { subscript (self, i: Int) -> Int { yield self.0.n; return 5; } }
+   |                                                                   ^
+
+error[E0201]: expected `()`, found `Option<Int>`
+  --> src/main.tsr:12:75
+   |
+12 | impl E { subscript (self, i: Int) -> Option<Int> { yield self.0.o; return self.0.o; } }
+   |                                                                           ^^^^^^^^
+
+error[E0201]: expected `Str`, found `Int`
+  --> src/main.tsr:13:50
+   |
+13 | impl F { subscript (self, i: Int) -> Str { yield self.0.n; } }
+   |                                                  ^^^^^^^^
+

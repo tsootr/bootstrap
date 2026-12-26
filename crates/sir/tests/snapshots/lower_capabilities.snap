@@ -1,0 +1,49 @@
+fn ~.<Notes for Fake>.add(self: Fake, text: Str) -> Int [raw] {
+bb0:
+    v0 = load.use self.n : Int
+    return v0
+}
+
+fn ~.write() -> Int with Notes [raw] {
+bb0:
+    v0 = const "a" : Str
+    v1 = call current Notes.add(v0) : Int
+    return v1
+}
+
+fn ~.provide() -> Int [raw] {
+    val f: Fake
+    mut _1: Fake
+bb0:
+    v0 = const 1 : Int
+    v1 = make (v0) : Fake
+    live f
+    store.any f, v1 cleanup bb1
+    v2 = provide Notes = f : access Fake
+    v3 = call ~.write() : Int cleanup bb2
+    v4 = const 2 : Int
+    v5 = make (v4) : Fake
+    live _1
+    store.any _1, v5 cleanup bb3
+    v6 = provide Notes = _1 : access Fake
+    v7 = call ~.write() : Int cleanup bb4
+    end_access v6 cleanup bb3
+    dead _1 cleanup bb2
+    v8 = add v3, v7 : Int cleanup bb2
+    end_access v2 cleanup bb1
+    dead f
+    return v8
+bb1: cleanup
+    dead f
+    resume
+bb2: cleanup
+    end_access v2
+    goto bb1
+bb3: cleanup
+    dead _1
+    goto bb2
+bb4: cleanup
+    end_access v6
+    goto bb3
+}
+

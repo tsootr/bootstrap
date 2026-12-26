@@ -1,0 +1,32 @@
+== each pass changes its own item
+[1, 4, 9]
+[10, 3, 50] 2
+[a!, b!]
+[[4, 8], [12, 16]]
+
+== the passes run at the same time
+start 1
+start 2
+start 3
+end 1
+end 2
+end 3
+30ms
+
+== items that move into the passes
+has a
+drop a
+has b
+drop b
+end
+
+== an error cancels the others
+leaves 2
+leaves 1
+leaves 0
+Odd(n: 1)
+
+== a panic
+panic: pass 1
+  at test.tsr:20:38 in `main.{closure 0}`
+

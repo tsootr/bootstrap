@@ -1,0 +1,66 @@
+Bytes(ff00)
+not UTF-8: invalid UTF-8 at byte 0
+  w/a Dir false
+  w/a/b Dir false
+  w/a/b/y.txt File true
+  w/a/bin File true
+  w/a/new.txt File true
+  w/a/x.txt File true
+  ./w/a/../a/b/y.txt File true
+atomic
+6 false true
+[w/a, w/c.txt]
+[one][two][three][four] none
+some(one)
+"two\nthree\nfour"
+write to a file that is read: bad file descriptor
+3 "a\nb"
+read a file that is written: bad file descriptor
+some() "Z\nb"
+some(Z)
+some(b) "Z\nb!"
+still open: 5
+create_new: w/log.txt: already exists
+false ""
+  w/c.txt File false
+  w/empty Dir false
+  w/empty/y.txt File true
+  w/z Dir false
+  w/z/bin File true
+  w/z/new.txt File true
+  w/z/x.txt File true
+into itself: w/z/q: invalid argument
+dir to file: w/c.txt: not a directory
+file to dir: w/z: is a directory
+dir to full dir: w/z: directory not empty
+missing: w/no: no such file or directory
+to a missing dir: w/no/c: no such file or directory
+remove: w: directory not empty
+remove: w/no: no such file or directory
+remove_all: w/no: no such file or directory
+create_dir: w: already exists
+create_dir: w/no/x: no such file or directory
+create_dir_all: w/c.txt: already exists
+create_dir_all: w/c.txt: already exists
+read: w: is a directory
+read: no/x: no such file or directory
+read: w/c.txt/x: not a directory
+write: w: is a directory
+write: no/x: no such file or directory
+write_atomic: w/z: is a directory
+copy: w/no: no such file or directory
+read_dir: w/c.txt: not a directory
+read_dir: w/no: no such file or directory
+open: w/c.txt: nothing to do with the file: neither read nor write
+open: w/c.txt: only a file that is written can be created or truncated
+open: w/c.txt: only a file that is written can be created or truncated
+open: w/c.txt: a file can't be truncated and appended to
+""
+  w/c.txt File false
+  w/empty Dir false
+  w/empty/y.txt File true
+  w/z Dir false
+  w/z/bin File true
+  w/z/new.txt File true
+  w/z/x.txt File true
+false

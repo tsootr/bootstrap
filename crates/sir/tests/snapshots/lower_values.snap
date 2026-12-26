@@ -1,0 +1,202 @@
+fn ~.Point.{default y}() -> Int [raw] {
+bb0:
+    v0 = const 2 : Int
+    return v0
+}
+
+fn ~.Point.{default tag}() -> Str [raw] {
+bb0:
+    v0 = const "p" : Str
+    return v0
+}
+
+fn ~.ORIGIN() -> Int [raw] {
+bb0:
+    v0 = const 7 : Int
+    return v0
+}
+
+fn ~.arithmetic(a: Int, b: Int) -> Int [raw] {
+bb0:
+    v0 = load.use a : Int
+    v1 = neg v0 : Int
+    v2 = const 2 : Int
+    v3 = mul v1, v2 : Int
+    v4 = load.use b : Int
+    v5 = add v3, v4 : Int
+    v6 = const -3 : Int
+    v7 = wrapadd v5, v6 : Int
+    return v7
+}
+
+fn ~.floats(x: Float) -> Float [raw] {
+bb0:
+    v0 = load.use x : Float
+    v1 = const 2.0 : Float
+    v2 = div v0, v1 : Float
+    v3 = const 0.5 : Float
+    v4 = add v2, v3 : Float
+    return v4
+}
+
+fn ~.logic(a: Bool, b: Bool) -> Bool [raw] {
+bb0:
+    v1 = load.use a : Bool
+    branch v1 ? bb3 : bb2
+bb1(v0: Bool):
+    branch v0 ? bb5 : bb6
+bb2:
+    v5 = const false : Bool
+    goto bb1(v5)
+bb3:
+    v2 = load.use b : Bool
+    v3 = not v2 : Bool
+    branch v3 ? bb4 : bb2
+bb4:
+    v4 = const true : Bool
+    goto bb1(v4)
+bb5:
+    v7 = const true : Bool
+    goto bb7(v7)
+bb6:
+    v8 = load.use b : Bool
+    goto bb7(v8)
+bb7(v6: Bool):
+    return v6
+}
+
+fn ~.fields(mut p: Point) -> Int [raw] {
+    val q: Point
+    val r: Point
+bb0:
+    v0 = const 1 : Int
+    v1 = load.use p.x : Int
+    v2 = add v1, v0 : Int
+    store.any p.x, v2
+    v3 = load.use p.x : Int
+    v4 = load.use ~.ORIGIN : Int
+    v5 = mul v3, v4 : Int
+    store.any p.y, v5
+    v6 = const 1 : Int
+    v7 = load.use p.y : Int
+    v8 = load.use p.tag : Str
+    v9 = make (v6, v7, v8) : Point
+    live q
+    store.any q, v9 cleanup bb1
+    v10 = const 5 : Int
+    v11 = call ~.Point.{default y}() : Int cleanup bb1
+    v12 = call ~.Point.{default tag}() : Str cleanup bb1
+    v13 = make (v10, v11, v12) : Point
+    live r
+    store.any r, v13 cleanup bb2
+    v14 = load.use q.y : Int
+    v15 = load.use r.y : Int
+    v16 = add v14, v15 : Int cleanup bb2
+    dead r cleanup bb1
+    dead q
+    return v16
+bb1: cleanup
+    dead q
+    resume
+bb2: cleanup
+    dead r
+    goto bb1
+}
+
+fn ~.choose(a: Int) -> Option<Int> [raw] {
+bb0:
+    v1 = load.use a : Int
+    v2 = const 3 : Int
+    v3 = gt v1, v2 : Bool
+    branch v3 ? bb3 : bb2
+bb1(v0: Option<Int>):
+    return v0
+bb2:
+    v6 = make (none) () : Option<Int>
+    goto bb1(v6)
+bb3:
+    v4 = load.use a : Int
+    v5 = make (some) (v4) : Option<Int>
+    goto bb1(v5)
+}
+
+fn ~.pair(s: Str) -> (Int, Str) [raw] {
+    mut _1: (Int, Str)
+    val a: Int
+    val b: Str
+    mut _4: (Int, Str)
+    mut c: Int
+    mut d: Str
+bb0:
+    v0 = const 1 : Int
+    v1 = call std/prelude.Copy.copy for Str(read s) : Str
+    v2 = make (v0, v1) : (Int, Str)
+    live _1
+    store.any _1, v2 cleanup bb1
+    v3 = load.use _1.0 : Int
+    live a
+    store.any a, v3 cleanup bb1
+    live b
+    bind b = _1.1
+    v4 = load.use a : Int
+    v5 = load.use b : Str
+    v6 = make (v4, v5) : (Int, Str)
+    live _4
+    store.any _4, v6 cleanup bb2
+    v7 = load.use _4.0 : Int
+    live c
+    store.any c, v7 cleanup bb2
+    v8 = load.use _4.1 : Str
+    live d
+    store.any d, v8 cleanup bb3
+    v9 = const 2 : Int
+    store.any c, v9 cleanup bb3
+    v10 = load.use c : Int
+    v11 = load.use d : Str
+    v12 = make (v10, v11) : (Int, Str)
+    dead d cleanup bb2
+    dead c
+    dead _4 cleanup bb1
+    dead b
+    dead a
+    dead _1
+    return v12
+bb1: cleanup
+    dead _1
+    resume
+bb2: cleanup
+    dead _4
+    goto bb1
+bb3: cleanup
+    dead d
+    goto bb2
+}
+
+fn ~.compare(a: Str, b: Str) -> Bool [raw] {
+    mut _2: Ordering
+bb0:
+    v0 = call std/prelude.Eq.eq for Str(read a, read b) : Bool
+    branch v0 ? bb1 : bb2
+bb1:
+    v2 = const true : Bool
+    goto bb3(v2)
+bb2:
+    v3 = call std/prelude.Ord.cmp for Str(read a, read b) : Ordering
+    live _2
+    store.any _2, v3
+    v4 = tag _2 : Int
+    v5 = const 1 : Int
+    v6 = lt v4, v5 : Bool
+    dead _2
+    goto bb3(v6)
+bb3(v1: Bool):
+    return v1
+}
+
+fn ~.wide(a: Int32) -> Int [raw] {
+bb0:
+    v0 = load.use a : Int32
+    v1 = convert v0 : Int
+    return v1
+}
+

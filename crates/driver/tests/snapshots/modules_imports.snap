@@ -1,0 +1,128 @@
+== import of another file
+error[E0124]: no value `a` in scope
+  --> src/other.tsr:1:22
+   |
+ 1 | fn other() -> Int => a.one();
+   |                      ^
+
+1 error
+== import after an item
+error[E0002]: an import is written at the top of the file, before every item
+  --> src/main.tsr:1:38
+   |
+ 1 | fn main() -> () { println(a.one()); }
+   |                                      ^
+
+1 error
+== trait methods and as
+1 10
+== as hides the name
+error[E0124]: no value `a` in scope
+  --> src/main.tsr:2:39
+   |
+ 2 | fn main() -> () { println("{b.one()} {a.one()}"); }
+   |                                       ^
+   = help: did you mean `b`?
+
+1 error
+== items don't bind the module
+error[E0124]: no value `a` in scope
+  --> src/main.tsr:2:37
+   |
+ 2 | fn main() -> () { println("{one()} {a.one()}"); }
+   |                                     ^
+
+1 error
+== root items used
+4
+== own name
+error[E1201]: a package imports its own modules with `~`
+  --> src/main.tsr:1:8
+   |
+ 1 | import myapp/a;
+   |        ^^^^^^^
+   = help: write `~/a`
+   = fix: replace `myapp/a` (1:8) with `~/a`
+
+1 error
+== relative
+error[E0002]: expected a module name, found `.`
+  --> src/main.tsr:1:8
+   |
+ 1 | import ./a;
+   |        ^
+
+1 error
+== up
+error[E0002]: expected a module name, found `..`
+  --> src/a/x.tsr:1:8
+   |
+ 1 | import ../b;
+   |        ^^
+
+1 error
+== glob
+error[E0002]: expected `;`, found `.`
+  --> src/main.tsr:1:11
+   |
+ 1 | import ~/a.*;
+   |           ^
+
+1 error
+== glob in braces
+error[E0002]: expected a name, found `*`
+  --> src/main.tsr:1:13
+   |
+ 1 | import ~/a.{*};
+   |             ^
+
+1 error
+== trace
+panic: x
+  at src/a/x.tsr:1:23 in `a.fall`
+  at src/main.tsr:2:19 in `main`
+== test import cycle [test]
+  ✓ t
+
+1
+== a module of the prelude, and names from it
+a false false
+== hidden prelude
+mine
+3
+== names with a dash [check]
+error[E1211]: `two-words` isn't a name a module can be bound to
+  --> src/main.tsr:1:8
+   |
+ 1 | import ~/two-words;
+   |        ^^^^^^^^^^^
+   = help: write `import ~/two-words as two_words;`
+
+error[E0124]: no value `two` in scope
+  --> src/main.tsr:2:27
+   |
+ 2 | fn main() -> () { println(two.one()); }
+   |                           ^^^
+
+2 errors
+== a dash and another name
+1
+== twice in one module [check]
+error[E1210]: `same` is declared twice in module `~`
+  --> src/other.tsr:1:8
+   |
+ 1 | struct same {}
+   |        ^^^^
+  ::: src/main.tsr:2:4
+   |
+ 2 | fn same() -> () {}
+   |    ---- the other declaration
+
+error[E0126]: `same` isn't in the style of a type, which is `UpperCamel`
+  --> src/other.tsr:1:8
+   |
+ 1 | struct same {}
+   |        ^^^^
+   = help: call it `Same`
+
+2 errors

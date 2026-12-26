@@ -1,0 +1,97 @@
+error[E0219]: 256 doesn't fit `UInt8`
+  --> src/main.tsr:4:20
+   |
+ 4 | val LIMIT: UInt8 = 0x100;
+   |                    ^^^^^
+   = help: `UInt8` holds 0 to 255
+
+error[E0219]: 128 doesn't fit `Int8`
+  --> src/main.tsr:17:19
+   |
+17 |     val a: Int8 = 128;
+   |                   ^^^
+   = help: `Int8` holds -128 to 127
+
+error[E0219]: -1 doesn't fit `UInt`
+  --> src/main.tsr:18:19
+   |
+18 |     val b: UInt = -1;
+   |                   ^^
+   = help: `UInt` holds 0 to 18446744073709551615
+
+error[E0219]: 9223372036854775808 doesn't fit `Int`
+  --> src/main.tsr:19:13
+   |
+19 |     val c = 9223372036854775808;
+   |             ^^^^^^^^^^^^^^^^^^^
+   = help: `Int` holds -9223372036854775808 to 9223372036854775807
+
+error[E0219]: -9223372036854775809 doesn't fit `Int`
+  --> src/main.tsr:20:20
+   |
+20 |     val d = [1, 2, -9223372036854775809];
+   |                    ^^^^^^^^^^^^^^^^^^^^
+   = help: `Int` holds -9223372036854775808 to 9223372036854775807
+
+error[E0219]: 256 doesn't fit `UInt8`
+  --> src/main.tsr:21:27
+   |
+21 |     val e = Pair { small: 256, big: 1 };
+   |                           ^^^
+   = help: `UInt8` holds 0 to 255
+
+error[E0219]: 18446744073709551615 doesn't fit `Int`
+  --> src/main.tsr:22:18
+   |
+22 |     val f = UInt(18446744073709551615);
+   |                  ^^^^^^^^^^^^^^^^^^^^
+   = help: `Int` holds -9223372036854775808 to 9223372036854775807
+
+error[E0219]: the number doesn't fit any type
+  --> src/main.tsr:23:22
+   |
+23 |     val g: UInt128 = 340282366920938463463374607431768211456;
+   |                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[E0219]: -32769 doesn't fit `Int16`
+  --> src/main.tsr:24:10
+   |
+24 |     take(-32769);
+   |          ^^^^^^
+   = help: `Int16` holds -32768 to 32767
+
+error[E0219]: 1000000 doesn't fit `Int16`
+  --> src/main.tsr:25:10
+   |
+25 |     take(1_000_000);
+   |          ^^^^^^^^^
+   = help: `Int16` holds -32768 to 32767
+
+error[E0219]: 300 doesn't fit `Int8`
+  --> src/main.tsr:26:12
+   |
+26 |     if a > 300 {}
+   |            ^^^
+   = help: `Int8` holds -128 to 127
+
+error[E0219]: 200 doesn't fit `Int8`
+  --> src/main.tsr:27:15
+   |
+27 |     match a { 200 => {}, -129..=5 => {}, _ => {} }
+   |               ^^^
+   = help: `Int8` holds -128 to 127
+
+error[E0219]: -129 doesn't fit `Int8`
+  --> src/main.tsr:27:26
+   |
+27 |     match a { 200 => {}, -129..=5 => {}, _ => {} }
+   |                          ^^^^
+   = help: `Int8` holds -128 to 127
+
+error[E0219]: 256 doesn't fit `UInt8`
+  --> src/main.tsr:28:33
+   |
+28 |     val h = fn(x: UInt8) => x + 256;
+   |                                 ^^^
+   = help: `UInt8` holds 0 to 255
+

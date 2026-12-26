@@ -1,0 +1,13 @@
+== what types say
+[id, email, name, tags]
+true
+4
+User [User] Struct [id: Int pub, email: Str, name: Str =, tags: List<Str>] [] [derive]
+Pair<Int, Shape> [Pair] Struct [0: Int, 1: Shape] [] []
+Shape [Shape] Enum [] [Dot(), Circle(0: Float), Rect(w: Float, h: Float)] [derive, internal]
+List<Int> [List] Struct [] [] [builtin]
+Int [Int] Primitive [] [] []
+Named [Named] Trait [] [] []
+Marker [Marker] Struct [] [] []
+2 List<Int> [List] Struct [] [] [builtin] (Int, Bool) [(Int, Bool)] Tuple [] [] [] [Int; 3] [[Int; 3]] Array [] [] []
+

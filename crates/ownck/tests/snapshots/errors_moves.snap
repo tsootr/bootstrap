@@ -1,0 +1,99 @@
+error[E0301]: `f` was moved on line 3
+  --> src/test.tsr:4:9
+   |
+ 3 |     keep(f);
+   |          - moved here
+ 4 |     log(f.name); // E0301
+   |         ^ used here
+
+error[E0302]: `xs` is used later (line 10)
+  --> src/test.tsr:9:14
+   |
+ 9 |     save_all(xs); // E0302
+   |              ^^ this use needs to own the value
+10 |     xs.len()
+   |     -- used here
+   = help: write `xs.copy()` to keep an independent copy
+   = fix: replace `xs` (9:14) with `xs.copy()`
+
+error[E0302]: `xs` is used later (line 14)
+  --> src/test.tsr:13:27
+   |
+13 |     val t = Team { names: xs }; // E0302
+   |                           ^^ this use needs to own the value
+14 |     xs.len() + t.names.len()
+   |     -- used here
+   = help: write `xs.copy()` to keep an independent copy
+   = fix: replace `xs` (13:27) with `xs.copy()`
+
+error[E0301]: `f` was moved on line 22
+  --> src/test.tsr:23:10
+   |
+22 |     if c { keep(f); }
+   |                 - moved here
+23 |     keep(f); // E0301
+   |          ^ used here
+
+error[E0301]: `f` was moved in the previous pass of the loop
+  --> src/test.tsr:27:14
+   |
+27 |         keep(f); // E0301
+   |              ^
+
+error[E0302]: `xs` is used later (line 31)
+  --> src/test.tsr:32:18
+   |
+31 |     while xs.len() > 0 {
+   |           -- used here
+32 |         save_all(xs); // E0302
+   |                  ^^ this use needs to own the value
+   = help: write `xs.copy()` to keep an independent copy
+   = fix: replace `xs` (32:18) with `xs.copy()`
+
+error[E0301]: `f` was moved on line 39
+  --> src/test.tsr:39:9
+   |
+39 |     (f, f) // E0301
+   |      - moved here
+   |         ^ used here
+
+error[E0301]: `p.left` was moved on line 42
+  --> src/test.tsr:43:5
+   |
+42 |     keep(p.left);
+   |          ------ moved here
+43 |     p // E0301
+   |     ^ used here
+
+error[E0301]: `f` was moved on line 48
+  --> src/test.tsr:47:15
+   |
+47 |     defer log(f.name); // E0301
+   |               ^ used here
+48 |     keep(f);
+   |          - moved here
+
+error[E0302]: `ys` is also lent to this call
+  --> src/test.tsr:53:29
+   |
+53 |     lend_first(&ys, fn() => ys.len()) // E0302
+   |                 -- lent here
+   |                             ^^ this use needs to own the value
+   = help: write `ys.copy()` to keep an independent copy
+   = fix: replace `ys` (53:29) with `ys.copy()`
+
+error[E0302]: `ys` is also lent to this call
+  --> src/test.tsr:58:21
+   |
+58 |     swapped(fn() => ys.len(), &ys) // E0302
+   |                     ^^ this use needs to own the value
+   |                                -- lent here
+   = help: write `ys.copy()` to keep an independent copy
+   = fix: replace `ys` (58:21) with `ys.copy()`
+
+error[E0301]: `f` is moved and lent in the same call
+  --> src/test.tsr:62:22
+   |
+62 |     lend_and_take(f, f); // E0301
+   |                   - lent here
+   |                      ^ moved here

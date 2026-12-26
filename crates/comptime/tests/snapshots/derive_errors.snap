@@ -1,0 +1,517 @@
+== `Arbitrary`: values that never end
+error[E1302]: the derive `Arbitrary` for `Endless` panicked: a value of `Endless` never ends: it always holds another one
+  --> test.tsr:2:9
+   |
+ 2 | @derive(Arbitrary)
+   |         ^^^^^^^^^
+
+error[E1302]: the derive `Arbitrary` for `Forever` panicked: a value of `Forever` never ends: every variant holds another one
+  --> test.tsr:4:9
+   |
+ 4 | @derive(Arbitrary)
+   |         ^^^^^^^^^
+
+error[E1302]: the derive `Arbitrary` for `Empty` panicked: `Empty` has no variants, so it has no values
+  --> test.tsr:6:9
+   |
+ 6 | @derive(Arbitrary)
+   |         ^^^^^^^^^
+
+== `Arbitrary`: a field without it
+error[E0604]: `Plain` doesn't implement `Arbitrary`
+  --> test.tsr:3:9
+   |
+ 3 | @derive(Arbitrary)
+   |         ^^^^^^^^^
+   = note: `any` requires `T: Arbitrary`
+   = note: the derive `Arbitrary` generated this code for `Bad`; `tsootr expand` prints it
+
+== wrong derives
+error[E1302]: the derive `Boom` for `E5` panicked: no fields
+  --> test.tsr:11:61
+   |
+11 | derive Boom(ty: Type) -> Impl { if ty.fields().is_empty() { panic("no fields") } quote {} }
+   |                                                             ^^^^^^^^^^^^^^^^^^
+22 | @derive(Boom) struct E5 {}
+   |         ---- while computing the derive `Boom` for `E5`
+
+error[E1301]: the derive declares no attribute `colum`
+  --> test.tsr:12:80
+   |
+12 | derive Misspelt(ty: Type) -> Impl attrs { column: Str = "" } { val x = ty.attr("colum"); quote {} }
+   |                                                                                ^^^^^^^
+   = help: did you mean `column`?
+
+error[E0201]: expected `Int`, found `Str`
+  --> test.tsr:13:45
+   |
+13 | derive Ill(ty: Type) -> Impl { val x: Int = "a"; quote {} }
+   |                                             ^^^
+
+error[E0204]: no method `tag` on `A`
+  --> test.tsr:14:43
+   |
+14 | derive Uses(ty: Type) -> Impl { val t = A.tag(); quote {} }
+   |                                           ^^^
+   = help: a derive doesn't see the code that other derives generate
+
+error[E1301]: missing attribute `tag` on `B`
+  --> test.tsr:16:21
+   |
+16 | @derive(Tag) struct B {}
+   |                     ^
+
+error[E1301]: the attribute `tag`: expected `Str`, found an integer literal
+  --> test.tsr:17:19
+   |
+17 | @derive(Tag) @tag(1) struct C {}
+   |                   ^
+   = help: the derive declares `tag: Str`
+
+error[E1306]: the derive `Bad` returned code that isn't an `impl` block
+  --> test.tsr:18:9
+   |
+ 7 | derive Bad(ty: Type) -> Impl { quote { fn x() -> Int => 1; } }
+   |                                        ------------------- in the code generated here
+18 | @derive(Bad) struct E1 {}
+   |         ^^^
+   = note: `tsootr expand` prints the code
+
+error[E1306]: the derive `Broken` returned code that doesn't parse: expected a name, found `(`
+  --> test.tsr:19:9
+   |
+ 8 | derive Broken(ty: Type) -> Impl { quote { impl {ty} { fn () } } }
+   |                                                          - in the code generated here
+19 | @derive(Broken) struct E2 {}
+   |         ^^^^^^
+   = note: `tsootr expand` prints the code
+
+error[E1303]: the derive `Loop` for `E4` took more than 10000000 steps
+  --> test.tsr:21:9
+   |
+21 | @derive(Loop) struct E4 {}
+   |         ^^^^
+   = help: if it does end, raise `comptime_steps` under `[build]` in `tsootr.toml`
+
+== generated code with a type error
+error[E0201]: expected `Int`, found `Str`
+  --> test.tsr:9:9
+   |
+ 7 | derive Wrong(ty: Type) -> Impl { quote { impl {ty} { fn x() -> Int => "a"; fn y() -> Str => {ty.name().len()}; } } }
+   |                                                                       --- in the code generated here
+ 9 | @derive(Wrong) struct E3 {}
+   |         ^^^^^
+   = note: the derive `Wrong` generated this code for `E3`; `tsootr expand` prints it
+
+error[E0201]: expected `Str`, found an integer literal
+  --> test.tsr:9:9
+   |
+ 7 | derive Wrong(ty: Type) -> Impl { quote { impl {ty} { fn x() -> Int => "a"; fn y() -> Str => {ty.name().len()}; } } }
+   |                                                                                             ----------------- in the code generated here
+ 9 | @derive(Wrong) struct E3 {}
+   |         ^^^^^
+   = note: the derive `Wrong` generated this code for `E3`; `tsootr expand` prints it
+
+== generated code that moves a value twice
+error[E0301]: `self` was moved on line 3
+  --> test.tsr:5:9
+   |
+ 3 |     pub fn twice(own self) -> ({ty}, {ty}) => (self, self);
+   |                                                ---- moved here
+   |                                                      ---- in the code generated here: used here
+ 5 | @derive(Twice) struct A { i: Int, s: Str }
+   |         ^^^^^
+   = note: the derive `Twice` generated this code for `A`; `tsootr expand` prints it
+
+== declarations
+error[E1306]: the derive `NoType` isn't written `derive NoType(ty: Type) -> Impl`
+  --> test.tsr:2:8
+   |
+ 2 | derive NoType() -> Impl { quote {} }
+   |        ^^^^^^
+
+error[E1306]: the derive `NoReturn` isn't written `derive NoReturn(ty: Type) -> Impl`
+  --> test.tsr:3:8
+   |
+ 3 | derive NoReturn(ty: Type) { quote {} }
+   |        ^^^^^^^^
+
+error[E1306]: the derive `Name` isn't written `derive Name(ty: Type) -> Impl`
+  --> test.tsr:4:8
+   |
+ 4 | derive Name(ty: Type) -> Str { "x" }
+   |        ^^^^
+
+error[E1301]: the attribute `x` is declared twice
+  --> test.tsr:5:48
+   |
+ 5 | derive Again(ty: Type) -> Impl attrs { x: Int, x: Str } { quote {} }
+   |                                                ^^^^^^
+
+error[E1301]: `attr` can be called only in the body of a derive
+  --> test.tsr:6:33
+   |
+ 6 | fn helper(f: Field) -> Int => f.attr("n");
+   |                                 ^^^^
+   = help: the `attrs` clause of the derive says which attributes there are
+
+error[E1307]: `quote` runs only during compilation
+  --> test.tsr:7:29
+   |
+ 7 | fn quoted() -> () { val q = quote { 1 }; }
+   |                             ^^^^^^^^^^^
+   = help: use it in a derive or in a `comptime fn`
+
+== attributes
+error[E1301]: `@tag` is written twice on struct `A`
+  --> test.tsr:4:25
+   |
+ 4 | @derive(Tag) @tag("a") @tag("b") struct A { @key(z) a: Int, @on(3) b: Int, @other c: Int, @n("x" + 1) d: Int }
+   |                         ^^^
+
+error[E1301]: `z` isn't a field of the struct
+  --> test.tsr:4:50
+   |
+ 4 | @derive(Tag) @tag("a") @tag("b") struct A { @key(z) a: Int, @on(3) b: Int, @other c: Int, @n("x" + 1) d: Int }
+   |                                                  ^
+   = help: the derive declares `key: Option<Field>`
+
+error[E1301]: the attribute `on`: expected `Bool`, found an integer literal
+  --> test.tsr:4:65
+   |
+ 4 | @derive(Tag) @tag("a") @tag("b") struct A { @key(z) a: Int, @on(3) b: Int, @other c: Int, @n("x" + 1) d: Int }
+   |                                                                 ^
+   = help: the derive declares `on: Bool`
+
+error[E1301]: unknown attribute `other` on field `c`
+  --> test.tsr:4:77
+   |
+ 4 | @derive(Tag) @tag("a") @tag("b") struct A { @key(z) a: Int, @on(3) b: Int, @other c: Int, @n("x" + 1) d: Int }
+   |                                                                             ^^^^^
+   = help: the derives of this type read: key, n, on, tag
+
+error[E1301]: the attribute `n`: expected `Int`, found `Str`
+  --> test.tsr:4:94
+   |
+ 4 | @derive(Tag) @tag("a") @tag("b") struct A { @key(z) a: Int, @on(3) b: Int, @other c: Int, @n("x" + 1) d: Int }
+   |                                                                                              ^^^^^^^
+   = help: the derive declares `n: Int`
+
+error[E0201]: expected `Str`, found an integer literal
+  --> test.tsr:4:100
+   |
+ 4 | @derive(Tag) @tag("a") @tag("b") struct A { @key(z) a: Int, @on(3) b: Int, @other c: Int, @n("x" + 1) d: Int }
+   |                                                                                                    ^
+
+error[E1301]: the attribute `tag` needs a value
+  --> test.tsr:5:33
+   |
+ 5 | @derive(Tag) @key(q) struct B { @tag p: Int, @n(1, 2) q: Int }
+   |                                 ^^^^
+   = help: the derive declares `tag: Str`
+
+error[E1301]: the attribute `n` takes one value, without a name
+  --> test.tsr:5:46
+   |
+ 5 | @derive(Tag) @key(q) struct B { @tag p: Int, @n(1, 2) q: Int }
+   |                                              ^^^^^^^^
+   = help: the derive declares `n: Int`
+
+error[E1301]: unknown attribute `n` on struct `G`
+  --> test.tsr:6:2
+   |
+ 6 | @n(4) struct G {}
+   |  ^
+
+== names
+error[E0124]: no derive `Missing` in scope
+  --> test.tsr:4:9
+   |
+ 4 | @derive(Missing, Tagg, Iterator, Eqq) struct C {}
+   |         ^^^^^^^
+
+error[E0124]: no derive `Tagg` in scope
+  --> test.tsr:4:18
+   |
+ 4 | @derive(Missing, Tagg, Iterator, Eqq) struct C {}
+   |                  ^^^^
+   = help: did you mean `Tag`?
+
+error[E0124]: `Iterator` isn't a derive
+  --> test.tsr:4:24
+   |
+ 4 | @derive(Missing, Tagg, Iterator, Eqq) struct C {}
+   |                        ^^^^^^^^
+   = help: write the `impl` block, or a `derive Iterator`
+
+error[E0124]: no derive `Eqq` in scope
+  --> test.tsr:4:34
+   |
+ 4 | @derive(Missing, Tagg, Iterator, Eqq) struct C {}
+   |                                  ^^^
+   = help: did you mean `Eq`?
+
+error[E0124]: `Eq` can't be derived for a trait
+  --> test.tsr:5:9
+   |
+ 5 | @derive(Eq) trait X {}
+   |         ^^
+
+== a value that has no code
+error[E1302]: the derive `Closure` for `E` panicked: a value of type `fn(Int) -> Int` can't be put into code
+  --> test.tsr:2:99
+   |
+ 2 | derive Closure(ty: Type) -> Impl { val f = fn(x: Int) => x; quote { impl {ty} { fn f() -> Int => {f}; } } }
+   |                                                                                                   ^
+ 3 | @derive(Closure) struct E {}
+   |         ------- while computing the derive `Closure` for `E`
+
+== attributes with several values
+error[E1301]: the attribute `tag` needs a value
+  --> test.tsr:5:14
+   |
+ 5 | @derive(Tag) @tag struct A {}
+   |              ^^^^
+   = help: the derive declares `tag: Attrs`
+
+error[E1301]: the attribute `tag` takes values with names
+  --> test.tsr:6:19
+   |
+ 6 | @derive(Tag) @tag("x") struct B {}
+   |                   ^^^
+   = help: the derive declares `tag: Attrs`
+
+error[E1301]: `short` in the attribute `tag`: expected `Char`, found `Str`
+  --> test.tsr:7:26
+   |
+ 7 | @derive(Tag) @tag(short: "x", env: "a") struct C {}
+   |                          ^^^
+   = help: `Attrs` declares `short: Option<Char>`
+
+error[E1301]: the attribute `tag` has no value `shor`
+  --> test.tsr:8:19
+   |
+ 8 | @derive(Tag) @tag(shor: 'x', env: "a", on: 3, env: "b", of: z) struct D {}
+   |                   ^^^^^^^^^
+   = help: did you mean `short`?
+
+error[E1301]: `on` in the attribute `tag`: expected `Bool`, found an integer literal
+  --> test.tsr:8:44
+   |
+ 8 | @derive(Tag) @tag(shor: 'x', env: "a", on: 3, env: "b", of: z) struct D {}
+   |                                            ^
+   = help: `Attrs` declares `on: Bool`
+
+error[E1301]: `env` is given twice
+  --> test.tsr:8:47
+   |
+ 8 | @derive(Tag) @tag(shor: 'x', env: "a", on: 3, env: "b", of: z) struct D {}
+   |                                               ^^^^^^^^
+   = help: the derive declares `tag: Attrs`
+
+error[E1301]: `z` isn't a field of the struct
+  --> test.tsr:8:61
+   |
+ 8 | @derive(Tag) @tag(shor: 'x', env: "a", on: 3, env: "b", of: z) struct D {}
+   |                                                             ^
+   = help: `Attrs` declares `of: Option<Field>`
+
+error[E1301]: the attribute `tag` has no value `zzz`
+  --> test.tsr:9:23
+   |
+ 9 | @derive(Tag) @tag(on, zzz, env) struct E {}
+   |                       ^^^
+   = help: it has: short, env, on, of
+
+error[E1301]: `env` in the attribute `tag` needs a value
+  --> test.tsr:9:28
+   |
+ 9 | @derive(Tag) @tag(on, zzz, env) struct E {}
+   |                            ^^^
+   = help: `Attrs` declares `env: Str`
+
+error[E0124]: no value `on` in scope
+  --> test.tsr:10:19
+   |
+10 | @derive(Tag) @one(on) struct F {}
+   |                   ^^
+
+error[E1301]: the attribute `one` takes one value, without a name
+  --> test.tsr:11:14
+   |
+11 | @derive(Tag) @one(x: 1) struct G { @tag(env: "a", of: b) a: Int, b: Int }
+   |              ^^^^^^^^^^
+   = help: the derive declares `one: Int`
+
+== the code of other derives
+error[E0204]: no method `tag` on `A`
+  --> test.tsr:4:43
+   |
+ 4 | derive Uses(ty: Type) -> Impl { val t = A.tag(); quote {} }
+   |                                           ^^^
+   = help: a derive doesn't see the code that other derives generate
+
+== an unused import, which doesn't stop the values of attributes
+error[E1208]: unused import `io`
+  --> test.tsr:2:1
+   |
+ 2 | import std/io;
+   | ^^^^^^^^^^^^^^
+   = fix: remove `import std/io;` (2:1)
+
+== an error elsewhere in the file
+error[E1206]: no module `std/nope` in the standard library
+  --> test.tsr:2:8
+   |
+ 2 | import std/nope;
+   |        ^^^^^^^^
+
+error[E0124]: no value `missing` in scope
+  --> test.tsr:9:37
+   |
+ 9 | fn main() -> () { println(A.tag()); missing(); }
+   |                                     ^^^^^^^
+
+== `Data`
+error[E1302]: the derive `Data` for `B` panicked: `rename_all` is one of snake_case, kebab-case, SCREAMING_SNAKE_CASE, PascalCase and camelCase, not "Camel"
+  --> test.tsr:2:9
+   |
+ 2 | @derive(Data) @data(rename_all: "Camel") struct B { x: Int }
+   |         ^^^^
+
+error[E1302]: the derive `Data` for `C` panicked: the field `x` needs a default value, for `@data(skip)` or `@data(default)`
+  --> test.tsr:3:9
+   |
+ 3 | @derive(Data) struct C { @data(skip) x: Int }
+   |         ^^^^
+
+error[E1302]: the derive `Data` for `D` panicked: the field `x` needs a default value, for `@data(skip)` or `@data(default)`
+  --> test.tsr:4:9
+   |
+ 4 | @derive(Data) struct D { @data(default) x: Int }
+   |         ^^^^
+
+error[E1302]: the derive `Data` for `E` panicked: `deny_unknown` doesn't work with a flattened field, which takes some of the keys
+  --> test.tsr:5:9
+   |
+ 5 | @derive(Data) @data(deny_unknown) struct E { @data(flatten) x: D2 }
+   |         ^^^^
+
+error[E1302]: the derive `Data` for `F` panicked: an untagged enum has no tag
+  --> test.tsr:7:9
+   |
+ 7 | @derive(Data) @data(tag: "t", untagged) enum F { A(Int), B }
+   |         ^^^^
+
+error[E1302]: the derive `Data` for `G` panicked: only an enum has a tag
+  --> test.tsr:8:9
+   |
+ 8 | @derive(Data) @data(untagged) struct G { x: Int }
+   |         ^^^^
+
+error[E1302]: the derive `Data` for `H` panicked: the variant `A`: `@data` takes only rename here
+  --> test.tsr:9:9
+   |
+ 9 | @derive(Data) enum H { @data(flatten) A, B(x: Int) }
+   |         ^^^^
+
+error[E1302]: the derive `Data` for `I` panicked: two fields have the name "y" in the text
+  --> test.tsr:10:9
+   |
+10 | @derive(Data) struct I { @data(rename: "y") x: Int, y: Int }
+   |         ^^^^
+
+error[E1302]: the derive `Data` for `K` panicked: two fields, or a field and the tag, have the name "type" in the text
+  --> test.tsr:12:9
+   |
+12 | @derive(Data) enum K { A(@data(rename: "type") x: Int) }
+   |         ^^^^
+
+== a field without `Data`
+error[E0604]: `NoData` doesn't implement `Data`
+  --> test.tsr:3:9
+   |
+ 3 | @derive(Data) struct A { x: NoData }
+   |         ^^^^
+   = note: `encode_in` requires `T: Data`
+   = note: the derive `Data` generated this code for `A`; `tsootr expand` prints it
+
+error[E0604]: `NoData` doesn't implement `Data`
+  --> test.tsr:3:9
+   |
+ 3 | @derive(Data) struct A { x: NoData }
+   |         ^^^^
+   = note: `decode_in` requires `T: Data`
+   = note: the derive `Data` generated this code for `A`; `tsootr expand` prints it
+
+error[E0604]: `NoData` doesn't implement `Data`
+  --> test.tsr:3:9
+   |
+ 3 | @derive(Data) struct A { x: NoData }
+   |         ^^^^
+   = note: `missing_in` requires `T: Data`
+   = note: the derive `Data` generated this code for `A`; `tsootr expand` prints it
+
+== `Cli`
+error[E1302]: the derive `Cli` for `C` panicked: the command `Two` has several fields without names
+  --> test.tsr:2:9
+   |
+ 2 | @derive(Cli) enum C { Two(Int, Str) }
+   |         ^^^
+
+error[E1302]: the derive `Cli` for `D` panicked: the field `on` is a flag: it has no position
+  --> test.tsr:3:9
+   |
+ 3 | @derive(Cli) struct D { @cli(positional) on: Bool }
+   |         ^^^
+
+error[E1302]: the derive `Cli` for `E` panicked: the field `x` is given by position, so it has no `--` or `-` name
+  --> test.tsr:4:9
+   |
+ 4 | @derive(Cli) struct E { @cli(positional, short: 'x') x: Int }
+   |         ^^^
+
+error[E1302]: the derive `Cli` for `F` panicked: on a type, `@cli` takes only version and name
+  --> test.tsr:5:9
+   |
+ 5 | @derive(Cli) @cli(hidden) struct F { x: Int }
+   |         ^^^
+
+error[E1301]: `short` in the attribute `cli`: expected `Char`, found `Str`
+  --> test.tsr:6:37
+   |
+ 6 | @derive(Cli) struct G { @cli(short: "xy") x: Int }
+   |                                     ^^^^
+   = help: `CliAttrs` declares `short: Option<Char>`
+
+error[E1302]: the derive `Cli` for `H` panicked: the field `x`: `@cli` takes version and name only on a type
+  --> test.tsr:7:9
+   |
+ 7 | @derive(Cli) struct H { @cli(version: "1") x: Int }
+   |         ^^^
+
+== fields without `Cli` or `Parse`
+error[E0604]: `NoCli` doesn't implement `Cli`
+  --> test.tsr:4:9
+   |
+ 4 | @derive(Cli) struct A { @cli(flatten) x: NoCli }
+   |         ^^^
+   = note: `spec_of` requires `T: Cli`
+   = note: the derive `Cli` generated this code for `A`; `tsootr expand` prints it
+
+error[E0604]: `NoCli` doesn't implement `Cli`
+  --> test.tsr:4:9
+   |
+ 4 | @derive(Cli) struct A { @cli(flatten) x: NoCli }
+   |         ^^^
+   = note: `read_of` requires `T: Cli`
+   = note: the derive `Cli` generated this code for `A`; `tsootr expand` prints it
+
+error[E0604]: `NoParse` doesn't implement `Parse`
+  --> test.tsr:5:9
+   |
+ 5 | @derive(Cli) struct B { x: NoParse }
+   |         ^^^
+   = note: `value_of` requires `T: Parse`
+   = note: the derive `Cli` generated this code for `B`; `tsootr expand` prints it
+

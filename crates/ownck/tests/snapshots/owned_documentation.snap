@@ -1,0 +1,16 @@
+documentation: 189 files lowered, 229 with errors; 343 bodies, 0 refused, 2 unsupported
+
+unsupported:
+    2 an expression whose type isn't known
+
+ownership errors:
+
+compile_fail:
+docs/book/06-memory.md:51 error[E0302]: `names` is used later (line 4)
+docs/book/06-memory.md:70 error[E0303]: cannot move out of `m`: it is borrowed
+docs/book/06-memory.md:231 error[E0310]: cannot mutate `xs` while it is borrowed by the `for` loop (line 2)
+docs/book/06-memory.md:238 error[E0311]: `xs` passed as `mut` twice in the same call
+docs/book/13-concurrency.md:109 error[E0901]: `total` is mutated by two tasks in the same scope
+docs/book/13-concurrency.md:152 error[E0902]: `Rc<Cache>` can't be sent to another task
+docs/book/13-concurrency.md:189 error[E0902]: `Session` can't be sent to another task
+docs/book/13-concurrency.md:227 error[E0902]: this closure can't be kept: it captured `clicks` of type `Rc<Cell<Int>>`

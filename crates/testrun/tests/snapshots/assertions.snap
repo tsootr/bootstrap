@@ -1,0 +1,105 @@
+  ✗ expect  0.0 ms
+  ✗ equal  0.0 ms
+  ✗ patterns  0.0 ms
+  ✗ ok  0.0 ms
+  ✗ some  0.0 ms
+  ✗ others  0.0 ms
+  ✗ sets  0.0 ms
+── expect ── src/main.tsr:37
+  expect(xs.len() == 2)  (line 40)
+    xs.len(): 3
+  expect(xs.len() == 3 && name == "Bob")  (line 41)
+    xs.len(): 3
+    name:     "Ada"
+  expect(xs.is_empty() || name.contains("z"))  (line 42)
+    xs:   [1, 2, 3]
+    name: "Ada"
+  expect(!name.contains("d"))  (line 43)
+    name: "Ada"
+  expect(xs[0] + 1 == 3)  (line 44)
+    xs[0] + 1: 2
+  expect((parse_port("1") catch 0) == 5)  (line 45)
+    parse_port("1") catch 0: 1
+  expect(xs.first() is some(5))  (line 46)
+    xs.first(): some(1)
+  expect(xs.first() is some(x) && x > 1)  (line 47)
+    xs.first(): some(1)
+    x:          1
+  expect(4 in xs)  (line 48)
+    xs: [1, 2, 3]
+  expect(false)  (line 49)
+  require(name.len() > 5)  (line 50)
+    name.len(): 3
+── equal ── src/main.tsr:53
+  expect_eq(1 + 1, 3)  (line 54)
+    actual:   2
+    expected: 3
+  expect_eq(parse_port("8x"), ok(5))  (line 55)
+    actual:   err(BadDigit(at: 1, char: 'x'))
+    expected: ok(5)
+  expect_eq(users(), [User { name: "Ada", tags: ["admin"] }, User { name: "Bob", tags: [] }])  (line 58)
+    - expected, + actual
+      …
+              name: "Ada",
+              tags: [
+                  "admin",
+    +             "staff",
+              ],
+          },
+          User {
+      …
+  expect_eq("one\ntwo\nthree\n", "one\n2\nthree\n")  (line 59)
+    - expected, + actual
+      one
+    - 2
+    + two
+      three
+
+  expect_ne(name(), "Ada")  (line 60)
+    both: "Ada"
+── patterns ── src/main.tsr:63
+  expect_err(parse_port("8x"), .Empty)  (line 65)
+    actual:   err(BadDigit(at: 1, char: 'x'))
+    expected: .Empty
+  expect_err(parse_port("8x"), .BadDigit(at: 2, ..))  (line 67)
+    actual:   err(BadDigit(at: 1, char: 'x'))
+    expected: .BadDigit(at: 2, ..)
+  expect_err(parse_port("8"), _)  (line 68)
+    actual:   ok(1)
+    expected: _
+  expect_err(small("11"), .Empty)  (line 70)
+    actual:   err(TooBig { limit: 1 })
+    expected: .Empty
+  expect_match(users()[0], User { name: "Bob", .. })  (line 72)
+    actual:   User { name: "Ada", tags: ["admin", "staff"] }
+    expected: User { name: "Bob", .. }
+── ok ── src/main.tsr:75
+  expect_ok(parse_port(""))  (line 75)
+    error: no digits
+── some ── src/main.tsr:76
+  expect_some(none_)  (line 76)
+    actual: none
+── others ── src/main.tsr:77
+  expect_none(some(3))  (line 78)
+    actual: some(3)
+  expect_contains([1, 2], 3)  (line 79)
+    actual:  [1, 2]
+    missing: 3
+  expect_contains("abc", "z")  (line 80)
+    actual:  "abc"
+    missing: "z"
+  expect_approx(1.0, 1.1)  (line 82)
+    actual:   1.0
+    expected: 1.1
+  expect_panics(fn() => assert(1 == 2, "maths"), "other")  (line 84)
+    message: assertion failed: maths
+    missing: other
+  expect_panics(fn() {})  (line 85)
+    actual: it didn't panic
+── sets ── src/main.tsr:87
+  expect_eq(small("11"), err(TooBig { limit: 2 }))  (line 90)
+    actual:   err(TooBig { limit: 1 })
+    expected: err(TooBig { limit: 2 })
+  expect(r.is_ok())  (line 94)
+    r: err(TooBig { limit: 1 })
+0 passed, 7 failed (0.0 ms)

@@ -1,0 +1,32 @@
+── docs/page.md:12
+  the output isn't the one shown
+  - expected, + actual
+    2
+  - three
+  + two
+── docs/page.md:22
+  it prints, but has no `// Output:`:
+    not shown
+── docs/page.md:34
+  error[E0201]: expected `Str`, found an integer literal
+    --> docs/page.md:35:14
+     |
+  35 | val s: Str = 1;
+     |              ^
+── docs/page.md:42
+  panic: runs
+    at docs/page.md:43:1 in `{statements}`
+── docs/page.md:53
+  ── doesn't ── docs/page.md:55
+    expect_eq(scaled(1), 1)  (line 55)
+      actual:   20
+      expected: 1
+── docs/page.md:79
+  expected E0302, but it fails with E0201
+── docs/page.md:83
+  expected E0303, but it compiles
+── docs/page.md:87
+  `E9999` is not listed in docs/reference/diagnostics.md
+── docs/page.md:107
+  unknown `tsootr` block marker `wrong`
+9 blocks passed, 9 failed (0.0 ms)

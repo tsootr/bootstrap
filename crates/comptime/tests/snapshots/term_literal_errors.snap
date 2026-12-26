@@ -1,0 +1,11 @@
+error[E1308]: a `term` literal can't hold the control character `\u{1b}`: use styles, such as `.bold()`
+  --> test.tsr:4:30
+   |
+ 4 |     term.println(term"{name} \u{1B}[2J {"é".bold()}");
+   |                              ^
+
+error[E1308]: a `term` literal can't hold the control character `\u{7}`: use styles, such as `.bold()`
+  --> test.tsr:6:18
+   |
+ 6 |         {name}: é\u{7}
+   |                  ^

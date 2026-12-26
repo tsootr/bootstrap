@@ -1,0 +1,70 @@
+error[E0902]: `Rc<Int>` can't be sent to another task
+  --> src/test.tsr:20:35
+   |
+20 |     parallel for i in 0..3 { show(r); } // E0902
+   |                                   ^
+   = help: use `Arc<Int>` to share it between tasks
+   = note: `Rc` counts its owners without synchronisation
+
+error[E0901]: `n` is mutated by several passes of this `parallel for`
+  --> src/test.tsr:11:30
+   |
+11 |     parallel for i in 0..3 { n += i; } // E0901
+   |                              ^
+   = help: a pass may change only `list[i]`, where `i` is the index of the loop, or the variable of `for mut`; otherwise use `Atomic<Int>`
+
+error[E0901]: `out` is mutated by several passes of this `parallel for`
+  --> src/test.tsr:12:30
+   |
+12 |     parallel for i in 0..3 { out[0] = i; } // E0901
+   |                              ^^^
+   = help: a pass may change only `list[i]`, where `i` is the index of the loop, or the variable of `for mut`; otherwise use `Mutex<List<Int>>`
+
+error[E0901]: `out` is mutated by several passes of this `parallel for`
+  --> src/test.tsr:13:30
+   |
+13 |     parallel for i in 0..3 { out[i] = out[i + 1]; } // E0901
+   |                              ^^^
+   = help: a pass may change only `list[i]`, where `i` is the index of the loop, or the variable of `for mut`; otherwise use `Mutex<List<Int>>`
+
+error[E0901]: `out` is mutated by several passes of this `parallel for`
+  --> src/test.tsr:14:30
+   |
+14 |     parallel for i in 0..3 { out[i] = out.len(); } // E0901
+   |                              ^^^
+   = help: a pass may change only `list[i]`, where `i` is the index of the loop, or the variable of `for mut`; otherwise use `Mutex<List<Int>>`
+
+error[E0901]: `out` is mutated by several passes of this `parallel for`
+  --> src/test.tsr:15:30
+   |
+15 |     parallel for i in 0..3 { out.push(i); } // E0901
+   |                              ^^^
+   = help: a pass may change only `list[i]`, where `i` is the index of the loop, or the variable of `for mut`; otherwise use `Mutex<List<Int>>`
+
+error[E0901]: `m` is mutated by several passes of this `parallel for`
+  --> src/test.tsr:16:30
+   |
+16 |     parallel for i in 0..3 { m[i] = i; } // E0901
+   |                              ^
+   = help: a pass may change only `list[i]`, where `i` is the index of the loop, or the variable of `for mut`; otherwise use `Mutex<Map<Int, Int>>`
+
+error[E0901]: `out` is mutated by several passes of this `parallel for`
+  --> src/test.tsr:17:47
+   |
+17 |     parallel for i, x in [0, 0].enumerate() { out[x] = i; } // E0901
+   |                                               ^^^
+   = help: a pass may change only `list[i]`, where `i` is the index of the loop, or the variable of `for mut`; otherwise use `Mutex<List<Int>>`
+
+error[E0901]: `t` is mutated by several passes of this `parallel for`
+  --> src/test.tsr:18:30
+   |
+18 |     parallel for i in 0..3 { t.a[i] = t.b.len(); } // E0901
+   |                              ^
+   = help: a pass may change only `list[i]`, where `i` is the index of the loop, or the variable of `for mut`; otherwise use `Mutex<Two>`
+
+error[E0901]: `out` is mutated by several passes of this `parallel for`
+  --> src/test.tsr:19:32
+   |
+19 |     parallel for i in [0, 0] { out[i] = 1; } // E0901
+   |                                ^^^
+   = help: a pass may change only `list[i]`, where `i` is the index of the loop, or the variable of `for mut`; otherwise use `Mutex<List<Int>>`

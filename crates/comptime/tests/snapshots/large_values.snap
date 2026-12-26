@@ -1,0 +1,58 @@
+== large
+error[E1303]: the value of `X` took more than 10000000 steps
+  --> test.tsr:1:14
+   |
+ 1 | val X: Str = "ab".repeat(100000000000);
+   |              ^^^^^^^^^^^^^^^^^^^^^^^^^
+   = help: if it does end, raise `comptime_steps` under `[build]` in `tsootr.toml`
+
+== large
+error[E1303]: the value of `X` took more than 10000000 steps
+  --> test.tsr:1:14
+   |
+ 1 | val X: Str = "a".pad_start(100000000000);
+   |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   = help: if it does end, raise `comptime_steps` under `[build]` in `tsootr.toml`
+
+== large
+error[E1303]: the value of `X` took more than 10000000 steps
+  --> test.tsr:1:14
+   |
+ 1 | val X: Str = "a".repeat(10000000).replace("a", "b".repeat(100000));
+   |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   = help: if it does end, raise `comptime_steps` under `[build]` in `tsootr.toml`
+
+== large
+error[E1303]: the value of `X` took more than 10000000 steps
+  --> test.tsr:1:14
+   |
+ 1 | val X: Str = { val a: [Int; 400000000] = [0; 400000000]; a.len().to_str() };
+   |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   = help: if it does end, raise `comptime_steps` under `[build]` in `tsootr.toml`
+
+== large
+error[E1303]: the value of `X` took more than 10000000 steps
+  --> test.tsr:1:14
+   |
+ 1 | val X: Str = { val a = "a".repeat(2000000); [a; 1000].join("") };
+   |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   = help: if it does end, raise `comptime_steps` under `[build]` in `tsootr.toml`
+
+== large
+error[E1303]: the value of `X` took more than 10000000 steps
+  --> test.tsr:1:14
+   |
+ 1 | val X: Str = { mut s = "ab"; loop { s += "{s}"; if s.len() < 0 { break; } } s };
+   |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   = help: if it does end, raise `comptime_steps` under `[build]` in `tsootr.toml`
+
+== large
+error[E1303]: the value of `X` took more than 10000000 steps
+  --> test.tsr:1:14
+   |
+ 1 | val X: Str = { mut s = "ab"; loop { s = s.repeat(2); if s.len() < 0 { break; } } s };
+   |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   = help: if it does end, raise `comptime_steps` under `[build]` in `tsootr.toml`
+
+== large
+

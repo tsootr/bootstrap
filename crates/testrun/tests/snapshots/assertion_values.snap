@@ -1,0 +1,70 @@
+  ✗ each part is evaluated once  0.0 ms
+  ✗ parts that aren't reached aren't evaluated  0.0 ms
+  ✗ types without Debug aren't shown  0.0 ms
+  ✗ names of a pattern  0.0 ms
+  ✗ in closures, loops and tasks  0.0 ms
+  ✗ group / calls a function that asserts  0.0 ms
+  ✗ group / the test ends in the function  0.0 ms
+  ✓ rows [a=1, b=1]  0.0 ms
+  ✗ rows [a=1, b=2]  0.0 ms
+  ✗ rows [a=3, b=4]  0.0 ms
+  ✗ a value moved into the condition  0.0 ms
+  ✗ errors after a failure  0.0 ms
+  ✗ a panic after a failure  0.0 ms
+── each part is evaluated once ── src/main.tsr:33
+  expect(once(&calls, 3) == 4)  (line 35)
+    once(&calls, 3): 3
+  expect(b.put(7) == 2 || b.has(8))  (line 38)
+    b.put(7): 1
+    b:        Boxed { items: [7] }
+── parts that aren't reached aren't evaluated ── src/main.tsr:41
+  expect(xs.len() > 0 && xs[0] == 1)  (line 43)
+    xs.len(): 0
+  expect(!(xs.is_empty() || xs[0] == 1))  (line 45)
+    xs: []
+  expect(!(xs.len() == 0 && 1 < 2))  (line 46)
+    xs.len(): 0
+── types without Debug aren't shown ── src/main.tsr:48
+  expect(h.n == 2)  (line 50)
+    h.n: 1
+  expect(same(h, 2))  (line 51)
+── names of a pattern ── src/main.tsr:54
+  expect(x is some(y) && y == 2)  (line 57)
+    x: some(1)
+    y: 1
+── in closures, loops and tasks ── src/main.tsr:60
+  expect(i != 1)  (line 61)
+    i: 1
+  expect(n > 1)  (line 62)
+    n: 1
+  expect_eq(1, 2)  (line 65)
+    actual:   1
+    expected: 2
+── group / calls a function that asserts ── src/main.tsr:70
+  expect(n > 1)  (line 69)
+    n: 1
+  expect_eq(n, 1)  (line 69)
+    actual:   2
+    expected: 1
+── group / the test ends in the function ── src/main.tsr:71
+  require(n > 1)  (line 72)
+    n: 1
+── rows [a=1, b=2] ── src/main.tsr:74
+  expect_eq(a, b)  (line 74)
+    actual:   1
+    expected: 2
+── rows [a=3, b=4] ── src/main.tsr:74
+  expect_eq(a, b)  (line 74)
+    actual:   3
+    expected: 4
+── a value moved into the condition ── src/main.tsr:75
+  expect(took(s) == 1)  (line 77)
+    took(s): 4
+── errors after a failure ── src/main.tsr:80
+  expect(1 == 2)  (line 80)
+  error: no digits
+── a panic after a failure ── src/main.tsr:81
+  expect(1 == 2)  (line 81)
+  panic: assertion failed: no
+    at src/main.tsr:81:50 in `test "a panic after a failure"`
+1 passed, 12 failed (0.0 ms)

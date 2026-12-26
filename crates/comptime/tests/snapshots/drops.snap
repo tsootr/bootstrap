@@ -1,0 +1,67 @@
+== reverse order of declaration
+make a
+make b
+make c
+inner
+drop c
+end
+drop b
+drop a
+
+== parts in declaration order
+make x
+make y
+end
+drop P
+drop x
+drop y
+
+== a partly moved value
+make x
+make y
+eat x
+drop x
+end
+drop y
+
+== moved on one path
+make a
+eat a
+drop a
+end
+make a
+end
+drop a
+
+== loops, break and continue
+make 0
+body 0
+drop 0
+make 1
+drop 1
+make 2
+drop 2
+
+== lists, options, boxes and shared values
+make a
+make b
+make c
+make d
+make e
+end
+drop e
+drop d
+drop c
+drop a
+drop b
+
+== an owned loop that stops early
+make a
+make b
+make c
+see a
+drop a
+drop b
+drop c
+end
+

@@ -1,0 +1,195 @@
+=== 
+fn main() -> () {
+    println("hi");
+}
+
+=== spacing
+val x = -a + b * c..=d;
+val y = xs[1..n];
+val z = &shape;
+val w = !done && a || b;
+val b = ~x & m | a >> 2 ^ b << n;
+val v = f(.Red, a >= b);
+
+=== spacing in types and attributes
+@inline
+pub(pkg) fn f<T: Show>(x: List<Map<Str, T>>, y: [Byte; 32]) -> () {}
+
+=== blank lines: kept, at most one, removed at block ends
+fn f() -> () {
+    a();
+
+    b();
+}
+
+=== comments: own-line, trailing (aligned), doc, block
+/// Doc comment.
+fn f() -> () {
+    // own line
+    a();   // first
+    bb();  // second
+
+    ccc(); /* block */
+    d();
+}
+
+=== comments inside a list break it
+val p = Point {
+    x: 1,  // the x
+    y: 2,
+};
+
+=== short lists stay flat, long ones break with a trailing comma
+val short = f(a, b);
+val long = some_function_name(
+    first_argument_value,
+    second_argument_value,
+    third_argument_value,
+    fourth_argument,
+);
+
+=== a blank line between list elements breaks the list
+val xs = [
+    1,
+
+    2,
+];
+
+=== one-tuples keep their comma
+val t = (a,);
+val p = (a);
+
+=== hugging: closure with a block, multi-line string, sole literal or call
+items.each(fn(item) -> () {
+    println(item.name);
+    println(item.price);
+});
+db.query(sql"""
+    SELECT 1
+    """);
+send(Message {
+    to: "a-very-long-recipient-name@example.com",
+    subject: "a much longer subject line here",
+});
+
+=== struct and enum bodies
+struct Point { x: Float, y: Float }
+struct User {
+    id: Int,
+    email: Str,
+    display_name: Str,
+    created_at: Time,
+    last_seen_at: Option<Time>,
+    x: Int,
+}
+struct Args {
+    @cli(flatten) config: AppConfig,
+}
+enum Shape { Circle(r: Float), Rect(w: Float, h: Float) }
+enum ApiError {
+    @{ status: 404 }
+    NotFound(id: Int),
+}
+
+=== function bodies always broken; other blocks flat when short
+fn f() -> Int {
+    1
+}
+fn g() -> () {}
+fn h() -> () {
+    if ok {
+        run();
+    } else {
+        stop();
+        wait();
+    }
+    if ok { run(); } else if done { stop(); } else { wait(); }
+}
+
+=== arms: always broken; commas except after blocks; one-arm catch may be flat
+fn f() -> () {
+    match x {
+        1 => a,
+        2 => { b }
+        _ => c,
+    }
+    val v = load() catch { _ => 0 };
+    val w = load() catch {
+        .A => 1,
+        .B => 2,
+    };
+}
+
+=== binary chains break before operators
+val ready = configuration_is_loaded && connection_pool.size() > minimum_pool_size && !shutting_down;
+
+=== method chains of three calls or more
+val names = self.users
+    .iter()
+    .filter(fn(u) => u.active && u.verified)
+    .map(fn(u) => u.name.copy())
+    .collect();
+val r = Router.new()
+    .get("/a", a_handler)
+    .get("/b", b_handler)
+    .post("/c", c_handler)
+    .put("/d", d_handler);
+val two = text.trim().split_whitespace_and_return_every_token_in_a_new_list(
+    first_option,
+    second_option,
+);
+
+=== signatures: flat when short; clauses on lines, padded
+fn load(path: Str) -> Config fails ConfigError with Fs {
+    a
+}
+fn transfer(mut from: Account, mut to: Account, amount: Money) -> ()
+    fails    TransferError
+    with     Log
+    requires valid(from)
+    ensures  from.balance >= 0
+{
+    a
+}
+fn long_parameters(first_parameter: Int, second_parameter: Str, third_parameter: Bool) -> Int {
+    a
+}
+fn short(x: Int) -> Int => x * 2;
+
+=== capabilities of an impl
+impl Drop for TempFile with Fs, Log {
+    fn drop(mut self) -> () {}
+}
+impl<T> Show for Pool<T> with Stdio where T: Show {
+    fn show(self) -> Str => "";
+}
+
+=== associated types in bounds
+fn sum<K, I: Iterator<Item = (K, Int)>>(own it: I) -> Int
+    where K: Show, J: Iterator<Item = I.Item>
+{
+    0
+}
+
+=== attributes
+@derive(Eq, Debug)
+@open
+struct A { x: Int }
+
+=== imports: grouped and sorted
+import std/fs.{File, Path};
+import std/sql;
+import std/sql.{Db, Row};
+
+import github.com/tsootr/postgres.{Pool};
+import mylib/util;
+
+import ~/links.{LinkStore, SqlLinks};
+import ~/web;
+
+val x = 1;
+
+=== strings and quote bodies are kept as written
+val s = "a {  b  } c";
+val q = quote {   fn {name}( ) -> () {}   };
+

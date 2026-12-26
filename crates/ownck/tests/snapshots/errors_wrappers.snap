@@ -1,0 +1,32 @@
+error[E0303]: cannot move `r.tags` out of `r`, which is an `Rc`
+  --> src/test.tsr:7:14
+   |
+ 7 |     save_all(r.tags); // E0303
+   |              ^^^^^^
+   = help: write `r.tags.copy()`
+   = fix: replace `r.tags` (7:14) with `r.tags.copy()`
+
+error[E0303]: cannot move `x.tags` out of `x`, which is a `Box`
+  --> src/test.tsr:8:14
+   |
+ 8 |     save_all(x.tags); // E0303
+   |              ^^^^^^
+   = help: write `x.tags.copy()`
+   = help: `x.into_inner()` takes the whole value out of the box
+   = fix: replace `x.tags` (8:14) with `x.tags.copy()`
+
+error[E0303]: cannot move the value out of `x`, which is a `Box`
+  --> src/test.tsr:11:5
+   |
+11 |     x.give() // E0303
+   |     ^
+   = help: `x.into_inner()` takes the whole value out of the box
+
+error[E0303]: cannot move `s` out of `t`, which is a `Box`
+  --> src/test.tsr:13:62
+   |
+13 | fn b(own t: Box<Tree>) -> List<Str> => match t { .Leaf(s) => s, _ => [] }; // E0303
+   |                                                              ^
+   = help: write `s.copy()`
+   = help: `t.into_inner()` takes the whole value out of the box
+   = fix: replace `s` (13:62) with `s.copy()`

@@ -1,0 +1,70 @@
+== the block runs first, then the tasks in order
+block
+one
+two
+three
+two again
+end
+
+== results
+22
+
+== a result that nobody asks for is destroyed
+block
+drop lost
+end
+
+== values that move into a task, and borrows
+block
+gift and mine
+drop gift
+inner
+drop inner
+[a, b] mine
+drop mine
+
+== the items of a loop
+0: [1, 9]
+1: [2, 3, 9]
+2: [9]
+
+== a task that never waits gives way
+short
+long
+
+== leaving a scope early waits
+task 0
+drop b0
+task 1
+drop b1
+task 2
+drop b2
+drop a
+= 0
+task 0
+drop b0
+drop a
+= 0
+task 0
+drop b0
+drop a
+= 7
+
+== a spawner
+node 1
+block
+node 2
+node 3
+node 4
+node 5
+node 6
+node 7
+end
+
+== is_done and cancel
+false true
+cancelled
+defer t
+drop t
+end
+

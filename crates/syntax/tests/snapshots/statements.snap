@@ -1,0 +1,66 @@
+== fn f() -> () { mut x = 0; x += 1; _ = g(); defer close(f); guard ok else { return; } x }
+(FN_DECL fn f (PARAM_LIST ( )) (RET_TYPE -> (TUPLE_TYPE ( ))) (BLOCK { (LET_STMT mut (IDENT_PAT x) = (LITERAL 0) ;) (ASSIGN_STMT (NAME_REF x) += (LITERAL 1) ;) (ASSIGN_STMT (NAME_REF _) = (CALL_EXPR (NAME_REF g) (ARG_LIST ( ))) ;) (DEFER_STMT defer (CALL_EXPR (NAME_REF close) (ARG_LIST ( (ARG (NAME_REF f)) ))) ;) (GUARD_STMT guard (NAME_REF ok) else (BLOCK { (EXPR_STMT (RETURN_EXPR return) ;) })) (NAME_REF x) }))
+
+== if p == (Point { x: 0, y: 0 }) { a } else if q { b } else { c }
+(IF_EXPR if (BIN_EXPR (NAME_REF p) == (PAREN_EXPR ( (STRUCT_LIT (NAME_REF Point) { (STRUCT_LIT_FIELD x : (LITERAL 0)) , (STRUCT_LIT_FIELD y : (LITERAL 0)) }) ))) (BLOCK { (NAME_REF a) }) else (IF_EXPR if (NAME_REF q) (BLOCK { (NAME_REF b) }) else (BLOCK { (NAME_REF c) })))
+
+== match &shape { Circle(mut r) => r *= k, .Rect(w, h) if w > h => { w } Shape.Empty | none => {} }
+   .Next(1);
+(EXPR_STMT (MATCH_EXPR match & (NAME_REF shape) (MATCH_ARMS { (MATCH_ARM (VARIANT_PAT (PATH_TYPE (PATH Circle)) ( (FIELD_PAT (MUT_PAT mut r)) )) => (ASSIGN_STMT (NAME_REF r) *= (NAME_REF k))) , (MATCH_ARM (VARIANT_PAT . Rect ( (FIELD_PAT (IDENT_PAT w)) , (FIELD_PAT (IDENT_PAT h)) )) (MATCH_GUARD if (BIN_EXPR (NAME_REF w) > (NAME_REF h))) => (BLOCK { (NAME_REF w) })) (MATCH_ARM (OR_PAT (VARIANT_PAT (PATH_TYPE (PATH Shape . Empty))) | (NONE_PAT none)) => (BLOCK { })) })))
+(EXPR_STMT (VARIANT_EXPR . Next (ARG_LIST ( (ARG (LITERAL 1)) ))) ;)
+
+== outer: for i, name in names.enumerate() { if i > 3 { continue outer; } break; }
+(FOR_EXPR (LABEL outer :) for (TUPLE_PAT (IDENT_PAT i) , (IDENT_PAT name)) in (CALL_EXPR (FIELD_EXPR (NAME_REF names) . enumerate) (ARG_LIST ( ))) (BLOCK { (EXPR_STMT (IF_EXPR if (BIN_EXPR (NAME_REF i) > (LITERAL 3)) (BLOCK { (EXPR_STMT (CONTINUE_EXPR continue outer) ;) }))) (EXPR_STMT (BREAK_EXPR break) ;) }))
+
+== parallel(workers: 4) for mut x in own xs { x += 1 }
+(FOR_EXPR parallel (ARG_LIST ( (ARG workers : (LITERAL 4)) )) for mut (IDENT_PAT x) in own (NAME_REF xs) (BLOCK { (ASSIGN_STMT (NAME_REF x) += (LITERAL 1)) }))
+
+== while n > 0 { n -= 1 }
+(WHILE_EXPR while (BIN_EXPR (NAME_REF n) > (LITERAL 0)) (BLOCK { (ASSIGN_STMT (NAME_REF n) -= (LITERAL 1)) }))
+
+== loop { break 5 }
+   outer: loop { break outer 5 }
+   outer: loop { break outer x + 1 }
+   outer: loop { break outer - 1 }
+   loop { break x(1) }
+   loop { break b"x" }
+(EXPR_STMT (LOOP_EXPR loop (BLOCK { (BREAK_EXPR break (LITERAL 5)) })))
+(EXPR_STMT (LOOP_EXPR (LABEL outer :) loop (BLOCK { (BREAK_EXPR break (NAME_REF outer) (LITERAL 5)) })))
+(EXPR_STMT (LOOP_EXPR (LABEL outer :) loop (BLOCK { (BREAK_EXPR break (NAME_REF outer) (BIN_EXPR (NAME_REF x) + (LITERAL 1))) })))
+(EXPR_STMT (LOOP_EXPR (LABEL outer :) loop (BLOCK { (BREAK_EXPR break (BIN_EXPR (NAME_REF outer) - (LITERAL 1))) })))
+(EXPR_STMT (LOOP_EXPR loop (BLOCK { (BREAK_EXPR break (CALL_EXPR (NAME_REF x) (ARG_LIST ( (ARG (LITERAL 1)) )))) })))
+(LOOP_EXPR loop (BLOCK { (BREAK_EXPR break (LITERAL b"x")) }))
+
+== scope as s { spawn { a() } spawn b(); }
+(SCOPE_EXPR scope as s (BLOCK { (EXPR_STMT (SPAWN_EXPR spawn (BLOCK { (CALL_EXPR (NAME_REF a) (ARG_LIST ( ))) }))) (EXPR_STMT (SPAWN_EXPR spawn (CALL_EXPR (NAME_REF b) (ARG_LIST ( )))) ;) }))
+
+== scope as s { s.spawn a(1); val t = self.s.spawn { b() }; t.join() }
+(SCOPE_EXPR scope as s (BLOCK { (EXPR_STMT (SPAWN_EXPR (NAME_REF s) . spawn (CALL_EXPR (NAME_REF a) (ARG_LIST ( (ARG (LITERAL 1)) )))) ;) (LET_STMT val (IDENT_PAT t) = (SPAWN_EXPR (FIELD_EXPR (NAME_REF self) . s) . spawn (BLOCK { (CALL_EXPR (NAME_REF b) (ARG_LIST ( ))) })) ;) (CALL_EXPR (FIELD_EXPR (NAME_REF t) . join) (ARG_LIST ( ))) }))
+
+== cmd.spawn();
+(EXPR_STMT (CALL_EXPR (FIELD_EXPR (NAME_REF cmd) . spawn) (ARG_LIST ( ))) ;)
+
+== val v = scope { spawn { 1 }.join() };
+(LET_STMT val (IDENT_PAT v) = (SCOPE_EXPR scope (BLOCK { (CALL_EXPR (FIELD_EXPR (SPAWN_EXPR spawn (BLOCK { (LITERAL 1) })) . join) (ARG_LIST ( ))) })) ;)
+
+== val t = timeout(2s) { slow() } catch { .TimedOut => 0 };
+(LET_STMT val (IDENT_PAT t) = (CATCH_EXPR (SCOPE_EXPR timeout (ARG_LIST ( (ARG (LITERAL 2s)) )) (BLOCK { (CALL_EXPR (NAME_REF slow) (ARG_LIST ( ))) })) catch (CATCH_ARMS { (MATCH_ARM (VARIANT_PAT . TimedOut) => (LITERAL 0)) })) ;)
+
+== val w = race { spawn a(); spawn b() };
+(LET_STMT val (IDENT_PAT w) = (SCOPE_EXPR race (BLOCK { (EXPR_STMT (SPAWN_EXPR spawn (CALL_EXPR (NAME_REF a) (ARG_LIST ( )))) ;) (SPAWN_EXPR spawn (CALL_EXPR (NAME_REF b) (ARG_LIST ( )))) })) ;)
+
+== select { msg = rx.recv() => handle(msg), after(1s) => tick(), default => {} }
+(SELECT_EXPR select { (SELECT_ARM (IDENT_PAT msg) = (CALL_EXPR (FIELD_EXPR (NAME_REF rx) . recv) (ARG_LIST ( ))) => (CALL_EXPR (NAME_REF handle) (ARG_LIST ( (ARG (NAME_REF msg)) )))) , (SELECT_ARM after (ARG_LIST ( (ARG (LITERAL 1s)) )) => (CALL_EXPR (NAME_REF tick) (ARG_LIST ( )))) , (SELECT_ARM default => (BLOCK { })) })
+
+== using Clock = FakeClock.new(), Payments = Accepting {} { run() }
+(USING_EXPR using (USING_BINDING (PATH_TYPE (PATH Clock)) = (CALL_EXPR (FIELD_EXPR (NAME_REF FakeClock) . new) (ARG_LIST ( )))) , (USING_BINDING (PATH_TYPE (PATH Payments)) = (STRUCT_LIT (NAME_REF Accepting) { })) (BLOCK { (CALL_EXPR (NAME_REF run) (ARG_LIST ( ))) }))
+
+== bench "b" { val u = setup(); measure { _ = encode(u) } }
+(BENCH_DECL bench "b" (BLOCK { (LET_STMT val (IDENT_PAT u) = (CALL_EXPR (NAME_REF setup) (ARG_LIST ( ))) ;) (MEASURE_EXPR measure (BLOCK { (ASSIGN_STMT (NAME_REF _) = (CALL_EXPR (NAME_REF encode) (ARG_LIST ( (ARG (NAME_REF u)) )))) })) }))
+
+== val x: Int;
+(LET_STMT val (IDENT_PAT x) : (PATH_TYPE (PATH Int)) ;)
+
+== if comptime gpu.target().has(.F16) { a } else { b }
+(IF_EXPR if (COMPTIME_EXPR comptime (CALL_EXPR (FIELD_EXPR (CALL_EXPR (FIELD_EXPR (NAME_REF gpu) . target) (ARG_LIST ( ))) . has) (ARG_LIST ( (ARG (VARIANT_EXPR . F16)) )))) (BLOCK { (NAME_REF a) }) else (BLOCK { (NAME_REF b) }))
+

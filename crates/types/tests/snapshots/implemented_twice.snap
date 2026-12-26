@@ -1,0 +1,25 @@
+error[E0601]: `T.Out` is ambiguous: the bounds `Join<T>` and `Join<Int>` both declare it
+  --> src/main.tsr:7:49
+   |
+ 7 | fn g<T: Join + Join<Int>>(t: T) -> () { val a = t.join(4); }
+   |                                                 ^
+   = help: use two type parameters, each with one of the bounds
+
+error[E0201]: expected `M`, found `Int`
+  --> src/main.tsr:9:16
+   |
+ 9 |     val a: M = M { n: 1 }.join(2);
+   |                ^^^^^^^^^^^^^^^^^^
+
+error[E0201]: expected `Int`, found `M`
+  --> src/main.tsr:10:18
+   |
+10 |     val b: Int = M { n: 1 }.join(M { n: 2 });
+   |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[E0201]: expected `M`, found `Int`
+  --> src/main.tsr:11:16
+   |
+11 |     val c: M = f(M { n: 1 });
+   |                ^^^^^^^^^^^^^
+

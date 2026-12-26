@@ -1,0 +1,6 @@
+std: 104 files lowered, 0 with errors; 3141 bodies, 0 refused, 0 unsupported
+examples: 47 files lowered, 27 with errors; 238 bodies, 0 refused, 0 unsupported
+
+unsupported:
+
+ownership errors:

@@ -1,0 +1,46 @@
+  ✗ panics  0.0 ms
+  ✗ returns an error  0.0 ms
+  ✗ a function breaks `requires`  0.0 ms
+  ✗ too few fit  0.0 ms
+  ✗ the filter gives nothing  0.0 ms
+  ✗ a generator panics  0.0 ms
+  ✗ snapshot  0.0 ms
+── panics ── src/main.tsr:21
+  fails for:
+    xs: []
+  panic: index 2 is out of bounds for length 0
+    at src/main.tsr:21:48 in `test "panics"`
+  input 1 of 100
+── returns an error ── src/main.tsr:22
+  fails for:
+    s: ""
+  error: empty string
+  input 1 of 100
+── a function breaks `requires` ── src/main.tsr:23
+  fails for:
+    n: 1
+  panic: contract violated: requires `n % 2 == 0` of `half`
+    message:  even
+    values:   n = 1
+    caller:   src/main.tsr:6:33  <- blamed
+    callee:   src/main.tsr:5:4
+    at src/main.tsr:6:33 in `calls_half`
+    at src/main.tsr:23:66 in `test "a function breaks `requires`"`
+  input 3 of 100, made smaller in 62 steps
+── too few fit ── src/main.tsr:24
+  the test tried too little: it ran for 0 inputs, and `where`, `filter` or `requires` left out 1001
+  generate the inputs so that more of them fit, for example with `gen.range`
+── the filter gives nothing ── src/main.tsr:25
+  the test tried too little: it ran for 0 inputs, and `where`, `filter` or `requires` left out 1001
+  generate the inputs so that more of them fit, for example with `gen.range`
+── a generator panics ── src/main.tsr:26
+  panic: a generator panicked: index -51431823868454059 is out of bounds for length 2
+    at src/main.tsr:26:65 in `test "a generator panics".{closure 0}`
+    at src/main.tsr:26:1 in `test "a generator panics"`
+── snapshot ── src/main.tsr:27
+  fails for:
+    n: 0
+  expect_snapshot(n)  (line 27)
+    snapshot: a property test has another text for each input
+  input 1 of 100
+0 passed, 7 failed (0.0 ms)

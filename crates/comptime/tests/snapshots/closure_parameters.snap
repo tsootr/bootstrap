@@ -1,0 +1,9 @@
+== patterns, and parameters without `mut`
+[(a, 1), (b, 2)]
+[3, 7]
+[1n]
+1z
+(2, a!)
+[(own, 11)]
+3
+

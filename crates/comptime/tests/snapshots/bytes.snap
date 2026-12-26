@@ -1,0 +1,19 @@
+== literals, numbers, slices and text
+22 16 -2 1.5 -0.5 33 none none
+504e47
+b"literal" 7
+b"a\n\"\0" 4
+Bytes(0010feff) 4
+b"abcd" 22 22 22
+ok err(Utf8Error { at: 1 }) 7
+Bytes(68c3a9) true true get empty other
+b"g"
+b"abc"
+b"def"
+6162 6263 6364
+97 122 [121, 122] none true
+some(1)
+b"txt"
+panic: a number of 4 bytes at 0 is out of bounds for length 3
+  at test.tsr:31:13 in `main`
+

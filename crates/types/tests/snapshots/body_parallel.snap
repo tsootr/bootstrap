@@ -1,0 +1,62 @@
+error[E0702]: `Bad` isn't in the error set of `no_fails`
+  --> src/main.tsr:5:23
+   |
+ 5 | fn no_fails() -> () { parallel for i in 0..2 { _ = try even(i); } }
+   |                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   = help: add `fails Bad` to `no_fails`
+   = note: `no_fails` has no `fails` clause, so it can't fail
+
+error[E0701]: unhandled failure: `even` fails with `Bad`
+  --> src/main.tsr:6:59
+   |
+ 6 | fn unhandled() -> () fails Bad { parallel for i in 0..2 { even(i); } }
+   |                                                           ^^^^
+   = help: mark the call with `try`, or handle the error with `catch`
+
+error[E0207]: `break` can't leave a pass of a `parallel for`
+  --> src/main.tsr:8:30
+   |
+ 8 |     parallel for i in 0..2 { break; }
+   |                              ^^^^^
+   = help: `return` ends the pass
+   = note: the passes are tasks that run at the same time
+
+error[E0207]: `continue` can't leave a pass of a `parallel for`
+  --> src/main.tsr:9:75
+   |
+ 9 |     outer: for k in 0..2 { parallel for i in 0..2 { if i == 0 { return; } continue outer; } }
+   |                                                                           ^^^^^^^^
+   = help: `return` ends the pass
+   = note: the passes are tasks that run at the same time
+
+error[E0201]: expected `()`, found an integer literal
+  --> src/main.tsr:10:37
+   |
+10 |     parallel for i in 0..2 { return 1; }
+   |                                     ^
+
+error[E0201]: expected `Int`, found `Str`
+  --> src/main.tsr:15:21
+   |
+15 |     parallel(chunk: "x") for i in 0..2 {}
+   |                     ^^^
+
+error[E0203]: `parallel` takes only `chunk:` and `workers:`
+  --> src/main.tsr:16:14
+   |
+16 |     parallel(jobs: 2, 3) for i in 0..2 {}
+   |              ^^^^^^^
+
+error[E0203]: `parallel` takes only `chunk:` and `workers:`
+  --> src/main.tsr:16:23
+   |
+16 |     parallel(jobs: 2, 3) for i in 0..2 {}
+   |                       ^
+
+error[E0903]: `spawn` outside a `scope`
+  --> src/main.tsr:17:30
+   |
+17 |     parallel for i in 0..2 { spawn 1; }
+   |                              ^^^^^
+   = help: wrap the tasks in `scope { … }`
+

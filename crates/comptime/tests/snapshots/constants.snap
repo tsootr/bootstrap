@@ -1,0 +1,35 @@
+== constants of each kind
+10240 20480 [a, b] 9 some(36) 20480 some(o)
+a
+b
+2
+
+== lengths and parameters
+3 [7, 7, 7] 1996959894 603 2103
+[9, 9, 9, 9] [6, 6, 6] 5505
+5 6
+[1, 2]
+45
+
+== if comptime ends a recursion
+10 25 0
+
+== a pattern for any length
+4 13
+
+== inside closures and methods
+3 6 [3, 6]
+
+== a constant is not changed
+[b, a, c] [b, a]
+b
+a
+b
+
+== lengths that need running code
+[[1, 1, 1, 1], [1, 1, 1, 1]] 5
+
+== a length from an expression
+[7, 7, 7, 7] 8 6
+[0, 0, 0]
+

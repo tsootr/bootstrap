@@ -1,0 +1,42 @@
+error[E0211]: `&` is written only before the argument of a `mut` parameter, and before a value that is matched
+  --> src/main.tsr:3:36
+   |
+ 3 | fn g(xs: List<Int>) -> List<Int> { &xs }
+   |                                    ^^^
+   = help: a borrow can't be kept in a variable or returned
+
+error[E0120]: loop variable `k` can't be changed
+  --> src/main.tsr:6:27
+   |
+ 6 |     for mut (k, v) in m { k = "z"; }
+   |              - declared here
+   |                           ^
+
+error[E0120]: an entry of a map can't be changed as a whole, because of its key
+  --> src/main.tsr:7:13
+   |
+ 7 |     for mut e in m { }
+   |             ^
+   = help: write `for mut (key, value) in …`, and change the value
+
+error[E0604]: `V` doesn't implement `Copy`
+  --> src/main.tsr:8:14
+   |
+ 8 |     for e in m { }
+   |              ^
+   = note: one name for a key and its value is a copy of both; `for (key, value) in …` copies nothing
+
+error[E0120]: loop variable `v` can't be changed
+  --> src/main.tsr:9:23
+   |
+ 9 |     for (k, v) in m { v.n = 3; m.clear(); }
+   |             - declared here
+   |                       ^
+
+error[E0211]: `&` is written only before the argument of a `mut` parameter, and before a value that is matched
+  --> src/main.tsr:13:13
+   |
+13 |     mut o = &n;
+   |             ^^
+   = help: a borrow can't be kept in a variable or returned
+

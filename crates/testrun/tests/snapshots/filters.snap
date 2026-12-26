@@ -1,0 +1,21 @@
+filter: port
+  ✓ port [input="1", want=1]  0.0 ms
+  ✓ port [input="2", want=2]  0.0 ms
+  ✓ port / closed  0.0 ms
+3 passed (0.0 ms)
+
+filter: port /
+  ✓ port / closed  0.0 ms
+1 passed (0.0 ms)
+
+filter: port [input="2
+  ✓ port [input="2", want=2]  0.0 ms
+1 passed (0.0 ms)
+
+filter: [input="1
+  ✓ port [input="1", want=1]  0.0 ms
+1 passed (0.0 ms)
+
+filter: nothing
+0 passed (0.0 ms)
+

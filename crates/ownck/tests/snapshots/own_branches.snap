@@ -1,0 +1,219 @@
+fn ~.one_way(c: Bool) -> () [owned] {
+    val f: File
+    mut _2: Bool
+bb0:
+    live _2
+    v11 = const false : Bool
+    store.init _2, v11
+    v0 = const "a" : Str
+    v1 = call ~.file(v0) : File cleanup bb4
+    drop v0
+    live f
+    v12 = const false : Bool
+    store.init _2, v12
+    store.init f, v1
+    v13 = const true : Bool
+    store.init _2, v13
+    v2 = load.copy c : Bool
+    branch v2 ? bb3 : bb2
+bb1:
+    v7 = const () : ()
+    v8 = const "end" : Str
+    v9 = call ~.log(v8) : () cleanup bb8
+    drop v8
+    v10 = const () : ()
+    v15 = load.copy _2 : Bool
+    branch v15 ? bb9 : bb10
+bb2:
+    v6 = const () : ()
+    goto bb1
+bb3:
+    v3 = load.move f : File
+    v16 = const false : Bool
+    store.init _2, v16
+    v4 = call ~.keep(own v3) : ()
+    v5 = const () : ()
+    goto bb1
+bb4: cleanup
+    drop v0
+    resume
+bb5: cleanup
+    drop f
+    goto bb7
+bb6: cleanup
+    goto bb7
+bb7: cleanup
+    resume
+bb8: cleanup
+    drop v8
+    v14 = load.copy _2 : Bool
+    branch v14 ? bb5 : bb6
+bb9:
+    drop f
+    goto bb11
+bb10:
+    goto bb11
+bb11:
+    dead f
+    return v10
+}
+
+fn ~.both_ways(c: Bool) -> () [owned] {
+    val f: File
+bb0:
+    v0 = const "a" : Str
+    v1 = call ~.file(v0) : File cleanup bb4
+    drop v0
+    live f
+    store.init f, v1
+    v2 = load.copy c : Bool
+    branch v2 ? bb3 : bb2
+bb1:
+    v9 = const () : ()
+    v10 = const () : ()
+    dead f
+    return v10
+bb2:
+    v6 = load.move f : File
+    v7 = call ~.keep(own v6) : ()
+    v8 = const () : ()
+    goto bb1
+bb3:
+    v3 = load.move f : File
+    v4 = call ~.keep(own v3) : ()
+    v5 = const () : ()
+    goto bb1
+bb4: cleanup
+    drop v0
+    resume
+}
+
+fn ~.late(c: Bool) -> Int [owned] {
+    val f: File
+bb0:
+    live f
+    v0 = load.copy c : Bool
+    branch v0 ? bb3 : bb2
+bb1:
+    v7 = const () : ()
+    v8 = call std/prelude.Str.len(read f.name) : Int cleanup bb4
+    drop f
+    dead f
+    return v8
+bb2:
+    v4 = const "b" : Str
+    v5 = call ~.file(v4) : File cleanup bb5
+    drop v4
+    store.init f, v5
+    v6 = const () : ()
+    goto bb1
+bb3:
+    v1 = const "a" : Str
+    v2 = call ~.file(v1) : File cleanup bb6
+    drop v1
+    store.init f, v2
+    v3 = const () : ()
+    goto bb1
+bb4: cleanup
+    drop f
+    resume
+bb5: cleanup
+    drop v4
+    resume
+bb6: cleanup
+    drop v1
+    resume
+}
+
+fn ~.maybe_replaced(c: Bool) -> () [owned] {
+    mut f: File
+    mut _2: Bool
+bb0:
+    live _2
+    v11 = const false : Bool
+    store.init _2, v11
+    v0 = const "a" : Str
+    v1 = call ~.file(v0) : File cleanup bb4
+    drop v0
+    live f
+    v12 = const false : Bool
+    store.init _2, v12
+    store.init f, v1
+    v13 = const true : Bool
+    store.init _2, v13
+    v2 = load.copy c : Bool
+    branch v2 ? bb3 : bb2
+bb1:
+    v7 = const () : ()
+    v8 = const "b" : Str
+    v9 = call ~.file(v8) : File cleanup bb8
+    drop v8
+    v15 = load.copy _2 : Bool
+    branch v15 ? bb9 : bb10
+bb2:
+    v6 = const () : ()
+    goto bb1
+bb3:
+    v3 = load.move f : File
+    v17 = const false : Bool
+    store.init _2, v17
+    v4 = call ~.keep(own v3) : ()
+    v5 = const () : ()
+    goto bb1
+bb4: cleanup
+    drop v0
+    resume
+bb5: cleanup
+    drop f
+    goto bb7
+bb6: cleanup
+    goto bb7
+bb7: cleanup
+    resume
+bb8: cleanup
+    drop v8
+    v14 = load.copy _2 : Bool
+    branch v14 ? bb5 : bb6
+bb9:
+    drop f
+    goto bb11
+bb10:
+    goto bb11
+bb11:
+    store.init f, v9
+    v16 = const true : Bool
+    store.init _2, v16
+    v10 = const () : ()
+    drop f
+    dead f
+    return v10
+}
+
+fn ~.early(c: Bool) -> Int [owned] {
+    val f: File
+bb0:
+    v0 = const "a" : Str
+    v1 = call ~.file(v0) : File cleanup bb3
+    drop v0
+    live f
+    store.init f, v1
+    v2 = load.copy c : Bool
+    branch v2 ? bb2 : bb1
+bb1:
+    v5 = const () : ()
+    v6 = const () : ()
+    v7 = load.move f : File
+    v8 = call ~.keep(own v7) : ()
+    v9 = const 2 : Int
+    dead f
+    return v9
+bb2:
+    v3 = const 1 : Int
+    drop f
+    dead f
+    return v3
+bb3: cleanup
+    drop v0
+    resume
+}
+

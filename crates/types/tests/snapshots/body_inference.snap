@@ -1,0 +1,19 @@
+error: nothing says what the type of `e` is: only `List<_>` is known
+a: Int
+b: Float
+c: Int
+s: Str
+xs: List<Int>
+first: Int
+m: Map<Str, Int>
+v: Option<Int>
+w: Int
+t: (Int, Str)
+p: Int
+q: Str
+n: UInt8
+o: Option<Int>
+e: List<_>
+r: Range<Int>
+i: Int
+j: Int

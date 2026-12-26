@@ -1,0 +1,182 @@
+== closures
+21
+6
+
+== errors shown with `Debug`
+Other(cause: Missing { name: "a" })
+Missing { name: "a" } no file a
+Context { text: "at start", cause: Other(cause: Missing { name: "a" }) }
+
+== traits as types
+square 9
+shape 10
+
+== a `mut` parameter of a trait type
+16
+12
+4
+
+== conversions to trait types
+sq 1
+re 6
+16 0 2
+4 6 9 12
+25
+re
+36
+49 49
+8
+
+== conversions that borrow
+9 q q 9 18 3
+false
+4 16 1 l
+d 25 25
+3 3 abc
+[some(4)] [some(x)]
+end
+drop d
+drop l
+drop a
+drop b
+drop q
+
+== methods of trait types that return `Self`
+drop a'
+3 3 3 3 3
+drop n'
+next 4 4
+drop n
+half 3
+no
+drop a'
+drop a'
+drop a'
+drop a''
+drop a'
+drop a
+-
+drop b'
+4 4 4 4 4
+none
+half 1
+both 1
+drop h
+drop h
+drop b'
+drop b'
+drop b''
+drop b'
+drop b
+-
+2 2 2 2 2
+next 3 3
+half 2
+no
+7 7 7 7 7
+next 8 8
+half 7
+both 7
+list 5 3
+opt 1
+guard 1
+drop z''
+drop z''
+box 1
+drop z'
+drop z''
+drop z'
+drop z
+
+== wrappers read as trait types
+4 9 16 b r 4 9 2
+25 d 25 d 25
+36 n 36
+drop t
+49
+3 abc abc
+64 81 l
+3 3
+4 4
+end
+drop l
+drop h
+drop n
+drop d
+drop a
+drop r
+drop b
+
+== function values that are converted and borrowed
+6 6 7 12
+3 6 6
+10 10
+8 8 6
+drop n
+6
+end
+
+== values of trait types in generic code
+drop b
+drop a
+12 5 7 30 1
+drop d
+drop c
+99 98 0 30 30
+false
+drop e
+30
+[4, 6]
+10
+6
+
+== type parameters with the names of the trait's
+5 1 2 3 s 10 (1, b)
+[2] 4
+
+== constants of traits
+7 100 15 13 15 9
+(one, 4, true, 2) 14 8 7
+8 103 108
+[1, 2, 3] [1, 2]
+
+== methods written in the terms of the `impl`
+(1, x) m! [4] 5
+n7 3 4
+
+== associated types that a bound fixes
+0 -3
+4 7 6
+7 2 some(8)
+3 3.5
+
+== bounds of associated types
+V { n: 4 } 5 5 <5> v8
+4 some(V { n: 3 }) true
+
+== derives of recursive and generic types
+true false Node { value: 1, next: some(Node { value: 0, next: none }) }
+true Branch("x", [Leaf, Branch("y", [])])
+some(5) 4 Off
+true
+caught io
+bad s "s" Bad("s") io true low   7
+
+== associated types of trait types
+some(1) some(2) 3 9
+some(a)
+
+== generic code
+Int Str
+some(9) some(b)
+
+== a subscript
+8 [0, 0, 0, 8]
+
+== a capability
+5 6
+8 6
+
+== a tree read through boxes
+14
+

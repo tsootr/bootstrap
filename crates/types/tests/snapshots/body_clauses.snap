@@ -1,0 +1,76 @@
+error[E1701]: a `requires` clause changes `n`
+  --> src/main.tsr:7:57
+   |
+ 7 | fn changes(mut n: Int, mut a: Acc) -> () requires bump(&n) ensures a.add() { n += 1; a.n = 1; }
+   |                                                         ^
+
+error[E1701]: an `ensures` clause changes `a`
+  --> src/main.tsr:7:68
+   |
+ 7 | fn changes(mut n: Int, mut a: Acc) -> () requires bump(&n) ensures a.add() { n += 1; a.n = 1; }
+   |                                                                    ^
+
+error[E0124]: no value `old` in scope
+  --> src/main.tsr:8:38
+   |
+ 8 | fn wrong_old(n: Int) -> Int requires old(n) == 1
+   |                                      ^^^
+   = help: `old` is only available in `ensures` clauses
+
+error[E0124]: no value `result` in scope
+  --> src/main.tsr:9:17
+   |
+ 9 |     ensures old(result) == 1, old() == 1, old(n, n) == 1, [1].all(fn(k) => old(k) == 1), old(old(n)) == 1 { n }
+   |                 ^^^^^^
+   = help: `old(…)` is computed when the function is entered: it can use the parameters only
+
+error[E0203]: `old` takes one expression
+  --> src/main.tsr:9:31
+   |
+ 9 |     ensures old(result) == 1, old() == 1, old(n, n) == 1, [1].all(fn(k) => old(k) == 1), old(old(n)) == 1 { n }
+   |                               ^^^
+
+error[E0203]: `old` takes one expression
+  --> src/main.tsr:9:43
+   |
+ 9 |     ensures old(result) == 1, old() == 1, old(n, n) == 1, [1].all(fn(k) => old(k) == 1), old(old(n)) == 1 { n }
+   |                                           ^^^
+
+error[E0124]: no value `k` in scope
+  --> src/main.tsr:9:80
+   |
+ 9 |     ensures old(result) == 1, old() == 1, old(n, n) == 1, [1].all(fn(k) => old(k) == 1), old(old(n)) == 1 { n }
+   |                                                                                ^
+   = help: `old(…)` is computed when the function is entered: it can use the parameters only
+
+error[E0124]: no value `old` in scope
+  --> src/main.tsr:9:94
+   |
+ 9 |     ensures old(result) == 1, old() == 1, old(n, n) == 1, [1].all(fn(k) => old(k) == 1), old(old(n)) == 1 { n }
+   |                                                                                              ^^^
+   = help: `old(…)` is computed when the function is entered: it can use the parameters only
+
+error[E1701]: the contract `writes` changes `a`
+  --> src/main.tsr:10:27
+   |
+10 | contract writes(a: Acc) = a.add();
+   |                           ^
+
+error[E1701]: the invariant of `Inv` changes `n`
+  --> src/main.tsr:11:38
+   |
+11 | struct Inv { n: Int, invariant bump(&n), }
+   |                                      ^
+
+error[E0201]: expected `Int`, found `Str`
+  --> src/main.tsr:12:50
+   |
+12 | trait T { fn f(self, n: Int) -> Int requires n > "a" ensures missing; }
+   |                                                  ^^^
+
+error[E0124]: no value `missing` in scope
+  --> src/main.tsr:12:62
+   |
+12 | trait T { fn f(self, n: Int) -> Int requires n > "a" ensures missing; }
+   |                                                              ^^^^^^^
+

@@ -1,0 +1,50 @@
+  ✗ an error with a cause  0.0 ms
+  ✗ active functions  0.0 ms
+  ✓ after the others  0.0 ms
+  ✓ rows [a=1]  0.0 ms
+  ✗ rows [a=2]  0.0 ms
+  ✗ inputs  0.0 ms
+  ✗ seven inputs  0.0 ms
+── an error with a cause ── src/main.tsr:33
+  error: can't read the configuration
+  caused by: bad digit x at 1
+── active functions ── src/main.tsr:34
+  panic: no 2
+    at src/main.tsr:25:27 in `inner`
+    at src/main.tsr:26:28 in `outer`
+    at src/main.tsr:34:31 in `test "active functions"`
+── rows [a=2] ── src/main.tsr:37
+  expect(a == hidden.n)  (line 37)
+    a:        2
+    hidden.n: 3
+  output:
+    table
+── inputs ── src/main.tsr:38
+  fails for:
+    n: 0
+  expect(n != 0)  (line 38)
+    n: 0
+  input 1 of 100
+── seven inputs ── src/main.tsr:40
+  fails for:
+    n: 0
+  expect(n != 0)  (line 40)
+    n: 0
+  input 1 of 7
+2 passed, 5 failed (0.0 ms)
+== 9 inputs
+  ✗ inputs  0.0 ms
+  ✗ seven inputs  0.0 ms
+── inputs ── src/main.tsr:38
+  fails for:
+    n: 0
+  expect(n != 0)  (line 38)
+    n: 0
+  input 1 of 9; to repeat it, use --cases 9
+── seven inputs ── src/main.tsr:40
+  fails for:
+    n: 0
+  expect(n != 0)  (line 40)
+    n: 0
+  input 1 of 9; to repeat it, use --cases 9
+0 passed, 2 failed (0.0 ms)

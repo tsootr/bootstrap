@@ -1,0 +1,7 @@
+error[E1903]: only a package with `[interop] c = true` can call C
+  --> src/main.tsr:1:2
+   |
+ 1 | @extern(c, "abs")
+   |  ^^^^^^
+   = help: add it to `tsootr.toml`, or use a package that wraps the library
+

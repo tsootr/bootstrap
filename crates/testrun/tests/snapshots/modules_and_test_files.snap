@@ -1,0 +1,7 @@
+  ✓ root  0.0 ms
+  ✓ root  0.0 ms
+  ✗ private items  0.0 ms
+── private items ── src/shop/cart_test.tsr:1
+  panic: assertion failed
+    at src/shop/cart_test.tsr:1:24 in `test "private items"`
+2 passed, 1 failed (0.0 ms)

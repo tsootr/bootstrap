@@ -1,0 +1,249 @@
+== values that fail
+error[E1305]: the value of `A` depends on itself
+  --> test.tsr:2:14
+   |
+ 2 | val A: Int = B + 1;
+   |              ^^^^^
+
+error[E1302]: the value of `D` panicked: division by zero
+  --> test.tsr:5:18
+   |
+ 5 | val D: Int = 1 / zero();
+   |                  ^^^^^^
+
+error[E1303]: the value of `E1` took more than 10000000 steps
+  --> test.tsr:6:15
+   |
+ 6 | val E1: Int = forever();
+   |               ^^^^^^^^^
+   = help: if it does end, raise `comptime_steps` under `[build]` in `tsootr.toml`
+
+error[E1304]: a constant can't hold a `Cell<Int>`
+  --> test.tsr:7:20
+   |
+ 7 | val F: Cell<Int> = Cell.new(1);
+   |                    ^^^^^^^^^^^
+   = help: create the value while the program runs, and pass it where it is needed
+
+error[E1302]: the value of `H` panicked: index 5 is out of bounds for length 2
+  --> test.tsr:9:9
+   |
+ 9 | val H = [1, 2][zero() + 5];
+   |         ^^^^^^^^^^^^^^^^^^
+
+error[E1302]: the value of `G` calls functions too deeply: stack overflow
+  --> test.tsr:13:27
+   |
+13 | fn deep(n: Int) -> Int => deep(n + 1) + 1;
+   |                           ^^^^^^^^^^^
+
+error[E1302]: the value of `I` panicked: no number: invalid digit 'x' at position 0
+  --> test.tsr:14:56
+   |
+10 | val I: Int = parse("x");
+   |              ---------- called in `I`
+14 | fn parse(s: Str) -> Int => s.parse<Int>() catch { e => panic("no number: {e}") };
+   |                                                        ^^^^^^^^^^^^^^^^^^^^^^^
+
+== not known
+error[E0410]: `x` is not known at compile time
+  --> test.tsr:12:22
+   |
+11 |     val x = 3;
+   |         - it gets its value while the program runs
+12 |     val y = comptime x + 1;
+   |                      ^
+
+error[E0410]: `x` can't be the length of an array
+  --> test.tsr:13:17
+   |
+13 |     val z = [0; x];
+   |                 ^
+   = help: a length is an integer, a module-level `val`, or a length or `comptime` parameter; `List.from_fn` makes a list of any length
+
+error[E0410]: `x` is not known at compile time
+  --> test.tsr:14:18
+   |
+14 |     println(fill(x));
+   |                  ^
+   = help: pass a literal, a constant or another `comptime` parameter, or an expression of those after `comptime`
+
+== circles
+error[E1305]: the value of `S` depends on itself
+  --> test.tsr:2:9
+   |
+ 2 | val S = f();
+   |         ^^^
+
+error[E1305]: the value of `T` depends on itself
+  --> test.tsr:4:14
+   |
+ 4 | val T: Int = comptime g();
+   |              ^^^^^^^^^^^^
+
+== lengths
+error[E0201]: a length can't be negative, and `NEGATIVE` is -1
+  --> test.tsr:7:24
+   |
+ 7 | fn written(a: Row<Int, NEGATIVE>, b: [Int; NEGATIVE]) -> () {}
+   |                        ^^^^^^^^
+
+error[E0201]: a length can't be negative, and `NEGATIVE` is -1
+  --> test.tsr:7:44
+   |
+ 7 | fn written(a: Row<Int, NEGATIVE>, b: [Int; NEGATIVE]) -> () {}
+   |                                            ^^^^^^^^
+
+error[E0201]: a length can't be negative, and `COMPUTED` is -3
+  --> test.tsr:8:25
+   |
+ 8 | fn computed(a: Row<Int, COMPUTED>) -> () {}
+   |                         ^^^^^^^^
+
+error[E0201]: a length can't be negative, and `NEGATIVE` is -1
+  --> test.tsr:10:35
+   |
+10 | fn main() -> () { val a: Row<Int, NEGATIVE> = Row { cells: [] }; }
+   |                                   ^^^^^^^^
+
+== in the function that is called
+error[E1304]: a constant can't hold a `Rc<Int>`
+  --> test.tsr:8:13
+   |
+ 8 |     println(comptime Rc.new(1).copy());
+   |             ^^^^^^^^^^^^^^^^^^^^^^^^^
+   = help: create the value while the program runs, and pass it where it is needed
+
+error[E1302]: the `comptime` expression panicked: division by zero
+  --> test.tsr:9:27
+   |
+ 9 |     println(comptime 1 / (2 - 2));
+   |                           ^^^^^
+
+error[E1302]: K must be positive
+  --> test.tsr:10:13
+   |
+ 3 |     comptime assert(k > 0, "K must be positive");
+   |              ----------------------------------- checked here
+10 |     println(fill(0));
+   |             ^^^^^^^
+   = note: checked in `fill` with k = 0
+
+error[E1302]: K must be positive
+  --> test.tsr:11:13
+   |
+ 3 |     comptime assert(k > 0, "K must be positive");
+   |              ----------------------------------- checked here
+11 |     println(outer(-1));
+   |             ^^^^^^^^^
+   = note: checked in `fill` with k = -1
+
+== lengths that differ
+error[E0201]: expected an array of 3 items, found 2
+  --> test.tsr:8:26
+   |
+ 8 |     val a: [Int; SIZE] = [1, 2];
+   |                          ^^^^^^
+
+error[E0201]: expected an array of 3 items, found 1
+  --> test.tsr:9:24
+   |
+ 9 |     val r = R { items: [1] };
+   |                        ^^^
+
+error[E0201]: expected an array of 3 items, found 2
+  --> test.tsr:10:10
+   |
+10 |     take([1, 2]);
+   |          ^^^^^^
+
+error[E0201]: expected `4`, found `3`
+  --> test.tsr:11:28
+   |
+11 |     val b: [Int; 4] = fill(3);
+   |                            ^
+
+== a function that a constant needs is wrong
+error[E0201]: expected `Int`, found `Str`
+  --> test.tsr:3:21
+   |
+ 3 | fn size() -> Int => "x";
+   |                     ^^^
+
+== names without a value
+error[E0124]: no value `NOPE` in scope
+  --> test.tsr:2:14
+   |
+ 2 | val A: [Int; NOPE] = [1; NOPE];
+   |              ^^^^
+
+error[E0124]: no value `NOPE` in scope
+  --> test.tsr:2:26
+   |
+ 2 | val A: [Int; NOPE] = [1; NOPE];
+   |                          ^^^^
+
+error[E0410]: `f` can't be the length of an array
+  --> test.tsr:3:23
+   |
+ 3 | fn f(n: Int) -> [Int; f] { [0; n + 1] }
+   |                       ^
+   = help: a length is an integer, a module-level `val`, or a length or `comptime` parameter
+
+error[E0410]: `n + 1` can't be the length of an array
+  --> test.tsr:3:32
+   |
+ 3 | fn f(n: Int) -> [Int; f] { [0; n + 1] }
+   |                                ^^^^^
+   = help: a length is an integer, a module-level `val`, or a length or `comptime` parameter; `List.from_fn` makes a list of any length
+
+== no end
+error[E1303]: `grow` needs more than 256 copies of itself
+  --> test.tsr:3:27
+   |
+ 2 | fn grow(comptime n: Int) -> Int => grow(comptime n + 1);
+   |                                    -------------------- checked here
+ 3 | fn main() -> () { println(grow(0)); }
+   |                           ^^^^^^^
+   = help: end the calls with `if comptime`
+   = note: checked in `grow` with n = 255
+
+== types
+error[E1304]: a constant can't hold a function value `fn(Int) -> Int`
+  --> test.tsr:2:25
+   |
+ 2 | val A: fn(Int) -> Int = fn(x) => x;
+   |                         ^^^^^^^^^^
+   = help: create the value while the program runs, and pass it where it is needed
+
+error[E1304]: a constant can't hold a value with a `drop` method, `Noisy`
+  --> test.tsr:5:9
+   |
+ 5 | val B = [Noisy(1)];
+   |         ^^^^^^^^^^
+   = help: create the value while the program runs, and pass it where it is needed
+
+error[E1304]: a constant can't hold a `Rc<Int>`
+  --> test.tsr:6:26
+   |
+ 6 | val C: Option<Rc<Int>> = none;
+   |                          ^^^^
+   = help: create the value while the program runs, and pass it where it is needed
+
+== no capabilities
+error[E1001]: code that runs during compilation has no `Stdio`
+  --> test.tsr:3:14
+   |
+ 3 | val A: Int = hello();
+   |              ^^^^^
+   |              ----- `hello` uses `Stdio`
+   = help: compute the value while the program runs
+
+error[E1001]: code that runs during compilation has no `Stdio`
+  --> test.tsr:4:36
+   |
+ 4 | fn main() -> () { val b = comptime hello(); }
+   |                                    ^^^^^
+   |                                    ----- `hello` uses `Stdio`
+   = help: compute the value while the program runs
+

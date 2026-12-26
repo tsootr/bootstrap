@@ -1,0 +1,56 @@
+error[E0201]: `D` isn't one of the errors here: `A`
+  --> src/main.tsr:8:17
+   |
+ 8 |     f() catch { D => {}, e => {} }
+   |                 ^
+   = help: write `e => …` for every remaining error
+
+error[E0201]: `D.D1` isn't one of the errors here: `A`
+  --> src/main.tsr:9:17
+   |
+ 9 |     f() catch { D.D1 | .A1 => {}, e => {} }
+   |                 ^^^^
+   = help: write `e => …` for every remaining error
+
+error[E0201]: `.Nope` isn't one of the errors here: `A`
+  --> src/main.tsr:10:17
+   |
+10 |     f() catch { .Nope => {}, _ => {} }
+   |                 ^^^^^
+   = help: write `e => …` for every remaining error
+
+error[E0201]: an arm gives a name to an error with `@`, not `:`
+  --> src/main.tsr:11:17
+   |
+11 |     f() catch { e: A => {} }
+   |                 ^^^^
+   = help: write `e @ A => …`
+
+error[E0201]: `e @ D` isn't one of the errors here: `A`
+  --> src/main.tsr:12:17
+   |
+12 |     f() catch { e @ D => {} }
+   |                 ^^^^^
+   = help: write `e => …` for every remaining error
+
+error[E0126]: `D` isn't in the style of a variable, which is `snake_case`
+  --> src/main.tsr:12:21
+   |
+12 |     f() catch { e @ D => {} }
+   |                     ^
+   = help: call it `d`
+
+error[E0201]: `A.A1` isn't one of the errors here: `Error`
+  --> src/main.tsr:13:17
+   |
+13 |     g() catch { A.A1 => {}, e => {} }
+   |                 ^^^^
+   = help: an `Error` doesn't tell which type it holds: write `e => …`
+
+error[E0201]: `D` isn't one of the errors here: `A`
+  --> src/main.tsr:15:28
+   |
+15 | test "t" { expect_err(f(), D); }
+   |                            ^
+   = help: write `e => …` for every remaining error
+

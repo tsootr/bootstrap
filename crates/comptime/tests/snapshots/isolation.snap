@@ -1,0 +1,9 @@
+== a panic becomes an err
+make a
+drop a
+the task panicked: boom x
+after
+
+== a value
+true
+

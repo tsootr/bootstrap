@@ -1,0 +1,91 @@
+== text, bytes and a constant
+create table users;
+create table links;
+
+3 40 6
+note
+!
+create
+== used by a function that runs during compilation
+3
+== no such file [check]
+error[E1309]: the package has no file `no.txt`
+  --> src/main.tsr:1:22
+   |
+ 1 | val A: Str = comptime.embed_file("no.txt");
+   |                      ^^^^^^^^^^^^^^^^^^^^^
+   = help: the path starts at the directory of `tsootr.toml`
+
+error[E1309]: the package has no file `src`
+  --> src/main.tsr:2:47
+   |
+ 2 | fn main() -> () { println(A); println(comptime.embed_file("src").len()); }
+   |                                               ^^^^^^^^^^^^^^^^^^
+   = help: the path starts at the directory of `tsootr.toml`
+
+2 errors
+== outside the package [check]
+error[E1309]: `../../../../../../../../../../etc/hostname` is outside the package
+  --> src/main.tsr:1:35
+   |
+ 1 | fn main() -> () { println(comptime.embed_file("../../../../../../../../../../etc/hostname")); println(comptime.embed_bytes("/etc/hostname").len()); }
+   |                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   = help: the path starts at the directory of `tsootr.toml`
+
+error[E1309]: `/etc/hostname` is outside the package
+  --> src/main.tsr:1:111
+   |
+ 1 | fn main() -> () { println(comptime.embed_file("../../../../../../../../../../etc/hostname")); println(comptime.embed_bytes("/etc/hostname").len()); }
+   |                                                                                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   = help: the path starts at the directory of `tsootr.toml`
+
+2 errors
+== the path is a literal [check]
+error[E1309]: the path of an embedded file is one string literal
+  --> src/main.tsr:3:21
+   |
+ 3 |     println(comptime.embed_file(NAME));
+   |                     ^^^^^^^^^^^^^^^^^
+   = help: the compiler reads the file before it runs any code
+
+error[E1309]: the path of an embedded file is one string literal
+  --> src/main.tsr:4:21
+   |
+ 4 |     println(comptime.embed_file("{NAME}"));
+   |                     ^^^^^^^^^^^^^^^^^^^^^
+   = help: the compiler reads the file before it runs any code
+
+error[E1309]: the path of an embedded file is one string literal
+  --> src/main.tsr:5:21
+   |
+ 5 |     println(comptime.embed_file());
+   |                     ^^^^^^^^^^^^^
+   = help: the compiler reads the file before it runs any code
+
+error[E1309]: the path of an embedded file is one string literal
+  --> src/main.tsr:6:21
+   |
+ 6 |     println(comptime.embed_bytes("a.txt", "b.txt").len());
+   |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   = help: the compiler reads the file before it runs any code
+
+4 errors
+== the type is that of the function [check]
+error[E0201]: expected `Bytes`, found `Str`
+  --> src/main.tsr:1:16
+   |
+ 1 | val A: Bytes = comptime.embed_file("a.txt");
+   |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   = help: only a literal converts by itself; write `Bytes.from(…)`
+
+error[E0201]: expected `Str`, found `Bytes`
+  --> src/main.tsr:2:14
+   |
+ 2 | val B: Str = comptime.embed_bytes("a.txt");
+   |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+2 errors
+== a member of a workspace has its own files [test]
+  ✓ it is there
+
+1

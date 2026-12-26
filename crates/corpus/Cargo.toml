@@ -1,0 +1,16 @@
+[package]
+name = "corpus"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+base.workspace = true
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "tsootr-corpus"
+path = "src/main.rs"

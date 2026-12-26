@@ -1,0 +1,164 @@
+fn ~.show_len(s: Str) -> Int [raw] {
+    mut i: Int
+bb0:
+    live i
+    v0 = const 0 : Int
+    store.any i, v0
+    goto bb1
+bb1:
+    v1 = load.use i : Int
+    v2 = const 10 : Int
+    v3 = lt v1, v2 : Bool
+    branch v3 ? bb2 : bb3
+bb2:
+    v4 = const 1 : Int
+    v5 = add v1, v4 : Int
+    store.any i, v5
+    goto bb1
+bb3:
+    v6 = load.use i : Int
+    dead i
+    return v6
+}
+
+fn ~.show_len(s: Str) -> Int [owned] {
+    mut i: Int
+bb0:
+    live i
+    v0 = const 0 : Int
+    store.init i, v0
+    goto bb1
+bb1:
+    v1 = load.copy i : Int
+    v2 = const 10 : Int
+    v3 = lt v1, v2 : Bool
+    branch v3 ? bb2 : bb3
+bb2:
+    v4 = const 1 : Int
+    v5 = add v1, v4 : Int
+    store.replace i, v5
+    goto bb1
+bb3:
+    v6 = load.copy i : Int
+    dead i
+    return v6
+}
+
+fn ~.both(s: Str) -> Int fails Closed, ParseError with Notes [owned] {
+bb0:
+    v0 = call ~.parse(read s) : Result<Int, ParseError>
+    switch variant v0 { (ok) => bb1, (err) => bb2 }
+bb1(v1: Int):
+    v2 = const "parsed" : Str
+    v3 = call current Notes.add(v2) : Int
+    drop v2
+    v4 = make (ok) (v1) : Result<Int, Closed, ParseError>
+    return v4
+bb2(v5: ParseError):
+    v6 = widen v5 : Closed, ParseError
+    v7 = make (err) (v6) : Result<Int, Closed, ParseError>
+    return v7
+}
+
+fn ~.take(own s: Str) -> () [owned] {
+    mut _1: Bool
+bb0:
+    live _1
+    v0 = const true : Bool
+    store.init _1, v0
+    v1 = call ~.show_len(read s) : Int cleanup bb6
+    switch v1 { 0 => bb1, 1 => bb2, _ => bb2 }
+bb1:
+    v2 = load.move s : Str
+    v3 = const false : Bool
+    store.replace _1, v3
+    v4 = call ~.take(own v2) : ()
+    goto bb3
+bb2:
+    goto bb3
+bb3:
+    v5 = load.copy _1 : Bool
+    dead _1
+    branch v5 ? bb4 : bb5
+bb4:
+    drop s
+    goto bb5
+bb5:
+    v6 = const () : ()
+    return v6
+bb6: cleanup
+    drop s
+    resume
+}
+
+fn ~.main() -> () with Clock, Net, Fs, Env, Rand, Log, Stdio, Process, Metrics, Gpu [owned] {
+    mut p: Pair
+    mut n: Int
+bb0:
+    live p
+    live n
+    v0 = const "a" : Str
+    v1 = const "b\n" : Str
+    v2 = make (v0, v1) : Pair
+    store.init p, v2
+    v3 = const 0 : Int
+    store.init n, v3
+    v4 = access mut p.left : access mut Str
+    v5 = const "c" : Str
+    store.replace *v4, v5
+    v6 = call ~.show_len(read p.right) : Int
+    end_access v4
+    v7 = call ~.bump(&n) : ()
+    v8 = access n : access Int
+    v9 = closure 0 [read *v8] : fn(Int) -> Int
+    v10 = call value v9(v6) : Int
+    drop v9
+    end_access v8
+    dead n
+    drop p
+    dead p
+    v11 = const () : ()
+    return v11
+}
+
+fn ~.main.{closure 0}(n: Int, x: Int) -> Int [owned] {
+bb0:
+    v0 = load.copy x : Int
+    v1 = load.copy n : Int
+    v2 = add v0, v1 : Int
+    return v2
+}
+
+fn ~.main() -> () with Clock, Net, Fs, Env, Rand, Log, Stdio, Process, Metrics, Gpu [raw] {
+    mut xs: List<Int>
+    mut x: Int
+    val f: fn(Int) -> Int
+bb0:
+    v0 = const 1 : Int
+    v1 = make (v0, v0) : List<Int>
+    live xs
+    store.any xs, v1
+    live x
+    bind mut x = xs[v0]
+    v2 = load.use x : Int
+    v3 = wrapmul v2, v0 : Int
+    store.any x, v3
+    v4 = repeat v0 : [Int; 3]
+    v5 = const "a" : Str
+    v6 = const "b" : Str
+    v7 = concat (v5, v6) : Str
+    live f
+    v8 = call value f(v0) : Int
+    dead f
+    dead x
+    dead xs
+    v9 = const () : ()
+    return v9
+}
+
+fn ~.abort() -> Never [raw] {
+bb0:
+    v0 = call ~.abort() : Never
+    unreachable
+}
+

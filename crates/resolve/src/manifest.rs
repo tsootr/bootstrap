@@ -1,0 +1,672 @@
+//! `tsootr.toml`: its fields, and the checks of `https://github.com/tsootr/reference/blob/main/cli.md`
+//! ("`tsootr.toml`"). Every problem is an `E1204` error at the place it was
+//! written; checking goes on after a problem, so one run reports them all.
+
+use crate::toml::{self, Entry, Item, Table, Value};
+use base::diag::{Diagnostic, codes};
+use base::source::{FileId, Span};
+use db::stable_hash_fields;
+
+/// The language editions this compiler knows.
+pub const EDITIONS: &[&str] = &["2026"];
+
+/// The contents of a `tsootr.toml`.
+#[derive(Clone, Debug, PartialEq, Default)]
+pub struct Manifest {
+    /// `[package]`; absent in a workspace file that describes no package.
+    pub package: Option<PackageInfo>,
+    /// `[dependencies]` and `[dev-dependencies]`, in the order written.
+    pub dependencies: Vec<Dependency>,
+    pub bins: Vec<Bin>,
+    pub build: Build,
+    pub gpu_targets: Vec<String>,
+    /// `[interop] c = true`.
+    pub interop_c: bool,
+    /// `[interop] libs`: the names of C libraries.
+    pub interop_libs: Vec<String>,
+    /// `[lints]`: lint names and levels.
+    pub lints: Vec<(String, LintLevel)>,
+    /// `[workspace] members`, if the file has a `[workspace]` section.
+    pub workspace: Option<Vec<String>>,
+}
+
+/// `[package]`.
+#[derive(Clone, Debug, PartialEq, Default)]
+pub struct PackageInfo {
+    pub name: String,
+    pub version: String,
+    pub edition: String,
+    pub license: Option<String>,
+    pub description: Option<String>,
+}
+
+/// One entry of `[dependencies]` or `[dev-dependencies]`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Dependency {
+    /// The package's path, such as `github.com/acme/stripe`.
+    pub name: String,
+    /// The version requirement, such as `1.4`.
+    pub requirement: String,
+    pub features: Vec<String>,
+    /// From `[dev-dependencies]`: usable only by tests.
+    pub dev: bool,
+    /// Where the name is written.
+    pub span: Span,
+}
+
+/// One `[[bin]]`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Bin {
+    pub name: String,
+    /// Relative to the package directory, with `/` separators.
+    pub main: String,
+    /// Where `main` is written, for the error when the file is missing.
+    pub main_span: Span,
+}
+
+/// `[build]`.
+#[derive(Clone, Debug, PartialEq, Default)]
+pub struct Build {
+    pub targets: Vec<String>,
+    pub std_features: Vec<String>,
+    pub release_lto: Option<bool>,
+    pub comptime_steps: Option<u64>,
+}
+
+/// Whether the system can look for a library with this name: a file name,
+/// without a directory.
+fn is_library(name: &str) -> bool {
+    let ok = |c: char| c.is_ascii_alphanumeric() || "._+-".contains(c);
+    !name.is_empty() && name.chars().all(ok)
+}
+
+/// The level of a lint in `[lints]`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LintLevel {
+    Allow,
+    Warn,
+    Deny,
+}
+
+stable_hash_fields!(Manifest {
+    package,
+    dependencies,
+    bins,
+    build,
+    gpu_targets,
+    interop_c,
+    interop_libs,
+    lints,
+    workspace
+});
+stable_hash_fields!(PackageInfo {
+    name,
+    version,
+    edition,
+    license,
+    description
+});
+stable_hash_fields!(Dependency {
+    name,
+    requirement,
+    features,
+    dev,
+    span
+});
+stable_hash_fields!(Bin {
+    name,
+    main,
+    main_span
+});
+stable_hash_fields!(Build {
+    targets,
+    std_features,
+    release_lto,
+    comptime_steps
+});
+
+impl db::StableHash for LintLevel {
+    fn stable_hash(&self, h: &mut db::StableHasher) {
+        h.write_u64(*self as u64);
+    }
+}
+
+/// Reads a manifest. The diagnostics are empty when it is valid.
+pub fn parse(text: &str, file: FileId) -> (Manifest, Vec<Diagnostic>) {
+    let mut c = Checker {
+        file,
+        diags: Vec::new(),
+    };
+    let root = match toml::parse(text) {
+        Ok(t) => t,
+        Err(e) => {
+            c.error(
+                e.lo,
+                e.hi,
+                format!("`tsootr.toml` isn't valid TOML: {}", e.message),
+            );
+            return (Manifest::default(), c.diags);
+        }
+    };
+    let m = c.manifest(&root);
+    (m, c.diags)
+}
+
+struct Checker {
+    file: FileId,
+    diags: Vec<Diagnostic>,
+}
+
+const SECTIONS: &[&str] = &[
+    "package",
+    "dependencies",
+    "dev-dependencies",
+    "bin",
+    "build",
+    "gpu",
+    "interop",
+    "lints",
+    "workspace",
+];
+
+impl Checker {
+    fn span(&self, lo: u32, hi: u32) -> Span {
+        Span::new(self.file, lo, hi)
+    }
+
+    fn error(&mut self, lo: u32, hi: u32, message: String) -> &mut Diagnostic {
+        let span = self.span(lo, hi);
+        self.diags
+            .push(Diagnostic::error(codes::E1204, span, message));
+        self.diags.last_mut().unwrap()
+    }
+
+    fn unknown(&mut self, e: &Entry, known: &[&str], place: &str) {
+        let what = if place.is_empty() {
+            format!("unknown section `[{}]`", e.key)
+        } else {
+            format!("unknown field `{}` in {place}", e.key)
+        };
+        let close = closest(&e.key, known.iter().copied());
+        let d = self.error(e.key_lo, e.key_hi, what);
+        if let Some(k) = close {
+            d.help.push(format!("did you mean `{k}`?"));
+        }
+    }
+
+    fn wrong_type(&mut self, item: &Item, expected: &str, field: &str) {
+        self.error(
+            item.lo,
+            item.hi,
+            format!(
+                "`{field}` must be {expected}, not {}",
+                item.value.type_name()
+            ),
+        );
+    }
+
+    fn table<'t>(&mut self, e: &'t Entry, field: &str) -> Option<&'t Table> {
+        match &e.item.value {
+            Value::Table(t) => Some(t),
+            _ => {
+                self.wrong_type(&e.item, "a table", field);
+                None
+            }
+        }
+    }
+
+    fn string(&mut self, item: &Item, field: &str) -> Option<String> {
+        match &item.value {
+            Value::Str(s) => Some(s.clone()),
+            _ => {
+                self.wrong_type(item, "a string", field);
+                None
+            }
+        }
+    }
+
+    fn bool(&mut self, item: &Item, field: &str) -> Option<bool> {
+        match item.value {
+            Value::Bool(b) => Some(b),
+            _ => {
+                self.wrong_type(item, "`true` or `false`", field);
+                None
+            }
+        }
+    }
+
+    fn strings(&mut self, item: &Item, field: &str) -> Vec<String> {
+        match &item.value {
+            Value::Array(items) => items
+                .iter()
+                .filter_map(|i| self.string(i, &format!("every item of `{field}`")))
+                .collect(),
+            _ => {
+                self.wrong_type(item, "a list of strings", field);
+                Vec::new()
+            }
+        }
+    }
+
+    fn manifest(&mut self, root: &Table) -> Manifest {
+        let mut m = Manifest::default();
+        for e in &root.entries {
+            match e.key.as_str() {
+                "package" => m.package = self.table(e, "package").map(|t| self.package(t, e)),
+                "dependencies" | "dev-dependencies" => {
+                    let dev = e.key == "dev-dependencies";
+                    if let Some(t) = self.table(e, &e.key) {
+                        for d in &t.entries {
+                            if let Some(dep) = self.dependency(d, dev) {
+                                m.dependencies.push(dep);
+                            }
+                        }
+                    }
+                }
+                "bin" => self.bins(e, &mut m.bins),
+                "build" => {
+                    if let Some(t) = self.table(e, "build") {
+                        m.build = self.build(t);
+                    }
+                }
+                "gpu" => {
+                    if let Some(t) = self.table(e, "gpu") {
+                        for f in &t.entries {
+                            match f.key.as_str() {
+                                "targets" => m.gpu_targets = self.strings(&f.item, "targets"),
+                                _ => self.unknown(f, &["targets"], "`[gpu]`"),
+                            }
+                        }
+                    }
+                }
+                "interop" => {
+                    if let Some(t) = self.table(e, "interop") {
+                        for f in &t.entries {
+                            match f.key.as_str() {
+                                "c" => m.interop_c = self.bool(&f.item, "c").unwrap_or(false),
+                                "libs" => m.interop_libs = self.strings(&f.item, "libs"),
+                                _ => self.unknown(f, &["c", "libs"], "`[interop]`"),
+                            }
+                        }
+                        let libs = t.entries.iter().find(|f| f.key == "libs");
+                        if let Some(f) = libs.filter(|_| !m.interop_c) {
+                            let msg = "`libs` needs `c = true` next to it";
+                            self.error(f.key_lo, f.key_hi, msg.into());
+                        } else if let Some(f) = libs
+                            && let Some(l) = m.interop_libs.iter().find(|l| !is_library(l))
+                        {
+                            let msg = format!("`{l}` isn't the name of a library file");
+                            self.error(f.item.lo, f.item.hi, msg)
+                                .help
+                                .push("a name looks like `libz.so.1`".into());
+                        }
+                    }
+                }
+                "lints" => {
+                    if let Some(t) = self.table(e, "lints") {
+                        for f in &t.entries {
+                            let level = match &f.item.value {
+                                Value::Str(s) if s == "allow" => Some(LintLevel::Allow),
+                                Value::Str(s) if s == "warn" => Some(LintLevel::Warn),
+                                Value::Str(s) if s == "deny" => Some(LintLevel::Deny),
+                                _ => {
+                                    self.error(
+                                        f.item.lo,
+                                        f.item.hi,
+                                        format!(
+                                            "the level of lint `{}` must be \"allow\", \"warn\" or \"deny\"",
+                                            f.key
+                                        ),
+                                    );
+                                    None
+                                }
+                            };
+                            let lints = crate::lints::LINTS;
+                            match lints.iter().find(|l| l.name == f.key) {
+                                Some(l) if l.built => {}
+                                Some(l) => {
+                                    let msg = format!("the lint `{}` isn't built yet", l.name);
+                                    let span = self.span(f.key_lo, f.key_hi);
+                                    self.diags.push(Diagnostic::error(codes::E0003, span, msg));
+                                    continue;
+                                }
+                                None => {
+                                    let names = lints.iter().map(|l| l.name);
+                                    let close = closest(&f.key, names);
+                                    let msg = format!("there is no lint `{}`", f.key);
+                                    let d = self.error(f.key_lo, f.key_hi, msg);
+                                    if let Some(k) = close {
+                                        d.help.push(format!("did you mean `{k}`?"));
+                                    }
+                                    continue;
+                                }
+                            }
+                            if let Some(l) = level {
+                                m.lints.push((f.key.clone(), l));
+                            }
+                        }
+                    }
+                }
+                "workspace" => {
+                    if let Some(t) = self.table(e, "workspace") {
+                        let mut members = Vec::new();
+                        for f in &t.entries {
+                            match f.key.as_str() {
+                                "members" => members = self.strings(&f.item, "members"),
+                                _ => self.unknown(f, &["members"], "`[workspace]`"),
+                            }
+                        }
+                        m.workspace = Some(members);
+                    }
+                }
+                _ => self.unknown(e, SECTIONS, ""),
+            }
+        }
+        if m.package.is_none() && m.workspace.is_none() {
+            let d = self.error(0, 0, "`tsootr.toml` has no `[package]` section".into());
+            d.help
+                .push("add `[package]` with `name`, `version` and `edition`".into());
+        }
+        m
+    }
+
+    fn package(&mut self, t: &Table, header: &Entry) -> PackageInfo {
+        let mut p = PackageInfo::default();
+        let mut seen = [false; 3];
+        for f in &t.entries {
+            let field = f.key.as_str();
+            match field {
+                "name" => {
+                    seen[0] = true;
+                    if let Some(s) = self.string(&f.item, field) {
+                        if !valid_package_name(&s) {
+                            let d = self.error(
+                                f.item.lo,
+                                f.item.hi,
+                                format!("`{s}` isn't a valid package name"),
+                            );
+                            d.help.push(
+                                "use lowercase letters, digits, `_`, `-` and `.`, with `/` between segments, such as `github.com/acme/billing`".into(),
+                            );
+                        }
+                        p.name = s;
+                    }
+                }
+                "version" => {
+                    seen[1] = true;
+                    if let Some(s) = self.string(&f.item, field) {
+                        if !valid_version(&s, 3, 3) {
+                            self.error(
+                                f.item.lo,
+                                f.item.hi,
+                                format!("version `{s}` must be written `MAJOR.MINOR.PATCH`, such as `0.1.0`"),
+                            );
+                        }
+                        p.version = s;
+                    }
+                }
+                "edition" => {
+                    seen[2] = true;
+                    if let Some(s) = self.string(&f.item, field) {
+                        if !EDITIONS.contains(&s.as_str()) {
+                            let d =
+                                self.error(f.item.lo, f.item.hi, format!("unknown edition `{s}`"));
+                            d.help
+                                .push(format!("the editions are: {}", EDITIONS.join(", ")));
+                        }
+                        p.edition = s;
+                    }
+                }
+                "license" => p.license = self.string(&f.item, field),
+                "description" => p.description = self.string(&f.item, field),
+                _ => self.unknown(
+                    f,
+                    &["name", "version", "edition", "license", "description"],
+                    "`[package]`",
+                ),
+            }
+        }
+        for (i, field) in ["name", "version", "edition"].into_iter().enumerate() {
+            if !seen[i] {
+                self.error(
+                    header.key_lo,
+                    header.key_hi,
+                    format!("`[package]` has no `{field}`"),
+                );
+            }
+        }
+        p
+    }
+
+    fn dependency(&mut self, e: &Entry, dev: bool) -> Option<Dependency> {
+        if !valid_package_name(&e.key) {
+            self.error(
+                e.key_lo,
+                e.key_hi,
+                format!("`{}` isn't a valid package name", e.key),
+            );
+        }
+        let (requirement, features, at) = match &e.item.value {
+            Value::Str(s) => (s.clone(), Vec::new(), (e.item.lo, e.item.hi)),
+            Value::Table(t) => {
+                let mut version = None;
+                let mut at = (e.item.lo, e.item.hi);
+                let mut features = Vec::new();
+                for f in &t.entries {
+                    match f.key.as_str() {
+                        "version" => {
+                            version = self.string(&f.item, "version");
+                            at = (f.item.lo, f.item.hi);
+                        }
+                        "features" => features = self.strings(&f.item, "features"),
+                        _ => self.unknown(
+                            f,
+                            &["version", "features"],
+                            &format!("dependency `{}`", e.key),
+                        ),
+                    }
+                }
+                let Some(v) = version else {
+                    self.error(
+                        e.item.lo,
+                        e.item.hi,
+                        format!("dependency `{}` has no `version`", e.key),
+                    );
+                    return None;
+                };
+                (v, features, at)
+            }
+            _ => {
+                self.wrong_type(&e.item, "a version string or a table", &e.key);
+                return None;
+            }
+        };
+        if !valid_version(&requirement, 1, 3) {
+            self.error(
+                at.0,
+                at.1,
+                format!("`{requirement}` isn't a version requirement such as `1.4`"),
+            );
+        }
+        Some(Dependency {
+            name: e.key.clone(),
+            requirement,
+            features,
+            dev,
+            span: self.span(e.key_lo, e.key_hi),
+        })
+    }
+
+    fn bins(&mut self, e: &Entry, out: &mut Vec<Bin>) {
+        let Value::Array(items) = &e.item.value else {
+            let d = self.error(e.key_lo, e.key_hi, "`bin` must be written `[[bin]]`".into());
+            d.help
+                .push("each binary has its own `[[bin]]` section".into());
+            return;
+        };
+        for item in items {
+            let Value::Table(t) = &item.value else {
+                self.wrong_type(item, "a table", "bin");
+                continue;
+            };
+            let (mut name, mut main) = (None, None);
+            for f in &t.entries {
+                match f.key.as_str() {
+                    "name" => name = self.string(&f.item, "name"),
+                    "main" => {
+                        main = self
+                            .string(&f.item, "main")
+                            .map(|s| (s, self.span(f.item.lo, f.item.hi)))
+                    }
+                    _ => self.unknown(f, &["name", "main"], "`[[bin]]`"),
+                }
+            }
+            for (missing, field) in [(name.is_none(), "name"), (main.is_none(), "main")] {
+                if missing {
+                    self.error(item.lo, item.hi, format!("`[[bin]]` has no `{field}`"));
+                }
+            }
+            if let Some(name) = &name {
+                let known = |c: char| c.is_ascii_alphanumeric() || "_-.".contains(c);
+                let why = if out.iter().any(|b| b.name == *name) {
+                    Some(format!("two binaries have the name `{name}`"))
+                } else if name.is_empty() || name.starts_with('.') || !name.chars().all(known) {
+                    Some(format!("`{name}` can't be the name of a binary"))
+                } else {
+                    None
+                };
+                if let Some(why) = why {
+                    self.error(item.lo, item.hi, why);
+                    continue;
+                }
+            }
+            if let (Some(name), Some((main, main_span))) = (name, main) {
+                out.push(Bin {
+                    name,
+                    main,
+                    main_span,
+                });
+            }
+        }
+    }
+
+    fn build(&mut self, t: &Table) -> Build {
+        let mut b = Build::default();
+        for f in &t.entries {
+            match f.key.as_str() {
+                "targets" => b.targets = self.strings(&f.item, "targets"),
+                "std_features" => b.std_features = self.strings(&f.item, "std_features"),
+                "comptime_steps" => match f.item.value {
+                    Value::Int(n) if n > 0 => b.comptime_steps = Some(n as u64),
+                    Value::Int(n) => {
+                        self.error(
+                            f.item.lo,
+                            f.item.hi,
+                            format!("`comptime_steps` must be a positive integer, not {n}"),
+                        );
+                    }
+                    _ => self.wrong_type(&f.item, "a positive integer", "comptime_steps"),
+                },
+                "release" => {
+                    if let Some(r) = self.table(f, "release") {
+                        for g in &r.entries {
+                            match g.key.as_str() {
+                                "lto" => b.release_lto = self.bool(&g.item, "release.lto"),
+                                _ => self.unknown(g, &["lto"], "`[build.release]`"),
+                            }
+                        }
+                    }
+                }
+                _ => self.unknown(
+                    f,
+                    &["targets", "std_features", "release", "comptime_steps"],
+                    "`[build]`",
+                ),
+            }
+        }
+        b
+    }
+}
+
+/// Segments of lowercase ASCII letters, digits, `_`, `-` and `.`, separated by
+/// `/`; a segment starts with a letter or a digit.
+pub fn valid_package_name(s: &str) -> bool {
+    !s.is_empty()
+        && s.split('/').all(|seg| {
+            seg.bytes()
+                .next()
+                .is_some_and(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
+                && seg.bytes().all(|b| {
+                    b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'_' | b'-' | b'.')
+                })
+        })
+}
+
+/// `min` to `max` dot-separated numbers.
+fn valid_version(s: &str, min: usize, max: usize) -> bool {
+    let parts: Vec<&str> = s.split('.').collect();
+    (min..=max).contains(&parts.len())
+        && parts
+            .iter()
+            .all(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()))
+}
+
+/// The candidate closest to `word`, if it is a likely typo: at most a third of
+/// its letters differ.
+pub fn closest<'a>(word: &str, candidates: impl Iterator<Item = &'a str>) -> Option<&'a str> {
+    let limit = (word.chars().count() / 3).max(1);
+    candidates
+        .map(|c| (distance(word, c), c))
+        .filter(|(d, _)| *d <= limit)
+        .min_by_key(|(d, _)| *d)
+        .map(|(_, c)| c)
+}
+
+/// The number of single-character insertions, deletions, substitutions and
+/// swaps of neighbours that turn `a` into `b`.
+fn distance(a: &str, b: &str) -> usize {
+    let a: Vec<char> = a.chars().collect();
+    let b: Vec<char> = b.chars().collect();
+    let mut prev2 = vec![0; b.len() + 1];
+    let mut prev: Vec<usize> = (0..=b.len()).collect();
+    for i in 1..=a.len() {
+        let mut cur = vec![i; b.len() + 1];
+        for j in 1..=b.len() {
+            let cost = usize::from(a[i - 1] != b[j - 1]);
+            cur[j] = (prev[j] + 1).min(cur[j - 1] + 1).min(prev[j - 1] + cost);
+            if i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1] {
+                cur[j] = cur[j].min(prev2[j - 2] + 1);
+            }
+        }
+        prev2 = std::mem::replace(&mut prev, cur);
+    }
+    prev[b.len()]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn names_and_versions() {
+        assert!(valid_package_name("github.com/my-org/postgres"));
+        assert!(valid_package_name("stripe/v2"));
+        assert!(!valid_package_name("MyApp"));
+        assert!(!valid_package_name("a//b"));
+        assert!(!valid_package_name("-a"));
+        assert!(valid_version("1.4", 1, 3));
+        assert!(!valid_version("1.4", 3, 3));
+        assert!(!valid_version("1.x", 1, 3));
+    }
+
+    #[test]
+    fn typos() {
+        assert_eq!(
+            closest("editon", ["name", "edition"].into_iter()),
+            Some("edition")
+        );
+        assert_eq!(closest("lisence", ["license"].into_iter()), Some("license"));
+        assert_eq!(closest("zzz", ["name"].into_iter()), None);
+        assert_eq!(distance("ab", "ba"), 1);
+    }
+}

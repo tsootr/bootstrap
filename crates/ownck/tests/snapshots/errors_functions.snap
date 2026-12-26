@@ -1,0 +1,28 @@
+error[E0310]: cannot mutate `f` while it is borrowed by the same call
+  --> src/test.tsr:12:14
+   |
+12 |     run_and(&f, f); // E0310
+   |              ^
+   |                 - borrowed here
+
+error[E0310]: cannot mutate `f` while it is borrowed by the closure
+  --> src/test.tsr:13:14
+   |
+13 |     run_and(&f, fn() => f()); // E0310
+   |              ^
+   |                 ----------- borrowed here
+
+error[E0301]: `f` was moved on line 17
+  --> src/test.tsr:18:9
+   |
+17 |     take_fn(f);
+   |             - moved here
+18 |     run(f); // E0301
+   |         ^ used here
+
+error[E0303]: cannot move out of `f`: it is borrowed
+  --> src/test.tsr:21:13
+   |
+21 |     take_fn(f); // E0303
+   |             ^
+   = help: declare the parameter as `own f`

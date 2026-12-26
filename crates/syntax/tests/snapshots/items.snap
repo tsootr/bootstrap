@@ -1,0 +1,71 @@
+== import std/fs.{File, Path as P};
+(IMPORT import (IMPORT_PATH std / fs) . (IMPORT_LIST { (IMPORT_ITEM File) , (IMPORT_ITEM Path as P) }) ;)
+
+== import ~/users as u;
+(IMPORT import (IMPORT_PATH ~ / users) as u ;)
+
+== import github.com/my-org/postgres.{Pool};
+(IMPORT import (IMPORT_PATH github . com / my - org / postgres) . (IMPORT_LIST { (IMPORT_ITEM Pool) }) ;)
+
+== import a. b;
+(IMPORT import (IMPORT_PATH a))
+(EXPR_STMT (VARIANT_EXPR . b) ;)
+!! 8..9: expected `;`, found `.`
+
+== /// Adds.
+   @inline
+   pub fn add<T: Add + Copy>(a: T, mut b: T = 0) -> T fails E with Clock where T: Show requires a > 0 else "pos" { a + b }
+(FN_DECL (ATTRIBUTE @ inline) (VISIBILITY pub) fn add (GENERIC_PARAMS < (GENERIC_PARAM T : (BOUNDS (PATH_TYPE (PATH Add)) + (PATH_TYPE (PATH Copy)))) >) (PARAM_LIST ( (PARAM a : (PATH_TYPE (PATH T))) , (PARAM mut b : (PATH_TYPE (PATH T)) = (LITERAL 0)) )) (RET_TYPE -> (PATH_TYPE (PATH T))) (FAILS_CLAUSE fails (PATH_TYPE (PATH E))) (WITH_CLAUSE with (PATH_TYPE (PATH Clock))) (WHERE_CLAUSE where (WHERE_PRED (PATH_TYPE (PATH T)) : (BOUNDS (PATH_TYPE (PATH Show))))) (CONTRACT_CLAUSES requires (CLAUSE (BIN_EXPR (NAME_REF a) > (LITERAL 0)) else (STRING_EXPR "pos"))) (BLOCK { (BIN_EXPR (NAME_REF a) + (NAME_REF b)) }))
+
+== fn sum<K, I: Iterator<K, Item = List<Int>>>(own it: I) -> K where J: Iterator<Item = I.Item> {}
+(FN_DECL fn sum (GENERIC_PARAMS < (GENERIC_PARAM K) , (GENERIC_PARAM I : (BOUNDS (PATH_TYPE (PATH Iterator) (TYPE_ARGS < (PATH_TYPE (PATH K)) , (ASSOC_ARG Item = (PATH_TYPE (PATH List) (TYPE_ARGS < (PATH_TYPE (PATH Int)) >))) >)))) >) (PARAM_LIST ( (PARAM own it : (PATH_TYPE (PATH I))) )) (RET_TYPE -> (PATH_TYPE (PATH K))) (WHERE_CLAUSE where (WHERE_PRED (PATH_TYPE (PATH J)) : (BOUNDS (PATH_TYPE (PATH Iterator) (TYPE_ARGS < (ASSOC_ARG Item = (PATH_TYPE (PATH I . Item))) >))))) (BLOCK { }))
+
+== fn short(x: Int) -> Int => x * 2;
+(FN_DECL fn short (PARAM_LIST ( (PARAM x : (PATH_TYPE (PATH Int))) )) (RET_TYPE -> (PATH_TYPE (PATH Int))) (FN_BODY => (BIN_EXPR (NAME_REF x) * (LITERAL 2)) ;))
+
+== @derive(Eq, Debug) @open
+   pub(pkg) struct User { pub id: Int, name: Str = "x", invariant id > 0 }
+(STRUCT_DECL (ATTRIBUTE @ derive ( (ATTR_ARG (NAME_REF Eq)) , (ATTR_ARG (NAME_REF Debug)) )) (ATTRIBUTE @ open) (VISIBILITY pub ( pkg )) struct User (FIELD_LIST { (FIELD (VISIBILITY pub) id : (PATH_TYPE (PATH Int))) , (FIELD name : (PATH_TYPE (PATH Str)) = (STRING_EXPR "x")) , (INVARIANT invariant (CLAUSE (BIN_EXPR (NAME_REF id) > (LITERAL 0)))) }))
+
+== struct UserId(Int);
+(STRUCT_DECL struct UserId (TUPLE_FIELDS ( (PATH_TYPE (PATH Int)) )) ;)
+
+== enum Shape { Circle(r: Float), Rect(Float, Float), @msg("e") Empty = 3 }
+(ENUM_DECL enum Shape (VARIANT_LIST { (VARIANT Circle (VARIANT_FIELDS ( (VARIANT_FIELD r : (PATH_TYPE (PATH Float))) ))) , (VARIANT Rect (VARIANT_FIELDS ( (VARIANT_FIELD (PATH_TYPE (PATH Float))) , (VARIANT_FIELD (PATH_TYPE (PATH Float))) ))) , (VARIANT (ATTRIBUTE @ msg ( (ATTR_ARG (STRING_EXPR "e")) )) Empty = (LITERAL 3)) }))
+
+== capability trait Store: Show { fn get(self, id: Int) -> Str; type Item: Eq; fn d(self) -> Int => 1; }
+(TRAIT_DECL capability trait Store : (BOUNDS (PATH_TYPE (PATH Show))) (ITEM_LIST { (FN_DECL fn get (PARAM_LIST ( (SELF_PARAM self) , (PARAM id : (PATH_TYPE (PATH Int))) )) (RET_TYPE -> (PATH_TYPE (PATH Str))) ;) (ASSOC_TYPE type Item : (BOUNDS (PATH_TYPE (PATH Eq))) ;) (FN_DECL fn d (PARAM_LIST ( (SELF_PARAM self) )) (RET_TYPE -> (PATH_TYPE (PATH Int))) (FN_BODY => (LITERAL 1) ;)) }))
+
+== impl<T> Show for List<T> where T: Show { fn show(self) -> Str { "" } }
+   impl<T> Drop for Pool<T> with Fs, Log where T: Show { fn drop(mut self) -> () {} }
+(IMPL_DECL impl (GENERIC_PARAMS < (GENERIC_PARAM T) >) (PATH_TYPE (PATH Show)) for (PATH_TYPE (PATH List) (TYPE_ARGS < (PATH_TYPE (PATH T)) >)) (WHERE_CLAUSE where (WHERE_PRED (PATH_TYPE (PATH T)) : (BOUNDS (PATH_TYPE (PATH Show))))) (ITEM_LIST { (FN_DECL fn show (PARAM_LIST ( (SELF_PARAM self) )) (RET_TYPE -> (PATH_TYPE (PATH Str))) (BLOCK { (STRING_EXPR "") })) }))
+(IMPL_DECL impl (GENERIC_PARAMS < (GENERIC_PARAM T) >) (PATH_TYPE (PATH Drop)) for (PATH_TYPE (PATH Pool) (TYPE_ARGS < (PATH_TYPE (PATH T)) >)) (WITH_CLAUSE with (PATH_TYPE (PATH Fs)) , (PATH_TYPE (PATH Log))) (WHERE_CLAUSE where (WHERE_PRED (PATH_TYPE (PATH T)) : (BOUNDS (PATH_TYPE (PATH Show))))) (ITEM_LIST { (FN_DECL fn drop (PARAM_LIST ( (SELF_PARAM mut self) )) (RET_TYPE -> (TUPLE_TYPE ( ))) (BLOCK { })) }))
+
+== contract positive(x: Int) = x > 0;
+(CONTRACT_DECL contract positive (PARAM_LIST ( (PARAM x : (PATH_TYPE (PATH Int))) )) = (CLAUSE (BIN_EXPR (NAME_REF x) > (LITERAL 0))) ;)
+
+== test "adds" for (a: Int, b: Int) in gen.ints() where a < b with Clock { expect(a < b); }
+(TEST_DECL test "adds" for (TUPLE_PAT ( (BIND_PAT a : (PATH_TYPE (PATH Int))) , (BIND_PAT b : (PATH_TYPE (PATH Int))) )) in (CALL_EXPR (FIELD_EXPR (NAME_REF gen) . ints) (ARG_LIST ( ))) where (BIN_EXPR (NAME_REF a) < (NAME_REF b)) (WITH_CLAUSE with (PATH_TYPE (PATH Clock))) (BLOCK { (EXPR_STMT (CALL_EXPR (NAME_REF expect) (ARG_LIST ( (ARG (BIN_EXPR (NAME_REF a) < (NAME_REF b))) ))) ;) }))
+
+== test group "g" { test "t" {} }
+(TEST_GROUP test group "g" { (TEST_DECL test "t" (BLOCK { })) })
+
+== derive Columns(ty: Type) -> Impl attrs { table: Str = "" } { quote { impl Columns for {ty} {} } }
+(DERIVE_DECL derive Columns (PARAM_LIST ( (PARAM ty : (PATH_TYPE (PATH Type))) )) (RET_TYPE -> (PATH_TYPE (PATH Impl))) (DERIVE_ATTRS attrs { (FIELD table : (PATH_TYPE (PATH Str)) = (STRING_EXPR "")) }) (BLOCK { (QUOTE_EXPR quote { impl Columns for (QUOTE_INSERT { (NAME_REF ty) }) { } }) }))
+
+== pub trait Add<R = Self> { type Output = Self; fn add(self, other: R) -> Self.Output; }
+(TRAIT_DECL (VISIBILITY pub) trait Add (GENERIC_PARAMS < (GENERIC_PARAM R = (SELF_TYPE Self)) >) (ITEM_LIST { (ASSOC_TYPE type Output = (SELF_TYPE Self) ;) (FN_DECL fn add (PARAM_LIST ( (SELF_PARAM self) , (PARAM other : (PATH_TYPE (PATH R))) )) (RET_TYPE -> (PATH_TYPE (PATH Self . Output))) ;) }))
+
+== impl Opt { pub fn or(own self, other: Opt) -> Opt; fn match(self) -> Int => 1; }
+(IMPL_DECL impl (PATH_TYPE (PATH Opt)) (ITEM_LIST { (FN_DECL (VISIBILITY pub) fn or (PARAM_LIST ( (SELF_PARAM own self) , (PARAM other : (PATH_TYPE (PATH Opt))) )) (RET_TYPE -> (PATH_TYPE (PATH Opt))) ;) (FN_DECL fn match (PARAM_LIST ( (SELF_PARAM self) )) (RET_TYPE -> (PATH_TYPE (PATH Int))) (FN_BODY => (LITERAL 1) ;)) }))
+
+== struct Token { type: Int, invariant: Bool, x: Int, invariant x > 0 }
+(STRUCT_DECL struct Token (FIELD_LIST { (FIELD type : (PATH_TYPE (PATH Int))) , (FIELD invariant : (PATH_TYPE (PATH Bool))) , (FIELD x : (PATH_TYPE (PATH Int))) , (INVARIANT invariant (CLAUSE (BIN_EXPR (NAME_REF x) > (LITERAL 0)))) }))
+
+== enum Option<T> { some(T), none }
+(ENUM_DECL enum Option (GENERIC_PARAMS < (GENERIC_PARAM T) >) (VARIANT_LIST { (VARIANT some (VARIANT_FIELDS ( (VARIANT_FIELD (PATH_TYPE (PATH T))) ))) , (VARIANT none) }))
+
+== enum E { V(type: Int), match }
+(ENUM_DECL enum E (VARIANT_LIST { (VARIANT V (VARIANT_FIELDS ( (VARIANT_FIELD type : (PATH_TYPE (PATH Int))) ))) , (VARIANT (ERROR_NODE match)) }))
+!! 23..28: `match` is a keyword and can't be used as a name
+

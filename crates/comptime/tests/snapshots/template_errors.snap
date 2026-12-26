@@ -1,0 +1,114 @@
+== the text is wrong
+error[E1308]: `<` isn't allowed
+  --> test.tsr:62:28
+   |
+62 |     println(tags"a\n{name} <b");
+   |                            ^
+
+error[E1308]: `<` isn't allowed
+  --> test.tsr:65:13
+   |
+65 |           li<nes
+   |             ^
+
+== the text is wrong in a generic function that is called
+error[E1308]: `<` isn't allowed
+  --> test.tsr:60:47
+   |
+60 | fn of<T: Show + Copy>(x: T) -> Str => tags"{x}<";
+   |                                               ^
+
+error[E1308]: `<` isn't allowed
+  --> test.tsr:62:56
+   |
+62 | trait Page: Show + Copy { fn page(self) -> Str => tags"<{self}"; }
+   |                                                        ^
+
+== values that the format doesn't take
+error[E0604]: `Opaque` doesn't implement `Show`
+  --> test.tsr:62:19
+   |
+62 |     println(tags"{Opaque}");
+   |                   ^^^^^^
+   = note: `{x}` requires `Show`
+
+error[E0604]: `Cell2` doesn't implement `From<Str>`
+  --> test.tsr:63:20
+   |
+63 |     println("{sum"{"text"} {1:.2}"}");
+   |                    ^^^^^^
+   = note: every value of a template literal becomes a value of its format
+
+error[E0604]: `Cell2` doesn't implement `From<Str>`
+  --> test.tsr:63:29
+   |
+63 |     println("{sum"{"text"} {1:.2}"}");
+   |                             ^
+   = note: every value of a template literal becomes a value of its format
+
+error[E0217]: the format specifier `.2` doesn't work on `Int`
+  --> test.tsr:63:31
+   |
+63 |     println("{sum"{"text"} {1:.2}"}");
+   |                               ^^
+   = note: decimals are for floats; of a `Str`, they are the number of characters
+
+error[E0217]: `.` isn't a format specifier
+  --> test.tsr:64:21
+   |
+64 |     println(tags"{1:.}");
+   |                     ^
+   = help: a specifier is a width (`>8`, `<8`, `^8`, `08`), decimals (`.2`), one of `x`, `X`, `b`, `o` and `e`, these together (`>8.2`), `?` or `#?`
+
+== tags that name no format
+error[E0126]: `plain` isn't in the style of a type, which is `UpperCamel`
+  --> test.tsr:60:8
+   |
+60 | struct plain;
+   |        ^^^^^
+   = help: call it `Plain`
+
+error[E0604]: `plain` doesn't implement `TemplateFormat`
+  --> test.tsr:63:13
+   |
+63 |     val a = plain"x";
+   |             ^^^^^
+   = note: the tag of a template literal names a type that implements `TemplateFormat`: `plain"…"`
+
+error[E0124]: no template format `nothing` in scope
+  --> test.tsr:64:13
+   |
+64 |     val b = nothing"x";
+   |             ^^^^^^^
+   = note: the tag of a template literal is a type that implements `TemplateFormat`, or a module that declares one under its own name
+
+error[E0124]: no template format `VALUE` in scope
+  --> test.tsr:65:13
+   |
+65 |     val c = VALUE"x";
+   |             ^^^^^
+   = note: the tag of a template literal is a type that implements `TemplateFormat`, or a module that declares one under its own name
+
+error[E0201]: expected `Int`, found `Str`
+  --> test.tsr:66:18
+   |
+66 |     val d: Int = tags"x";
+   |                  ^^^^^^^
+
+== a plan that can't be a constant
+error[E1304]: a constant can't hold a `Cell<Int>`
+  --> test.tsr:68:29
+   |
+68 | fn main() -> () { println("{cells"x"}"); }
+   |                             ^^^^^^^^
+   = help: create the value while the program runs, and pass it where it is needed
+
+== `parse` panics, or is called by the program
+error[E1302]: the template literal panicked: index 5 is out of bounds for length 0
+  --> test.tsr:65:83
+   |
+65 |     comptime fn parse(text: Str, slots: List<Slot>) -> Int fails TemplateError => slots[5].at;
+   |                                                                                   ^^^^^^^^^^^
+68 | fn main() -> () { println("{broken"x"}"); }
+   |                             --------- called in `main.{comptime 0}`
+

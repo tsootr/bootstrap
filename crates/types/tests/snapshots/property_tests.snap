@@ -1,0 +1,60 @@
+error[E0201]: `n` needs a type, which says what to generate
+  --> src/main.tsr:6:20
+   |
+ 6 | test "no type" for n in any { expect(n == 1) }
+   |                    ^
+   = help: write it after the name: `(n: Int)`
+
+error[E0201]: `m` needs a type, which says what to generate
+  --> src/main.tsr:7:36
+   |
+ 7 | test "no type of one" for (n: Int, m) in any { expect(n == 1) }
+   |                                    ^
+   = help: write it after the name: `(m: Int)`
+
+error[E0604]: `File` doesn't implement `Arbitrary`
+  --> src/main.tsr:8:27
+   |
+ 8 | test "not generated" for (f: File, n: Int) in any { expect(f.name.len() == n) }
+   |                           ^
+   = note: `in any` generates values with `Arbitrary`
+
+error[E0604]: `List<File>` doesn't implement `Arbitrary`
+  --> src/main.tsr:9:18
+   |
+ 9 | test "part" for (fs: List<File>) in any { expect(fs.is_empty()) }
+   |                  ^^
+   = note: `in any` generates values with `Arbitrary`
+
+error[E1301]: `@cases` is for a test whose inputs are generated
+  --> src/main.tsr:10:2
+   |
+10 | @cases(10)
+   |  ^^^^^
+   = help: write `for (x: Int) in any` after the name of the test
+
+error[E1301]: `@cases` is for a test whose inputs are generated
+  --> src/main.tsr:12:2
+   |
+12 | @cases(10)
+   |  ^^^^^
+   = help: write `for (x: Int) in any` after the name of the test
+
+error[E1301]: `@cases` is written `@cases(1000)`
+  --> src/main.tsr:14:2
+   |
+14 | @cases(0)
+   |  ^^^^^
+
+error[E0201]: this pattern matches `Str`, not `Int`
+  --> src/main.tsr:16:24
+   |
+16 | test "wrong type" for (n: Str) in gen.range(0..3) { expect(n == "") }
+   |                        ^^^^^^
+
+error[E0124]: no value `n` in scope
+  --> src/main.tsr:16:60
+   |
+16 | test "wrong type" for (n: Str) in gen.range(0..3) { expect(n == "") }
+   |                                                            ^
+

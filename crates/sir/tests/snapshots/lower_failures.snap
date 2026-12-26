@@ -1,0 +1,415 @@
+fn ~.<From<Low> for High>.from(own x: Low) -> High [raw] {
+bb0:
+    v0 = load.use x : Low
+    v1 = make (Below) (v0) : High
+    dead x
+    return v1
+bb1: cleanup
+    dead x
+    resume
+}
+
+fn ~.same() -> Int fails Low [raw] {
+bb0:
+    v0 = const 1 : Int
+    v1 = call ~.low.{default by}() : Int
+    v2 = call ~.low(v0, v1) : Result<Int, Low>
+    switch variant v2 { (ok) => bb1, (err) => bb2 }
+bb1(v3: Int):
+    v6 = const 3 : Int
+    v7 = const 2 : Int
+    v8 = call ~.low(v7, v6) : Result<Int, Low>
+    switch variant v8 { (ok) => bb3, (err) => bb4 }
+bb2(v4: Low):
+    v5 = make (err) (v4) : Result<Int, Low>
+    return v5
+bb3(v9: Int):
+    v12 = add v3, v9 : Int
+    v13 = make (ok) (v12) : Result<Int, Low>
+    return v13
+bb4(v10: Low):
+    v11 = make (err) (v10) : Result<Int, Low>
+    return v11
+}
+
+fn ~.larger() -> Int fails Closed, Low [raw] {
+bb0:
+    v0 = const 1 : Int
+    v1 = call ~.low.{default by}() : Int
+    v2 = call ~.low(v0, v1) : Result<Int, Low>
+    switch variant v2 { (ok) => bb1, (err) => bb2 }
+bb1(v3: Int):
+    v7 = make (ok) (v3) : Result<Int, Closed, Low>
+    return v7
+bb2(v4: Low):
+    v5 = widen v4 : Closed, Low
+    v6 = make (err) (v5) : Result<Int, Closed, Low>
+    return v6
+}
+
+fn ~.converted() -> Int fails High [raw] {
+bb0:
+    v0 = const 1 : Int
+    v1 = call ~.low.{default by}() : Int
+    v2 = call ~.low(v0, v1) : Result<Int, Low>
+    switch variant v2 { (ok) => bb1, (err) => bb2 }
+bb1(v3: Int):
+    v7 = make (ok) (v3) : Result<Int, High>
+    return v7
+bb2(v4: Low):
+    v5 = call std/prelude.From.from<Low> for High(own v4) : High
+    v6 = make (err) (v5) : Result<Int, High>
+    return v6
+}
+
+fn ~.mixed() -> Int fails Closed, High [raw] {
+bb0:
+    v0 = call ~.both() : Result<Int, Closed, Low>
+    switch variant v0 { (ok) => bb1, (err) => bb2 }
+bb1(v1: Int):
+    v10 = make (ok) (v1) : Result<Int, Closed, High>
+    return v10
+bb2(v2: Closed, Low):
+    switch variant v2 { (Closed) => bb4, (Low) => bb5 }
+bb3(v3: Closed, High):
+    v9 = make (err) (v3) : Result<Int, Closed, High>
+    return v9
+bb4(v4: Closed):
+    v5 = widen v4 : Closed, High
+    goto bb3(v5)
+bb5(v6: Low):
+    v7 = call std/prelude.From.from<Low> for High(own v6) : High
+    v8 = widen v7 : Closed, High
+    goto bb3(v8)
+}
+
+fn ~.any() -> Int fails Error [raw] {
+bb0:
+    v0 = call ~.both() : Result<Int, Closed, Low>
+    switch variant v0 { (ok) => bb1, (err) => bb2 }
+bb1(v1: Int):
+    v11 = make (ok) (v1) : Result<Int, Error>
+    return v11
+bb2(v2: Closed, Low):
+    switch variant v2 { (Closed) => bb4, (Low) => bb5 }
+bb3(v3: Error):
+    v8 = const "while testing" : Str
+    v9 = call std/prelude.add_context(own v3, v8) : Error
+    v10 = make (err) (v9) : Result<Int, Error>
+    return v10
+bb4(v4: Closed):
+    v5 = dyn v4 : Error
+    goto bb3(v5)
+bb5(v6: Low):
+    v7 = dyn v6 : Error
+    goto bb3(v7)
+}
+
+fn ~.stop(n: Int) -> Int fails Low [raw] {
+bb0:
+    v0 = load.use n : Int
+    v1 = const 1 : Int
+    v2 = gt v0, v1 : Bool
+    branch v2 ? bb2 : bb1
+bb1:
+    v6 = const () : ()
+    v7 = const () : ()
+    v8 = make (Gone) () : Low
+    v9 = make (err) (v8) : Result<Int, Low>
+    return v9
+bb2:
+    v3 = load.use n : Int
+    v4 = make (At) (v3) : Low
+    v5 = make (err) (v4) : Result<Int, Low>
+    return v5
+}
+
+fn ~.default() -> Int [raw] {
+bb0:
+    v2 = const 1 : Int
+    v3 = call ~.low.{default by}() : Int
+    v4 = call ~.low(v2, v3) : Result<Int, Low>
+    switch variant v4 { (ok) => bb3, (err) => bb4 }
+bb1(v0: Int):
+    return v0
+bb2(v1: Low):
+    v7 = const 0 : Int
+    goto bb1(v7)
+bb3(v5: Int):
+    goto bb1(v5)
+bb4(v6: Low):
+    goto bb2(v6)
+}
+
+fn ~.named() -> Int [raw] {
+    val e: Low
+bb0:
+    v2 = const 1 : Int
+    v3 = call ~.low.{default by}() : Int
+    v4 = call ~.low(v2, v3) : Result<Int, Low>
+    switch variant v4 { (ok) => bb3, (err) => bb4 }
+bb1(v0: Int):
+    return v0
+bb2(v1: Low):
+    live e
+    store.any e, v1 cleanup bb5
+    v7 = call std/prelude.Show.show for Low(read e) : Str cleanup bb5
+    v8 = call ~.log(v7) : () cleanup bb5
+    v9 = const 1 : Int
+    dead e
+    goto bb1(v9)
+bb3(v5: Int):
+    goto bb1(v5)
+bb4(v6: Low):
+    goto bb2(v6)
+bb5: cleanup
+    dead e
+    resume
+}
+
+fn ~.several() -> Int [raw] {
+    val e: Error
+bb0:
+    v2 = call ~.both() : Result<Int, Closed, Low>
+    switch variant v2 { (ok) => bb3, (err) => bb4 }
+bb1(v0: Int):
+    return v0
+bb2(v1: Closed, Low):
+    switch variant v1 { (Closed) => bb6, (Low) => bb7 }
+bb3(v3: Int):
+    goto bb1(v3)
+bb4(v4: Closed, Low):
+    goto bb2(v4)
+bb5(v5: Error):
+    live e
+    store.any e, v5 cleanup bb8
+    v10 = call std/prelude.Show.show for Error(read e) : Str cleanup bb8
+    v11 = call ~.log(v10) : () cleanup bb8
+    v12 = const 1 : Int
+    dead e
+    goto bb1(v12)
+bb6(v6: Closed):
+    v7 = dyn v6 : Error
+    goto bb5(v7)
+bb7(v8: Low):
+    v9 = dyn v8 : Error
+    goto bb5(v9)
+bb8: cleanup
+    dead e
+    resume
+}
+
+fn ~.arms() -> Int [raw] {
+    mut _0: Closed, Low
+    val n: Int
+bb0:
+    v2 = call ~.both() : Result<Int, Closed, Low>
+    switch variant v2 { (ok) => bb3, (err) => bb4 }
+bb1(v0: Int):
+    return v0
+bb2(v1: Closed, Low):
+    live _0
+    store.any _0, v1 cleanup bb5
+    v5 = tag _0 : Int
+    switch v5 { 1 => bb6, 0 => bb12, _ => bb13 }
+bb3(v3: Int):
+    goto bb1(v3)
+bb4(v4: Closed, Low):
+    goto bb2(v4)
+bb5: cleanup
+    dead _0
+    resume
+bb6:
+    v6 = tag _0.(Low).0 : Int
+    switch v6 { 0 => bb7, 1 => bb8, _ => bb11 }
+bb7:
+    v12 = const 0 : Int
+    dead _0
+    goto bb1(v12)
+bb8:
+    v7 = load.use _0.(Low).0.(At).0 : Int
+    live n
+    store.any n, v7 cleanup bb5
+    v8 = load.use n : Int
+    v9 = const 3 : Int
+    v10 = gt v8, v9 : Bool
+    branch v10 ? bb9 : bb10
+bb9:
+    v11 = load.use n : Int
+    dead n
+    dead _0
+    goto bb1(v11)
+bb10:
+    dead n
+    v13 = const 1 : Int
+    dead _0
+    goto bb1(v13)
+bb11:
+    unreachable
+bb12:
+    v14 = const 2 : Int
+    dead _0
+    goto bb1(v14)
+bb13:
+    unreachable
+}
+
+fn ~.rest() -> Int fails Closed, Low [raw] {
+    mut _0: Closed, Low
+    val e: Error
+bb0:
+    v2 = call ~.both() : Result<Int, Closed, Low>
+    switch variant v2 { (ok) => bb3, (err) => bb4 }
+bb1(v0: Int):
+    v23 = make (ok) (v0) : Result<Int, Closed, Low>
+    return v23
+bb2(v1: Closed, Low):
+    live _0
+    store.any _0, v1 cleanup bb5
+    v5 = tag _0 : Int
+    switch v5 { 1 => bb6, _ => bb14 }
+bb3(v3: Int):
+    goto bb1(v3)
+bb4(v4: Closed, Low):
+    goto bb2(v4)
+bb5: cleanup
+    dead _0
+    resume
+bb6:
+    v6 = tag _0.(Low).0 : Int
+    switch v6 { 0 => bb7, _ => bb8 }
+bb7:
+    v19 = const 0 : Int
+    dead _0
+    goto bb1(v19)
+bb8:
+    v7 = load.use _0 : Closed, Low
+    switch variant v7 { (Closed) => bb10, (Low) => bb11 }
+bb9(v8: Error):
+    live e
+    store.any e, v8 cleanup bb12
+    goto bb13
+bb10(v9: Closed):
+    v10 = dyn v9 : Error
+    goto bb9(v10)
+bb11(v11: Low):
+    v12 = dyn v11 : Error
+    goto bb9(v12)
+bb12: cleanup
+    dead e
+    goto bb5
+bb13:
+    v20 = call std/prelude.Show.show for Error(read e) : Str cleanup bb12
+    v21 = call ~.log(v20) : () cleanup bb12
+    v22 = const 5 : Int
+    dead e cleanup bb5
+    dead _0
+    goto bb1(v22)
+bb14:
+    v13 = load.use _0 : Closed, Low
+    switch variant v13 { (Closed) => bb16, (Low) => bb17 }
+bb15(v14: Error):
+    live e
+    store.any e, v14 cleanup bb18
+    goto bb13
+bb16(v15: Closed):
+    v16 = dyn v15 : Error
+    goto bb15(v16)
+bb17(v17: Low):
+    v18 = dyn v17 : Error
+    goto bb15(v18)
+bb18: cleanup
+    dead e
+    goto bb5
+}
+
+fn ~.first(xs: List<Int>) -> Option<Int> [raw] {
+    val x: Int
+bb0:
+    v0 = call std/prelude.List<T>.first<Int>(read xs) : Option<Int>
+    switch variant v0 { (some) => bb1, (none) => bb2 }
+bb1(v1: Int):
+    live x
+    store.any x, v1
+    v3 = load.use x : Int
+    v4 = const 1 : Int
+    v5 = add v3, v4 : Int
+    dead x
+    v6 = make (some) (v5) : Option<Int>
+    return v6
+bb2:
+    v2 = make (none) () : Option<Int>
+    return v2
+}
+
+fn ~.chain(u: Option<User>) -> Int [raw] {
+    val b: Str
+    mut _2: Option<Str>
+bb0:
+    v1 = tag u : Int
+    v2 = const 0 : Int
+    v3 = eq v1, v2 : Bool
+    branch v3 ? bb3 : bb2
+bb1(v0: Option<Str>):
+    switch variant v0 { (some) => bb4, (none) => bb5 }
+bb2:
+    v5 = make (none) () : Option<Str>
+    goto bb1(v5)
+bb3:
+    v4 = load.use u.(some).0.boss : Option<Str>
+    goto bb1(v4)
+bb4(v6: Str):
+    goto bb6(v6)
+bb5:
+    v8 = const "none" : Str
+    goto bb6(v8)
+bb6(v7: Str):
+    live b
+    store.any b, v7 cleanup bb7
+    v11 = tag u : Int
+    v12 = const 0 : Int
+    v13 = eq v11, v12 : Bool
+    branch v13 ? bb11 : bb10
+bb7: cleanup
+    dead b
+    resume
+bb8(v9: Option<Int>):
+    switch variant v9 { (some) => bb15, (none) => bb16 }
+bb9(v10: Option<Str>):
+    live _2
+    store.any _2, v10 cleanup bb12
+    v17 = tag _2 : Int
+    v18 = const 0 : Int
+    v19 = eq v17, v18 : Bool
+    branch v19 ? bb14 : bb13
+bb10:
+    v16 = make (none) () : Option<Str>
+    goto bb9(v16)
+bb11:
+    v14 = load.use u.(some).0.name : Str
+    v15 = make (some) (v14) : Option<Str>
+    goto bb9(v15)
+bb12: cleanup
+    dead _2
+    goto bb7
+bb13:
+    dead _2 cleanup bb7
+    v22 = make (none) () : Option<Int>
+    goto bb8(v22)
+bb14:
+    v20 = call std/prelude.Str.len(read _2.(some).0) : Int cleanup bb12
+    v21 = make (some) (v20) : Option<Int>
+    dead _2 cleanup bb7
+    goto bb8(v21)
+bb15(v23: Int):
+    goto bb17(v23)
+bb16:
+    v25 = const 0 : Int
+    goto bb17(v25)
+bb17(v24: Int):
+    v26 = call std/prelude.Str.len(read b) : Int cleanup bb7
+    v27 = add v24, v26 : Int cleanup bb7
+    dead b
+    return v27
+}
+

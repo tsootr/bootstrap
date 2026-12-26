@@ -1,0 +1,68 @@
+error[E0201]: `&` needs an integer, found `Bool`
+  --> src/main.tsr:8:14
+   |
+ 8 |     val e1 = a & a;
+   |              ^
+   = help: write `&&` for `Bool` values
+
+error[E0201]: `~` needs an integer, found `Bool`
+  --> src/main.tsr:9:15
+   |
+ 9 |     val e2 = ~a;
+   |               ^
+   = help: write `!` for a `Bool` value
+
+error[E0201]: `|` needs an integer, found `Float`
+  --> src/main.tsr:10:14
+   |
+10 |     val e3 = b | 2.0;
+   |              ^
+
+error[E0201]: `^` needs an integer, found `Str`
+  --> src/main.tsr:11:14
+   |
+11 |     val e4 = s ^ s;
+   |              ^
+
+error[E0201]: expected `UInt8`, found `Int`
+  --> src/main.tsr:12:22
+   |
+12 |     val e5 = small & x;
+   |                      ^
+
+error[E0201]: expected `Int`, found `UInt8`
+  --> src/main.tsr:13:23
+   |
+13 |     val e6 = small >> small;
+   |                       ^^^^^
+
+error[E0201]: expected `Float`, found an integer literal
+  --> src/main.tsr:14:21
+   |
+14 |     val e7: Float = 1 << 2;
+   |                     ^^^^^^
+
+error[E0201]: expected `Bool`, found `Int`
+  --> src/main.tsr:15:14
+   |
+15 |     val e8 = x && a;
+   |              ^
+
+error[E0201]: expected `Bool`, found `Int`
+  --> src/main.tsr:16:15
+   |
+16 |     val e9 = !x;
+   |               ^
+
+error[E0201]: `&` needs an integer, found `Float`
+  --> src/main.tsr:18:5
+   |
+18 |     m &= 1.0;
+   |     ^
+
+error[E0201]: `<<` needs an integer, found `Float`
+  --> src/main.tsr:19:5
+   |
+19 |     m <<= 1;
+   |     ^
+

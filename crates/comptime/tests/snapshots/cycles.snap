@@ -1,0 +1,10 @@
+== a cycle
+make a
+end
+LEAK: 2 cells
+
+== with a weak reference
+make a
+end
+drop a
+

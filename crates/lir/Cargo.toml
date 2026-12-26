@@ -1,0 +1,18 @@
+[package]
+name = "lir"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+base.workspace = true
+comptime.workspace = true
+db.workspace = true
+mono.workspace = true
+resolve.workspace = true
+sir.workspace = true
+types.workspace = true
+
+[lints]
+workspace = true

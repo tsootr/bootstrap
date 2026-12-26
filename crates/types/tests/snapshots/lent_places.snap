@@ -1,0 +1,109 @@
+error[E1210]: a `subscript` with 1 parameter is declared twice for `M`
+  --> src/main.tsr:6:5
+   |
+ 4 |     subscript(self, i: Int) -> Int { yield self.l[i] }
+   |     --------- the other declaration
+ 6 |     subscript(self, i: Int8) -> Int { val x = 2; yield x }
+   |     ^^^^^^^^^
+   = help: `x[…]` is chosen by the number of values between the brackets
+
+error[E0212]: `yield` needs a part of `self` or of another parameter, and `x` is a variable of the `subscript`
+  --> src/main.tsr:6:56
+   |
+ 6 |     subscript(self, i: Int8) -> Int { val x = 2; yield x }
+   |                                           - declared here
+   |                                                        ^
+   = help: name the part from the parameter on, such as `self.items[i]`
+
+error[E1210]: a `subscript` with 1 parameter is declared twice for `M`
+  --> src/main.tsr:7:5
+   |
+ 4 |     subscript(self, i: Int) -> Int { yield self.l[i] }
+   |     --------- the other declaration
+ 7 |     subscript(self, i: Str) -> Int { for x in self.l { yield x } }
+   |     ^^^^^^^^^
+   = help: `x[…]` is chosen by the number of values between the brackets
+
+error[E0212]: `yield` needs a part of `self` or of another parameter, and `x` is a variable of the `subscript`
+  --> src/main.tsr:7:62
+   |
+ 7 |     subscript(self, i: Str) -> Int { for x in self.l { yield x } }
+   |                                          - declared here
+   |                                                              ^
+   = help: name the part from the parameter on, such as `self.items[i]`
+
+error[E1210]: a `subscript` with 1 parameter is declared twice for `M`
+  --> src/main.tsr:8:5
+   |
+ 4 |     subscript(self, i: Int) -> Int { yield self.l[i] }
+   |     --------- the other declaration
+ 8 |     subscript(self, i: Bool) -> Int { match self.e { some(x) => yield x, none => yield self.d } }
+   |     ^^^^^^^^^
+   = help: `x[…]` is chosen by the number of values between the brackets
+
+error[E1210]: a `subscript` with 1 parameter is declared twice for `M`
+  --> src/main.tsr:9:5
+   |
+ 4 |     subscript(self, i: Int) -> Int { yield self.l[i] }
+   |     --------- the other declaration
+ 9 |     subscript(self, i: Char) -> () { val f = fn(a: ()) -> () { yield a; }; f(()); yield self.u }
+   |     ^^^^^^^^^
+   = help: `x[…]` is chosen by the number of values between the brackets
+
+error[E0212]: `yield` outside the body of a `subscript`
+  --> src/main.tsr:9:64
+   |
+ 9 |     subscript(self, i: Char) -> () { val f = fn(a: ()) -> () { yield a; }; f(()); yield self.u }
+   |                                                                ^^^^^^^
+
+error[E1210]: a `subscript` with 1 parameter is declared twice for `M`
+  --> src/main.tsr:10:5
+   |
+ 4 |     subscript(self, i: Int) -> Int { yield self.l[i] }
+   |     --------- the other declaration
+10 |     subscript(self, i: UInt) -> Int { fn g(a: Int) -> () { yield a; } g(3); yield self.d }
+   |     ^^^^^^^^^
+   = help: `x[…]` is chosen by the number of values between the brackets
+
+error[E0212]: `yield` outside the body of a `subscript`
+  --> src/main.tsr:10:60
+   |
+10 |     subscript(self, i: UInt) -> Int { fn g(a: Int) -> () { yield a; } g(3); yield self.d }
+   |                                                            ^^^^^^^
+
+error[E1210]: a `subscript` with 1 parameter is declared twice for `M`
+  --> src/main.tsr:11:5
+   |
+ 4 |     subscript(self, i: Int) -> Int { yield self.l[i] }
+   |     --------- the other declaration
+11 |     subscript(self, i: Float) -> Int { defer { yield self.d }; yield self.d }
+   |     ^^^^^^^^^
+   = help: `x[…]` is chosen by the number of values between the brackets
+
+error[E0212]: `yield` outside the body of a `subscript`
+  --> src/main.tsr:11:48
+   |
+11 |     subscript(self, i: Float) -> Int { defer { yield self.d }; yield self.d }
+   |                                                ^^^^^^^^^^^^
+
+error[E0124]: there is no `self` here
+  --> src/main.tsr:12:23
+   |
+12 |     fn new() -> Int { self.d }
+   |                       ^^^^
+   = help: only a method with a `self` parameter has one
+
+error[E0124]: there is no `self` here
+  --> src/main.tsr:14:27
+   |
+14 | fn main() -> () { val a = self; println("{self.d}"); }
+   |                           ^^^^
+   = help: only a method with a `self` parameter has one
+
+error[E0124]: there is no `self` here
+  --> src/main.tsr:14:43
+   |
+14 | fn main() -> () { val a = self; println("{self.d}"); }
+   |                                           ^^^^
+   = help: only a method with a `self` parameter has one
+

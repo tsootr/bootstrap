@@ -1,0 +1,11 @@
+# Rust build output
+/target/
+**/*.rs.bk
+
+# OS and editor files
+.DS_Store
+.idea/
+*.swp
+
+# Private notes
+/private/

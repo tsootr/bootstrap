@@ -1,0 +1,65 @@
+error[E0204]: no field `name` on `T`
+  --> src/main.tsr:4:31
+   |
+ 4 | fn g<T: Show>(x: T) -> () { x.name; }
+   |                               ^^^^
+
+error[E0204]: no field `s` on an integer literal
+  --> src/main.tsr:6:16
+   |
+ 6 |     val a = 10.s;
+   |                ^
+   = help: write the duration `10s`
+
+error[E0204]: no field `x` on a float literal
+  --> src/main.tsr:7:17
+   |
+ 7 |     val b = 2.5.x;
+   |                 ^
+
+error[E0204]: `len` is a method of `Str`, not a field
+  --> src/main.tsr:8:17
+   |
+ 8 |     val c = "a".len;
+   |                 ^^^
+   = help: call it: `.len(…)`
+
+error[E0204]: no field `nope` on `Int`
+  --> src/main.tsr:10:15
+   |
+10 |     val d = n.nope;
+   |               ^^^^
+
+error[E0204]: no field `x` on `No`
+  --> src/main.tsr:11:18
+   |
+11 |     val e = W.No.x;
+   |                  ^
+
+error[E0204]: no field `x` on the function `main`
+  --> src/main.tsr:12:18
+   |
+12 |     val f = main.x;
+   |                  ^
+
+error[E0204]: `first` is a method of `List<_>`, not a field
+  --> src/main.tsr:13:17
+   |
+13 |     val h = [1].first;
+   |                 ^^^^^
+   = help: call it: `.first(…)`
+
+error[E0204]: `hi` is a method of `P`, not a field
+  --> src/main.tsr:14:29
+   |
+14 |     val i = P { name: "a" }.hi;
+   |                             ^^
+   = help: call it: `.hi(…)`
+
+error[E0204]: `keys` is a method of `Map<Str, _>`, not a field
+  --> src/main.tsr:16:22
+   |
+16 |     val k = ["a": 1].keys;
+   |                      ^^^^
+   = help: call it: `.keys(…)`
+

@@ -1,0 +1,16 @@
+fn ~.Area.double(self: Self) -> Int;
+fn ~.abort() -> Never;
+fn ~.biggest<T: Ord>(own a: T, own b: T) -> T;
+fn ~.both(s: Str) -> Int fails Closed, ParseError with Notes;
+fn ~.bump(mut n: Int) -> ();
+fn ~.main() -> () with Clock, Net, Fs, Env, Rand, Log, Stdio, Process, Metrics, Gpu;
+fn ~.parse(s: Str) -> Int fails ParseError;
+fn ~.positive(n: Int) -> Bool;
+fn ~.show_len(s: Str) -> Int;
+fn ~.take(own s: Str) -> ();
+fn ~.take_all(own xs: List<Str>) -> ();
+fn ~.<Area for Square>.area(self: Square) -> Int;
+fn ~.Pair.swap(mut self: Pair, own other: Str) -> ();
+fn ~.Grid.cell(mut self: Grid, i: Int) -> Int;
+fn std/prelude.println<T: Show>(x: T) -> () with Stdio;
+fn std/prelude.Result<T, E>.map<T, E, U, F>(own self: Result<T, E>, f: fn(own T) -> U fails F) -> Result<U, E> fails F;

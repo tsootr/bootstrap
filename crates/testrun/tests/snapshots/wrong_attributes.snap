@@ -1,0 +1,35 @@
+error[E1301]: `@skip` is written `@skip("reason")`
+  --> src/main.tsr:2:2
+   |
+ 2 | @skip
+   |  ^^^^
+
+error[E1301]: `@skip` is written `@skip("reason")`
+  --> src/main.tsr:4:2
+   |
+ 4 | @skip("")
+   |  ^^^^
+
+error[E1301]: `@timeout` is written `@timeout(5s)`
+  --> src/main.tsr:6:2
+   |
+ 6 | @timeout(5)
+   |  ^^^^^^^
+
+error[E1301]: `@timeout` is written `@timeout(5s)`
+  --> src/main.tsr:8:2
+   |
+ 8 | @timeout(0s)
+   |  ^^^^^^^
+
+error[E1301]: `@flaky` is written `@flaky(retries: 2)`
+  --> src/main.tsr:10:2
+   |
+10 | @flaky(2)
+   |  ^^^^^
+
+error[E1301]: `@only` is written `@only`
+  --> src/main.tsr:12:2
+   |
+12 | @only(true)
+   |  ^^^^

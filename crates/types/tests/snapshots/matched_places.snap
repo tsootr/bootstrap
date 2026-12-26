@@ -1,0 +1,62 @@
+error[E0120]: parameter `o` can't be changed
+  --> src/main.tsr:2:37
+   |
+ 2 | fn g(o: Option<Int>) -> () { match &o { some(mut v) => v += 1, none => {} } }
+   |      - declared here
+   |                                     ^
+   = help: take it as `mut o` to change the caller's value
+
+error[E0120]: `x` is a `val`
+  --> src/main.tsr:3:43
+   |
+ 3 | fn main() -> () { val x = some(1); match &x { some(mut v) => v += 1, none => {} }
+   |                       - declared here
+   |                                           ^
+   = help: declare it with `mut x = …`
+
+error[E0211]: `&` is written before a variable or a part of one
+  --> src/main.tsr:4:10
+   |
+ 4 |   match &f() { some(mut w) => w += 1, none => {} } if &f() is some(mut z) { z += 1; } if &x is some(mut y) { y += 1; }
+   |          ^^^
+   = help: match the value without `&`: a name `mut x` in a pattern then owns it
+
+error[E0211]: `&` is written before a variable or a part of one
+  --> src/main.tsr:4:56
+   |
+ 4 |   match &f() { some(mut w) => w += 1, none => {} } if &f() is some(mut z) { z += 1; } if &x is some(mut y) { y += 1; }
+   |                                                        ^^^
+   = help: match the value without `&`: a name `mut x` in a pattern then owns it
+
+error[E0120]: `x` is a `val`
+  --> src/main.tsr:4:91
+   |
+ 3 | fn main() -> () { val x = some(1); match &x { some(mut v) => v += 1, none => {} }
+   |                       - declared here
+ 4 |   match &f() { some(mut w) => w += 1, none => {} } if &f() is some(mut z) { z += 1; } if &x is some(mut y) { y += 1; }
+   |                                                                                           ^
+   = help: declare it with `mut x = …`
+
+error[E0120]: `a` is only read: its pattern has no `mut`
+  --> src/main.tsr:5:38
+   |
+ 5 |   mut o = some(1); if o is some(a) { a += 1; } if &o is some(b) { b += 1; }
+   |                                 - declared here
+   |                                      ^
+   = help: write `mut a` in the pattern, and `&` before the matched value, to change it in place
+
+error[E0120]: `b` is only read: its pattern has no `mut`
+  --> src/main.tsr:5:67
+   |
+ 5 |   mut o = some(1); if o is some(a) { a += 1; } if &o is some(b) { b += 1; }
+   |                                                              - declared here
+   |                                                                   ^
+   = help: write `mut b` in the pattern
+
+error[E0120]: the value in `r` is shared, so it can't be changed through `Rc`
+  --> src/main.tsr:6:32
+   |
+ 6 |   val r = Rc.new(some(1)); if &r is some(mut c) { c += 1; }
+   |                                ^
+   = help: change it in `make_mut(…)`, or keep it in a `Cell`: `Rc<Cell<T>>`
+

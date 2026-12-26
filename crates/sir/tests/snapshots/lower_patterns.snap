@@ -1,0 +1,372 @@
+fn ~.area(s: Shape) -> Int [raw] {
+    val r: Int
+    val w: Int
+    val h: Int
+    val w#4: Int
+bb0:
+    v1 = tag s : Int
+    switch v1 { 0 => bb2, 1 => bb3, 2 => bb6, _ => bb7 }
+bb1(v0: Int):
+    return v0
+bb2:
+    v2 = load.use s.(Circle).0 : Int
+    live r
+    store.any r, v2
+    v10 = load.use r : Int
+    v11 = load.use r : Int
+    v12 = mul v10, v11 : Int
+    dead r
+    goto bb1(v12)
+bb3:
+    v3 = load.use s.(Rect).0 : Int
+    live w
+    store.any w, v3
+    v4 = load.use s.(Rect).1 : Int
+    live h
+    store.any h, v4
+    v5 = load.use w : Int
+    v6 = load.use h : Int
+    v7 = gt v5, v6 : Bool
+    branch v7 ? bb4 : bb5
+bb4:
+    v8 = load.use w : Int
+    dead h
+    dead w
+    goto bb1(v8)
+bb5:
+    dead h
+    dead w
+    v9 = load.use s.(Rect).0 : Int
+    live w#4
+    store.any w#4, v9
+    v13 = load.use w#4 : Int
+    v14 = const 2 : Int
+    v15 = mul v13, v14 : Int
+    dead w#4
+    goto bb1(v15)
+bb6:
+    v16 = const 0 : Int
+    goto bb1(v16)
+bb7:
+    unreachable
+}
+
+fn ~.two(a: Option<Int>, b: Option<Int>) -> Int [raw] {
+    mut _2: (Option<Int>, Option<Int>)
+    val x: Int
+    val y: Int
+    val x#5: Int
+bb0:
+    v1 = load.use a : Option<Int>
+    v2 = load.use b : Option<Int>
+    v3 = make (v1, v2) : (Option<Int>, Option<Int>)
+    live _2
+    store.any _2, v3
+    v4 = tag _2.0 : Int
+    switch v4 { 0 => bb2, 1 => bb7, _ => bb10 }
+bb1(v0: Int):
+    return v0
+bb2:
+    v5 = tag _2.1 : Int
+    switch v5 { 0 => bb3, 1 => bb4, _ => bb6 }
+bb3:
+    v6 = load.use _2.0.(some).0 : Int
+    live x
+    store.any x, v6
+    v7 = load.use _2.1.(some).0 : Int
+    live y
+    store.any y, v7
+    v11 = load.use x : Int
+    v12 = load.use y : Int
+    v13 = add v11, v12 : Int
+    dead y
+    dead x
+    dead _2
+    goto bb1(v13)
+bb4:
+    v8 = load.use _2.0.(some).0 : Int
+    live x#5
+    store.any x#5, v8
+    goto bb5
+bb5:
+    v14 = load.use x#5 : Int
+    dead x#5
+    dead _2
+    goto bb1(v14)
+bb6:
+    unreachable
+bb7:
+    v9 = tag _2.1 : Int
+    switch v9 { 0 => bb8, _ => bb9 }
+bb8:
+    v10 = load.use _2.1.(some).0 : Int
+    live x#5
+    store.any x#5, v10
+    goto bb5
+bb9:
+    v15 = const 0 : Int
+    dead _2
+    goto bb1(v15)
+bb10:
+    unreachable
+}
+
+fn ~.number(n: Int) -> Str [raw] {
+bb0:
+    v1 = load.use n : Int
+    switch v1 { 0 => bb2, 1 => bb3, 2 => bb5, _ => bb6 }
+bb1(v0: Str):
+    return v0
+bb2:
+    v12 = const "zero" : Str
+    goto bb1(v12)
+bb3:
+    goto bb4
+bb4:
+    v13 = const "few" : Str
+    goto bb1(v13)
+bb5:
+    goto bb4
+bb6:
+    v2 = load.use n : Int
+    v3 = const -5 : Int
+    v4 = ge v2, v3 : Bool
+    branch v4 ? bb8 : bb7
+bb7:
+    v7 = load.use n : Int
+    v8 = const 3 : Int
+    v9 = ge v7, v8 : Bool
+    branch v9 ? bb11 : bb10
+bb8:
+    v5 = const 0 : Int
+    v6 = lt v2, v5 : Bool
+    branch v6 ? bb9 : bb7
+bb9:
+    v14 = const "below" : Str
+    goto bb1(v14)
+bb10:
+    v16 = const "many" : Str
+    goto bb1(v16)
+bb11:
+    v10 = const 9 : Int
+    v11 = le v7, v10 : Bool
+    branch v11 ? bb12 : bb10
+bb12:
+    v15 = const "some" : Str
+    goto bb1(v15)
+}
+
+fn ~.text(s: Str) -> Int [raw] {
+bb0:
+    v1 = const "a" : Str
+    v2 = call std/prelude.Eq.eq for Str(read s, v1) : Bool
+    branch v2 ? bb3 : bb2
+bb1(v0: Int):
+    return v0
+bb2:
+    v3 = const "b" : Str
+    v4 = call std/prelude.Eq.eq for Str(read s, v3) : Bool
+    branch v4 ? bb5 : bb4
+bb3:
+    v5 = const 1 : Int
+    goto bb1(v5)
+bb4:
+    v7 = const 3 : Int
+    goto bb1(v7)
+bb5:
+    v6 = const 2 : Int
+    goto bb1(v6)
+}
+
+fn ~.letter(c: Char) -> Bool [raw] {
+bb0:
+    v1 = load.use c : Char
+    v2 = const 'a' : Char
+    v3 = ge v1, v2 : Bool
+    branch v3 ? bb3 : bb2
+bb1(v0: Bool):
+    return v0
+bb2:
+    v6 = load.use c : Char
+    switch v6 { 46 => bb6, _ => bb7 }
+bb3:
+    v4 = const 'z' : Char
+    v5 = le v1, v4 : Bool
+    branch v5 ? bb4 : bb2
+bb4:
+    goto bb5
+bb5:
+    v7 = const true : Bool
+    goto bb1(v7)
+bb6:
+    goto bb5
+bb7:
+    v8 = const false : Bool
+    goto bb1(v8)
+}
+
+fn ~.list(xs: List<Int>) -> Int [raw] {
+    val x: Int
+    val first: Int
+    val last: Int
+bb0:
+    v1 = call std/prelude.List<T>.len<Int>(read xs) : Int
+    v2 = const 0 : Int
+    v3 = eq v1, v2 : Bool
+    branch v3 ? bb3 : bb2
+bb1(v0: Int):
+    return v0
+bb2:
+    v4 = const 1 : Int
+    v5 = eq v1, v4 : Bool
+    branch v5 ? bb5 : bb4
+bb3:
+    v15 = const 0 : Int
+    goto bb1(v15)
+bb4:
+    v8 = const 2 : Int
+    v9 = ge v1, v8 : Bool
+    branch v9 ? bb7 : bb6
+bb5:
+    v6 = const 0 : Int
+    v7 = load.use xs[v6] : Int
+    live x
+    store.any x, v7
+    v16 = load.use x : Int
+    dead x
+    goto bb1(v16)
+bb6:
+    unreachable
+bb7:
+    v10 = const 0 : Int
+    v11 = load.use xs[v10] : Int
+    live first
+    store.any first, v11
+    v12 = const 1 : Int
+    v13 = sub v1, v12 : Int
+    v14 = load.use xs[v13] : Int
+    live last
+    store.any last, v14
+    v17 = load.use first : Int
+    v18 = load.use last : Int
+    v19 = add v17, v18 : Int
+    dead last
+    dead first
+    goto bb1(v19)
+}
+
+fn ~.grow(mut s: Shape) -> () [raw] {
+    mut r: Int
+    mut w: Int
+bb0:
+    v0 = tag s : Int
+    switch v0 { 0 => bb2, 1 => bb3, 2 => bb4, _ => bb5 }
+bb1:
+    v8 = const () : ()
+    v9 = const () : ()
+    return v9
+bb2:
+    live r
+    bind mut r = s.(Circle).0
+    v1 = const 1 : Int
+    v2 = load.use r : Int
+    v3 = add v2, v1 : Int
+    store.any r, v3
+    v4 = const () : ()
+    dead r
+    goto bb1
+bb3:
+    live w
+    bind mut w = s.(Rect).0
+    v5 = const 1 : Int
+    store.any w, v5
+    v6 = const () : ()
+    dead w
+    goto bb1
+bb4:
+    v7 = const () : ()
+    goto bb1
+bb5:
+    unreachable
+}
+
+fn ~.tests(a: Option<Int>, s: Shape) -> Int [raw] {
+    val x: Int
+    val r: Int
+    val all: Option<Int>
+    val whole: Option<Int>
+bb0:
+    v0 = tag a : Int
+    switch v0 { 0 => bb1, _ => bb2 }
+bb1:
+    v1 = load.use a.(some).0 : Int
+    live x
+    store.any x, v1
+    v4 = tag s : Int
+    switch v4 { 0 => bb4, _ => bb5 }
+bb2:
+    v2 = const 0 : Int
+    return v2
+bb3:
+    v11 = const () : ()
+    v12 = const () : ()
+    v14 = tag a : Int
+    switch v14 { 0 => bb9, _ => bb14 }
+bb4:
+    v5 = load.use s.(Circle).0 : Int
+    live r
+    store.any r, v5
+    v6 = load.use r : Int
+    v7 = load.use x : Int
+    v8 = gt v6, v7 : Bool
+    branch v8 ? bb6 : bb7
+bb5:
+    goto bb3
+bb6:
+    v9 = load.use r : Int
+    dead r
+    dead x
+    return v9
+bb7:
+    dead r
+    goto bb3
+bb8(v13: Option<Int>):
+    live whole
+    store.any whole, v13
+    v24 = tag whole : Int
+    switch v24 { 1 => bb16, _ => bb17 }
+bb9:
+    v15 = load.use a.(some).0 : Int
+    v16 = const 1 : Int
+    v17 = ge v15, v16 : Bool
+    branch v17 ? bb11 : bb10
+bb10:
+    goto bb13
+bb11:
+    v18 = const 3 : Int
+    v19 = le v15, v18 : Bool
+    branch v19 ? bb12 : bb10
+bb12:
+    v20 = load.use a : Option<Int>
+    live all
+    store.any all, v20
+    v21 = load.use all : Option<Int>
+    dead all
+    goto bb8(v21)
+bb13:
+    v22 = make (none) () : Option<Int>
+    goto bb8(v22)
+bb14:
+    goto bb13
+bb15(v23: Int):
+    dead whole
+    dead x
+    return v23
+bb16:
+    v25 = const 1 : Int
+    goto bb15(v25)
+bb17:
+    v26 = load.use x : Int
+    goto bb15(v26)
+}
+

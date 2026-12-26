@@ -1,0 +1,1545 @@
+trait Add<R = Self>
+    type Output = Self
+    fn add(self, other: R) -> Self.Output
+struct Arc<T>;
+struct BFloat16;
+struct Backtrace { text: Str }
+struct Bool;
+struct Box<T>;
+type Byte = UInt8
+struct Bytes;
+struct BytesBuilder { bytes: Bytes }
+struct Cell<T>;
+struct ChainIter<I, J> { a: I, b: J, first: Bool }
+struct Char;
+struct ChunksExact { bytes: Bytes, at: Int, size: Int }
+struct ChunksIter<I> { it: I, size: Int }
+trait Clock
+    fn now(self) -> Time { … }
+    fn timeline(self) -> Timeline { … }
+struct Closed;
+struct Code;
+trait Contains<T>
+    fn contains(self, x: T) -> Bool
+struct Context { text: Str, cause: Error }
+trait Copy
+    fn copy(self) -> Self
+trait Debug
+    fn debug(self) -> Str
+trait Default
+    fn default() -> Self
+trait Div<R = Self>
+    type Output = Self
+    fn div(self, other: R) -> Self.Output
+trait Drop
+    fn drop(mut self) -> ()
+struct Duration;
+struct EnumerateIter<I> { it: I, at: Int }
+trait Eq
+    fn eq(self, other: Self) -> Bool
+trait Error: Show + Debug
+    fn source(self) -> Option<Error> { … }
+    @builtin fn code(self) -> Str
+struct F8E4M3;
+struct F8E5M2;
+struct Field { name: Str, ty: Type, is_pub: Bool, has_default: Bool, owner: Type, variant: Int, index: Int }
+struct FilterIter<I: Iterator> { it: I, f: fn(I.Item) -> Bool }
+struct FilterMapIter<I: Iterator, U> { it: I, f: fn(own I.Item) -> Option<U> }
+struct FlatMapIter<I: Iterator, U> { it: I, f: fn(own I.Item) -> List<U>, now: OwnItems<U> }
+struct Float;
+struct Float16;
+struct Float32;
+trait From<T>
+    fn from(own x: T) -> Self
+struct Full;
+trait Hash: Eq
+    fn hash(self, mut h: Hasher) -> ()
+type Impl = Code
+trait Index<K>
+    type Output
+    fn index(self, key: K) -> Self.Output
+struct InspectIter<I: Iterator> { it: I, f: fn(I.Item) -> () }
+struct Instant { since: Duration }
+struct Int;
+struct Int128;
+struct Int16;
+struct Int32;
+type Int64 = Int
+struct Int8;
+struct Iter<T> { items: OwnItems<T> }
+trait Iterable
+    type Iter: Iterator
+    fn iter(self) -> Self.Iter
+trait Iterator
+    type Item
+    fn next(mut self) -> Option<Self.Item>
+    fn map<U>(own self, own f: fn(own Self.Item) -> U) -> MapIter<Self, U> { … }
+    fn filter(own self, own f: fn(Self.Item) -> Bool) -> FilterIter<Self> { … }
+    fn filter_map<U>(own self, own f: fn(own Self.Item) -> Option<U>) -> FilterMapIter<Self, U> { … }
+    fn flat_map<U>(own self, own f: fn(own Self.Item) -> List<U>) -> FlatMapIter<Self, U> { … }
+    fn take(own self, n: Int) -> TakeIter<Self> { … }
+    fn skip(own self, n: Int) -> SkipIter<Self> { … }
+    fn take_while(own self, own f: fn(Self.Item) -> Bool) -> TakeWhileIter<Self> { … }
+    fn skip_while(own self, own f: fn(Self.Item) -> Bool) -> SkipWhileIter<Self> { … }
+    fn step_by(own self, n: Int) -> StepIter<Self> { … }
+    fn enumerate(own self) -> EnumerateIter<Self> { … }
+    fn zip<J: Iterator>(own self, own other: J) -> ZipIter<Self, J> { … }
+    fn chain<J: Iterator>(own self, own other: J) -> ChainIter<Self, J> where J.Item = Self.Item { … }
+    fn chunks(own self, n: Int) -> ChunksIter<Self> { … }
+    fn inspect(own self, own f: fn(Self.Item) -> ()) -> InspectIter<Self> { … }
+    fn peekable(own self) -> Peekable<Self> { … }
+    fn rev(own self) -> Iter<Self.Item> { … }
+    fn collect(own self) -> List<Self.Item> { … }
+    fn to_list(own self) -> List<Self.Item> { … }
+    fn to_set(own self) -> Set<Self.Item> where Self.Item: Hash { … }
+    fn count(own self) -> Int { … }
+    fn sum(own self) -> Self.Item where Self.Item.Output = Self.Item, Self.Item: Add + Default { … }
+    fn min(own self) -> Option<Self.Item> where Self.Item: Ord { … }
+    fn max(own self) -> Option<Self.Item> where Self.Item: Ord { … }
+    fn min_by_key<K: Ord, E>(own self, f: fn(Self.Item) -> K fails E) -> Option<Self.Item> fails E { … }
+    fn max_by_key<K: Ord, E>(own self, f: fn(Self.Item) -> K fails E) -> Option<Self.Item> fails E { … }
+    fn best<E>(own self, better: fn(Self.Item, Self.Item) -> Bool fails E) -> Option<Self.Item> fails E { … }
+    fn first(own self) -> Option<Self.Item> { … }
+    fn last(own self) -> Option<Self.Item> { … }
+    fn nth(own self, n: Int) -> Option<Self.Item> { … }
+    fn find<E>(own self, f: fn(Self.Item) -> Bool fails E) -> Option<Self.Item> fails E { … }
+    fn position<E>(own self, f: fn(Self.Item) -> Bool fails E) -> Option<Int> fails E { … }
+    fn any<E>(own self, f: fn(Self.Item) -> Bool fails E) -> Bool fails E { … }
+    fn all<E>(own self, f: fn(Self.Item) -> Bool fails E) -> Bool fails E { … }
+    fn fold<A, E>(own self, own init: A, f: fn(own A, own Self.Item) -> A fails E) -> A fails E { … }
+    fn for_each<E>(own self, f: fn(own Self.Item) -> () fails E) -> () fails E { … }
+    fn join(own self, sep: Str) -> Str where Self.Item: Show { … }
+    fn partition<E>(own self, f: fn(Self.Item) -> Bool fails E) -> (List<Self.Item>, List<Self.Item>) fails E { … }
+    fn group_by<K: Hash, E>(own self, f: fn(Self.Item) -> K fails E) -> Map<K, List<Self.Item>> fails E { … }
+struct List<T>;
+trait Log
+struct Map<K, V> { keys: List<K>, values: List<V>, hashes: List<Int>, table: List<Int> }
+struct MapIter<I: Iterator, U> { it: I, f: fn(own I.Item) -> U }
+trait Metrics
+trait Mul<R = Self>
+    type Output = Self
+    fn mul(self, other: R) -> Self.Output
+trait Neg
+    fn neg(self) -> Self
+struct Never;
+trait Number
+    val WHOLE: Bool
+    val LOWEST: Self
+    val HIGHEST: Self
+enum Option<T> { some(T), none }
+trait Ord: Eq
+    fn cmp(self, other: Self) -> Ordering
+    fn min(own self, own other: Self) -> Self { … }
+    fn max(own self, own other: Self) -> Self { … }
+enum Ordering { Less, Equal, Greater }
+struct OwnItems<T>;
+trait Parse
+    type Error
+    fn parse(s: Str) -> Self fails Self.Error
+enum ParseBoolError { Empty, Invalid }
+enum ParseFloatError { Empty, Invalid }
+enum ParseIntError { Empty, BadDigit(at: Int, char: Char), Overflow }
+struct Peekable<I: Iterator> { it: I, next: Option<I.Item> }
+trait Plain
+struct Queue<T> { items: Arc<List<T>>, id: Int }
+struct Range<T> { start: T, end: T, inclusive: Bool }
+struct Rc<T>;
+struct Receiver<T> { queue: Queue<T> }
+struct ReceiverIter<T> { queue: Queue<T> }
+trait Rem<R = Self>
+    type Output = Self
+    fn rem(self, other: R) -> Self.Output
+enum Result<T, E> { ok(T), err(E) }
+struct Seen { message: Str, debug: Str, code: Str, cause: Option<Box<Seen>> }
+trait Send
+struct Sender<T> { queue: Queue<T> }
+struct Set<T> { map: Map<T, ()> }
+trait Show
+    fn show(self) -> Str
+struct SkipIter<I> { it: I, left: Int }
+struct SkipWhileIter<I: Iterator> { it: I, f: fn(I.Item) -> Bool, started: Bool }
+struct Spawner;
+trait Std
+trait Step
+struct StepIter<I> { it: I, step: Int, started: Bool }
+struct Str;
+struct StrBuilder { text: Str }
+trait Sub<R = Self>
+    type Output = Self
+    fn sub(self, other: R) -> Self.Output
+struct SystemClock;
+struct TakeIter<I> { it: I, left: Int }
+struct TakeWhileIter<I: Iterator> { it: I, f: fn(I.Item) -> Bool, done: Bool }
+struct Task<T, E>;
+struct TaskPanicked { message: Str, backtrace: Backtrace }
+struct Time { since: Duration }
+struct TimedOut { after: Duration }
+struct Timeline { number: Int }
+trait TryFrom<T>
+    type Error
+    fn try_from(own x: T) -> Self fails Self.Error
+struct Type;
+enum TypeKind { Struct, Enum, Trait, Primitive, Tuple, Array, Function }
+struct UInt;
+struct UInt128;
+struct UInt16;
+struct UInt32;
+type UInt64 = UInt
+struct UInt8;
+struct Utf8Error { at: Int }
+struct Variant { name: Str, fields: List<Field>, owner: Type, index: Int }
+struct Weak<T>;
+struct ZipIter<I, J> { a: I, b: J }
+@builtin fn __field_default<T, V>(index: Int) -> V
+fn add_context(own e: Error, text: Str) -> Error
+fn array_cmp<T: Ord, comptime N: Int>(a: [T; N], b: [T; N]) -> Ordering
+fn array_copy<T: Copy, comptime N: Int>(a: [T; N]) -> [T; N]
+fn array_debug<T: Debug, comptime N: Int>(a: [T; N]) -> Str
+fn array_default<T: Default, comptime N: Int>() -> [T; N]
+fn array_eq<T: Eq, comptime N: Int>(a: [T; N], b: [T; N]) -> Bool
+fn array_hash<T: Hash, comptime N: Int>(a: [T; N], mut h: Hasher) -> ()
+@builtin fn array_items<T, comptime N: Int>(own items: [T; N]) -> OwnItems<T>
+fn array_show<T: Show, comptime N: Int>(a: [T; N]) -> Str
+fn assert(cond: Bool, msg: Str = …) -> ()
+@builtin fn bytes_array<comptime N: Int>(own items: List<UInt8>) -> [UInt8; N]
+@builtin fn bytes_of<T>(x: T, big: Bool) -> Bytes
+fn chain<E: Error>(own e: E) -> Str
+fn channel<T>(capacity: Int) -> (Sender<T>, Receiver<T>)
+@builtin fn check_cancel() -> ()
+@builtin fn check_fails() -> ()
+@builtin fn check_snapshot(text: Str) -> ()
+fn check_stops() -> Never
+@builtin fn clock_advance(line: Int, d: Duration) -> ()
+fn clock_line() -> Int
+@builtin fn clock_new() -> Int
+@builtin fn clock_steady(line: Int) -> Duration
+@builtin fn clock_unix() -> Duration
+fn constant_failed(own e: Error) -> Never
+fn copy_of<T: Copy>(x: T) -> T
+fn debug_lines<T: Debug>(x: T) -> Str
+fn debugged<T: Debug>(x: T) -> Str
+fn discard<T>(own x: T) -> ()
+@builtin fn duration_over<N>(d: Duration, n: N) -> Duration
+@builtin fn duration_ratio(a: Duration, b: Duration) -> Float
+@builtin fn duration_times<N>(d: Duration, n: N) -> Duration
+fn eprintln<T: Show>(x: T) -> ()
+fn expect(cond: Bool) -> ()
+fn expect_approx(a: Float, b: Float, tol: Float = …) -> ()
+fn expect_contains<C: Contains<T> + Debug, T: Debug>(haystack: C, needle: T) -> ()
+fn expect_eq<T: Eq + Debug>(actual: T, expected: T) -> ()
+fn expect_ne<T: Eq + Debug>(actual: T, unexpected: T) -> ()
+fn expect_none<T: Debug>(opt: Option<T>) -> ()
+fn expect_ok<T, E: Error>(own call: Result<T, E>) -> T
+fn expect_panics<E>(f: fn() -> () fails E, msg: Str = …) -> () fails E
+fn expect_snapshot<T: Debug>(value: T) -> ()
+fn expect_some<T>(own opt: Option<T>) -> T
+fn filled_array<T: Copy, comptime N: Int>(value: T) -> [T; N]
+@builtin fn format_text<T>(x: T, shown: Str, spec: Str) -> Str
+fn format_with<T: Show>(x: T, spec: Str) -> Str
+fn hash_int<K: Hash>(k: K) -> Int
+fn hash_of<T: Hash>(x: T, mut h: Hasher) -> ()
+fn held<H>(h: H) -> Held
+@builtin fn ident(text: Str) -> Code
+@builtin fn input_is(label: Str, text: Str) -> ()
+@builtin fn input_shows() -> Bool
+@builtin fn isolate<T, E>(f: fn() -> T fails E) -> Result<T, TaskPanicked> fails E
+fn items_of<T>(xs: List<T>) -> Items
+@builtin fn lines_of(text: Str) -> Str
+@builtin fn list_array<T, comptime N: Int>(own items: List<T>) -> [T; N]
+fn max<T: Ord>(own a: T, own b: T) -> T
+fn merged_order<E>(n: Int, f: fn(Int, Int) -> Ordering fails E) -> List<Int> fails E
+fn min<T: Ord>(own a: T, own b: T) -> T
+fn note<T: Debug>(label: Str, value: T) -> ()
+fn note_input(text: Str) -> ()
+@builtin fn note_text(label: Str, text: Str) -> ()
+@builtin fn number_as<S, T>(x: S) -> T
+@builtin fn number_fits<S, T>(x: S) -> Bool
+@builtin fn open_queue<T>(items: Arc<List<T>>, capacity: Int) -> Int
+fn order<T: Ord>(a: T, b: T) -> Ordering
+@builtin fn panic(msg: Str) -> Never
+fn print<T: Show>(x: T) -> ()
+fn println<T: Show>(x: T) -> ()
+@builtin fn quote_text(file: Int, start: Int, end: Int) -> Code
+@builtin fn quote_two(own first: Code, own then: Code) -> Code
+@builtin fn quote_value<T>(value: T, file: Int, start: Int, end: Int) -> Code
+fn report_error<E: Error>(own e: E) -> Str
+fn require(cond: Bool) -> ()
+@builtin fn row_fails(error: Str) -> ()
+@builtin fn row_panics(message: Str, trace: Str) -> ()
+@builtin fn row_passes() -> ()
+@builtin fn row_starts(name: Str) -> Bool
+fn same<T: Eq>(a: T, b: T) -> Bool
+fn seen<E: Error>(e: E) -> Error
+fn seen_of<E: Error>(e: E) -> Seen
+@builtin fn select_wait(arms: List<Int>, timers: List<Duration>, poll: Bool, line: Int) -> Int
+fn shown<T: Show>(x: T) -> Str
+fn sleep(d: Duration) -> ()
+@builtin fn sleep_on(d: Duration, line: Int) -> ()
+fn test_row(name: Str, row: fn() -> () fails Error) -> ()
+fn todo(msg: Str = …) -> Never
+fn truncated<S: Number + Ord + Default, T: Number + Default>(x: S) -> T
+fn try_number<S: Number, T: Number>(x: S) -> Option<T>
+fn unreachable(msg: Str = …) -> Never
+fn whole(d: Duration, per: Int) -> Int
+impl Char
+    @builtin fn is_alphabetic(self) -> Bool
+    @builtin fn is_numeric(self) -> Bool
+    @builtin fn is_alphanumeric(self) -> Bool
+    @builtin fn is_uppercase(self) -> Bool
+    @builtin fn is_lowercase(self) -> Bool
+    fn is_ascii(self) -> Bool
+    @builtin fn to_lower(self) -> Char
+    @builtin fn to_upper(self) -> Char
+    fn to_str(self) -> Str
+    @builtin fn is_whitespace(self) -> Bool
+    @builtin fn to_digit(self, radix: Int = …) -> Option<Int>
+    @builtin fn len_utf8(self) -> Int
+    @builtin fn to_int(self) -> Int
+    @builtin fn from_int(n: Int) -> Option<Char>
+impl Parse for Bool
+    type Error = ParseBoolError
+    @builtin fn parse(s: Str) -> Bool fails ParseBoolError
+impl Bytes
+    @builtin fn len(self) -> Int
+    fn is_empty(self) -> Bool
+    @builtin fn slice(self, r: Range<Int>) -> Bytes
+    fn get(self, i: Int) -> Option<UInt8>
+    @builtin fn to_list(self) -> List<UInt8>
+    @builtin fn starts_with(self, prefix: Bytes) -> Bool
+    @builtin fn find(self, part: Bytes) -> Option<Int>
+    @builtin fn to_hex(self) -> Str
+    fn array<comptime N: Int>(self, at: Int) -> [UInt8; N]
+    fn chunks_exact(self, n: Int) -> ChunksExact
+    fn windows(self, n: Int) -> Iter<Bytes>
+    fn u16_le(self, at: Int) -> UInt16
+    fn try_u16_le(self, at: Int) -> Option<UInt16>
+    fn u16_be(self, at: Int) -> UInt16
+    fn try_u16_be(self, at: Int) -> Option<UInt16>
+    fn u32_le(self, at: Int) -> UInt32
+    fn try_u32_le(self, at: Int) -> Option<UInt32>
+    fn u32_be(self, at: Int) -> UInt32
+    fn try_u32_be(self, at: Int) -> Option<UInt32>
+    fn u64_le(self, at: Int) -> UInt
+    fn try_u64_le(self, at: Int) -> Option<UInt>
+    fn u64_be(self, at: Int) -> UInt
+    fn try_u64_be(self, at: Int) -> Option<UInt>
+    fn i16_le(self, at: Int) -> Int16
+    fn try_i16_le(self, at: Int) -> Option<Int16>
+    fn i16_be(self, at: Int) -> Int16
+    fn try_i16_be(self, at: Int) -> Option<Int16>
+    fn i32_le(self, at: Int) -> Int32
+    fn try_i32_le(self, at: Int) -> Option<Int32>
+    fn i32_be(self, at: Int) -> Int32
+    fn try_i32_be(self, at: Int) -> Option<Int32>
+    fn i64_le(self, at: Int) -> Int
+    fn try_i64_le(self, at: Int) -> Option<Int>
+    fn i64_be(self, at: Int) -> Int
+    fn try_i64_be(self, at: Int) -> Option<Int>
+    fn f32_le(self, at: Int) -> Float32
+    fn try_f32_le(self, at: Int) -> Option<Float32>
+    fn f32_be(self, at: Int) -> Float32
+    fn try_f32_be(self, at: Int) -> Option<Float32>
+    fn f64_le(self, at: Int) -> Float
+    fn try_f64_le(self, at: Int) -> Option<Float>
+    fn f64_be(self, at: Int) -> Float
+    fn try_f64_be(self, at: Int) -> Option<Float>
+    @builtin fn read<T>(self, at: Int, big: Bool) -> T
+    fn try_read<T>(self, at: Int, size: Int, big: Bool) -> Option<T>
+    @builtin fn append(mut self, b: Bytes) -> ()
+    @builtin fn wrong_utf8(self) -> Int
+    @builtin fn as_text(self) -> Str
+impl Index<Int> for Bytes
+    type Output = UInt8
+    @builtin fn index(self, key: Int) -> UInt8
+impl Iterable for Bytes
+    type Iter = Iter<UInt8>
+    fn iter(self) -> Iter<UInt8>
+impl From<List<UInt8>> for Bytes
+    @builtin fn from(own x: List<UInt8>) -> Bytes
+impl From<Str> for Bytes
+    @builtin fn from(own x: Str) -> Bytes
+impl Add for Bytes
+    fn add(self, other: Bytes) -> Bytes
+impl Eq for Bytes
+    @builtin fn eq(self, other: Bytes) -> Bool
+impl Ord for Bytes
+    @builtin fn cmp(self, other: Bytes) -> Ordering
+impl Hash for Bytes
+    @builtin fn hash(self, mut h: Hasher) -> ()
+impl Debug for Bytes
+    @builtin fn debug(self) -> Str
+impl Copy for Bytes
+    @builtin fn copy(self) -> Bytes
+impl Default for Bytes
+    fn default() -> Bytes
+impl ChunksExact
+    fn remainder(self) -> Bytes
+impl Iterator for ChunksExact
+    type Item = Bytes
+    fn next(mut self) -> Option<Bytes>
+impl BytesBuilder
+    fn new() -> BytesBuilder
+    fn with_capacity(n: Int) -> BytesBuilder
+    fn zeros(n: Int) -> BytesBuilder
+    fn truncate(mut self, len: Int) -> ()
+    fn write(mut self, b: Bytes) -> ()
+    fn write_byte(mut self, b: UInt8) -> ()
+    fn len(self) -> Int
+    fn take(mut self) -> Bytes
+    fn put_u16_le(mut self, x: UInt16) -> ()
+    fn put_u16_be(mut self, x: UInt16) -> ()
+    fn put_u32_le(mut self, x: UInt32) -> ()
+    fn put_u32_be(mut self, x: UInt32) -> ()
+    fn put_u64_le(mut self, x: UInt) -> ()
+    fn put_u64_be(mut self, x: UInt) -> ()
+    fn put_i16_le(mut self, x: Int16) -> ()
+    fn put_i16_be(mut self, x: Int16) -> ()
+    fn put_i32_le(mut self, x: Int32) -> ()
+    fn put_i32_be(mut self, x: Int32) -> ()
+    fn put_i64_le(mut self, x: Int) -> ()
+    fn put_i64_be(mut self, x: Int) -> ()
+    fn put_f32_le(mut self, x: Float32) -> ()
+    fn put_f32_be(mut self, x: Float32) -> ()
+    fn put_f64_le(mut self, x: Float) -> ()
+    fn put_f64_be(mut self, x: Float) -> ()
+    fn finish(own self) -> Bytes
+impl Clock for SystemClock
+impl<T> Queue<T>
+    fn handle(self) -> Queue<T>
+    @builtin fn push(self, own x: T) -> Bool
+    @builtin fn put_back(self, own x: T) -> ()
+    @builtin fn push_now(self, own x: T) -> Int
+    @builtin fn pull(self) -> Option<T>
+    @builtin fn pull_now(self) -> Option<T>
+    @builtin fn add_sender(self) -> ()
+    @builtin fn remove_sender(self) -> ()
+    @builtin fn remove_receiver(self) -> ()
+    @builtin fn add_iterator(self) -> ()
+    @builtin fn remove_iterator(self) -> ()
+    @builtin fn close(self) -> ()
+impl<T> Sender<T>
+    fn send(self, own x: T) -> () fails Closed
+    fn put_back(self, own x: T) -> ()
+    fn try_send(self, own x: T) -> () fails Closed, Full
+    fn close(self) -> ()
+    fn arm(self) -> Int
+impl<T> Copy for Sender<T>
+    fn copy(self) -> Sender<T>
+impl<T> Drop for Sender<T>
+    fn drop(mut self) -> ()
+impl<T> Receiver<T>
+    fn recv(self) -> Option<T>
+    fn try_recv(self) -> Option<T>
+    fn len(self) -> Int
+    fn arm(self) -> Int
+impl<T> Drop for Receiver<T>
+    fn drop(mut self) -> ()
+impl<T> Iterator for ReceiverIter<T>
+    type Item = T
+    fn next(mut self) -> Option<T>
+impl<T> Drop for ReceiverIter<T>
+    fn drop(mut self) -> ()
+impl<T> Iterable for Receiver<T>
+    type Iter = ReceiverIter<T>
+    fn iter(self) -> ReceiverIter<T>
+impl Show for Seen
+    fn show(self) -> Str
+impl Debug for Seen
+    fn debug(self) -> Str
+impl Copy for Seen
+    fn copy(self) -> Seen
+impl Error for Seen
+    fn source(self) -> Option<Error>
+    fn code(self) -> Str
+impl Show for Context
+    fn show(self) -> Str
+impl Error for Context
+    fn source(self) -> Option<Error>
+    fn code(self) -> Str
+impl<T> Iterator for Iter<T>
+    type Item = T
+    fn next(mut self) -> Option<T>
+impl<I: Iterator, U> Iterator for MapIter<I, U>
+    type Item = U
+    fn next(mut self) -> Option<U>
+impl<I: Iterator> Iterator for FilterIter<I>
+    type Item = I.Item
+    fn next(mut self) -> Option<I.Item>
+impl<I: Iterator, U> Iterator for FilterMapIter<I, U>
+    type Item = U
+    fn next(mut self) -> Option<U>
+impl<I: Iterator, U> Iterator for FlatMapIter<I, U>
+    type Item = U
+    fn next(mut self) -> Option<U>
+impl<I: Iterator> Iterator for TakeIter<I>
+    type Item = I.Item
+    fn next(mut self) -> Option<I.Item>
+impl<I: Iterator> Iterator for SkipIter<I>
+    type Item = I.Item
+    fn next(mut self) -> Option<I.Item>
+impl<I: Iterator> Iterator for TakeWhileIter<I>
+    type Item = I.Item
+    fn next(mut self) -> Option<I.Item>
+impl<I: Iterator> Iterator for SkipWhileIter<I>
+    type Item = I.Item
+    fn next(mut self) -> Option<I.Item>
+impl<I: Iterator> Iterator for StepIter<I>
+    type Item = I.Item
+    fn next(mut self) -> Option<I.Item>
+impl<I: Iterator> Iterator for EnumerateIter<I>
+    type Item = (Int, I.Item)
+    fn next(mut self) -> Option<(Int, I.Item)>
+impl<I: Iterator, J: Iterator> Iterator for ZipIter<I, J>
+    type Item = (I.Item, J.Item)
+    fn next(mut self) -> Option<(I.Item, J.Item)>
+impl<I: Iterator, J: Iterator> Iterator for ChainIter<I, J> where J.Item = I.Item
+    type Item = I.Item
+    fn next(mut self) -> Option<I.Item>
+impl<I: Iterator> Iterator for ChunksIter<I>
+    type Item = List<I.Item>
+    fn next(mut self) -> Option<List<I.Item>>
+impl<I: Iterator> Iterator for InspectIter<I>
+    type Item = I.Item
+    fn next(mut self) -> Option<I.Item>
+impl<I: Iterator> Peekable<I>
+    fn peek(self) -> Option<I.Item> where I.Item: Copy
+impl<I: Iterator> Iterator for Peekable<I>
+    type Item = I.Item
+    fn next(mut self) -> Option<I.Item>
+impl<T> List<T>
+    @builtin fn new() -> List<T>
+    @builtin fn with_capacity(n: Int) -> List<T>
+    fn filled(value: T, len: Int) -> List<T> where T: Copy
+    fn with_len(len: Int) -> List<T> where T: Default
+    fn of<I: Iterator>(own it: I) -> List<T> where I.Item = T
+    fn from_fn<E>(len: Int, f: fn(Int) -> T fails E) -> List<T> fails E
+    @builtin fn len(self) -> Int
+    fn is_empty(self) -> Bool
+    fn get(self, i: Int) -> Option<T> where T: Copy
+    fn slice(self, r: Range<Int>) -> List<T> where T: Copy
+    fn first(self) -> Option<T> where T: Copy
+    fn last(self) -> Option<T> where T: Copy
+    fn contains(self, x: T) -> Bool where T: Eq
+    fn index_of(self, x: T) -> Option<Int> where T: Eq
+    fn find<E>(self, f: fn(T) -> Bool fails E) -> Option<T> fails E where T: Copy
+    fn position<E>(self, f: fn(T) -> Bool fails E) -> Option<Int> fails E
+    fn binary_search(self, x: T) -> Result<Int, Int> where T: Ord
+    @builtin fn push(mut self, own x: T) -> ()
+    @builtin fn pop(mut self) -> Option<T>
+    @builtin fn insert(mut self, own x: T, at: Int) -> ()
+    @builtin fn remove(mut self, at: Int) -> T
+    fn swap_remove(mut self, at: Int) -> T
+    fn extend(mut self, own other: List<T>) -> ()
+    fn retain<E>(mut self, f: fn(T) -> Bool fails E) -> () fails E
+    fn clear(mut self) -> ()
+    fn truncate(mut self, len: Int) -> ()
+    fn sort(mut self) -> () where T: Ord
+    fn sort_by<E>(mut self, f: fn(T, T) -> Ordering fails E) -> () fails E
+    fn sort_by_key<K: Ord, E>(mut self, f: fn(T) -> K fails E) -> () fails E
+    @builtin fn reverse(mut self) -> ()
+    fn dedup(mut self) -> () where T: Eq
+    @builtin fn swap(mut self, i: Int, j: Int) -> ()
+    fn map<U, E>(self, f: fn(T) -> U fails E) -> List<U> fails E
+    fn filter<E>(self, f: fn(T) -> Bool fails E) -> List<T> fails E where T: Copy
+    fn filter_map<U, E>(self, f: fn(T) -> Option<U> fails E) -> List<U> fails E
+    fn flat_map<U, E>(self, f: fn(T) -> List<U> fails E) -> List<U> fails E
+    fn enumerate(self) -> List<(Int, T)> where T: Copy
+    fn zip<U>(self, other: List<U>) -> List<(T, U)> where T: Copy, U: Copy
+    fn chunks(self, n: Int) -> List<List<T>> where T: Copy
+    fn windows(self, n: Int) -> List<List<T>> where T: Copy
+    fn sorted(self) -> List<T> where T: Ord + Copy
+    fn sorted_by_key<K: Ord, E>(self, f: fn(T) -> K fails E) -> List<T> fails E where T: Copy
+    fn reversed(self) -> List<T> where T: Copy
+    fn unique(self) -> List<T> where T: Hash + Copy
+    fn partition<E>(self, f: fn(T) -> Bool fails E) -> (List<T>, List<T>) fails E where T: Copy
+    fn group_by<K: Hash, E>(self, f: fn(T) -> K fails E) -> Map<K, List<T>> fails E where T: Copy
+    fn to_set(self) -> Set<T> where T: Hash + Copy
+    fn join(self, sep: Str) -> Str where T: Show
+    fn sum(self) -> T where T.Output = T, T: Add + Default
+    fn sum_by<N: Add + Default, E>(self, f: fn(T) -> N fails E) -> N fails E where N.Output = N
+    fn any<E>(self, f: fn(T) -> Bool fails E) -> Bool fails E
+    fn all<E>(self, f: fn(T) -> Bool fails E) -> Bool fails E
+    fn count<E>(self, f: fn(T) -> Bool fails E) -> Int fails E
+    fn min(self) -> Option<T> where T: Ord + Copy
+    fn max(self) -> Option<T> where T: Ord + Copy
+    fn min_by_key<K: Ord, E>(self, f: fn(T) -> K fails E) -> Option<T> fails E where T: Copy
+    fn max_by_key<K: Ord, E>(self, f: fn(T) -> K fails E) -> Option<T> fails E where T: Copy
+    fn best<E>(self, better: fn(T, T) -> Bool fails E) -> Option<T> fails E where T: Copy
+    fn fold<A, E>(self, own init: A, f: fn(own A, T) -> A fails E) -> A fails E
+    fn iter(self) -> Iter<T> where T: Copy
+    fn copied(self) -> List<T> where T: Copy
+    @builtin fn into_items(own self) -> OwnItems<T>
+    @builtin fn split_off(mut self, at: Int) -> List<T>
+    @builtin fn arrange(mut self, order: List<Int>) -> ()
+impl<K, V> List<(K, V)>
+    fn to_map(self) -> Map<K, V> where K: Hash + Copy, V: Copy
+impl<T> Iterator for OwnItems<T>
+    type Item = T
+    @builtin fn next(mut self) -> Option<T>
+impl<T> Eq for List<T> where T: Eq
+    fn eq(self, other: List<T>) -> Bool
+impl<T> Ord for List<T> where T: Ord
+    fn cmp(self, other: List<T>) -> Ordering
+impl<T> Hash for List<T> where T: Hash
+    fn hash(self, mut h: Hasher) -> ()
+impl<T> Debug for List<T> where T: Debug
+    fn debug(self) -> Str
+impl<T> Copy for List<T> where T: Copy
+    fn copy(self) -> List<T>
+impl<T> Show for List<T> where T: Show
+    fn show(self) -> Str
+impl<T> Default for List<T>
+    fn default() -> List<T>
+impl<T> Iterable for List<T> where T: Copy
+    type Iter = Iter<T>
+    fn iter(self) -> Iter<T>
+impl<T> Index<Int> for List<T>
+    type Output = T
+    @builtin fn index(self, key: Int) -> T
+impl<T> Contains<T> for List<T> where T: Eq
+    fn contains(self, x: T) -> Bool
+impl<T, comptime N: Int> Contains<T> for [T; N] where T: Eq
+    fn contains(self, x: T) -> Bool
+impl<K, V> Map<K, V> where K: Hash
+    fn new() -> Map<K, V>
+    fn of(own pairs: List<(K, V)>) -> Map<K, V>
+    fn with_capacity(n: Int) -> Map<K, V>
+    fn get(self, k: K) -> Option<V> where V: Copy
+    fn get_or(self, k: K, own default: V) -> V where V: Copy
+    fn contains_key(self, k: K) -> Bool
+    fn len(self) -> Int
+    fn is_empty(self) -> Bool
+    fn insert(mut self, own k: K, own v: V) -> Option<V>
+    fn or_insert(mut self, own k: K, own default: V) -> ()
+    fn or_insert_with<E>(mut self, own k: K, f: fn() -> V fails E) -> () fails E
+    fn update<E>(mut self, k: K, f: fn(mut V) -> () fails E) -> Bool fails E
+    fn upsert<E>(mut self, own k: K, own default: V, f: fn(mut V) -> () fails E) -> () fails E
+    fn remove(mut self, k: K) -> Option<V>
+    fn retain<E>(mut self, f: fn(K, V) -> Bool fails E) -> () fails E
+    fn extend(mut self, own other: Map<K, V>) -> ()
+    fn clear(mut self) -> ()
+    fn map_values<W, E>(self, f: fn(V) -> W fails E) -> Map<K, W> fails E where K: Copy
+    fn filter<E>(self, f: fn(K, V) -> Bool fails E) -> Map<K, V> fails E where K: Copy, V: Copy
+    fn sorted_by_key(self) -> List<(K, V)> where K: Ord + Copy, V: Copy
+    fn invert(self) -> Map<V, K> where K: Copy, V: Hash + Copy
+    fn find(self, k: K) -> Option<Int>
+    fn number(found: Option<Int>) -> Int
+    fn enter(mut self, i: Int) -> ()
+    fn fill_table(mut self) -> ()
+impl<K, V> Map<K, V>
+    fn keys(self) -> Iter<K> where K: Copy
+    fn values(self) -> Iter<V> where V: Copy
+    fn iter(self) -> Iter<(K, V)> where K: Copy, V: Copy
+    fn first(self) -> Option<(K, V)> where K: Copy, V: Copy
+    fn last(self) -> Option<(K, V)> where K: Copy, V: Copy
+    fn entry_at(self, i: Int) -> Option<(K, V)> where K: Copy, V: Copy
+    fn to_list(self) -> List<(K, V)> where K: Copy, V: Copy
+    fn into_items(own self) -> OwnItems<(K, V)>
+    fn text(self, key: fn(K) -> Str, value: fn(V) -> Str) -> Str
+impl<K, V> Eq for Map<K, V> where K: Hash, V: Eq
+    fn eq(self, other: Map<K, V>) -> Bool
+impl<K, V> Debug for Map<K, V> where K: Debug, V: Debug
+    fn debug(self) -> Str
+impl<K, V> Copy for Map<K, V> where K: Copy, V: Copy
+    fn copy(self) -> Map<K, V>
+impl<K, V> Show for Map<K, V> where K: Show, V: Show
+    fn show(self) -> Str
+impl<K, V> Default for Map<K, V> where K: Hash
+    fn default() -> Map<K, V>
+impl<K, V> Iterable for Map<K, V> where K: Copy, V: Copy
+    type Iter = Iter<(K, V)>
+    fn iter(self) -> Iter<(K, V)>
+impl<K, V> Index<K> for Map<K, V> where K: Hash, V: Copy
+    type Output = Option<V>
+    fn index(self, key: K) -> Option<V>
+impl<K, V> Contains<K> for Map<K, V> where K: Hash
+    fn contains(self, x: K) -> Bool
+impl Int
+    val MAX: Int
+    val MIN: Int
+    val BITS: Int
+    fn abs(self) -> Int
+    fn signum(self) -> Int
+    @builtin fn pow(self, exp: Int) -> Int
+    fn min(self, b: Int) -> Int
+    fn max(self, b: Int) -> Int
+    fn clamp(self, lo: Int, hi: Int) -> Int
+    @builtin fn checked_add(self, b: Int) -> Option<Int>
+    @builtin fn checked_sub(self, b: Int) -> Option<Int>
+    @builtin fn checked_mul(self, b: Int) -> Option<Int>
+    @builtin fn checked_div(self, b: Int) -> Option<Int>
+    @builtin fn saturating_add(self, b: Int) -> Int
+    @builtin fn saturating_sub(self, b: Int) -> Int
+    @builtin fn wrapping_add(self, b: Int) -> Int
+    @builtin fn wrapping_sub(self, b: Int) -> Int
+    @builtin fn wrapping_mul(self, b: Int) -> Int
+    @builtin fn saturating_mul(self, b: Int) -> Int
+    @builtin fn checked_pow(self, exp: Int) -> Option<Int>
+    fn div_euclid(self, b: Int) -> Int
+    fn rem_euclid(self, b: Int) -> Int
+    fn div_ceil(self, b: Int) -> Int
+    fn gcd(self, b: Int) -> Int
+    fn lcm(self, b: Int) -> Int
+    fn is_power_of_two(self) -> Bool
+    @builtin fn rotate_left(self, n: Int) -> Int
+    @builtin fn rotate_right(self, n: Int) -> Int
+    @builtin fn count_ones(self) -> Int
+    @builtin fn leading_zeros(self) -> Int
+    @builtin fn trailing_zeros(self) -> Int
+    @builtin fn to_str(self) -> Str
+impl Int8
+    val MAX: Int8
+    val MIN: Int8
+    val BITS: Int
+    fn abs(self) -> Int8
+    fn signum(self) -> Int8
+    @builtin fn pow(self, exp: Int) -> Int8
+    fn min(self, b: Int8) -> Int8
+    fn max(self, b: Int8) -> Int8
+    fn clamp(self, lo: Int8, hi: Int8) -> Int8
+    @builtin fn checked_add(self, b: Int8) -> Option<Int8>
+    @builtin fn checked_sub(self, b: Int8) -> Option<Int8>
+    @builtin fn checked_mul(self, b: Int8) -> Option<Int8>
+    @builtin fn checked_div(self, b: Int8) -> Option<Int8>
+    @builtin fn saturating_add(self, b: Int8) -> Int8
+    @builtin fn saturating_sub(self, b: Int8) -> Int8
+    @builtin fn wrapping_add(self, b: Int8) -> Int8
+    @builtin fn wrapping_sub(self, b: Int8) -> Int8
+    @builtin fn wrapping_mul(self, b: Int8) -> Int8
+    @builtin fn saturating_mul(self, b: Int8) -> Int8
+    @builtin fn checked_pow(self, exp: Int) -> Option<Int8>
+    fn div_euclid(self, b: Int8) -> Int8
+    fn rem_euclid(self, b: Int8) -> Int8
+    fn div_ceil(self, b: Int8) -> Int8
+    fn gcd(self, b: Int8) -> Int8
+    fn lcm(self, b: Int8) -> Int8
+    fn is_power_of_two(self) -> Bool
+    @builtin fn rotate_left(self, n: Int) -> Int8
+    @builtin fn rotate_right(self, n: Int) -> Int8
+    @builtin fn count_ones(self) -> Int
+    @builtin fn leading_zeros(self) -> Int
+    @builtin fn trailing_zeros(self) -> Int
+    @builtin fn to_str(self) -> Str
+impl Int16
+    val MAX: Int16
+    val MIN: Int16
+    val BITS: Int
+    fn abs(self) -> Int16
+    fn signum(self) -> Int16
+    @builtin fn pow(self, exp: Int) -> Int16
+    fn min(self, b: Int16) -> Int16
+    fn max(self, b: Int16) -> Int16
+    fn clamp(self, lo: Int16, hi: Int16) -> Int16
+    @builtin fn checked_add(self, b: Int16) -> Option<Int16>
+    @builtin fn checked_sub(self, b: Int16) -> Option<Int16>
+    @builtin fn checked_mul(self, b: Int16) -> Option<Int16>
+    @builtin fn checked_div(self, b: Int16) -> Option<Int16>
+    @builtin fn saturating_add(self, b: Int16) -> Int16
+    @builtin fn saturating_sub(self, b: Int16) -> Int16
+    @builtin fn wrapping_add(self, b: Int16) -> Int16
+    @builtin fn wrapping_sub(self, b: Int16) -> Int16
+    @builtin fn wrapping_mul(self, b: Int16) -> Int16
+    @builtin fn saturating_mul(self, b: Int16) -> Int16
+    @builtin fn checked_pow(self, exp: Int) -> Option<Int16>
+    fn div_euclid(self, b: Int16) -> Int16
+    fn rem_euclid(self, b: Int16) -> Int16
+    fn div_ceil(self, b: Int16) -> Int16
+    fn gcd(self, b: Int16) -> Int16
+    fn lcm(self, b: Int16) -> Int16
+    fn is_power_of_two(self) -> Bool
+    @builtin fn rotate_left(self, n: Int) -> Int16
+    @builtin fn rotate_right(self, n: Int) -> Int16
+    @builtin fn count_ones(self) -> Int
+    @builtin fn leading_zeros(self) -> Int
+    @builtin fn trailing_zeros(self) -> Int
+    @builtin fn to_str(self) -> Str
+impl Int32
+    val MAX: Int32
+    val MIN: Int32
+    val BITS: Int
+    fn abs(self) -> Int32
+    fn signum(self) -> Int32
+    @builtin fn pow(self, exp: Int) -> Int32
+    fn min(self, b: Int32) -> Int32
+    fn max(self, b: Int32) -> Int32
+    fn clamp(self, lo: Int32, hi: Int32) -> Int32
+    @builtin fn checked_add(self, b: Int32) -> Option<Int32>
+    @builtin fn checked_sub(self, b: Int32) -> Option<Int32>
+    @builtin fn checked_mul(self, b: Int32) -> Option<Int32>
+    @builtin fn checked_div(self, b: Int32) -> Option<Int32>
+    @builtin fn saturating_add(self, b: Int32) -> Int32
+    @builtin fn saturating_sub(self, b: Int32) -> Int32
+    @builtin fn wrapping_add(self, b: Int32) -> Int32
+    @builtin fn wrapping_sub(self, b: Int32) -> Int32
+    @builtin fn wrapping_mul(self, b: Int32) -> Int32
+    @builtin fn saturating_mul(self, b: Int32) -> Int32
+    @builtin fn checked_pow(self, exp: Int) -> Option<Int32>
+    fn div_euclid(self, b: Int32) -> Int32
+    fn rem_euclid(self, b: Int32) -> Int32
+    fn div_ceil(self, b: Int32) -> Int32
+    fn gcd(self, b: Int32) -> Int32
+    fn lcm(self, b: Int32) -> Int32
+    fn is_power_of_two(self) -> Bool
+    @builtin fn rotate_left(self, n: Int) -> Int32
+    @builtin fn rotate_right(self, n: Int) -> Int32
+    @builtin fn count_ones(self) -> Int
+    @builtin fn leading_zeros(self) -> Int
+    @builtin fn trailing_zeros(self) -> Int
+    @builtin fn to_str(self) -> Str
+impl Int128
+    val MAX: Int128
+    val MIN: Int128
+    val BITS: Int
+    fn abs(self) -> Int128
+    fn signum(self) -> Int128
+    @builtin fn pow(self, exp: Int) -> Int128
+    fn min(self, b: Int128) -> Int128
+    fn max(self, b: Int128) -> Int128
+    fn clamp(self, lo: Int128, hi: Int128) -> Int128
+    @builtin fn checked_add(self, b: Int128) -> Option<Int128>
+    @builtin fn checked_sub(self, b: Int128) -> Option<Int128>
+    @builtin fn checked_mul(self, b: Int128) -> Option<Int128>
+    @builtin fn checked_div(self, b: Int128) -> Option<Int128>
+    @builtin fn saturating_add(self, b: Int128) -> Int128
+    @builtin fn saturating_sub(self, b: Int128) -> Int128
+    @builtin fn wrapping_add(self, b: Int128) -> Int128
+    @builtin fn wrapping_sub(self, b: Int128) -> Int128
+    @builtin fn wrapping_mul(self, b: Int128) -> Int128
+    @builtin fn saturating_mul(self, b: Int128) -> Int128
+    @builtin fn checked_pow(self, exp: Int) -> Option<Int128>
+    fn div_euclid(self, b: Int128) -> Int128
+    fn rem_euclid(self, b: Int128) -> Int128
+    fn div_ceil(self, b: Int128) -> Int128
+    fn gcd(self, b: Int128) -> Int128
+    fn lcm(self, b: Int128) -> Int128
+    fn is_power_of_two(self) -> Bool
+    @builtin fn rotate_left(self, n: Int) -> Int128
+    @builtin fn rotate_right(self, n: Int) -> Int128
+    @builtin fn count_ones(self) -> Int
+    @builtin fn leading_zeros(self) -> Int
+    @builtin fn trailing_zeros(self) -> Int
+    @builtin fn to_str(self) -> Str
+impl UInt
+    val MAX: UInt
+    val MIN: UInt
+    val BITS: Int
+    @builtin fn pow(self, exp: Int) -> UInt
+    fn min(self, b: UInt) -> UInt
+    fn max(self, b: UInt) -> UInt
+    fn clamp(self, lo: UInt, hi: UInt) -> UInt
+    @builtin fn checked_add(self, b: UInt) -> Option<UInt>
+    @builtin fn checked_sub(self, b: UInt) -> Option<UInt>
+    @builtin fn checked_mul(self, b: UInt) -> Option<UInt>
+    @builtin fn checked_div(self, b: UInt) -> Option<UInt>
+    @builtin fn saturating_add(self, b: UInt) -> UInt
+    @builtin fn saturating_sub(self, b: UInt) -> UInt
+    @builtin fn wrapping_add(self, b: UInt) -> UInt
+    @builtin fn wrapping_sub(self, b: UInt) -> UInt
+    @builtin fn wrapping_mul(self, b: UInt) -> UInt
+    @builtin fn saturating_mul(self, b: UInt) -> UInt
+    @builtin fn checked_pow(self, exp: Int) -> Option<UInt>
+    fn div_euclid(self, b: UInt) -> UInt
+    fn rem_euclid(self, b: UInt) -> UInt
+    fn div_ceil(self, b: UInt) -> UInt
+    fn gcd(self, b: UInt) -> UInt
+    fn lcm(self, b: UInt) -> UInt
+    fn is_power_of_two(self) -> Bool
+    @builtin fn rotate_left(self, n: Int) -> UInt
+    @builtin fn rotate_right(self, n: Int) -> UInt
+    @builtin fn count_ones(self) -> Int
+    @builtin fn leading_zeros(self) -> Int
+    @builtin fn trailing_zeros(self) -> Int
+    @builtin fn to_str(self) -> Str
+impl UInt8
+    val MAX: UInt8
+    val MIN: UInt8
+    val BITS: Int
+    @builtin fn pow(self, exp: Int) -> UInt8
+    fn min(self, b: UInt8) -> UInt8
+    fn max(self, b: UInt8) -> UInt8
+    fn clamp(self, lo: UInt8, hi: UInt8) -> UInt8
+    @builtin fn checked_add(self, b: UInt8) -> Option<UInt8>
+    @builtin fn checked_sub(self, b: UInt8) -> Option<UInt8>
+    @builtin fn checked_mul(self, b: UInt8) -> Option<UInt8>
+    @builtin fn checked_div(self, b: UInt8) -> Option<UInt8>
+    @builtin fn saturating_add(self, b: UInt8) -> UInt8
+    @builtin fn saturating_sub(self, b: UInt8) -> UInt8
+    @builtin fn wrapping_add(self, b: UInt8) -> UInt8
+    @builtin fn wrapping_sub(self, b: UInt8) -> UInt8
+    @builtin fn wrapping_mul(self, b: UInt8) -> UInt8
+    @builtin fn saturating_mul(self, b: UInt8) -> UInt8
+    @builtin fn checked_pow(self, exp: Int) -> Option<UInt8>
+    fn div_euclid(self, b: UInt8) -> UInt8
+    fn rem_euclid(self, b: UInt8) -> UInt8
+    fn div_ceil(self, b: UInt8) -> UInt8
+    fn gcd(self, b: UInt8) -> UInt8
+    fn lcm(self, b: UInt8) -> UInt8
+    fn is_power_of_two(self) -> Bool
+    @builtin fn rotate_left(self, n: Int) -> UInt8
+    @builtin fn rotate_right(self, n: Int) -> UInt8
+    @builtin fn count_ones(self) -> Int
+    @builtin fn leading_zeros(self) -> Int
+    @builtin fn trailing_zeros(self) -> Int
+    @builtin fn to_str(self) -> Str
+impl UInt16
+    val MAX: UInt16
+    val MIN: UInt16
+    val BITS: Int
+    @builtin fn pow(self, exp: Int) -> UInt16
+    fn min(self, b: UInt16) -> UInt16
+    fn max(self, b: UInt16) -> UInt16
+    fn clamp(self, lo: UInt16, hi: UInt16) -> UInt16
+    @builtin fn checked_add(self, b: UInt16) -> Option<UInt16>
+    @builtin fn checked_sub(self, b: UInt16) -> Option<UInt16>
+    @builtin fn checked_mul(self, b: UInt16) -> Option<UInt16>
+    @builtin fn checked_div(self, b: UInt16) -> Option<UInt16>
+    @builtin fn saturating_add(self, b: UInt16) -> UInt16
+    @builtin fn saturating_sub(self, b: UInt16) -> UInt16
+    @builtin fn wrapping_add(self, b: UInt16) -> UInt16
+    @builtin fn wrapping_sub(self, b: UInt16) -> UInt16
+    @builtin fn wrapping_mul(self, b: UInt16) -> UInt16
+    @builtin fn saturating_mul(self, b: UInt16) -> UInt16
+    @builtin fn checked_pow(self, exp: Int) -> Option<UInt16>
+    fn div_euclid(self, b: UInt16) -> UInt16
+    fn rem_euclid(self, b: UInt16) -> UInt16
+    fn div_ceil(self, b: UInt16) -> UInt16
+    fn gcd(self, b: UInt16) -> UInt16
+    fn lcm(self, b: UInt16) -> UInt16
+    fn is_power_of_two(self) -> Bool
+    @builtin fn rotate_left(self, n: Int) -> UInt16
+    @builtin fn rotate_right(self, n: Int) -> UInt16
+    @builtin fn count_ones(self) -> Int
+    @builtin fn leading_zeros(self) -> Int
+    @builtin fn trailing_zeros(self) -> Int
+    @builtin fn to_str(self) -> Str
+impl UInt32
+    val MAX: UInt32
+    val MIN: UInt32
+    val BITS: Int
+    @builtin fn pow(self, exp: Int) -> UInt32
+    fn min(self, b: UInt32) -> UInt32
+    fn max(self, b: UInt32) -> UInt32
+    fn clamp(self, lo: UInt32, hi: UInt32) -> UInt32
+    @builtin fn checked_add(self, b: UInt32) -> Option<UInt32>
+    @builtin fn checked_sub(self, b: UInt32) -> Option<UInt32>
+    @builtin fn checked_mul(self, b: UInt32) -> Option<UInt32>
+    @builtin fn checked_div(self, b: UInt32) -> Option<UInt32>
+    @builtin fn saturating_add(self, b: UInt32) -> UInt32
+    @builtin fn saturating_sub(self, b: UInt32) -> UInt32
+    @builtin fn wrapping_add(self, b: UInt32) -> UInt32
+    @builtin fn wrapping_sub(self, b: UInt32) -> UInt32
+    @builtin fn wrapping_mul(self, b: UInt32) -> UInt32
+    @builtin fn saturating_mul(self, b: UInt32) -> UInt32
+    @builtin fn checked_pow(self, exp: Int) -> Option<UInt32>
+    fn div_euclid(self, b: UInt32) -> UInt32
+    fn rem_euclid(self, b: UInt32) -> UInt32
+    fn div_ceil(self, b: UInt32) -> UInt32
+    fn gcd(self, b: UInt32) -> UInt32
+    fn lcm(self, b: UInt32) -> UInt32
+    fn is_power_of_two(self) -> Bool
+    @builtin fn rotate_left(self, n: Int) -> UInt32
+    @builtin fn rotate_right(self, n: Int) -> UInt32
+    @builtin fn count_ones(self) -> Int
+    @builtin fn leading_zeros(self) -> Int
+    @builtin fn trailing_zeros(self) -> Int
+    @builtin fn to_str(self) -> Str
+impl UInt128
+    val MAX: UInt128
+    val MIN: UInt128
+    val BITS: Int
+    @builtin fn pow(self, exp: Int) -> UInt128
+    fn min(self, b: UInt128) -> UInt128
+    fn max(self, b: UInt128) -> UInt128
+    fn clamp(self, lo: UInt128, hi: UInt128) -> UInt128
+    @builtin fn checked_add(self, b: UInt128) -> Option<UInt128>
+    @builtin fn checked_sub(self, b: UInt128) -> Option<UInt128>
+    @builtin fn checked_mul(self, b: UInt128) -> Option<UInt128>
+    @builtin fn checked_div(self, b: UInt128) -> Option<UInt128>
+    @builtin fn saturating_add(self, b: UInt128) -> UInt128
+    @builtin fn saturating_sub(self, b: UInt128) -> UInt128
+    @builtin fn wrapping_add(self, b: UInt128) -> UInt128
+    @builtin fn wrapping_sub(self, b: UInt128) -> UInt128
+    @builtin fn wrapping_mul(self, b: UInt128) -> UInt128
+    @builtin fn saturating_mul(self, b: UInt128) -> UInt128
+    @builtin fn checked_pow(self, exp: Int) -> Option<UInt128>
+    fn div_euclid(self, b: UInt128) -> UInt128
+    fn rem_euclid(self, b: UInt128) -> UInt128
+    fn div_ceil(self, b: UInt128) -> UInt128
+    fn gcd(self, b: UInt128) -> UInt128
+    fn lcm(self, b: UInt128) -> UInt128
+    fn is_power_of_two(self) -> Bool
+    @builtin fn rotate_left(self, n: Int) -> UInt128
+    @builtin fn rotate_right(self, n: Int) -> UInt128
+    @builtin fn count_ones(self) -> Int
+    @builtin fn leading_zeros(self) -> Int
+    @builtin fn trailing_zeros(self) -> Int
+    @builtin fn to_str(self) -> Str
+impl Float
+    val NAN: Float
+    val INFINITY: Float
+    @builtin fn floor(self) -> Float
+    @builtin fn ceil(self) -> Float
+    @builtin fn round(self) -> Float
+    @builtin fn trunc(self) -> Float
+    @builtin fn sqrt(self) -> Float
+    fn pow(self, exp: Float) -> Float
+    fn exp(self) -> Float
+    fn log2(self) -> Float
+    fn log10(self) -> Float
+    fn sin(self) -> Float
+    fn cos(self) -> Float
+    fn tan(self) -> Float
+    fn ln(self) -> Float
+    fn to_bits(self) -> UInt
+    @builtin fn raw_bits(self) -> UInt
+    @builtin fn from_bits(b: UInt) -> Float
+    fn abs(self) -> Float
+    fn is_nan(self) -> Bool
+    fn is_finite(self) -> Bool
+    fn is_infinite(self) -> Bool
+    fn min(self, b: Float) -> Float
+    fn max(self, b: Float) -> Float
+    fn total_cmp(self, b: Float) -> Ordering
+    @builtin fn to_int(self) -> Option<Int>
+    @builtin fn to_str(self) -> Str
+impl Float32
+    val NAN: Float32
+    val INFINITY: Float32
+    @builtin fn floor(self) -> Float32
+    @builtin fn ceil(self) -> Float32
+    @builtin fn round(self) -> Float32
+    @builtin fn trunc(self) -> Float32
+    @builtin fn sqrt(self) -> Float32
+    fn pow(self, exp: Float32) -> Float32
+    fn exp(self) -> Float32
+    fn log2(self) -> Float32
+    fn log10(self) -> Float32
+    fn sin(self) -> Float32
+    fn cos(self) -> Float32
+    fn tan(self) -> Float32
+    fn ln(self) -> Float32
+    fn to_bits(self) -> UInt32
+    @builtin fn raw_bits(self) -> UInt32
+    @builtin fn from_bits(b: UInt32) -> Float32
+    fn abs(self) -> Float32
+    fn is_nan(self) -> Bool
+    fn is_finite(self) -> Bool
+    fn is_infinite(self) -> Bool
+    fn min(self, b: Float32) -> Float32
+    fn max(self, b: Float32) -> Float32
+    fn total_cmp(self, b: Float32) -> Ordering
+    @builtin fn to_int(self) -> Option<Int>
+    @builtin fn to_str(self) -> Str
+impl Parse for Int
+    type Error = ParseIntError
+    @builtin fn parse(s: Str) -> Int fails ParseIntError
+impl Parse for Int8
+    type Error = ParseIntError
+    @builtin fn parse(s: Str) -> Int8 fails ParseIntError
+impl Parse for Int16
+    type Error = ParseIntError
+    @builtin fn parse(s: Str) -> Int16 fails ParseIntError
+impl Parse for Int32
+    type Error = ParseIntError
+    @builtin fn parse(s: Str) -> Int32 fails ParseIntError
+impl Parse for Int128
+    type Error = ParseIntError
+    @builtin fn parse(s: Str) -> Int128 fails ParseIntError
+impl Parse for UInt
+    type Error = ParseIntError
+    @builtin fn parse(s: Str) -> UInt fails ParseIntError
+impl Parse for UInt8
+    type Error = ParseIntError
+    @builtin fn parse(s: Str) -> UInt8 fails ParseIntError
+impl Parse for UInt16
+    type Error = ParseIntError
+    @builtin fn parse(s: Str) -> UInt16 fails ParseIntError
+impl Parse for UInt32
+    type Error = ParseIntError
+    @builtin fn parse(s: Str) -> UInt32 fails ParseIntError
+impl Parse for UInt128
+    type Error = ParseIntError
+    @builtin fn parse(s: Str) -> UInt128 fails ParseIntError
+impl Parse for Float
+    type Error = ParseFloatError
+    @builtin fn parse(s: Str) -> Float fails ParseFloatError
+impl Parse for Float32
+    type Error = ParseFloatError
+    @builtin fn parse(s: Str) -> Float32 fails ParseFloatError
+impl Number for Int
+    val WHOLE: Bool
+    val LOWEST: Int
+    val HIGHEST: Int
+impl Int
+    fn try_from<T: Number>(x: T) -> Option<Int>
+    fn truncate<T: Number + Default>(self) -> T
+impl Number for Int8
+    val WHOLE: Bool
+    val LOWEST: Int8
+    val HIGHEST: Int8
+impl Int8
+    fn try_from<T: Number>(x: T) -> Option<Int8>
+    fn truncate<T: Number + Default>(self) -> T
+impl Number for Int16
+    val WHOLE: Bool
+    val LOWEST: Int16
+    val HIGHEST: Int16
+impl Int16
+    fn try_from<T: Number>(x: T) -> Option<Int16>
+    fn truncate<T: Number + Default>(self) -> T
+impl Number for Int32
+    val WHOLE: Bool
+    val LOWEST: Int32
+    val HIGHEST: Int32
+impl Int32
+    fn try_from<T: Number>(x: T) -> Option<Int32>
+    fn truncate<T: Number + Default>(self) -> T
+impl Number for Int128
+    val WHOLE: Bool
+    val LOWEST: Int128
+    val HIGHEST: Int128
+impl Int128
+    fn try_from<T: Number>(x: T) -> Option<Int128>
+    fn truncate<T: Number + Default>(self) -> T
+impl Number for UInt
+    val WHOLE: Bool
+    val LOWEST: UInt
+    val HIGHEST: UInt
+impl UInt
+    fn try_from<T: Number>(x: T) -> Option<UInt>
+    fn truncate<T: Number + Default>(self) -> T
+impl Number for UInt8
+    val WHOLE: Bool
+    val LOWEST: UInt8
+    val HIGHEST: UInt8
+impl UInt8
+    fn try_from<T: Number>(x: T) -> Option<UInt8>
+    fn truncate<T: Number + Default>(self) -> T
+impl Number for UInt16
+    val WHOLE: Bool
+    val LOWEST: UInt16
+    val HIGHEST: UInt16
+impl UInt16
+    fn try_from<T: Number>(x: T) -> Option<UInt16>
+    fn truncate<T: Number + Default>(self) -> T
+impl Number for UInt32
+    val WHOLE: Bool
+    val LOWEST: UInt32
+    val HIGHEST: UInt32
+impl UInt32
+    fn try_from<T: Number>(x: T) -> Option<UInt32>
+    fn truncate<T: Number + Default>(self) -> T
+impl Number for UInt128
+    val WHOLE: Bool
+    val LOWEST: UInt128
+    val HIGHEST: UInt128
+impl UInt128
+    fn try_from<T: Number>(x: T) -> Option<UInt128>
+    fn truncate<T: Number + Default>(self) -> T
+impl Number for Float
+    val WHOLE: Bool
+    val LOWEST: Float
+    val HIGHEST: Float
+impl Float
+    fn try_from<T: Number>(x: T) -> Option<Float>
+    fn truncate<T: Number + Default>(self) -> T
+impl Number for Float32
+    val WHOLE: Bool
+    val LOWEST: Float32
+    val HIGHEST: Float32
+impl Float32
+    fn try_from<T: Number>(x: T) -> Option<Float32>
+    fn truncate<T: Number + Default>(self) -> T
+impl Number for Float16
+    val WHOLE: Bool
+    val LOWEST: Float16
+    val HIGHEST: Float16
+impl Float16
+    fn try_from<T: Number>(x: T) -> Option<Float16>
+    fn truncate<T: Number + Default>(self) -> T
+impl Number for BFloat16
+    val WHOLE: Bool
+    val LOWEST: BFloat16
+    val HIGHEST: BFloat16
+impl BFloat16
+    fn try_from<T: Number>(x: T) -> Option<BFloat16>
+    fn truncate<T: Number + Default>(self) -> T
+impl Number for F8E4M3
+    val WHOLE: Bool
+    val LOWEST: F8E4M3
+    val HIGHEST: F8E4M3
+impl F8E4M3
+    fn try_from<T: Number>(x: T) -> Option<F8E4M3>
+    fn truncate<T: Number + Default>(self) -> T
+impl Number for F8E5M2
+    val WHOLE: Bool
+    val LOWEST: F8E5M2
+    val HIGHEST: F8E5M2
+impl F8E5M2
+    fn try_from<T: Number>(x: T) -> Option<F8E5M2>
+    fn truncate<T: Number + Default>(self) -> T
+impl<T> Option<T>
+    fn is_some(self) -> Bool
+    fn is_none(self) -> Bool
+    fn map<U, E>(own self, f: fn(own T) -> U fails E) -> Option<U> fails E
+    fn and_then<U, E>(own self, f: fn(own T) -> Option<U> fails E) -> Option<U> fails E
+    fn filter<E>(own self, f: fn(T) -> Bool fails E) -> Option<T> fails E
+    fn map_or<U, E>(own self, own default: U, f: fn(own T) -> U fails E) -> U fails E
+    fn or(own self, own other: Option<T>) -> Option<T>
+    fn ok_or<E>(own self, own e: E) -> Result<T, E>
+    fn or_fail<E: Error>(own self, own e: E) -> T fails E
+    fn zip<U>(own self, own other: Option<U>) -> Option<(T, U)>
+    fn take(mut self) -> Option<T>
+    fn replace(mut self, own x: T) -> Option<T>
+impl<T> Eq for Option<T> where T: Eq
+    @builtin fn eq(self, other: Option<T>) -> Bool
+impl<T> Ord for Option<T> where T: Ord
+    @builtin fn cmp(self, other: Option<T>) -> Ordering
+impl<T> Hash for Option<T> where T: Hash
+    @builtin fn hash(self, mut h: Hasher) -> ()
+impl<T> Show for Option<T> where T: Show
+    @builtin fn show(self) -> Str
+impl<T> Debug for Option<T> where T: Debug
+    @builtin fn debug(self) -> Str
+impl<T> Copy for Option<T> where T: Copy
+    @builtin fn copy(self) -> Option<T>
+impl<T> Default for Option<T>
+    fn default() -> Option<T>
+impl<T> Range<T>
+    fn contains(self, x: T) -> Bool where T: Ord
+    fn is_empty(self) -> Bool where T: Ord
+    @builtin fn take_first(mut self) -> Option<T>
+    @builtin fn take_last(mut self) -> Option<T>
+impl Range<Int>
+    fn end_before(self) -> Int
+impl<T> Eq for Range<T> where T: Eq
+    fn eq(self, other: Range<T>) -> Bool
+impl<T> Show for Range<T> where T: Show
+    fn show(self) -> Str
+impl<T> Debug for Range<T> where T: Debug
+    fn debug(self) -> Str
+impl<T> Copy for Range<T> where T: Copy
+    fn copy(self) -> Range<T>
+impl<T> Contains<T> for Range<T> where T: Ord
+    fn contains(self, x: T) -> Bool
+impl Step for Int
+impl Step for Int8
+impl Step for Int16
+impl Step for Int32
+impl Step for Int128
+impl Step for UInt
+impl Step for UInt8
+impl Step for UInt16
+impl Step for UInt32
+impl Step for UInt128
+impl Step for Char
+impl<T: Step> Iterator for Range<T>
+    type Item = T
+    fn next(mut self) -> Option<T>
+impl Type
+    @builtin fn doc(self) -> Str
+    @builtin fn name(self) -> Str
+    @builtin fn args(self) -> List<Type>
+    @builtin fn package(self) -> Str
+    @builtin fn kind(self) -> TypeKind
+    @builtin fn fields(self) -> List<Field>
+    @builtin fn variants(self) -> List<Variant>
+    @builtin fn implements(self, bound: Type) -> Bool
+    @builtin fn attributes(self) -> List<Str>
+    @builtin fn has_attr(self, name: Str) -> Bool
+    @builtin fn attr<A>(self, name: Str) -> A
+    @builtin fn shown(self) -> Str
+    @builtin fn same(self, other: Type) -> Bool
+impl Copy for Type
+    @builtin fn copy(self) -> Type
+impl Eq for Type
+    fn eq(self, other: Type) -> Bool
+impl Show for Type
+    fn show(self) -> Str
+impl Debug for Type
+    fn debug(self) -> Str
+impl Field
+    @builtin fn doc(self) -> Str
+    @builtin fn has_attr(self, name: Str) -> Bool
+    @builtin fn attr<A>(self, name: Str) -> A
+impl Field
+    @builtin fn default(self) -> Code
+impl Debug for Field
+    fn debug(self) -> Str
+impl Variant
+    @builtin fn doc(self) -> Str
+    @builtin fn has_attr(self, name: Str) -> Bool
+    @builtin fn attr<A>(self, name: Str) -> A
+    @builtin fn pattern(self) -> Code
+impl Debug for Variant
+    fn debug(self) -> Str
+impl Copy for Code
+    @builtin fn copy(self) -> Code
+impl Show for Code
+    @builtin fn show(self) -> Str
+impl<T, E> Result<T, E>
+    fn of(f: fn() -> T fails E) -> Result<T, E>
+    fn all(own rs: List<Result<T, E>>) -> Result<List<T>, E>
+    fn partition(own rs: List<Result<T, E>>) -> (List<T>, List<E>)
+    fn get(own self) -> T fails E
+    fn is_ok(self) -> Bool
+    fn is_err(self) -> Bool
+    fn ok(own self) -> Option<T>
+    fn err(own self) -> Option<E>
+    fn map<U, F>(own self, f: fn(own T) -> U fails F) -> Result<U, E> fails F
+    fn map_err<F, G>(own self, f: fn(own E) -> F fails G) -> Result<T, F> fails G
+    fn and_then<U, F>(own self, f: fn(own T) -> Result<U, E> fails F) -> Result<U, E> fails F
+    fn map_or<U, F>(own self, own default: U, f: fn(own T) -> U fails F) -> U fails F
+impl<T, E> Eq for Result<T, E> where T: Eq, E: Eq
+    @builtin fn eq(self, other: Result<T, E>) -> Bool
+impl<T, E> Show for Result<T, E> where T: Show, E: Show
+    @builtin fn show(self) -> Str
+impl<T, E> Debug for Result<T, E> where T: Debug, E: Debug
+    @builtin fn debug(self) -> Str
+impl<T, E> Copy for Result<T, E> where T: Copy, E: Copy
+    @builtin fn copy(self) -> Result<T, E>
+impl<T> Set<T> where T: Hash
+    fn new() -> Set<T>
+    fn with_capacity(n: Int) -> Set<T>
+    fn of(own items: List<T>) -> Set<T>
+    fn contains(self, x: T) -> Bool
+    fn len(self) -> Int
+    fn is_empty(self) -> Bool
+    fn is_subset(self, other: Set<T>) -> Bool
+    fn is_superset(self, other: Set<T>) -> Bool
+    fn is_disjoint(self, other: Set<T>) -> Bool
+    fn insert(mut self, own x: T) -> Bool
+    fn remove(mut self, x: T) -> Bool
+    fn retain<E>(mut self, f: fn(T) -> Bool fails E) -> () fails E
+    fn extend(mut self, own other: Set<T>) -> ()
+    fn clear(mut self) -> ()
+    fn union(self, other: Set<T>) -> Set<T> where T: Copy
+    fn intersection(self, other: Set<T>) -> Set<T> where T: Copy
+    fn difference(self, other: Set<T>) -> Set<T> where T: Copy
+    fn symmetric_difference(self, other: Set<T>) -> Set<T> where T: Copy
+impl<T> Set<T>
+    fn iter(self) -> Iter<T> where T: Copy
+    fn to_list(self) -> List<T> where T: Copy
+impl<T> Eq for Set<T> where T: Hash
+    fn eq(self, other: Set<T>) -> Bool
+impl<T> Show for Set<T> where T: Show
+    fn show(self) -> Str
+impl<T> Debug for Set<T> where T: Debug
+    fn debug(self) -> Str
+impl<T> Copy for Set<T> where T: Copy
+    fn copy(self) -> Set<T>
+impl<T> Default for Set<T> where T: Hash
+    fn default() -> Set<T>
+impl<T> Iterable for Set<T> where T: Copy
+    type Iter = Iter<T>
+    fn iter(self) -> Iter<T>
+impl<T> Contains<T> for Set<T> where T: Hash
+    fn contains(self, x: T) -> Bool
+impl<T> Box<T>
+    @builtin fn new(own x: T) -> Box<T>
+    @builtin fn into_inner(own self) -> T
+impl<T: Copy> Copy for Box<T>
+    fn copy(self) -> Box<T>
+impl<T: Eq> Eq for Box<T>
+    fn eq(self, other: Box<T>) -> Bool
+impl<T: Ord> Ord for Box<T>
+    fn cmp(self, other: Box<T>) -> Ordering
+impl<T: Hash> Hash for Box<T>
+    fn hash(self, mut h: Hasher) -> ()
+impl<T: Show> Show for Box<T>
+    fn show(self) -> Str
+impl<T: Debug> Debug for Box<T>
+    fn debug(self) -> Str
+impl<T> Rc<T>
+    @builtin fn new(own x: T) -> Rc<T>
+    fn make_mut<R, E>(mut self, f: fn(mut T) -> R fails E) -> R fails E where T: Copy
+    @builtin fn count(self) -> Int
+    @builtin fn ptr_eq(self, other: Rc<T>) -> Bool
+    @builtin fn downgrade(self) -> Weak<T>
+    @builtin fn is_only(self) -> Bool
+    @builtin fn take(mut self) -> T
+    @builtin fn put(mut self, own x: T) -> ()
+impl<T> Copy for Rc<T>
+    @builtin fn copy(self) -> Rc<T>
+impl<T: Eq> Eq for Rc<T>
+    fn eq(self, other: Rc<T>) -> Bool
+impl<T: Ord> Ord for Rc<T>
+    fn cmp(self, other: Rc<T>) -> Ordering
+impl<T: Hash> Hash for Rc<T>
+    fn hash(self, mut h: Hasher) -> ()
+impl<T: Show> Show for Rc<T>
+    fn show(self) -> Str
+impl<T: Debug> Debug for Rc<T>
+    fn debug(self) -> Str
+impl<T> Arc<T>
+    @builtin fn new(own x: T) -> Arc<T>
+    fn make_mut<R, E>(mut self, f: fn(mut T) -> R fails E) -> R fails E where T: Copy
+    @builtin fn count(self) -> Int
+    @builtin fn ptr_eq(self, other: Arc<T>) -> Bool
+    @builtin fn is_only(self) -> Bool
+    @builtin fn take(mut self) -> T
+    @builtin fn put(mut self, own x: T) -> ()
+impl<T> Copy for Arc<T>
+    @builtin fn copy(self) -> Arc<T>
+impl<T: Eq> Eq for Arc<T>
+    fn eq(self, other: Arc<T>) -> Bool
+impl<T: Ord> Ord for Arc<T>
+    fn cmp(self, other: Arc<T>) -> Ordering
+impl<T: Hash> Hash for Arc<T>
+    fn hash(self, mut h: Hasher) -> ()
+impl<T: Show> Show for Arc<T>
+    fn show(self) -> Str
+impl<T: Debug> Debug for Arc<T>
+    fn debug(self) -> Str
+impl<T> Weak<T>
+    @builtin fn get(self) -> Option<Rc<T>>
+impl<T> Copy for Weak<T>
+    @builtin fn copy(self) -> Weak<T>
+impl<T> Cell<T>
+    @builtin fn new(own x: T) -> Cell<T>
+    fn update<E>(self, f: fn(mut T) -> () fails E) -> () fails E
+    fn read<R, E>(self, f: fn(T) -> R fails E) -> R fails E
+    fn replace(self, own x: T) -> T
+    @builtin fn take(self) -> T
+    @builtin fn put(self, own x: T) -> ()
+    @builtin fn look(self) -> Rc<T>
+    @builtin fn looked(self) -> ()
+impl Str
+    @builtin fn len(self) -> Int
+    fn new() -> Str
+    fn from_chars(cs: List<Char>) -> Str
+    fn from_utf8(b: Bytes) -> Str fails Utf8Error
+    fn from_utf8_lossy(b: Bytes) -> Str
+    fn to_bytes(self) -> Bytes
+    fn is_empty(self) -> Bool
+    fn is_blank(self) -> Bool
+    @builtin fn starts_with(self, prefix: Str) -> Bool
+    @builtin fn ends_with(self, suffix: Str) -> Bool
+    @builtin fn find(self, part: Str) -> Option<Int>
+    @builtin fn rfind(self, part: Str) -> Option<Int>
+    fn count(self, part: Str) -> Int
+    fn eq_ignore_case(self, other: Str) -> Bool
+    fn get(self, r: Range<Int>) -> Option<Str>
+    @builtin fn is_boundary(self, at: Int) -> Bool
+    fn take(self, n: Int) -> Str
+    fn skip(self, n: Int) -> Str
+    fn offset_of(self, n: Int) -> Int
+    @builtin fn slice(self, r: Range<Int>) -> Str
+    fn strip_prefix(self, prefix: Str) -> Option<Str>
+    fn strip_suffix(self, suffix: Str) -> Option<Str>
+    @builtin fn split(self, sep: Str) -> List<Str>
+    @builtin fn splitn(self, sep: Str, n: Int) -> List<Str>
+    @builtin fn split_whitespace(self) -> List<Str>
+    fn rsplit_once(self, sep: Str) -> Option<(Str, Str)>
+    fn split_once(self, sep: Str) -> Option<(Str, Str)>
+    @builtin fn lines(self) -> List<Str>
+    @builtin fn trim(self) -> Str
+    @builtin fn trim_start(self) -> Str
+    @builtin fn trim_end(self) -> Str
+    @builtin fn to_lower(self) -> Str
+    @builtin fn to_upper(self) -> Str
+    @builtin fn replace(self, from: Str, to: Str) -> Str
+    @builtin fn replacen(self, from: Str, to: Str, n: Int) -> Str
+    fn pad_start(self, width: Int, fill: Char = …) -> Str
+    fn pad_end(self, width: Int, fill: Char = …) -> Str
+    fn reverse(self) -> Str
+    fn chars(self) -> Iter<Char>
+    fn char_indices(self) -> Iter<(Int, Char)>
+    fn bytes(self) -> Iter<UInt8>
+    @builtin fn char_list(self) -> List<Char>
+    @builtin fn char_index_list(self) -> List<(Int, Char)>
+    @builtin fn byte_list(self) -> List<UInt8>
+    @builtin fn repeat(self, n: Int) -> Str
+    @builtin fn push(mut self, c: Char) -> ()
+    @builtin fn push_str(mut self, s: Str) -> ()
+    @builtin fn insert(mut self, s: Str, at: Int) -> ()
+    @builtin fn truncate(mut self, len: Int) -> ()
+    fn clear(mut self) -> ()
+    fn parse<T: Parse>(self) -> T fails T.Error
+    fn to_str(self) -> Str
+impl Parse for Str
+    type Error = Never
+    fn parse(s: Str) -> Str
+impl Contains<Str> for Str
+    @builtin fn contains(self, part: Str) -> Bool
+impl Contains<Char> for Str
+    @builtin fn contains(self, c: Char) -> Bool
+impl Eq for Str
+    @builtin fn eq(self, other: Str) -> Bool
+impl Ord for Str
+    @builtin fn cmp(self, other: Str) -> Ordering
+impl Hash for Str
+    @builtin fn hash(self, mut h: Hasher) -> ()
+impl Show for Str
+    @builtin fn show(self) -> Str
+impl Debug for Str
+    @builtin fn debug(self) -> Str
+impl Copy for Str
+    @builtin fn copy(self) -> Str
+impl Default for Str
+    fn default() -> Str
+impl Add for Str
+    @builtin fn add(self, other: Str) -> Str
+impl StrBuilder
+    fn new() -> StrBuilder
+    fn with_capacity(bytes: Int) -> StrBuilder
+    fn write(mut self, s: Str) -> ()
+    fn write_char(mut self, c: Char) -> ()
+    fn len(self) -> Int
+    fn finish(own self) -> Str
+impl<T, E> Task<T, E>
+    @builtin fn join(own self) -> T fails E
+    @builtin fn cancel(own self) -> ()
+    @builtin fn is_done(self) -> Bool
+    @builtin fn ends_within(self, d: Duration, line: Int) -> Bool
+    fn within(own self, d: Duration) -> T fails E, TimedOut
+impl Spawner
+    @builtin fn first(self) -> Int
+impl Show for TaskPanicked
+    fn show(self) -> Str
+impl Error for TaskPanicked
+    fn code(self) -> Str
+impl Show for Backtrace
+    fn show(self) -> Str
+impl Debug for Backtrace
+    fn debug(self) -> Str
+impl Copy for Backtrace
+    fn copy(self) -> Backtrace
+impl Timeline
+    fn fake() -> Timeline
+    fn passed(self) -> Duration
+    fn advance(self, d: Duration) -> ()
+impl Duration
+    fn from_secs(n: Int) -> Duration
+    fn from_millis(n: Int) -> Duration
+    fn from_micros(n: Int) -> Duration
+    fn from_nanos(n: Int) -> Duration
+    fn as_secs(self) -> Int
+    fn as_millis(self) -> Int
+    fn as_micros(self) -> Int
+    @builtin fn as_nanos(self) -> Int
+    fn abs(self) -> Duration
+    fn is_negative(self) -> Bool
+impl Time
+    fn now() -> Time
+    fn now_utc() -> Time
+    fn from_unix(secs: Int) -> Time
+    fn from_unix_millis(ms: Int) -> Time
+impl Sub for Time
+    type Output = Duration
+    fn sub(self, other: Time) -> Duration
+impl Sub<Duration> for Time
+    type Output = Time
+    fn sub(self, other: Duration) -> Time
+impl Add<Duration> for Time
+    type Output = Time
+    fn add(self, other: Duration) -> Time
+impl Instant
+    fn now() -> Instant
+    fn elapsed(self) -> Duration
+impl Sub for Instant
+    type Output = Duration
+    fn sub(self, other: Instant) -> Duration
+impl Add<Duration> for Instant
+    type Output = Instant
+    fn add(self, other: Duration) -> Instant

@@ -1,0 +1,12 @@
+== shared namespace
+-- src/main.tsr
+import ~/a;
+import ~/a/deep;
+fn main() -> () { println("{a.one()} {deep.two()} {later()}"); }
+fn later() -> Int => 3;
+-- src/a/x.tsr
+pub fn one() -> Int => helper();
+-- src/a/y.tsr
+fn helper() -> Int => 1;
+-- src/a/deep/z.tsr
+pub fn two() -> Int => 2;

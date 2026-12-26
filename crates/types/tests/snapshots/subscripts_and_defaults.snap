@@ -1,0 +1,62 @@
+error[E0201]: expected `Int`, found `Str`
+  --> src/main.tsr:3:45
+   |
+ 3 | struct Grid { cells: List<Int>, cols: Int = "three" }
+   |                                             ^^^^^^^
+
+error[E0212]: `yield` needs a part of a value, such as `self.items[i]`
+  --> src/main.tsr:7:47
+   |
+ 7 |     subscript(self, name: Str) -> Int { yield self.cells.len() }
+   |                                               ^^^^^^^^^^^^^^^^
+   = help: a computed value has no place to lend: use a method instead
+
+error[E1210]: a `subscript` with 1 parameter is declared twice for `Grid`
+  --> src/main.tsr:8:5
+   |
+ 7 |     subscript(self, name: Str) -> Int { yield self.cells.len() }
+   |     --------- the other declaration
+ 8 |     subscript(self, all: Bool) -> Str { yield self.cols }
+   |     ^^^^^^^^^
+   = help: `x[…]` is chosen by the number of values between the brackets
+
+error[E0201]: expected `Str`, found `Int`
+  --> src/main.tsr:8:47
+   |
+ 8 |     subscript(self, all: Bool) -> Str { yield self.cols }
+   |                                               ^^^^^^^^^
+
+error[E1210]: a `subscript` with 1 parameter is declared twice for `Grid`
+  --> src/main.tsr:9:5
+   |
+ 7 |     subscript(self, name: Str) -> Int { yield self.cells.len() }
+   |     --------- the other declaration
+ 9 |     subscript(self, c: Char) -> Int { yield ZERO }
+   |     ^^^^^^^^^
+   = help: `x[…]` is chosen by the number of values between the brackets
+
+error[E0212]: `yield` needs a part of a value, such as `self.items[i]`
+  --> src/main.tsr:9:45
+   |
+ 9 |     subscript(self, c: Char) -> Int { yield ZERO }
+   |                                             ^^^^
+   = help: a computed value has no place to lend: use a method instead
+
+error[E0212]: `yield` outside the body of a `subscript`
+  --> src/main.tsr:10:28
+   |
+10 |     fn wrong(self) -> () { yield self.cols; }
+   |                            ^^^^^^^^^^^^^^^
+
+error[E0201]: expected `Int`, found `Str`
+  --> src/main.tsr:13:32
+   |
+13 | fn pad(text: Str, width: Int = "8", fill: Str = missing) -> Str => text;
+   |                                ^^^
+
+error[E0124]: no value `missing` in scope
+  --> src/main.tsr:13:49
+   |
+13 | fn pad(text: Str, width: Int = "8", fill: Str = missing) -> Str => text;
+   |                                                 ^^^^^^^
+

@@ -1,0 +1,27 @@
+  - skipped  skipped: no server yet
+  - outside  skipped: runs with --integration
+  ✗ too long  0.0 ms
+  ✓ rows too long [n=1]  0.0 ms
+  ✗ rows too long [n=0]  0.0 ms
+  ✓ in time  0.0 ms
+  ✓ always fails [n=1]  0.0 ms
+  ✗ always fails [n=2]  0.0 ms
+  ✓ in a fixed order  0.0 ms
+  ✓ slow  0.0 ms
+── too long ── src/main.tsr:9
+  error: it took longer than its `@timeout`
+── rows too long [n=0] ── src/main.tsr:11
+  error: it took longer than its `@timeout`
+── always fails [n=2] ── src/main.tsr:15
+  expect(n == 1)  (line 15)
+    n: 2
+5 passed, 3 failed, 2 skipped (0.0 ms)
+  ✗ outside  0.0 ms
+── outside ── src/main.tsr:7
+  expect(false)  (line 7)
+  output:
+    hello
+0 passed, 1 failed (0.0 ms)
+  ✓ a  0.0 ms
+  - c  skipped: x
+1 passed, 1 skipped (0.0 ms)

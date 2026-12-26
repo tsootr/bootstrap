@@ -1,0 +1,59 @@
+// Values that are computed during compilation and hold memory: what a
+// function gets is its own, and can be changed and destroyed.
+
+@derive(Error, Debug, Eq)
+@{ msg: "small" }
+struct Small { n: Int }
+
+@derive(Error, Debug, Eq)
+@{ msg: "wrong" }
+struct Wrong { why: Str, at: List<Int> }
+
+enum Tree { Leaf, Node(Box<Tree>, Str, Box<Tree>) }
+
+fn show(t: Tree) -> Str => match t {
+    .Leaf => ".",
+    .Node(a, s, b) => "({show(a)}{s}{show(b)})",
+};
+
+fn tree(levels: Int) -> Tree {
+    if levels == 0 { return .Leaf; }
+    .Node(Box.new(tree(levels - 1)), "{levels}", Box.new(tree(levels - 1)))
+}
+
+fn read(n: Int) -> Result<Int, Small, Wrong> {
+    if n < 5 { return .err(Small { n }); }
+    if n < 9 { return .err(Wrong { why: "no {n}", at: [n] }); }
+    .ok(n)
+}
+
+val TREE: Tree = tree(2);
+val WRONG: Result<Int, Small, Wrong> = read(6);
+
+struct Empty;
+
+fn main() -> () with Stdio {
+    println("{show(TREE)} {show(comptime tree(1))}");
+    println("{WRONG:?} {comptime read(3):?} {WRONG == comptime read(6)} {WRONG == comptime read(7)}");
+
+    // Each time it is another value.
+    for i in 0..2 {
+        mut b = comptime Box.new([1, 2]);
+        b.push(i);
+        mut all = comptime [Box.new("a"), Box.new("b")];
+        all.push(Box.new("{i}"));
+        println("{b} {all}");
+    }
+
+    // An iterator that has given some of its items already.
+    for _ in 0..2 {
+        mut it = comptime { mut it = ["zero", "one", "two", "three"].iter(); _ = it.next(); it };
+        println("{it.next():?}");
+        val rest: List<Str> = it.collect();
+        println("{rest}");
+    }
+    mut none_left = comptime { val all: List<Int> = []; all.iter() };
+    println("{none_left.next():?}");
+    for x in comptime [Box.new("q"), Box.new("r")] { println(x); }
+    _ = comptime Box.new(Empty);
+}

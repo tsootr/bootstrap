@@ -1,0 +1,35 @@
+error[E1307]: `count` runs only during compilation
+  --> src/main.tsr:8:5
+   |
+ 8 |     count;
+   |     ^^^^^
+   = help: write `comptime` before the call
+
+error[E1307]: `count` runs only during compilation
+  --> src/main.tsr:9:13
+   |
+ 9 |     val n = count(User);
+   |             ^^^^^
+   = help: write `comptime` before the call
+
+error[E1307]: `more` runs only during compilation
+  --> src/main.tsr:10:13
+   |
+10 |     val m = more([]);
+   |             ^^^^
+   = help: write `comptime` before the call
+
+error[E1307]: a closure that runs in the program can't take a type
+  --> src/main.tsr:12:33
+   |
+12 | fn closure() -> () { val g = fn(t: Type) => 1; }
+   |                                 ^^^^^^^
+   = help: only code that runs during compilation has types as values
+
+error[E1307]: `count` runs only during compilation
+  --> src/main.tsr:13:45
+   |
+13 | fn value() -> () { val f: fn(Type) -> Int = count; }
+   |                                             ^^^^^
+   = help: write `comptime` before the call
+

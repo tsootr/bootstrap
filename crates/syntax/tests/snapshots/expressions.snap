@@ -1,0 +1,69 @@
+== val a = 1 + 2 * 3 - -x;
+(LET_STMT val (IDENT_PAT a) = (BIN_EXPR (BIN_EXPR (LITERAL 1) + (BIN_EXPR (LITERAL 2) * (LITERAL 3))) - (PREFIX_EXPR - (NAME_REF x))) ;)
+
+== val b = x ?? y ?? return none;
+(LET_STMT val (IDENT_PAT b) = (BIN_EXPR (NAME_REF x) ?? (BIN_EXPR (NAME_REF y) ?? (RETURN_EXPR return (LITERAL none)))) ;)
+
+== val c = a && b || !c;
+(LET_STMT val (IDENT_PAT c) = (BIN_EXPR (BIN_EXPR (NAME_REF a) && (NAME_REF b)) || (PREFIX_EXPR ! (NAME_REF c))) ;)
+
+== val d = xs[1..n] + xs[..2] + xs[3..];
+(LET_STMT val (IDENT_PAT d) = (BIN_EXPR (BIN_EXPR (INDEX_EXPR (NAME_REF xs) (ARG_LIST [ (ARG (RANGE_EXPR (LITERAL 1) .. (NAME_REF n))) ])) + (INDEX_EXPR (NAME_REF xs) (ARG_LIST [ (ARG (RANGE_EXPR .. (LITERAL 2))) ]))) + (INDEX_EXPR (NAME_REF xs) (ARG_LIST [ (ARG (RANGE_EXPR (LITERAL 3) ..)) ]))) ;)
+
+== val e = try fetch(url: u) context "loading";
+(LET_STMT val (IDENT_PAT e) = (TRY_EXPR try (CALL_EXPR (NAME_REF fetch) (ARG_LIST ( (ARG url : (NAME_REF u)) ))) context (STRING_EXPR "loading")) ;)
+
+== val f = json.decode<User>(text).name?.len();
+(LET_STMT val (IDENT_PAT f) = (CALL_EXPR (OPT_FIELD_EXPR (FIELD_EXPR (CALL_EXPR (GENERIC_EXPR (FIELD_EXPR (NAME_REF json) . decode) (TYPE_ARGS < (PATH_TYPE (PATH User)) >)) (ARG_LIST ( (ARG (NAME_REF text)) ))) . name) ?. len) (ARG_LIST ( ))) ;)
+
+== val g = a < b;
+(LET_STMT val (IDENT_PAT g) = (BIN_EXPR (NAME_REF a) < (NAME_REF b)) ;)
+
+== val h = f(a < b, c > d);
+(LET_STMT val (IDENT_PAT h) = (CALL_EXPR (NAME_REF f) (ARG_LIST ( (ARG (BIN_EXPR (NAME_REF a) < (NAME_REF b))) , (ARG (BIN_EXPR (NAME_REF c) > (NAME_REF d))) ))) ;)
+
+== val i = x is some(v) && v >= 3;
+(LET_STMT val (IDENT_PAT i) = (BIN_EXPR (IS_EXPR (NAME_REF x) is (VARIANT_PAT (PATH_TYPE (PATH some)) ( (FIELD_PAT (IDENT_PAT v)) ))) && (BIN_EXPR (NAME_REF v) > = (LITERAL 3))) ;)
+
+== val j = a & MASK != 0 || x ^ y | ~z << 2 + n;
+(LET_STMT val (IDENT_PAT j) = (BIN_EXPR (BIN_EXPR (BIN_EXPR (NAME_REF a) & (NAME_REF MASK)) != (LITERAL 0)) || (BIN_EXPR (BIN_EXPR (NAME_REF x) ^ (NAME_REF y)) | (BIN_EXPR (PREFIX_EXPR ~ (NAME_REF z)) << (BIN_EXPR (LITERAL 2) + (NAME_REF n))))) ;)
+
+== val k = f(&x) & a >> 2;
+(LET_STMT val (IDENT_PAT k) = (BIN_EXPR (CALL_EXPR (NAME_REF f) (ARG_LIST ( (ARG (PREFIX_EXPR & (NAME_REF x))) ))) & (BIN_EXPR (NAME_REF a) > > (LITERAL 2))) ;)
+
+== val l = x is 1 | 2 || a < b >> (c);
+(LET_STMT val (IDENT_PAT l) = (BIN_EXPR (IS_EXPR (NAME_REF x) is (OR_PAT (LITERAL_PAT 1) | (LITERAL_PAT 2))) || (BIN_EXPR (NAME_REF a) < (BIN_EXPR (NAME_REF b) > > (PAREN_EXPR ( (NAME_REF c) ))))) ;)
+
+== val m = List<List<Int>>.new() ?? a >= b;
+(LET_STMT val (IDENT_PAT m) = (BIN_EXPR (CALL_EXPR (FIELD_EXPR (GENERIC_EXPR (NAME_REF List) (TYPE_ARGS < (PATH_TYPE (PATH List) (TYPE_ARGS < (PATH_TYPE (PATH Int)) >)) >)) . new) (ARG_LIST ( ))) ?? (BIN_EXPR (NAME_REF a) > = (NAME_REF b))) ;)
+
+== val j = Point { x: 1, y }.dist(Point { ..origin });
+(LET_STMT val (IDENT_PAT j) = (CALL_EXPR (FIELD_EXPR (STRUCT_LIT (NAME_REF Point) { (STRUCT_LIT_FIELD x : (LITERAL 1)) , (STRUCT_LIT_FIELD y) }) . dist) (ARG_LIST ( (ARG (STRUCT_LIT (NAME_REF Point) { (STRUCT_SPREAD .. (NAME_REF origin)) })) ))) ;)
+
+== val k = fn(a, mut b: Int) => a + b;
+(LET_STMT val (IDENT_PAT k) = (CLOSURE fn (CLOSURE_PARAMS ( (CLOSURE_PARAM a) , (CLOSURE_PARAM mut b : (PATH_TYPE (PATH Int))) )) => (BIN_EXPR (NAME_REF a) + (NAME_REF b))) ;)
+
+== val l = fn[n = 1](x: Int) -> Int fails E { x + n };
+(LET_STMT val (IDENT_PAT l) = (CLOSURE fn (CAPTURE_LIST [ (CAPTURE n = (LITERAL 1)) ]) (CLOSURE_PARAMS ( (CLOSURE_PARAM x : (PATH_TYPE (PATH Int))) )) -> (PATH_TYPE (PATH Int)) (FAILS_CLAUSE fails (PATH_TYPE (PATH E))) (BLOCK { (BIN_EXPR (NAME_REF x) + (NAME_REF n)) })) ;)
+
+== val m = [1, 2, 3] + [k: v, "a": 1] + [:] + [0; 4] + ();
+(LET_STMT val (IDENT_PAT m) = (BIN_EXPR (BIN_EXPR (BIN_EXPR (BIN_EXPR (LIST_EXPR [ (LITERAL 1) , (LITERAL 2) , (LITERAL 3) ]) + (MAP_EXPR [ (MAP_ENTRY (NAME_REF k) : (NAME_REF v)) , (MAP_ENTRY (STRING_EXPR "a") : (LITERAL 1)) ])) + (MAP_EXPR [ : ])) + (LIST_EXPR [ (LITERAL 0) ; (LITERAL 4) ])) + (TUPLE_EXPR ( ))) ;)
+
+== val n = "a {b:>4} c {d.e()}" + sql"select {id}" + b"x" + b'y';
+(LET_STMT val (IDENT_PAT n) = (BIN_EXPR (BIN_EXPR (BIN_EXPR (STRING_EXPR "a { (INTERP (NAME_REF b) :>4) } c { (INTERP (CALL_EXPR (FIELD_EXPR (NAME_REF d) . e) (ARG_LIST ( )))) }") + (STRING_EXPR sql "select { (INTERP (NAME_REF id)) }")) + (LITERAL b"x")) + (LITERAL b'y')) ;)
+
+== val o = .Created(id: 1);
+(LET_STMT val (IDENT_PAT o) = (VARIANT_EXPR . Created (ARG_LIST ( (ARG id : (LITERAL 1)) ))) ;)
+
+== val p = load() catch { .NotFound => 0, e: IoError => fail e };
+(LET_STMT val (IDENT_PAT p) = (CATCH_EXPR (CALL_EXPR (NAME_REF load) (ARG_LIST ( ))) catch (CATCH_ARMS { (MATCH_ARM (VARIANT_PAT . NotFound) => (LITERAL 0)) , (MATCH_ARM (BIND_PAT e : (PATH_TYPE (PATH IoError))) => (FAIL_EXPR fail (NAME_REF e))) })) ;)
+
+== val q = load() catch e { log(e); 0 };
+(LET_STMT val (IDENT_PAT q) = (CATCH_EXPR (CALL_EXPR (NAME_REF load) (ARG_LIST ( ))) catch (IDENT_PAT e) (BLOCK { (EXPR_STMT (CALL_EXPR (NAME_REF log) (ARG_LIST ( (ARG (NAME_REF e)) ))) ;) (LITERAL 0) })) ;)
+
+== val r = t.0.1 + list.len();
+(LET_STMT val (IDENT_PAT r) = (BIN_EXPR (FIELD_EXPR (FIELD_EXPR (NAME_REF t) . 0) . 1) + (CALL_EXPR (FIELD_EXPR (NAME_REF list) . len) (ARG_LIST ( )))) ;)
+
+== val s = List<List<Int>>.new();
+(LET_STMT val (IDENT_PAT s) = (CALL_EXPR (FIELD_EXPR (GENERIC_EXPR (NAME_REF List) (TYPE_ARGS < (PATH_TYPE (PATH List) (TYPE_ARGS < (PATH_TYPE (PATH Int)) >)) >)) . new) (ARG_LIST ( ))) ;)
+

@@ -1,0 +1,45 @@
+error[E0604]: `Iter<Str>.Item` is `Str`, expected `Int`
+  --> src/main.tsr:5:13
+   |
+ 5 |     val v = total;
+   |             ^^^^^
+   = note: `total` requires `I.Item = Int`
+
+error[E0604]: `Str` doesn't implement `Number`
+  --> src/main.tsr:7:14
+   |
+ 7 |     val a = [Int.try_from][0]("1");
+   |              ^^^^^^^^^^^^
+   = note: `try_from` requires `T: Number`
+
+error[E0410]: `sum` is not known at compile time
+  --> src/main.tsr:9:45
+   |
+ 8 |     mut sum = 0;
+   |         --- it gets its value while the program runs
+ 9 |     comptime [1, 2].iter().for_each(fn(x) { sum += x; });
+   |                                             ^^^
+
+error[E0604]: `D` doesn't implement `Copy`
+  --> src/main.tsr:11:19
+   |
+11 |     println("{try m["b"] is none}");
+   |                   ^^^^^^
+   = note: `map[key]` gives a copy of the value
+
+error[E0410]: `n` is not known at compile time
+  --> src/main.tsr:13:26
+   |
+12 |     val n = 1;
+   |         - it gets its value while the program runs
+13 |     val d = comptime D { n };
+   |                          ^
+
+error[E0410]: `n` is not known at compile time
+  --> src/main.tsr:14:35
+   |
+12 |     val n = 1;
+   |         - it gets its value while the program runs
+14 |     val f = comptime { val g = fn[n]() => 1; g() };
+   |                                   ^
+

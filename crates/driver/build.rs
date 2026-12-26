@@ -1,0 +1,43 @@
+//! Puts the sources of the standard library (`std/`) into the `tsootr`
+//! binary, as a list of `(path, text)` in `$OUT_DIR/std_files.rs`.
+
+use std::env;
+use std::fmt::Write as _;
+use std::fs;
+use std::path::{Path, PathBuf};
+
+fn main() {
+    let root = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap()).join("../../std");
+    // Cargo watches everything below a directory it is given.
+    println!("cargo::rerun-if-changed={}", root.display());
+    let mut files = Vec::new();
+    collect(&root, &mut files);
+    files.sort();
+    let mut out = String::from("&[\n");
+    for f in &files {
+        let rel = f.strip_prefix(&root).unwrap().to_string_lossy();
+        let full = f.canonicalize().unwrap();
+        let _ = writeln!(
+            out,
+            "    ({:?}, include_str!({:?})),",
+            rel.replace('\\', "/"),
+            full
+        );
+    }
+    out.push_str("]\n");
+    let dest = PathBuf::from(env::var("OUT_DIR").unwrap()).join("std_files.rs");
+    fs::write(dest, out).unwrap();
+}
+
+fn collect(dir: &Path, out: &mut Vec<PathBuf>) {
+    let entries =
+        fs::read_dir(dir).unwrap_or_else(|e| panic!("cannot read {}: {e}", dir.display()));
+    for entry in entries {
+        let path = entry.unwrap().path();
+        if path.is_dir() {
+            collect(&path, out);
+        } else if path.extension().is_some_and(|e| e == "tsr") {
+            out.push(path);
+        }
+    }
+}

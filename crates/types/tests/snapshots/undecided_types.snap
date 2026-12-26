@@ -1,0 +1,168 @@
+error[E0218]: nothing says what the type of `xs` is: only `List<_>` is known
+  --> src/main.tsr:7:9
+   |
+ 7 |     val xs = [];
+   |         ^^
+   = help: write its type: `xs: List<Int>`, for example
+
+error[E0218]: nothing says what the type of `o` is: only `Option<_>` is known
+  --> src/main.tsr:8:9
+   |
+ 8 |     val o = none;
+   |         ^
+   = help: write its type: `o: Option<Int>`, for example
+
+error[E0218]: nothing says what the type of `m` is: only `Map<_, _>` is known
+  --> src/main.tsr:9:9
+   |
+ 9 |     val m = [:];
+   |         ^
+   = help: write its type: `m: Map<Int, Int>`, for example
+
+error[E0218]: nothing says what the type of `t` is: only `Tree<_>` is known
+  --> src/main.tsr:10:9
+   |
+10 |     val t = Tree.Leaf;
+   |         ^
+   = help: write its type: `t: Tree<Int>`, for example
+
+error[E0218]: nothing says what the type of `x` is
+  --> src/main.tsr:11:16
+   |
+11 |     val f = fn(x) => x;
+   |                ^
+   = help: write its type: `x: Int`, for example
+
+error[E0218]: nothing says what the type of `d` is
+  --> src/main.tsr:12:9
+   |
+12 |     val d = make();
+   |         ^
+   = help: write its type: `d: Int`, for example
+
+error[E0218]: nothing says what the type of `r` is: only `Result<Int, _>` is known
+  --> src/main.tsr:13:9
+   |
+13 |     val r = ok(3);
+   |         ^
+   = help: write its type: `r: Result<Int, Int>`, for example
+
+error[E0218]: nothing says what the type of `e` is: only `List<Option<_>>` is known
+  --> src/main.tsr:14:9
+   |
+14 |     val e = [1].map(fn(i) => none);
+   |         ^
+   = help: write its type: `e: List<Option<Int>>`, for example
+
+error[E0218]: nothing says what the type of this value is: only `List<_>` is known
+  --> src/main.tsr:15:22
+   |
+15 |     val (a, b) = (1, []);
+   |                      ^^
+   = help: put the value in a variable with a type
+
+error[E0218]: nothing says what the type parameter `T` of `size` is
+  --> src/main.tsr:16:13
+   |
+16 |     println(size());
+   |             ^^^^
+   = help: write the type arguments, or give the result a type
+
+error[E0218]: nothing says what the type of this value is: only `List<_>` is known
+  --> src/main.tsr:17:17
+   |
+17 |     println(all([]));
+   |                 ^^
+   = help: put the value in a variable with a type
+
+error[E0218]: nothing says what the type parameter `T` of `size` is
+  --> src/main.tsr:18:13
+   |
+18 |     val s = size;
+   |             ^^^^
+   = help: write the type arguments, or give the result a type
+
+error[E0218]: nothing says what the type of this value is: only `List<_>` is known
+  --> src/main.tsr:19:14
+   |
+19 |     for x in [] { println("{x}"); }
+   |              ^^
+   = help: put the value in a variable with a type
+
+error[E0218]: nothing says what the type of this value is: only `Option<_>` is known
+  --> src/main.tsr:20:11
+   |
+20 |     match none { some(x) => println("some"), none => println("none") }
+   |           ^^^^
+   = help: put the value in a variable with a type
+
+error[E0218]: nothing says what the type of this value is: only `List<_>` is known
+  --> src/main.tsr:21:13
+   |
+21 |     println([] == []);
+   |             ^^
+   = help: put the value in a variable with a type
+
+error[E0218]: nothing says which enum `.Red` belongs to
+  --> src/main.tsr:24:14
+   |
+24 |     val c = .Red;
+   |              ^^^
+   = help: write the enum before the dot: `Color.Red`, for example
+
+error[E0218]: nothing says which enum `.Red` belongs to
+  --> src/main.tsr:27:14
+   |
+27 |     val c = .Red;
+   |              ^^^
+   = help: write the enum before the dot: `Color.Red`, for example
+
+error[E0218]: nothing says which enum `.Green` belongs to
+  --> src/main.tsr:28:12
+   |
+28 |     match .Green { _ => println("") }
+   |            ^^^^^
+   = help: write the enum before the dot: `Color.Green`, for example
+
+error[E0218]: nothing says what the type of `n` is
+  --> src/main.tsr:31:9
+   |
+31 |     val n = "1".parse();
+   |         ^
+   = help: write its type: `n: Int`, for example
+
+error[E0218]: nothing says what the type of `n` is
+  --> src/main.tsr:34:9
+   |
+34 |     val n = try "1".parse();
+   |         ^
+   = help: write its type: `n: Int`, for example
+
+error[E0218]: nothing says what the type of `n` is
+  --> src/main.tsr:37:9
+   |
+37 |     val n = try "1".parse();
+   |         ^
+   = help: write its type: `n: Int`, for example
+
+error[E0702]: `ParseIntError` isn't in the error set of `later`
+  --> src/main.tsr:41:13
+   |
+41 |     val n = try "1".parse();
+   |             ^^^^^^^^^^^^^^^
+   = help: add `fails ParseIntError` to `later`
+   = note: `later` has no `fails` clause, so it can't fail
+
+error[E0701]: unhandled failure: `parse` fails with `ParseIntError`
+  --> src/main.tsr:43:13
+   |
+43 |     val o = "1".parse();
+   |             ^^^
+   = help: mark the call with `try`, or handle the error with `catch`
+
+error[E0124]: no value `nope` in scope
+  --> src/main.tsr:49:13
+   |
+49 |     val n = nope(xs);
+   |             ^^^^
+

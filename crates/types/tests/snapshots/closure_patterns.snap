@@ -1,0 +1,27 @@
+error[E0201]: this pattern has 3 items, the tuple has 2
+  --> src/main.tsr:3:19
+   |
+ 3 |     _ = xs.map(fn((a, b, c)) => a);
+   |                   ^^^^^^^^^
+
+error[E0124]: no value `a` in scope
+  --> src/main.tsr:3:33
+   |
+ 3 |     _ = xs.map(fn((a, b, c)) => a);
+   |                                 ^
+
+error[E0208]: `fn` needs a pattern that matches every value; `(a, some(b))` doesn't match `(_, none)`
+  --> src/main.tsr:4:19
+   |
+ 4 |     _ = xs.map(fn((a, some(b))) => a);
+   |                   ^^^^^^^^^^^^
+   = help: use `guard … is (a, some(b)) else { … }` or `match`
+
+error[E0120]: parameter `a` can't be changed
+  --> src/main.tsr:5:32
+   |
+ 5 |     _ = xs.map(fn((a, _)) => { a += 1; a });
+   |                    - declared here
+   |                                ^
+   = help: take it as `mut a` to change the caller's value
+

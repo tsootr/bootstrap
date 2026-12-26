@@ -1,0 +1,17 @@
+~                                      Local(0) module ""
+~/users                                Local(0) module "users"
+~/users/admin                          Local(0) module "users/admin"
+~/user                                 Err(NoModule { shown: "~/user", suggestion: Some("~/users") })
+~/empty                                Err(NoModule { shown: "~/empty", suggestion: None })
+~/.hidden                              Err(NoModule { shown: "~/.hidden", suggestion: None })
+std/fs                                 Std module "fs"
+std/sql/sqlite                         Std module "sql/sqlite"
+std/sql                                Err(NoModule { shown: "std/sql", suggestion: None })
+std/fss                                Err(NoModule { shown: "std/fss", suggestion: Some("std/fs") })
+github.com/acme/app/users              Err(OwnName { suggestion: "~/users" })
+github.com/acme/app                    Err(OwnName { suggestion: "~" })
+github.com/acme/stripe                 Ok(External { package: "github.com/acme/stripe", path: "", dev: false })
+github.com/acme/stripe/charges         Ok(External { package: "github.com/acme/stripe", path: "charges", dev: false })
+github.com/acme/stripe/v2/charges      Ok(External { package: "github.com/acme/stripe/v2", path: "charges", dev: false })
+github.com/tsootr/testcontainers       Ok(External { package: "github.com/tsootr/testcontainers", path: "", dev: true })
+stripe                                 Err(UnknownPackage { name: "stripe" })

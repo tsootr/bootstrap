@@ -1,0 +1,11 @@
+n: Int
+s: Spawner
+s: Spawner
+t: Task<Int, Bad>
+t: Task<Int, Bad>
+a: Int
+b: Str
+c: ()
+s: Spawner
+t: Task<Float, Never>
+d: Float

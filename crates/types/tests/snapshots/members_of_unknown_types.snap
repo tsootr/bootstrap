@@ -1,0 +1,14 @@
+error[E0218]: the type of the value before `.name` isn't known here
+  --> src/main.tsr:1:38
+   |
+ 1 | fn main() -> () { val f = fn(x) => x.name; }
+   |                                      ^^^^
+   = help: write the type of the variable, such as `fn(x: Int) => …`
+
+error[E0218]: the type of the value before `.hi` isn't known here
+  --> src/main.tsr:1:38
+   |
+ 1 | fn main() -> () { val f = fn(x) => x.hi(); }
+   |                                      ^^
+   = help: write the type of the variable, such as `fn(x: Int) => …`
+

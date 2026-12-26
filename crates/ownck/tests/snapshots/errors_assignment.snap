@@ -1,0 +1,41 @@
+error[E0304]: `x` isn't assigned on every path to here
+  --> src/test.tsr:4:5
+   |
+ 3 |     val x: Int;
+   |     ----------- declared here without a value
+ 4 |     x // E0304
+   |     ^
+
+error[E0304]: `x` isn't assigned on every path to here
+  --> src/test.tsr:9:5
+   |
+ 7 |     val x: Int;
+   |     ----------- declared here without a value
+ 9 |     x // E0304
+   |     ^
+
+error[E0304]: `x` may have a value already, and a `val` is assigned once
+  --> src/test.tsr:16:9
+   |
+13 |     val x: Int;
+   |     ----------- declared here
+16 |         x = 2; // E0304
+   |         ^
+   = help: declare it with `mut x` to assign it again
+
+error[E0304]: `x` may have a value already, and a `val` is assigned once
+  --> src/test.tsr:23:9
+   |
+21 |     val x: Int;
+   |     ----------- declared here
+23 |         x = i; // E0304
+   |         ^
+   = help: declare it with `mut x` to assign it again
+
+error[E0304]: `f` isn't assigned on every path to here
+  --> src/test.tsr:29:9
+   |
+28 |     val f: File;
+   |     ------------ declared here without a value
+29 |     log(f.name); // E0304
+   |         ^

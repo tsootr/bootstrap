@@ -1,0 +1,7 @@
+// @derive(Table) on `User`
+impl Table for User {
+    fn table() -> Str => Row { text: "users" }.text;
+    fn columns(self) -> List<Str> => [quoted("id"), quoted("e_mail"), quoted("row")];
+}
+
+users [<id>, <e_mail>, <row>]

@@ -1,0 +1,28 @@
+error[E0124]: the type of an `impl` can't contain the associated type `A.Item`
+  --> src/main.tsr:6:14
+   |
+ 6 | impl Put for A.Item { type Item = Int; fn put(self) -> Int => 1; }
+   |              ^^^^^^
+   = help: write the type itself
+
+error[E0124]: the type of an `impl` can't contain the associated type `B.Item`
+  --> src/main.tsr:8:15
+   |
+ 8 | impl Show for B.Item { fn show(self) -> Str => "b"; }
+   |               ^^^^^^
+   = help: write the type itself
+
+error[E0124]: the type of an `impl` can't contain the associated type `T.Item`
+  --> src/main.tsr:9:23
+   |
+ 9 | impl<T: Put> Show for T.Item { fn show(self) -> Str => "t"; }
+   |                       ^^^^^^
+   = help: write the type itself
+
+error[E0124]: the type of an `impl` can't contain the associated type `B.Item`
+  --> src/main.tsr:10:15
+   |
+10 | impl Show for List<B.Item> { fn show(self) -> Str => "list"; }
+   |               ^^^^^^^^^^^^
+   = help: write the type itself
+

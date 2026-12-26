@@ -1,0 +1,16 @@
+error: `deadline` requires capability `Stdio`
+error: `deadline` requires capability `Stdio`
+error: `selecting` requires capability `Stdio`
+n: Int
+a: Int
+after: Duration
+b: Str
+c: Float
+a: Str
+b: Int
+tx: Sender<(Int, Str)>
+rx: Receiver<(Int, Str)>
+m: Option<(Int, Str)>
+x: Option<(Int, Str)>
+n: Int
+s: Str

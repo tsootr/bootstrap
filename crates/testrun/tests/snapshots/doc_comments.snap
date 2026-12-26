@@ -1,0 +1,6 @@
+── app/src/main.tsr:6
+  the output isn't the one shown
+  - expected, + actual
+  - 9
+  + 8
+2 blocks passed, 1 failed (0.0 ms)

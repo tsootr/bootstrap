@@ -1,0 +1,185 @@
+error[E0120]: parameter `self` can't be changed
+  --> src/main.tsr:17:33
+   |
+17 |     fn peek(self) -> () { bump(&self.total); } // error: `self` is read only
+   |        ---- declared here
+   |                                 ^^^^
+   = help: take it as `mut self` to change the caller's value
+
+error[E0120]: parameter `n` can't be changed
+  --> src/main.tsr:43:22
+   |
+43 |     changes(fn(n) => n += 1); // error: write `mut n`
+   |                - declared here
+   |                      ^
+   = help: take it as `mut n` to change the caller's value
+
+error[E0201]: expected `fn(mut Int) -> ()`, found `fn(own Int) -> ()`
+  --> src/main.tsr:44:13
+   |
+44 |     changes(fn(own n) => n += 1); // error
+   |             ^^^^^^^^^^^^^^^^^^^
+
+error[E0201]: expected `fn(Int) -> ()`, found `fn(mut Int) -> ()`
+  --> src/main.tsr:45:11
+   |
+45 |     reads(fn(mut n) => n += 1); // error
+   |           ^^^^^^^^^^^^^^^^^^^
+
+error[E0201]: expected `fn(Int) -> ()`, found `fn(own Int) -> ()`
+  --> src/main.tsr:46:11
+   |
+46 |     reads(fn(own n) => n += 1); // error
+   |           ^^^^^^^^^^^^^^^^^^^
+
+error[E0120]: parameter `n` can't be changed
+  --> src/main.tsr:47:20
+   |
+47 |     reads(fn(n) => n += 1); // error: `n` can't change
+   |              - declared here
+   |                    ^
+   = help: take it as `mut n` to change the caller's value
+
+error[E0201]: expected `fn(own Int) -> ()`, found `fn(mut Int) -> ()`
+  --> src/main.tsr:48:11
+   |
+48 |     takes(fn(mut n) => n += 1); // error
+   |           ^^^^^^^^^^^^^^^^^^^
+
+error[E0201]: expected `fn(Int) -> ()`, found `fn(mut Int) -> ()`
+  --> src/main.tsr:54:11
+   |
+54 |     reads(bump); // error
+   |           ^^^^
+
+error[E0201]: expected `fn(Int) -> ()`, found `fn(own Int) -> ()`
+  --> src/main.tsr:55:11
+   |
+55 |     reads(eat); // error
+   |           ^^^
+
+error[E0201]: expected `fn(Int) -> Id`, found `fn(own Int) -> Id`
+  --> src/main.tsr:56:28
+   |
+56 |     val f: fn(Int) -> Id = Id; // error
+   |                            ^^
+
+error[E0211]: parameter `n` is `mut`: its argument is written with `&`
+  --> src/main.tsr:62:10
+   |
+62 |     bump(free); // error: write `&free`
+   |          ^^^^
+   = help: write `&free`
+
+error[E0211]: parameter `n` isn't `mut`, so its argument has no `&`
+  --> src/main.tsr:63:10
+   |
+63 |     look(&free); // error: no `&`
+   |          ^^^^^
+   = help: write `free`
+
+error[E0211]: parameter `n` isn't `mut`, so its argument has no `&`
+  --> src/main.tsr:64:9
+   |
+64 |     eat(&free); // error: no `&`
+   |         ^^^^^
+   = help: write `free`
+
+error[E0211]: parameter `n` is `mut`: its argument must be a variable or a part of one
+  --> src/main.tsr:65:10
+   |
+65 |     bump(1); // error: not a place
+   |          ^
+   = help: store the value in a `mut` variable, and pass that with `&`
+
+error[E0211]: parameter `n` is `mut`: its argument must be a variable or a part of one
+  --> src/main.tsr:66:10
+   |
+66 |     bump(&(free + 1)); // error: not a place
+   |          ^^^^^^^^^^^
+   = help: store the value in a `mut` variable, and pass that with `&`
+
+error[E0120]: `fixed` is a `val`
+  --> src/main.tsr:67:11
+   |
+60 |     val fixed = 1;
+   |         ----- declared here
+67 |     bump(&fixed); // error: a `val`
+   |           ^^^^^
+   = help: declare it with `mut fixed = …`
+
+error[E0120]: parameter `n` can't be changed
+  --> src/main.tsr:68:11
+   |
+59 | fn calls(n: Int, bag: Bag, f: fn(mut Int) -> (), g: fn(Int) -> ()) -> () {
+   |          - declared here
+68 |     bump(&n); // error: a parameter
+   |           ^
+   = help: take it as `mut n` to change the caller's value
+
+error[E0120]: parameter `bag` can't be changed
+  --> src/main.tsr:69:11
+   |
+59 | fn calls(n: Int, bag: Bag, f: fn(mut Int) -> (), g: fn(Int) -> ()) -> () {
+   |                  --- declared here
+69 |     bump(&bag.total); // error: a parameter
+   |           ^^^
+   = help: take it as `mut bag` to change the caller's value
+
+error[E0211]: the parameter is `mut`: its argument is written with `&`
+  --> src/main.tsr:70:7
+   |
+70 |     f(free); // error: write `&free`
+   |       ^^^^
+   = help: write `&free`
+
+error[E0211]: the parameter isn't `mut`, so its argument has no `&`
+  --> src/main.tsr:71:7
+   |
+71 |     g(&free); // error: no `&`
+   |       ^^^^^
+   = help: write `free`
+
+error[E0211]: parameter `n` is `mut`: its argument is written with `&`
+  --> src/main.tsr:72:16
+   |
+72 |     bag.add_to(free); // error: write `&free`
+   |                ^^^^
+   = help: write `&free`
+
+error[E0211]: the parameter isn't `mut`, so its argument has no `&`
+  --> src/main.tsr:73:17
+   |
+73 |     val id = Id(&free); // error: no `&`
+   |                 ^^^^^
+   = help: write `free`
+
+error[E0211]: the parameter isn't `mut`, so its argument has no `&`
+  --> src/main.tsr:74:26
+   |
+74 |     val s = Shape.Circle(&free); // error: no `&`
+   |                          ^^^^^
+   = help: write `free`
+
+error[E0120]: loop variable `i` can't be changed
+  --> src/main.tsr:75:27
+   |
+75 |     for i in 0..2 { bump(&i); } // error: a loop variable
+   |         - declared here
+   |                           ^
+
+error[E0120]: `fixed` is a `val`
+  --> src/main.tsr:78:14
+   |
+60 |     val fixed = 1;
+   |         ----- declared here
+78 |         1 => fixed = 2, // error: a `val`
+   |              ^^^^^
+   = help: declare it with `mut fixed = …`
+
+error[E0201]: expected `Int`, found `Str`
+  --> src/main.tsr:79:22
+   |
+79 |         _ => free += "x", // error: a type
+   |                      ^^^
+

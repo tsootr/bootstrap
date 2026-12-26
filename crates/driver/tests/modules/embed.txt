@@ -1,0 +1,66 @@
+== text, bytes and a constant
+-- src/main.tsr
+val SQL: Str = comptime.embed_file("sql/schema.sql");
+val LINES: Int = comptime.embed_file("sql/schema.sql").split("\n").len();
+fn main() -> () {
+    println(SQL);
+    println("{LINES} {SQL.len()} {comptime.embed_bytes("logo.bin").len()}");
+    println(comptime.embed_file("src/deep/note.txt") + "!");
+    println(lib_text());
+}
+fn lib_text() -> Str => comptime.embed_file("./sql/../sql/schema.sql").slice(0..6);
+-- sql/schema.sql
+create table users;
+create table links;
+-- logo.bin
+12345
+-- src/deep/note.txt
+note
+== used by a function that runs during compilation
+-- src/main.tsr
+comptime fn words(s: Str) -> Int => s.split(" ").len();
+val N: Int = words(comptime.embed_file("words.txt"));
+fn main() -> () { println(N); }
+-- words.txt
+a b c
+== no such file [check]
+-- src/main.tsr
+val A: Str = comptime.embed_file("no.txt");
+fn main() -> () { println(A); println(comptime.embed_file("src").len()); }
+== outside the package [check]
+-- src/main.tsr
+fn main() -> () { println(comptime.embed_file("../../../../../../../../../../etc/hostname")); println(comptime.embed_bytes("/etc/hostname").len()); }
+== the path is a literal [check]
+-- src/main.tsr
+val NAME: Str = "a.txt";
+fn main() -> () {
+    println(comptime.embed_file(NAME));
+    println(comptime.embed_file("{NAME}"));
+    println(comptime.embed_file());
+    println(comptime.embed_bytes("a.txt", "b.txt").len());
+}
+-- a.txt
+a
+== the type is that of the function [check]
+-- src/main.tsr
+val A: Bytes = comptime.embed_file("a.txt");
+val B: Str = comptime.embed_bytes("a.txt");
+fn main() -> () { println(A.len() + B.len()); }
+-- a.txt
+a
+== a member of a workspace has its own files [test]
+-- tsootr.toml
+[workspace]
+members = ["one"]
+-- one/tsootr.toml
+[package]
+name = "one"
+version = "0.1.0"
+edition = "2026"
+-- one/src/lib.tsr
+pub val TEXT: Str = comptime.embed_file("a.txt");
+test "it is there" { assert(TEXT.starts_with("one")); }
+-- one/a.txt
+one
+-- a.txt
+outside

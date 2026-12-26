@@ -1,0 +1,91 @@
+error[E0412]: this call isn't the last thing that `sum` does
+  --> src/test.tsr:3:53
+   |
+ 3 | fn sum(n: Int) -> Int => if n == 0 { 0 } else { n + sum(n - 1) }; // E0412
+   |                                                     ^^^^^^^^^^
+   = note: `+` needs its result
+
+error[E0412]: `none_at_all` never calls itself, so `@tailrec` has no effect
+  --> src/test.tsr:5:4
+   |
+ 5 | fn none_at_all(n: Int) -> Int => n; // E0412
+   |    ^^^^^^^^^^^
+   = help: remove the attribute
+
+error[E0412]: this call isn't the last thing that `borrow` does
+  --> src/test.tsr:9:64
+   |
+ 9 | fn borrow(xs: List<Int>) -> Int { if xs.len() > 9 { 1 } else { borrow([1]) } } // E0412
+   |                                                                ^^^^^^^^^^^
+   = help: take the parameter as `own`, or pass it on unchanged
+   = note: the next call borrows the value of `xs` from this one
+
+error[E0412]: this call isn't the last thing that `change` does
+  --> src/test.tsr:11:61
+   |
+11 | fn change(mut x: Int, n: Int) -> () { mut y = 1; if n > 0 { change(&y, n - 1); } } // E0412
+   |                                                             ^^^^^^^^^^^^^^^^^
+   = note: the next call changes another variable through `x`
+
+error[E0412]: this call isn't the last thing that `after` does
+  --> src/test.tsr:13:37
+   |
+13 | fn after(n: Int) -> () { if n > 0 { after(n - 1); nothing(); } } // E0412
+   |                                     ^^^^^^^^^^^^
+   |                                                   --------- this is done afterwards
+
+error[E0412]: this call isn't the last thing that `deferred` does
+  --> src/test.tsr:15:57
+   |
+15 | fn deferred(n: Int) -> () { defer nothing(); if n > 0 { deferred(n - 1); } } // E0412
+   |                                   --------- this is done afterwards
+   |                                                         ^^^^^^^^^^^^^^^
+
+error[E0412]: this call isn't the last thing that `poly` does
+  --> src/test.tsr:17:64
+   |
+17 | fn poly<T: Copy>(x: T, n: Int) -> Int { if n == 0 { 0 } else { poly([x.copy()], n - 1) } } // E0412
+   |                                                                ^^^^^^^^^^^^^^^^^^^^^^^
+   = note: it calls the function with other type arguments, which is another copy of it
+
+error[E0412]: this call isn't the last thing that `inside` does
+  --> src/test.tsr:19:44
+   |
+19 | fn inside(n: Int) -> Int { val f = fn() => inside(n - 1); if n == 0 { 0 } else { f() } } // E0412
+   |                                            ^^^^^^^^^^^^^
+   = note: a closure or a task runs it
+
+error[E0412]: each call of `kept` checks a contract, so it can't be a jump
+  --> src/test.tsr:21:4
+   |
+21 | fn kept(n: Int) -> Int requires n >= 0 { if n == 0 { 0 } else { kept(n - 1) } } // E0412
+   |    ^^^^
+   = help: put the loop in a function without a contract, and call it
+
+error[E0412]: this call isn't the last thing that `drops` does
+  --> src/test.tsr:23:38
+   |
+23 | fn drops(n: Int) -> Int { if n > 0 { drops(n - 1); } 5 } // E0412
+   |                                      ^^^^^^^^^^^^
+   |                                                      - the function returns another value
+
+error[E0412]: this call isn't the last thing that `caught` does
+  --> src/test.tsr:25:63
+   |
+25 | fn caught(n: Int) -> Int fails Error { if n == 0 { 0 } else { caught(n - 1) catch { _ => 3 } } } // E0412
+   |                                                               ^^^^^^^^^^^^^
+   |                                                               ------------------------------ this is done afterwards
+
+error[E0412]: `m` can call the method of another type instead of itself
+  --> src/test.tsr:26:24
+   |
+26 | trait T1 { @tailrec fn m(self, n: Int) -> Int { if n == 0 { 0 } else { self.m(n - 1) } } } // E0412
+   |                        ^
+   = help: move the code to a function outside the trait
+
+error[E0412]: this call isn't the last thing that `scoped` does
+  --> src/test.tsr:28:46
+   |
+28 | fn scoped(n: Int) -> () { scope { if n > 0 { scoped(n - 1); } } } // E0412
+   |                           ------------------------------------- the `scope` ends afterwards
+   |                                              ^^^^^^^^^^^^^

@@ -1,0 +1,15 @@
+error[E0303]: cannot move out of `xs`: this block only borrows it
+  --> src/test.tsr:3:43
+   |
+ 3 | test "a table" for xs in [[1], [2]] { eat(xs); } // E0303
+   |                                           ^^
+   = help: write `xs.copy()`
+   = fix: replace `xs` (3:43) with `xs.copy()`
+
+error[E0303]: cannot move out of `xs`: the closure captured it
+  --> src/test.tsr:4:55
+   |
+ 4 | fn closure(xs: List<Int>) -> () { val f = fn() => eat(xs); f(); } // E0303
+   |                                                       ^^
+   = help: write `xs.copy()`
+   = fix: replace `xs` (4:55) with `xs.copy()`

@@ -1,0 +1,3 @@
+{"name":"good","file":"src/main.tsr","line":2,"status":"passed","time_ms":0.000,"failures":[],"ended_by":null,"input":null,"reason":null,"output":""}
+{"name":"bad","file":"src/main.tsr","line":3,"status":"failed","time_ms":0.000,"failures":[{"assertion":"expect_eq(\"a\\n\\\"b\\\"\", \"c\")","file":"src/main.tsr","line":3,"values":[{"label":"actual","text":"\"a\\n\\\"b\\\"\""},{"label":"expected","text":"\"c\""}]}],"ended_by":"panic: assertion failed: stop\n  at src/main.tsr:3:42 in `test \"bad\"`","input":null,"reason":null,"output":""}
+{"name":"skipped","file":"src/main.tsr","line":5,"status":"skipped","time_ms":0.000,"failures":[],"ended_by":null,"input":null,"reason":"why","output":""}

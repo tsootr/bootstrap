@@ -1,0 +1,35 @@
+error[E0202]: this `match` doesn't cover `_`
+  --> src/main.tsr:4:27
+   |
+ 4 | fn a<T>(own x: T) -> T => match x { };
+   |                           ^^^^^
+   = help: add an arm for it, or `_ => …` for every remaining case
+
+error[E0202]: this `match` doesn't cover `_`
+  --> src/main.tsr:5:40
+   |
+ 5 | fn b<T: Makes>(own x: T.Out) -> Int => match x { };
+   |                                        ^^^^^
+   = help: add an arm for it, or `_ => …` for every remaining case
+
+error[E0202]: this `match` doesn't cover `_`
+  --> src/main.tsr:6:32
+   |
+ 6 | fn c(x: fn() -> Int) -> Int => match x { };
+   |                                ^^^^^
+   = help: add an arm for it, or `_ => …` for every remaining case
+
+error[E0202]: this `match` doesn't cover `_`
+  --> src/main.tsr:7:58
+   |
+ 7 | fn d<T>(own x: Option<T>) -> Int => match x { some(y) => match y { }, none => 3 };
+   |                                                          ^^^^^
+   = help: add an arm for it, or `_ => …` for every remaining case
+
+error[E0202]: this `match` doesn't cover `_`
+  --> src/main.tsr:8:29
+   |
+ 8 | fn e<T>(own x: T) -> Int => match x { y if true => 1 };
+   |                             ^^^^^
+   = help: add an arm for it, or `_ => …` for every remaining case
+

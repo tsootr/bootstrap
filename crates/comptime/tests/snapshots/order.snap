@@ -1,0 +1,37 @@
+== arguments go left to right
+make 1
+make 2
+make 3
+call
+drop 3
+drop 2
+drop 1
+end
+
+== and, or
+a
+c
+e
+f
+
+== copies are independent
+[1, 2] [1, 2, 3]
+
+== a moved value is dropped where it ends up
+make a
+make b
+eat a
+drop a
+after
+drop b
+
+== an assignment drops the old value
+make a
+make b
+drop a
+after
+drop b
+
+== mut parameters
+[1, 2]
+

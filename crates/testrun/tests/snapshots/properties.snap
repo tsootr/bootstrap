@@ -1,0 +1,6 @@
+  ✓ holds  0.0 ms
+  ✓ holds for a generator  0.0 ms
+  ✓ holds with `where`  0.0 ms
+  ✓ a call in the test keeps `requires`  0.0 ms
+  ✓ a broken clause that is expected  0.0 ms
+5 passed (0.0 ms)

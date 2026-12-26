@@ -1,0 +1,35 @@
+== building a value
+Percent { value: 5.0 } Percent { value: 5.0 }
+contract violated: invariant `0.0 <= value && value <= 100.0` of `Percent`
+  message:  out of range: 120.0
+  values:   value = 120.0
+  type:     test.tsr:13:8  <- blamed
+contract violated: invariant `0.0 <= value && value <= 100.0` of `Percent`
+  message:  out of range: -1.0
+  values:   value = -1.0
+  type:     test.tsr:13:8  <- blamed
+contract violated: invariant `n > 0` of `Port`
+  values:   n = 0
+  type:     test.tsr:15:8  <- blamed
+
+== after methods that change it, also when they fail or call each other
+failed
+3 9
+false
+contract violated: invariant `self.ordered()` of `Range2`
+  clause:   self.lo <= self.hi (contract `Range2.ordered`, test.tsr:16)
+  type:     test.tsr:14:8  <- blamed
+contract violated: invariant `self.ordered()` of `Range2`
+  clause:   self.lo <= self.hi (contract `Range2.ordered`, test.tsr:16)
+  type:     test.tsr:14:8  <- blamed
+
+== not after drop
+open 1
+closed
+drop y
+contract violated: invariant `left > 0` of `Open`
+  values:   left = 0
+  type:     test.tsr:12:8  <- blamed
+closed
+drop x
+

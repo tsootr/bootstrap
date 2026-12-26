@@ -1,0 +1,75 @@
+error[E0124]: `Self` has no associated type `Oof`
+  --> src/main.tsr:2:69
+   |
+ 2 | trait Make { type Out; fn make(self) -> Self.Out; fn other(self) -> Self.Oof; }
+   |                                                                     ^^^^^^^^
+   = help: require a trait that declares `Oof`
+
+error[E0605]: `impl Make for A` doesn't define `other`
+  --> src/main.tsr:4:1
+   |
+ 4 | impl Make for A { type Out = Int; fn make(self) -> Self.n => self.n; }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   = help: add `fn other(self) -> Self.Oof { … }`
+
+error[E0124]: `A` has no associated type `n`
+  --> src/main.tsr:4:52
+   |
+ 4 | impl Make for A { type Out = Int; fn make(self) -> Self.n => self.n; }
+   |                                                    ^^^^^^
+   = note: a type has the associated types of the traits it implements
+
+error[E0124]: no trait `Missing` in scope
+  --> src/main.tsr:8:6
+   |
+ 8 | impl Missing for A { type Msg = Int; fn go(self) -> Self.Msg => 1; }
+   |      ^^^^^^^
+
+error[E0201]: expected `A.Msg`, found an integer literal
+  --> src/main.tsr:8:65
+   |
+ 8 | impl Missing for A { type Msg = Int; fn go(self) -> Self.Msg => 1; }
+   |                                                                 ^
+
+error[E0124]: `A` has no associated type `Zz`
+  --> src/main.tsr:9:15
+   |
+ 9 | struct B { a: A.Zz, b: List<A.Out> }
+   |               ^^^^
+   = note: a type has the associated types of the traits it implements
+
+error[E0601]: `A.Out` is ambiguous: `A` implements `Join` more than once
+  --> src/main.tsr:9:29
+   |
+ 9 | struct B { a: A.Zz, b: List<A.Out> }
+   |                             ^^^^^
+   = help: write the type itself
+
+error[E0124]: `T` has no associated type `Item`
+  --> src/main.tsr:10:28
+   |
+10 | fn f<T: Make>(a: T.Out, b: T.Item, c: T.Out.Part) -> () {}
+   |                            ^^^^^^
+   = help: require a trait that declares `Item`
+
+error[E0124]: `T.Out` has no associated type `Part`
+  --> src/main.tsr:10:39
+   |
+10 | fn f<T: Make>(a: T.Out, b: T.Item, c: T.Out.Part) -> () {}
+   |                                       ^^^^^^^^^^
+   = help: require a trait that declares `Part`
+
+error[E0124]: `A` has no associated type `Item`
+  --> src/main.tsr:12:32
+   |
+12 | fn g<T: Iterator>(a: Of<T>, b: Of<A>) -> () { val x: List<T.Out> = []; }
+   |                                ^^^^^
+   = note: a type has the associated types of the traits it implements
+
+error[E0124]: `T` has no associated type `Out`
+  --> src/main.tsr:12:59
+   |
+12 | fn g<T: Iterator>(a: Of<T>, b: Of<A>) -> () { val x: List<T.Out> = []; }
+   |                                                           ^^^^^
+   = help: require a trait that declares `Out`
+

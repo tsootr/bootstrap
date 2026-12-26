@@ -1,0 +1,50 @@
+== columns
+id, email_address
+
+== an enum, a generic type and inherent methods
+NotFound(id: 3) 404 [id]
+Invalid("x") 422 []
+Other 500 []
+Outer Pair 1 two 3
+derive "Outer"
+derive "Pair"
+
+== types and fields as code
+Deep { a: 0, b: [], c: none, d: (0, ""), e: [:], f: false } [Int, List<Str>, Option<T>, (Int, Str), Map<Str, List<Int>>, T]
+
+== values as code
+-3
+2.5
+true
+'q'
+"a \"b\" {c}\n"
+3s
+()
+(1, "t")
+[1, 2]
+some(high 2)
+1,-2
+n
+
+== attributes that name fields
+b a [c, a] b - []
+
+== several values, doc comments and default values
+Server: "The server.\n  Indented.\n\nEnd."
+--port some('p') some("PORT") none 3 false Port to listen on.
+--other none none some(Field { name: "port", ty: Int, is_pub: false, has_default: true }) 5 true 
+--hosts none none none 3 false 
+E: ""
+A First. 3
+B Second. 9
+Server { port: 8080, trace: false, other: 0, hosts: ["a", "b8000"] } A
+
+== a name of the type
+A
+
+== a panic in generated code
+panic: generated 4
+  at test.tsr:5:26 in `fall`
+  at test.tsr:3:32 in `A.boom`
+  at test.tsr:7:27 in `main`
+

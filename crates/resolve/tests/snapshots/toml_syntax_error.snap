@@ -1,0 +1,5 @@
+error[E1204]: `tsootr.toml` isn't valid TOML: string with no closing `"`
+  --> tsootr.toml:2:8
+   |
+ 2 | name = "x
+   |        ^^

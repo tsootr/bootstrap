@@ -1,0 +1,88 @@
+  ✗ smallest / duplicates  0.0 ms
+  ✗ smallest / limit  0.0 ms
+  ✗ smallest / limit after map and filter  0.0 ms
+  ✗ smallest / negative  0.0 ms
+  ✗ smallest / odd  0.0 ms
+  ✗ smallest / text  0.0 ms
+  ✗ smallest / two variables  0.0 ms
+  ✗ smallest / own type  0.0 ms
+  ✗ smallest / map  0.0 ms
+  ✗ smallest / float  0.0 ms
+  ✗ smallest / no `Debug`  0.0 ms
+  ✗ smallest / the same assertion  0.0 ms
+── smallest / duplicates ── src/main.tsr:22
+  fails for:
+    xs: [0, 0]
+  expect_eq(xs.unique().sorted().len(), xs.len())  (line 22)
+    actual:   1
+    expected: 2
+  input 3 of 100, made smaller in 9 steps
+── smallest / limit ── src/main.tsr:23
+  fails for:
+    n: 1000
+  expect(n < 1000)  (line 23)
+    n: 1000
+  input 2 of 100, made smaller in 55 steps
+── smallest / limit after map and filter ── src/main.tsr:24
+  fails for:
+    n: 1002
+  expect(n < 1000)  (line 25)
+    n: 1002
+  input 2 of 100, made smaller in 13 steps
+── smallest / negative ── src/main.tsr:27
+  fails for:
+    n: -77
+  expect(n > -77)  (line 27)
+    n: -77
+  input 2 of 100, made smaller in 58 steps
+── smallest / odd ── src/main.tsr:28
+  fails for:
+    n: 101
+  expect(n % 2 == 0 || n < 100)  (line 28)
+    n % 2: 1
+    n:     101
+  input 5 of 100, made smaller in 9 steps
+── smallest / text ── src/main.tsr:29
+  fails for:
+    s: "é"
+  expect(!("é" in s))  (line 29)
+    s: "é"
+  input 14 of 100, made smaller in 9 steps
+── smallest / two variables ── src/main.tsr:30
+  fails for:
+    a: 5
+    b: "aaa"
+  expect(a < 5 || b.len() < 3)  (line 30)
+    a:       5
+    b.len(): 3
+  input 2 of 100, made smaller in 10 steps
+── smallest / own type ── src/main.tsr:31
+  fails for:
+    p: Pair { low: 700, high: 700 }
+  expect(p.high < 700)  (line 31)
+    p.high: 700
+  input 5 of 100, made smaller in 5 steps
+── smallest / map ── src/main.tsr:32
+  fails for:
+    m: [1: false, -1: false, 0: false]
+  expect(m.len() < 3)  (line 32)
+    m.len(): 3
+  input 2 of 100, made smaller in 8 steps
+── smallest / float ── src/main.tsr:33
+  fails for:
+    x: 3.0
+  expect(x < 2.5)  (line 33)
+    x: 3.0
+  input 5 of 100, made smaller in 13 steps
+── smallest / no `Debug` ── src/main.tsr:34
+  fails for an input that has no `Debug`
+  expect(h.n < 10)  (line 34)
+    h.n: 10
+  input 4 of 100, made smaller in 48 steps
+── smallest / the same assertion ── src/main.tsr:35
+  fails for:
+    n: 1000
+  expect(n < 1000)  (line 35)
+    n: 1000
+  input 2 of 100, made smaller in 39 steps
+0 passed, 12 failed (0.0 ms)

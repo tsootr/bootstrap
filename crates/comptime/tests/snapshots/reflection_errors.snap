@@ -1,0 +1,69 @@
+== types in code that runs
+error[E1307]: `names` runs only during compilation
+  --> test.tsr:8:13
+   |
+ 8 |     println(names(User));
+   |             ^^^^^
+   = help: write `comptime` before the call
+
+error[E1307]: `five` runs only during compilation
+  --> test.tsr:9:13
+   |
+ 9 |     println(five());
+   |             ^^^^
+   = help: write `comptime` before the call
+
+error[E1307]: `plain` runs only during compilation
+  --> test.tsr:10:13
+   |
+10 |     println(plain(User));
+   |             ^^^^^
+   = help: write `comptime` before the call
+
+error[E1307]: `five` runs only during compilation
+  --> test.tsr:13:13
+   |
+13 |     val f = five;
+   |             ^^^^
+   = help: write `comptime` before the call
+
+== a type isn't a constant
+error[E1304]: a constant can't hold a `Type`
+  --> test.tsr:3:15
+   |
+ 3 | val T: Type = User;
+   |               ^^^^
+   = help: create the value while the program runs, and pass it where it is needed
+
+error[E1304]: a constant can't hold a `Type`
+  --> test.tsr:5:13
+   |
+ 5 |     val t = comptime { val u: Type = User; u };
+   |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   = help: create the value while the program runs, and pass it where it is needed
+
+error[E1302]: the `comptime` expression panicked: `Int` isn't a trait
+  --> test.tsr:6:44
+   |
+ 6 |     println(comptime { val u: Type = User; u.implements(Int) });
+   |                                            ^^^^^^^^^^^^^^^^^
+
+== type arguments
+error[E0201]: expected `Str`, found an integer literal
+  --> test.tsr:5:31
+   |
+ 5 |     val p = Pair<Int, Str>(1, 2);
+   |                               ^
+
+error[E0201]: `Pair` takes 2 type arguments, found 1
+  --> test.tsr:6:13
+   |
+ 6 |     val q = Pair<Int>(1, 2);
+   |             ^^^^
+
+error[E0201]: `Pair` needs its type arguments here
+  --> test.tsr:7:32
+   |
+ 7 |     println(comptime show_type(Pair));
+   |                                ^^^^
+

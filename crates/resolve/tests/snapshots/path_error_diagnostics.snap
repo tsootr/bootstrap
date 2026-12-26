@@ -1,0 +1,22 @@
+error[E1206]: no module `~/user` in this package
+  --> src/main.tsr:1:8
+   |
+ 1 | import ~/user;
+   |        ^^^^^^
+   = help: did you mean `~/users`?
+
+error[E1201]: a package imports its own modules with `~`
+  --> src/main.tsr:2:8
+   |
+ 2 | import app/users;
+   |        ^^^^^^^^^
+   = help: write `~/users`
+   = fix: replace `app/users` (2:8) with `~/users`
+
+error[E1205]: no package `stripe` in the dependencies of this package
+  --> src/main.tsr:3:8
+   |
+ 3 | import stripe;
+   |        ^^^^^^
+   = help: add it to `[dependencies]` in `tsootr.toml`
+

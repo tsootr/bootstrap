@@ -1,0 +1,36 @@
+error[E0310]: cannot mutate `g` while it is borrowed by the same call
+  --> src/test.tsr:18:5
+   |
+18 |     lent(g, &g); // E0310
+   |     ^^^^^^^^^^^
+
+error[E0301]: `f` was moved on line 21
+  --> src/test.tsr:22:9
+   |
+21 |     take(f);
+   |          - moved here
+22 |     log(f.name); // E0301
+   |         ^ used here
+
+error[E0303]: cannot move out of `f`: it is borrowed
+  --> src/test.tsr:25:10
+   |
+25 |     take(f); // E0303
+   |          ^
+   = help: declare the parameter as `own f`
+
+error[E0902]: `Local` can't be converted to `Error`, which can cross into another task
+  --> src/test.tsr:28:5
+   |
+28 |     failed(l); // E0902
+   |     ^^^^^^^^^
+   = help: change the field to `Arc<Int>`
+   = note: field `r` has type `Rc<Int>`, which is not `Send`
+
+error[E0902]: `Local` can't be converted to `Error`, which can cross into another task
+  --> src/test.tsr:29:5
+   |
+29 |     failed_maybe(l); // E0902
+   |     ^^^^^^^^^^^^^^^
+   = help: change the field to `Arc<Int>`
+   = note: field `r` has type `Rc<Int>`, which is not `Send`

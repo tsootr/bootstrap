@@ -1,0 +1,10 @@
+== in `if`, `while` and `guard`
+false
+true
+true
+ada!! [1, 2] 2
+0
+3 2 1 0 true
+[1, 5] 9
+true
+

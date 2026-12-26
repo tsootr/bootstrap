@@ -1,0 +1,46 @@
+== the clock moves only when every task waits
+block at 0s
+a at 10ms
+b at 20ms
+b2 at 20ms
+c at 1h0.01s
+1m30s true -3s 0s
+
+== timeouts
+in time
+defer
+drop x
+deadline of 1s exceeded
+3 2
+3
+task
+tasks of the block stopped
+zero 0
+
+== a timeout borrows, moves, and isn't another task for `Send`
+in
+drop moved
+1 5
+7
+
+== a panic in a timeout
+drop x
+panic: inside
+  at test.tsr:22:35 in `main.{closure 0}`
+
+== a race
+drop slow
+won result fast
+20
+first failure 3
+unit
+drop result fast
+
+== a panic in a race
+stopped
+panic: lost
+  at test.tsr:21:66 in `main.{closure 1}`
+
+== stopping a computation
+-1
+

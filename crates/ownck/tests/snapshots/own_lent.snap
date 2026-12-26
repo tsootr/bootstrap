@@ -1,0 +1,80 @@
+fn ~.take(mut s: Slot) -> Option<File> [owned] {
+    val old: Option<File>
+bb0:
+    v0 = load.move s.item : Option<File>
+    live old
+    store.init old, v0
+    v1 = make (none) () : Option<File>
+    store.init s.item, v1
+    v2 = load.move old : Option<File>
+    dead old
+    return v2
+}
+
+fn ~.change(mut f: File) -> () [owned] {
+bb0:
+    v0 = const "new" : Str
+    store.replace f.name, v0
+    v1 = const () : ()
+    return v1
+}
+
+fn ~.each(mut fs: List<File>) -> () [owned] {
+    mut _1: Int
+    mut f: File is *v0[v3]
+bb0:
+    v0 = access mut fs : access mut List<File>
+    v1 = call std/prelude.List<T>.len<File>(read *v0) : Int cleanup bb4
+    v2 = const 0 : Int
+    live _1
+    store.init _1, v2
+    goto bb1
+bb1:
+    v3 = load.copy _1 : Int
+    v4 = lt v3, v1 : Bool
+    branch v4 ? bb3 : bb2
+bb2:
+    dead _1
+    end_access v0
+    v10 = const () : ()
+    v11 = const () : ()
+    return v11
+bb3:
+    live f
+    v5 = const "n" : Str
+    store.replace *v0[v3].name, v5 cleanup bb4
+    v6 = const () : ()
+    dead f
+    v7 = load.copy _1 : Int
+    v8 = const 1 : Int
+    v9 = wrapadd v7, v8 : Int
+    store.init _1, v9
+    goto bb1
+bb4: cleanup
+    end_access v0
+    resume
+}
+
+fn ~.through(mut o: Option<File>) -> () [owned] {
+    mut f: File is o.(some).0
+bb0:
+    v0 = tag o : Int
+    switch v0 { 0 => bb2, 1 => bb3, _ => bb4 }
+bb1:
+    v4 = const () : ()
+    v5 = const () : ()
+    return v5
+bb2:
+    live f
+    v1 = const "n" : Str
+    store.replace o.(some).0.name, v1
+    v2 = const () : ()
+    dead f
+    goto bb1
+bb3:
+    v3 = const () : ()
+    goto bb1
+bb4:
+    unreachable
+}
+

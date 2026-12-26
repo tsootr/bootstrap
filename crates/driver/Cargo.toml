@@ -1,0 +1,28 @@
+[package]
+name = "driver"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "tsootr"
+path = "src/main.rs"
+
+[dependencies]
+base.workspace = true
+comptime.workspace = true
+corpus.workspace = true
+db.workspace = true
+fmt.workspace = true
+link.workspace = true
+lir.workspace = true
+resolve.workspace = true
+ownck.workspace = true
+sir.workspace = true
+syntax.workspace = true
+testrun.workspace = true
+types.workspace = true
+
+[lints]
+workspace = true

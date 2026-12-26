@@ -1,0 +1,87 @@
+== a block without an end
+bb0[end]: the block has no end
+
+== a jump to a block that doesn't exist
+bb0[end]: bb7 doesn't exist
+
+== a wrong result
+bb0[end]: the result is `Int`, expected `()`
+
+== a constant too large
+bb0[0]: the constant isn't a value of `UInt8`
+
+== operands of two types
+bb0[2]: the second operand is `Int32`, expected `Int`
+
+== a wrong argument, and a missing one
+bb0[1]: argument 0 is `Int`, expected `Str`
+bb0[2]: argument 0 is passed as Read, not Mut
+bb0[3]: 0 arguments given, expected 1
+
+== a function value called with a wrong convention
+bb0[3]: argument 0 is passed as Read, not Mut
+
+== a mutable name for a part of a borrowed parameter
+bb0[1]: the place is read only
+
+== a name after the ownership pass, a name of another type
+bb0[1]: the place is `Str`, expected `Int`
+bb0[1]: `bind` after the ownership pass
+
+== text from a number, a list with an item of another type
+bb0[1]: a piece is `Int`, expected `Str`
+bb0[2]: part 0 is `Int`, expected `Str`
+
+== a write to a borrowed parameter
+bb0[1]: the place is read only
+
+== a move and a drop before the ownership pass
+bb0[0]: the ownership pass decides between copy and move
+bb0[1]: a drop before the ownership pass
+
+== an implicit copy of a list
+bb0[0]: `List<Str>` isn't copied implicitly
+
+== an implicit copy of an optional list
+bb0[10]: `Option<List<Str>>` isn't copied implicitly
+
+== a value never dropped, a parameter never dropped
+bb0[end]: v0 is never used up
+bb0[end]: `s` still holds a value
+
+== a part moved twice, a part never dropped
+bb0[29]: a part of `twice` isn't as this needs it
+bb0[31]: a part of `whole` isn't as this needs it
+bb0[32]: `whole` ends with a value that isn't dropped
+bb0[33]: `lost` ends with a value that isn't dropped
+
+== a value used twice, a place moved twice
+bb0[2]: v0 was used up before
+bb0[3]: `s` holds no value here
+
+== a value dropped on one path
+bb1: v0 reaches bb3 on some paths only
+bb3[end]: v0 is never used up
+
+== a value defined on one path
+bb2[end]: v1 isn't defined on every path to here
+
+== a variable used outside its scope, and one left full
+bb0[1]: `x` doesn't exist here
+bb0[5]: `x#1` ends with a value that isn't dropped
+bb0[6]: `x` doesn't exist here
+
+== an access left open, one closed twice, a write through a read
+bb0[2]: the place is read only
+bb0[4]: v0 was used up before
+bb0[end]: v2 is never used up
+
+== a switch that misses a variant
+bb0[end]: a variant has no case
+bb0[end]: the case gives 1 values, bb1 takes 0
+
+== cleanup that loses a value and returns
+bb1[end]: a return from a cleanup block
+bb1[end]: v0 is never used up
+bb1[end]: `s` still holds a value
+

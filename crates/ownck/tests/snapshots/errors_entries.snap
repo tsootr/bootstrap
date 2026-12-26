@@ -1,0 +1,29 @@
+error[E0303]: cannot move out of `i`: it is borrowed
+  --> src/test.tsr:5:35
+   |
+ 5 |     if m["a"] is some(i) { return i; } // E0303
+   |                                   ^
+   = help: write `i.copy()`
+   = fix: replace `i` (5:35) with `i.copy()`
+
+error[E0310]: cannot mutate `m` while it is borrowed by `f` (line 9)
+  --> src/test.tsr:10:9
+   |
+ 9 |     if m["a"] is some(f) {
+   |        ----------------- borrowed here
+10 |         m["b"] = file("b"); // E0310
+   |         ^
+
+error[E0303]: cannot move an element out of `m`
+  --> src/test.tsr:19:8
+   |
+19 |     if m["b"] is some(mut g) { g.name = "y"; } // E0303
+   |        ^
+
+error[E0310]: cannot mutate `m` while it is borrowed as `mut` by `f` (line 16)
+  --> src/test.tsr:17:9
+   |
+16 |     guard &m["a"] is some(mut f) else { return; }
+   |           ---------------------- borrowed here
+17 |     _ = m.remove("a"); // E0310
+   |         ^

@@ -1,0 +1,236 @@
+fn ~.ok_name(f: File) -> Bool [owned] {
+bb0:
+    v0 = const "" : Str
+    v1 = call std/prelude.Eq.eq for Str(read f.name, v0) : Bool cleanup bb1
+    drop v0
+    v2 = not v1 : Bool
+    return v2
+bb1: cleanup
+    drop v0
+    resume
+}
+
+fn why ~.ok_name(f: File) -> Str [owned] {
+bb0:
+    v0 = const "" : Str
+    v1 = call std/prelude.Eq.eq for Str(read f.name, v0) : Bool cleanup bb3
+    drop v0
+    v2 = not v1 : Bool
+    branch v2 ? bb2 : bb1
+bb1:
+    v3 = const "\n  clause:   f.name != \"\" (contract `ok_name`, " : Str
+    v4 = const place : Str
+    v5 = const ")" : Str
+    v6 = const "\n  message:  " : Str
+    v7 = const "no name" : Str
+    v8 = concat (v3, v4, v5, v6, v7) : Str
+    return v8
+bb2:
+    v9 = const "" : Str
+    return v9
+bb3: cleanup
+    drop v0
+    resume
+}
+
+fn ~.swap(own f: File, mut g: File, n: Int) -> File fails Utf8Error [owned] {
+bb0:
+    v0 = load.move f : File
+    v1 = make (ok) (v0) : Result<File, Utf8Error>
+    return v1
+}
+
+fn checked ~.swap(own f: File, mut g: File, n: Int) -> File fails Utf8Error [owned] {
+    val old 136: Str
+    val result: File
+bb0:
+    v0 = call ~.ok_name(read f) : Bool cleanup bb11
+    branch v0 ? bb2 : bb1
+bb1:
+    v1 = const "requires `ok_name(f)` of `swap`" : Str
+    v2 = call why ~.ok_name(read f) : Str cleanup bb12
+    v3 = concat (v1, v2) : Str
+    violated.requires v3 cleanup bb11
+    unreachable
+bb2:
+    v4 = load.copy n : Int
+    v5 = const 0 : Int
+    v6 = gt v4, v5 : Bool
+    branch v6 ? bb4 : bb3
+bb3:
+    v7 = const "requires `n > 0` of `swap`" : Str
+    v8 = const "\n  message:  " : Str
+    v9 = call std/prelude.Show.show for Int(read n) : Str cleanup bb13
+    v10 = const "\n  values:   n = " : Str
+    v11 = call std/prelude.Debug.debug for Int(read n) : Str cleanup bb14
+    v12 = concat (v7, v8, v9, v10, v11) : Str
+    violated.requires v12 cleanup bb11
+    unreachable
+bb4:
+    v13 = const all_checks : Bool
+    branch v13 ? bb6 : bb5
+bb5:
+    v14 = load.move f : File
+    v15 = call direct ~.swap(own v14, &g, read n) : Result<File, Utf8Error>
+    return v15
+bb6:
+    v16 = call std/prelude.Copy.copy for Str(read g.name) : Str cleanup bb11
+    live old 136
+    store.init old 136, v16
+    v17 = load.move f : File
+    v18 = call direct ~.swap(own v17, &g, read n) : Result<File, Utf8Error> cleanup bb15
+    switch variant v18 { (ok) => bb7, (err) => bb8 }
+bb7(v19: File):
+    live result
+    store.init result, v19
+    v21 = call std/prelude.Eq.eq for Str(read result.name, read old 136) : Bool cleanup bb16
+    branch v21 ? bb10 : bb9
+bb8(v20: Utf8Error):
+    drop old 136
+    dead old 136
+    v25 = make (err) (v20) : Result<File, Utf8Error>
+    return v25
+bb9:
+    v22 = const "ensures `result.name == old(g.name.copy())` of `swap`" : Str
+    violated.ensures v22 cleanup bb16
+    unreachable
+bb10:
+    v23 = load.move result : File
+    dead result
+    drop old 136
+    dead old 136
+    v24 = make (ok) (v23) : Result<File, Utf8Error>
+    return v24
+bb11: cleanup
+    drop f
+    resume
+bb12: cleanup
+    drop v1
+    goto bb11
+bb13: cleanup
+    drop v8
+    drop v7
+    goto bb11
+bb14: cleanup
+    drop v10
+    drop v9
+    drop v8
+    drop v7
+    goto bb11
+bb15: cleanup
+    drop old 136
+    resume
+bb16: cleanup
+    drop result
+    goto bb15
+}
+
+fn invariant ~.Two(self: Two) -> () [owned] {
+    val a: Int is self.a
+    val b: Int is self.b
+bb0:
+    live a
+    live b
+    v0 = load.copy self.a : Int
+    v1 = load.copy self.b : Int
+    v2 = lt v0, v1 : Bool
+    branch v2 ? bb2 : bb1
+bb1:
+    v3 = const "invariant `a < b` of `Two`" : Str
+    v4 = const "\n  values:   a = " : Str
+    v5 = call std/prelude.Debug.debug for Int(read self.a) : Str cleanup bb3
+    v6 = const ", b = " : Str
+    v7 = call std/prelude.Debug.debug for Int(read self.b) : Str cleanup bb4
+    v8 = concat (v3, v4, v5, v6, v7) : Str
+    violated.invariant v8
+    unreachable
+bb2:
+    v9 = const () : ()
+    dead b
+    dead a
+    return v9
+bb3: cleanup
+    drop v4
+    drop v3
+    resume
+bb4: cleanup
+    drop v6
+    drop v5
+    drop v4
+    drop v3
+    resume
+}
+
+fn ~.Two.next(mut self: Two) -> () [owned] {
+bb0:
+    v0 = const 1 : Int
+    v1 = load.copy self.b : Int
+    v2 = add v1, v0 : Int
+    store.init self.b, v2
+    v3 = const () : ()
+    return v3
+}
+
+fn checked ~.Two.next(mut self: Two) -> () [owned] {
+    val result: ()
+bb0:
+    v0 = const all_checks : Bool
+    branch v0 ? bb2 : bb1
+bb1:
+    v1 = call direct ~.Two.next(&self) : ()
+    return v1
+bb2:
+    v2 = call direct ~.Two.next(&self) : ()
+    v3 = call invariant ~.Two(read self) : ()
+    live result
+    store.init result, v2
+    v4 = load.copy result : ()
+    dead result
+    return v4
+}
+
+fn checked ~.Shape.area(self: Self) -> Int [owned] {
+    val result: Int
+bb0:
+    v0 = const all_checks : Bool
+    branch v0 ? bb2 : bb1
+bb1:
+    v1 = call direct ~.Shape.area for Self(read self) : Int
+    return v1
+bb2:
+    v2 = call direct ~.Shape.area for Self(read self) : Int
+    live result
+    store.init result, v2
+    v3 = load.copy result : Int
+    v4 = const 0 : Int
+    v5 = ge v3, v4 : Bool
+    branch v5 ? bb4 : bb3
+bb3:
+    v6 = const "ensures `result >= 0` of `Shape.area`" : Str
+    v7 = const "\n  values:   result = " : Str
+    v8 = call std/prelude.Debug.debug for Int(read result) : Str cleanup bb5
+    v9 = concat (v6, v7, v8) : Str
+    violated.ensures v9
+    unreachable
+bb4:
+    v10 = load.copy result : Int
+    dead result
+    return v10
+bb5: cleanup
+    drop v7
+    drop v6
+    resume
+}
+
+fn ~.two() -> Two [owned] {
+bb0:
+    v0 = const 1 : Int
+    v1 = const 2 : Int
+    v2 = make (v0, v1) : Two
+    v3 = call invariant ~.Two(v2) : () cleanup bb1
+    return v2
+bb1: cleanup
+    drop v2
+    resume
+}
+

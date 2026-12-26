@@ -1,0 +1,473 @@
+//! The encoding of the x86-64 instructions that the code generator uses.
+
+/// A register for whole numbers and addresses.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Reg(pub u8);
+
+pub const RAX: Reg = Reg(0);
+pub const RCX: Reg = Reg(1);
+pub const RDX: Reg = Reg(2);
+pub const RBX: Reg = Reg(3);
+pub const RSP: Reg = Reg(4);
+pub const RBP: Reg = Reg(5);
+pub const RSI: Reg = Reg(6);
+pub const RDI: Reg = Reg(7);
+pub const R8: Reg = Reg(8);
+pub const R9: Reg = Reg(9);
+pub const R10: Reg = Reg(10);
+pub const R11: Reg = Reg(11);
+
+/// A register for floats.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Xmm(pub u8);
+
+/// Memory: a register and an offset.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Mem(pub Reg, pub i32);
+
+/// Conditions, as the processor numbers them.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Cond {
+    Overflow = 0,
+    Below = 2,
+    AboveEqual = 3,
+    Equal = 4,
+    NotEqual = 5,
+    BelowEqual = 6,
+    Above = 7,
+    Parity = 10,
+    NoParity = 11,
+    Less = 12,
+    GreaterEqual = 13,
+    LessEqual = 14,
+    Greater = 15,
+}
+
+/// Operations on two registers of one size.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Alu {
+    Add = 0x00,
+    Or = 0x08,
+    And = 0x20,
+    Sub = 0x28,
+    Xor = 0x30,
+    Cmp = 0x38,
+    Test = 0x84,
+    Mov = 0x88,
+}
+
+/// Operations on one register, with `rax` and `rdx`.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum One {
+    Mul = 4,
+    Imul = 5,
+    Div = 6,
+    Idiv = 7,
+}
+
+/// Shifts by `cl`.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Shift {
+    Shl = 4,
+    Shr = 5,
+    Sar = 7,
+}
+
+/// Operations on floats.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Sse {
+    Add = 0x58,
+    Mul = 0x59,
+    Sub = 0x5c,
+    Div = 0x5e,
+}
+
+/// The second operand of an instruction.
+#[derive(Clone, Copy)]
+enum Rm {
+    Reg(u8),
+    Mem(Mem),
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct Asm {
+    pub code: Vec<u8>,
+    /// Where it leaves the function.
+    pub leaves: Vec<usize>,
+}
+
+impl Asm {
+    /// Prefixes, the opcode, and the operands `reg` and `rm`. `size` is that
+    /// of the operation in bytes. `low` says that `reg` or `rm` is the low
+    /// byte of a register, which needs a prefix for `rsi` and `rdi`.
+    fn op(&mut self, prefix: Option<u8>, size: u32, low: bool, code: &[u8], reg: u8, rm: Rm) {
+        if size == 2 {
+            self.code.push(0x66);
+        }
+        self.code.extend(prefix);
+        let base = match rm {
+            Rm::Reg(r) => r,
+            Rm::Mem(m) => m.0.0,
+        };
+        let rex = 0x40 | ((size == 8) as u8) << 3 | (reg >> 3) << 2 | base >> 3;
+        if rex != 0x40 || low {
+            self.code.push(rex);
+        }
+        self.code.extend(code);
+        let reg = (reg & 7) << 3;
+        match rm {
+            Rm::Reg(r) => self.code.push(0xc0 | reg | r & 7),
+            Rm::Mem(Mem(base, n)) => {
+                let b = base.0 & 7;
+                // An offset of 0 from `rbp` or `r13` has no short form.
+                let wide = match i8::try_from(n) {
+                    Ok(0) if b != 5 => 0x00,
+                    Ok(_) => 0x40,
+                    Err(_) => 0x80,
+                };
+                self.code.push(wide | reg | b);
+                if b == 4 {
+                    self.code.push(0x24);
+                }
+                match wide {
+                    0x00 => {}
+                    0x40 => self.code.push(n as u8),
+                    _ => self.code.extend(n.to_le_bytes()),
+                }
+            }
+        }
+    }
+
+    pub fn alu(&mut self, op: Alu, size: u32, to: Reg, from: Reg) {
+        let code = op as u8 | (size > 1) as u8;
+        self.op(None, size, size == 1, &[code], from.0, Rm::Reg(to.0));
+    }
+
+    /// Copies a whole register.
+    pub fn mov(&mut self, to: Reg, from: Reg) {
+        if to != from {
+            self.alu(Alu::Mov, 8, to, from);
+        }
+    }
+
+    /// The low 32 or 64 bits of a product.
+    pub fn imul(&mut self, size: u32, to: Reg, from: Reg) {
+        self.op(None, size, false, &[0x0f, 0xaf], to.0, Rm::Reg(from.0));
+    }
+
+    /// `rdx:rax = rax * r`, or the quotient in `rax` and the rest in `rdx`.
+    /// With one byte, `ax` holds the product.
+    pub fn one(&mut self, op: One, size: u32, r: Reg) {
+        let code = 0xf6 | (size > 1) as u8;
+        self.op(None, size, size == 1, &[code], op as u8, Rm::Reg(r.0));
+    }
+
+    pub fn shift(&mut self, op: Shift, size: u32, r: Reg) {
+        self.op(None, size, false, &[0xd3], op as u8, Rm::Reg(r.0));
+    }
+
+    /// Copies the sign of `rax` to all of `rdx`, for 32 or 64 bits.
+    pub fn sign(&mut self, size: u32) {
+        if size == 8 {
+            self.code.push(0x48);
+        }
+        self.code.push(0x99);
+    }
+
+    pub fn imm(&mut self, to: Reg, n: u64) {
+        if n == 0 {
+            self.alu(Alu::Xor, 4, to, to);
+        } else if n <= u32::MAX as u64 {
+            // Clears the upper half.
+            if to.0 > 7 {
+                self.code.push(0x41);
+            }
+            self.code.push(0xb8 | to.0 & 7);
+            self.code.extend((n as u32).to_le_bytes());
+        } else if let Ok(n) = i32::try_from(n as i64) {
+            self.op(None, 8, false, &[0xc7], 0, Rm::Reg(to.0));
+            self.code.extend(n.to_le_bytes());
+        } else {
+            self.code.push(0x48 | to.0 >> 3);
+            self.code.push(0xb8 | to.0 & 7);
+            self.code.extend(n.to_le_bytes());
+        }
+    }
+
+    /// `r += n`. Changes no register but `r`.
+    pub fn add_imm(&mut self, r: Reg, n: i32) {
+        self.op(None, 8, false, &[0x81], 0, Rm::Reg(r.0));
+        self.code.extend(n.to_le_bytes());
+    }
+
+    /// `to`, all 64 bits, from the low `size` bytes of `from`.
+    pub fn extend(&mut self, signed: bool, size: u32, to: Reg, from: Reg) {
+        let rm = Rm::Reg(from.0);
+        match (signed, size) {
+            (true, 1) => self.op(None, 8, true, &[0x0f, 0xbe], to.0, rm),
+            (true, 2) => self.op(None, 8, false, &[0x0f, 0xbf], to.0, rm),
+            (true, 4) => self.op(None, 8, false, &[0x63], to.0, rm),
+            (false, 1) => self.op(None, 4, true, &[0x0f, 0xb6], to.0, rm),
+            (false, 2) => self.op(None, 4, false, &[0x0f, 0xb7], to.0, rm),
+            (false, 4) => self.alu(Alu::Mov, 4, to, from),
+            _ => self.mov(to, from),
+        }
+    }
+
+    /// Reads `size` bytes; the rest of the register becomes 0.
+    pub fn load(&mut self, size: u32, to: Reg, from: Mem) {
+        let rm = Rm::Mem(from);
+        match size {
+            1 => self.op(None, 4, false, &[0x0f, 0xb6], to.0, rm),
+            2 => self.op(None, 4, false, &[0x0f, 0xb7], to.0, rm),
+            n => self.op(None, n, false, &[0x8b], to.0, rm),
+        }
+    }
+
+    pub fn store(&mut self, size: u32, to: Mem, from: Reg) {
+        let code = 0x88 | (size > 1) as u8;
+        self.op(None, size, size == 1, &[code], from.0, Rm::Mem(to));
+    }
+
+    pub fn lea(&mut self, to: Reg, m: Mem) {
+        self.op(None, 8, false, &[0x8d], to.0, Rm::Mem(m));
+    }
+
+    /// The address of something at a distance still to be written; returns
+    /// where the four bytes are.
+    pub fn lea_far(&mut self, to: Reg) -> usize {
+        let rex = 0x48 | (to.0 >> 3) << 2;
+        self.code.extend([rex, 0x8d, (to.0 & 7) << 3 | 5]);
+        self.rel()
+    }
+
+    /// Compares `r` with the eight bytes at the start of the memory of the
+    /// thread, to which `gs` points: `fs` belongs to the C library.
+    pub fn compare_local(&mut self, r: Reg) {
+        self.local(0x3b, r, 0);
+    }
+
+    /// Reads eight bytes from the memory of the thread.
+    pub fn load_local(&mut self, to: Reg, n: i32) {
+        self.local(0x8b, to, n);
+    }
+
+    fn local(&mut self, code: u8, r: Reg, n: i32) {
+        let rex = 0x48 | (r.0 >> 3) << 2;
+        self.code
+            .extend([0x65, rex, code, (r.0 & 7) << 3 | 4, 0x25]);
+        self.code.extend(n.to_le_bytes());
+    }
+
+    /// The next instruction is one step for all processors.
+    pub fn lock(&mut self) {
+        self.code.push(0xf0);
+    }
+
+    /// Exchanges `r` and memory, always in one step.
+    pub fn swap(&mut self, size: u32, at: Mem, r: Reg) {
+        let code = 0x86 | (size > 1) as u8;
+        self.op(None, size, size == 1 && r.0 > 3, &[code], r.0, Rm::Mem(at));
+    }
+
+    /// Adds `r` to memory, and leaves the old value in `r`.
+    pub fn swap_add(&mut self, size: u32, at: Mem, r: Reg) {
+        let code = 0xc0 | (size > 1) as u8;
+        self.op(
+            None,
+            size,
+            size == 1 && r.0 > 3,
+            &[0x0f, code],
+            r.0,
+            Rm::Mem(at),
+        );
+    }
+
+    /// Puts `r` in memory if `rax` is there. `rax` becomes the old value.
+    pub fn compare_swap(&mut self, size: u32, at: Mem, r: Reg) {
+        let code = 0xb0 | (size > 1) as u8;
+        self.op(
+            None,
+            size,
+            size == 1 && r.0 > 3,
+            &[0x0f, code],
+            r.0,
+            Rm::Mem(at),
+        );
+    }
+
+    /// Puts `rcx:rbx` in memory if `rdx:rax` is there. `rdx:rax` becomes the
+    /// old value.
+    pub fn compare_swap_wide(&mut self, at: Mem) {
+        self.op(None, 8, false, &[0x0f, 0xc7], 1, Rm::Mem(at));
+    }
+
+    fn rel(&mut self) -> usize {
+        let at = self.code.len();
+        self.code.extend([0; 4]);
+        at
+    }
+
+    pub fn push(&mut self, r: Reg) {
+        if r.0 > 7 {
+            self.code.push(0x41);
+        }
+        self.code.push(0x50 | r.0 & 7);
+    }
+
+    pub fn push_mem(&mut self, m: Mem) {
+        self.op(None, 4, false, &[0xff], 6, Rm::Mem(m));
+    }
+
+    pub fn pop_mem(&mut self, m: Mem) {
+        self.op(None, 4, false, &[0x8f], 0, Rm::Mem(m));
+    }
+
+    /// The low byte of `r` becomes 0 or 1.
+    pub fn set(&mut self, c: Cond, r: Reg) {
+        self.op(None, 1, true, &[0x0f, 0x90 | c as u8], 0, Rm::Reg(r.0));
+    }
+
+    /// A jump whose distance is still to be written; returns where.
+    pub fn jump(&mut self) -> usize {
+        self.code.push(0xe9);
+        self.rel()
+    }
+
+    pub fn jump_if(&mut self, c: Cond) -> usize {
+        self.code.extend([0x0f, 0x80 | c as u8]);
+        self.rel()
+    }
+
+    pub fn call(&mut self) -> usize {
+        self.code.push(0xe8);
+        self.rel()
+    }
+
+    /// Clears the bits of `r` that aren't in `n`.
+    pub fn and_imm(&mut self, r: Reg, n: i32) {
+        self.op(None, 8, false, &[0x81], 4, Rm::Reg(r.0));
+        self.code.extend(n.to_le_bytes());
+    }
+
+    pub fn call_reg(&mut self, r: Reg) {
+        self.op(None, 4, false, &[0xff], 2, Rm::Reg(r.0));
+    }
+
+    pub fn jump_reg(&mut self, r: Reg) {
+        self.op(None, 4, false, &[0xff], 4, Rm::Reg(r.0));
+    }
+
+    /// `mov rsp, rbp; pop rbp; ret`.
+    pub fn leave(&mut self) {
+        self.leaves.push(self.code.len());
+        self.code.extend([0xc9, 0xc3]);
+    }
+
+    pub fn syscall(&mut self) {
+        self.code.extend([0x0f, 0x05]);
+    }
+
+    /// Stops the program.
+    pub fn stop(&mut self) {
+        self.code.extend([0x0f, 0x0b]);
+    }
+
+    /// Copies `rcx` bytes from `rsi` to `rdi`.
+    pub fn copy_bytes(&mut self) {
+        self.code.extend([0xf3, 0xa4]);
+    }
+
+    // ---- Floats ---------------------------------------------------------------
+
+    fn scalar(size: u32) -> Option<u8> {
+        Some(if size == 4 { 0xf3 } else { 0xf2 })
+    }
+
+    pub fn sse(&mut self, op: Sse, size: u32, to: Xmm, from: Xmm) {
+        let code = [0x0f, op as u8];
+        self.op(Self::scalar(size), 4, false, &code, to.0, Rm::Reg(from.0));
+    }
+
+    /// Copies a whole register.
+    pub fn movf(&mut self, to: Xmm, from: Xmm) {
+        if to != from {
+            self.op(None, 4, false, &[0x0f, 0x28], to.0, Rm::Reg(from.0));
+        }
+    }
+
+    pub fn load_float(&mut self, size: u32, to: Xmm, from: Mem) {
+        self.op(
+            Self::scalar(size),
+            4,
+            false,
+            &[0x0f, 0x10],
+            to.0,
+            Rm::Mem(from),
+        );
+    }
+
+    pub fn store_float(&mut self, size: u32, to: Mem, from: Xmm) {
+        self.op(
+            Self::scalar(size),
+            4,
+            false,
+            &[0x0f, 0x11],
+            from.0,
+            Rm::Mem(to),
+        );
+    }
+
+    /// The bits of a whole register.
+    pub fn bits(&mut self, to: Xmm, from: Reg) {
+        self.op(Some(0x66), 8, false, &[0x0f, 0x6e], to.0, Rm::Reg(from.0));
+    }
+
+    /// Compares; the carry and parity flags say how.
+    pub fn compare(&mut self, size: u32, a: Xmm, b: Xmm) {
+        let prefix = (size == 8).then_some(0x66);
+        self.op(prefix, 4, false, &[0x0f, 0x2e], a.0, Rm::Reg(b.0));
+    }
+
+    /// From a 64-bit number to a float of `size` bytes.
+    pub fn int_to_float(&mut self, size: u32, to: Xmm, from: Reg) {
+        self.op(
+            Self::scalar(size),
+            8,
+            false,
+            &[0x0f, 0x2a],
+            to.0,
+            Rm::Reg(from.0),
+        );
+    }
+
+    /// From a float of `size` bytes to a 64-bit number, towards zero.
+    pub fn float_to_int(&mut self, size: u32, to: Reg, from: Xmm) {
+        self.op(
+            Self::scalar(size),
+            8,
+            false,
+            &[0x0f, 0x2c],
+            to.0,
+            Rm::Reg(from.0),
+        );
+    }
+
+    /// From a float of `size` bytes to the other size.
+    pub fn float_to_float(&mut self, size: u32, to: Xmm, from: Xmm) {
+        self.op(
+            Self::scalar(size),
+            4,
+            false,
+            &[0x0f, 0x5a],
+            to.0,
+            Rm::Reg(from.0),
+        );
+    }
+
+    /// The square root.
+    pub fn root(&mut self, size: u32, to: Xmm, from: Xmm) {
+        let code = &[0x0f, 0x51];
+        self.op(Self::scalar(size), 4, false, code, to.0, Rm::Reg(from.0));
+    }
+}

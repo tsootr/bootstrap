@@ -1,0 +1,171 @@
+fn ~.order() -> Int [raw] {
+    val a: Int
+bb0:
+    v2 = const 2 : Int
+    live a
+    store.any a, v2 cleanup bb1
+    v6 = load.use a : Int
+    cleans_up true
+    v7 = const "2" : Str
+    v8 = call ~.log(v7) : () cleanup bb1
+    v9 = const () : ()
+    cleans_up false
+    dead a
+    cleans_up true
+    v10 = const "1" : Str
+    v11 = call ~.log(v10) : ()
+    cleans_up false
+    return v6
+bb1: cleanup
+    cleans_up true
+    v0 = const "1" : Str
+    v1 = call ~.log(v0) : ()
+    cleans_up false
+    resume
+bb2: cleanup
+    cleans_up true
+    v3 = const "2" : Str
+    v4 = call ~.log(v3) : ()
+    v5 = const () : ()
+    cleans_up false
+    goto bb1
+}
+
+fn ~.leaves(n: Int) -> Int fails Low [raw] {
+    mut _1: Int
+    val i: Int
+    val x: Int
+bb0:
+    v2 = const 0 : Int
+    v3 = load.use n : Int
+    live _1
+    store.any _1, v2 cleanup bb1
+    goto bb2
+bb1: cleanup
+    cleans_up true
+    v0 = const "always" : Str
+    v1 = call ~.log(v0) : ()
+    cleans_up false
+    resume
+bb2:
+    v4 = load.use _1 : Int
+    v5 = lt v4, v3 : Bool
+    branch v5 ? bb4 : bb3
+bb3:
+    dead _1
+    v59 = const () : ()
+    v60 = load.use n : Int
+    cleans_up true
+    v61 = const "always" : Str
+    v62 = call ~.log(v61) : ()
+    cleans_up false
+    v63 = make (ok) (v60) : Result<Int, Low>
+    return v63
+bb4:
+    live i
+    store.any i, v4 cleanup bb1
+    v8 = load.use i : Int
+    v9 = const 2 : Int
+    v10 = eq v8, v9 : Bool
+    branch v10 ? bb7 : bb6
+bb5: cleanup
+    cleans_up true
+    v6 = const "pass" : Str
+    v7 = call ~.log(v6) : ()
+    cleans_up false
+    goto bb1
+bb6:
+    v15 = const () : ()
+    v16 = const () : ()
+    v17 = load.use i : Int
+    v18 = const 3 : Int
+    v19 = eq v17, v18 : Bool
+    branch v19 ? bb9 : bb8
+bb7:
+    v11 = const () : ()
+    cleans_up true
+    v12 = const "pass" : Str
+    v13 = call ~.log(v12) : () cleanup bb1
+    cleans_up false
+    dead i
+    goto bb3
+bb8:
+    v27 = const () : ()
+    v28 = const () : ()
+    v29 = call ~.low.{default by}() : Int cleanup bb5
+    v30 = call ~.low(read i, v29) : Result<Int, Low> cleanup bb5
+    switch variant v30 { (ok) => bb10, (err) => bb11 }
+bb9:
+    v20 = load.use i : Int
+    cleans_up true
+    v21 = const "pass" : Str
+    v22 = call ~.log(v21) : () cleanup bb1
+    cleans_up false
+    dead i
+    dead _1
+    cleans_up true
+    v23 = const "always" : Str
+    v24 = call ~.log(v23) : ()
+    cleans_up false
+    v25 = make (ok) (v20) : Result<Int, Low>
+    return v25
+bb10(v31: Int):
+    live x
+    store.any x, v31 cleanup bb5
+    v40 = load.use x : Int
+    v41 = const 7 : Int
+    v42 = eq v40, v41 : Bool
+    branch v42 ? bb13 : bb12
+bb11(v32: Low):
+    cleans_up true
+    v33 = const "pass" : Str
+    v34 = call ~.log(v33) : () cleanup bb1
+    cleans_up false
+    dead i
+    dead _1
+    cleans_up true
+    v35 = const "error" : Str
+    v36 = call ~.log(v35) : () cleanup bb1
+    cleans_up false
+    cleans_up true
+    v37 = const "always" : Str
+    v38 = call ~.log(v37) : ()
+    cleans_up false
+    v39 = make (err) (v32) : Result<Int, Low>
+    return v39
+bb12:
+    v51 = const () : ()
+    v52 = const () : ()
+    v53 = const () : ()
+    dead x
+    cleans_up true
+    v54 = const "pass" : Str
+    v55 = call ~.log(v54) : () cleanup bb1
+    cleans_up false
+    dead i
+    v56 = load.use _1 : Int
+    v57 = const 1 : Int
+    v58 = wrapadd v56, v57 : Int
+    store.any _1, v58 cleanup bb1
+    goto bb2
+bb13:
+    v43 = make (Gone) () : Low
+    dead x
+    cleans_up true
+    v44 = const "pass" : Str
+    v45 = call ~.log(v44) : () cleanup bb1
+    cleans_up false
+    dead i
+    dead _1
+    cleans_up true
+    v46 = const "error" : Str
+    v47 = call ~.log(v46) : () cleanup bb1
+    cleans_up false
+    cleans_up true
+    v48 = const "always" : Str
+    v49 = call ~.log(v48) : ()
+    cleans_up false
+    v50 = make (err) (v43) : Result<Int, Low>
+    return v50
+}
+

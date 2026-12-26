@@ -1,0 +1,12 @@
+//! The server that `tsootr-bench io` sends requests to.
+import std/http.{Request, Response, Router, Server};
+
+fn main() -> () fails Error {
+    val s = (try Server.bind("127.0.0.1:0")).idle_timeout(1h);
+    println("{s.local_addr()}");
+    try s.serve(
+        Router.new()
+            .get("/", fn() => "hello\n")
+            .get("/big", fn(_: Request) => Response.text(.Ok, "0123456789".repeat(10000))),
+    );
+}

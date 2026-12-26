@@ -1,0 +1,13 @@
+== structs and enums
+Named { x: -117, fine: false } | Named { x: -128, fine: false } | Named { x: -67, fine: false } | Named { x: -10, fine: true }
+Unit {} | Unit {} | Unit {} | Unit {}
+Pair(true, -128) | Pair(true, -121) | Pair(false, -128) | Pair(true, -2)
+Blue | Red | Blue | Red
+Both { a: -117, b: some(false) } | Both { a: -128, b: none } | Both { a: -67, b: some(false) } | Both { a: -10, b: some(true) }
+Chain { x: true, next: some(Chain { x: true, next: some(Chain { x: false, next: some(Chain { x: false, next: some(Chain { x: true, next: none }) }) }) }) } | Chain { x: true, next: some(Chain { x: true, next: none }) } | Chain { x: false, next: some(Chain { x: true, next: some(Chain { x: true, next: some(Chain { x: true, next: some(Chain { x: false, next: none }) }) }) }) } | Chain { x: true, next: some(Chain { x: true, next: some(Chain { x: false, next: some(Chain { x: false, next: some(Chain { x: true, next: none }) }) }) }) }
+true true
+
+== two types that always hold each other
+panic: a generated value never ends: its type always holds another value of the type
+  at test.tsr:12:29 in `main`
+

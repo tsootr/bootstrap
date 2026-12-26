@@ -1,0 +1,23 @@
+fn ~.<Drop for Temp>.drop(mut self: Temp) -> () with Stdio from self [owned] {
+bb0:
+    cleans_up true
+    v0 = call std/prelude.println<Str>(read self.path) : ()
+    v1 = const () : ()
+    cleans_up false
+    return v1
+}
+
+fn ~.create(path: Str) -> Temp with Stdio [owned] {
+bb0:
+    v0 = call std/prelude.Copy.copy for Str(read path) : Str
+    v1 = make (v0) with Stdio : Temp
+    return v1
+}
+
+fn ~.destroys(own t: Temp) -> () [owned] {
+bb0:
+    v0 = const () : ()
+    drop t
+    return v0
+}
+

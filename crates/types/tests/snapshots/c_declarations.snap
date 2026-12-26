@@ -1,0 +1,66 @@
+error[E1903]: a function with `@extern` has no body
+  --> src/main.tsr:2:2
+   |
+ 2 | @extern(c, "a") fn a() -> Int { 1 }
+   |  ^^^^^^
+
+error[E1903]: `@extern` is written `@extern(c, "name")`, with a name of C
+  --> src/main.tsr:3:2
+   |
+ 3 | @extern(c, "b c") fn b() -> ();
+   |  ^^^^^^
+
+error[E1903]: `@extern` is written `@extern(c, "name")`, with a name of C
+  --> src/main.tsr:4:2
+   |
+ 4 | @extern("c") fn c() -> ();
+   |  ^^^^^^
+
+error[E1903]: a C function has no type parameters and no `comptime` parameters
+  --> src/main.tsr:5:20
+   |
+ 5 | @extern(c, "d") fn d<T>(x: Int) -> ();
+   |                    ^
+
+error[E1903]: a C function can't fail: it has no `fails` clause
+  --> src/main.tsr:6:20
+   |
+ 6 | @extern(c, "e") fn e() -> Int fails Utf8Error;
+   |                    ^
+
+error[E1903]: `@blocking` needs `@extern` next to it
+  --> src/main.tsr:7:2
+   |
+ 7 | @blocking fn f() -> () {}
+   |  ^^^^^^^^
+
+error[E1903]: `g` has no body
+  --> src/main.tsr:8:4
+   |
+ 8 | fn g() -> Int;
+   |    ^
+
+error[E1903]: `@extern` doesn't apply to a function in an `impl` block
+  --> src/main.tsr:11:6
+   |
+11 |     @extern(c, "h") fn h(self) -> Int;
+   |      ^^^^^^
+
+error[E1903]: `i` has no body
+  --> src/main.tsr:12:8
+   |
+12 |     fn i(self) -> Int;
+   |        ^
+
+error[E1903]: `@extern` doesn't apply to a function in a trait
+  --> src/main.tsr:16:6
+   |
+16 |     @extern(c, "l") fn l(self) -> Int;
+   |      ^^^^^^
+
+error[E1903]: a C function can't run during compilation
+  --> src/main.tsr:18:29
+   |
+18 | @extern(c, "k") comptime fn k() -> Int;
+   |                             ^
+

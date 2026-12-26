@@ -1,0 +1,43 @@
+== a full channel
+sent 0
+sent 1
+got 0
+got 1
+sent 2
+sent 3
+got 2
+got 3
+closed
+
+== handing over
+receiving
+a taken
+some("a")
+b taken
+some("b") none
+nobody waits
+
+== several senders and the last one closes
+got 0
+got 1
+got 2
+done
+
+== what is left in a channel
+drop four
+full
+drop three
+the channel is closed
+2
+took one
+drop one
+end
+drop two
+
+== a receiver that is gone
+the channel is closed
+
+== a negative capacity
+panic: assertion failed: the capacity of a channel can't be negative
+  at test.tsr:20:5 in `main`
+

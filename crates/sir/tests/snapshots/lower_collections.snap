@@ -1,0 +1,182 @@
+fn ~.Grid.subscript#0(self: Grid, x: Int, y: Int) -> Int [raw] {
+bb0:
+    v0 = load.use y : Int
+    v1 = load.use self.w : Int
+    v2 = mul v0, v1 : Int
+    v3 = load.use x : Int
+    v4 = add v2, v3 : Int
+    v5 = access self.cells[v4] : access Int
+    end_access v5
+    yield self.cells[v4] then bb1
+bb1:
+    v6 = const () : ()
+    v7 = const () : ()
+    v8 = const () : ()
+    return v8
+}
+
+fn ~.Grid.mut subscript#0(mut self: Grid, x: Int, y: Int) -> Int [raw] {
+bb0:
+    v0 = load.use y : Int
+    v1 = load.use self.w : Int
+    v2 = mul v0, v1 : Int
+    v3 = load.use x : Int
+    v4 = add v2, v3 : Int
+    v5 = access mut self.cells[v4] : access mut Int
+    end_access v5
+    yield mut self.cells[v4] then bb1
+bb1:
+    v6 = const () : ()
+    v7 = const () : ()
+    v8 = const () : ()
+    return v8
+}
+
+fn ~.grid(mut g: Grid) -> Int [raw] {
+bb0:
+    v0 = const 1 : Int
+    v1 = const 2 : Int
+    v2 = project mut ~.Grid.mut subscript#0(&g, v0, v1) : access mut Int
+    v3 = const 3 : Int
+    store.any *v2, v3 cleanup bb1
+    end_access v2
+    v4 = const 0 : Int
+    v5 = const 0 : Int
+    v6 = project mut ~.Grid.mut subscript#0(&g, v4, v5) : access mut Int
+    v7 = const 1 : Int
+    v8 = load.use *v6 : Int
+    v9 = add v8, v7 : Int cleanup bb2
+    store.any *v6, v9 cleanup bb2
+    end_access v6
+    v10 = const 1 : Int
+    v11 = const 1 : Int
+    v12 = project ~.Grid.subscript#0(read g, v10, v11) : access Int
+    v13 = load.use *v12 : Int
+    end_access v12
+    return v13
+bb1: cleanup
+    end_access v2
+    resume
+bb2: cleanup
+    end_access v6
+    resume
+bb3: cleanup
+    end_access v12
+    resume
+}
+
+fn ~.lists(xs: List<Int>) -> Int [raw] {
+    val ys: List<Int>
+    val zeros: [Int; 4]
+    val part: List<Int>
+bb0:
+    v0 = const 1 : Int
+    v1 = const 0 : Int
+    v2 = load.use xs[v1] : Int
+    v3 = const 3 : Int
+    v4 = make (v0, v2, v3) : List<Int>
+    live ys
+    store.any ys, v4 cleanup bb1
+    v5 = const 0 : Int
+    v6 = repeat v5 : [Int; 4] cleanup bb1
+    live zeros
+    store.any zeros, v6 cleanup bb1
+    v7 = const 1 : Int
+    v8 = const 3 : Int
+    v9 = const false : Bool
+    v10 = make (v7, v8, v9) : Range<Int>
+    v11 = call std/prelude.List<T>.slice<Int>(read ys, v10) : List<Int> cleanup bb1
+    live part
+    store.any part, v11 cleanup bb2
+    v12 = call std/prelude.List<T>.len<Int>(read part) : Int cleanup bb2
+    v13 = const 2 : Int
+    v14 = load.use zeros[v13] : Int cleanup bb2
+    v15 = add v12, v14 : Int cleanup bb2
+    dead part cleanup bb1
+    dead zeros
+    dead ys
+    return v15
+bb1: cleanup
+    dead ys
+    resume
+bb2: cleanup
+    dead part
+    goto bb1
+}
+
+fn ~.maps(mut m: Map<Str, Int>) -> Int [raw] {
+    mut _1: Map<Str, Int>
+    val n: Map<Str, Int>
+bb0:
+    v0 = const "a" : Str
+    v1 = const 1 : Int
+    v2 = call std/prelude.Map<K, V>.insert<Str, Int>(&m, own v0, own v1) : Option<Int>
+    v3 = call std/prelude.Map<K, V>.new<Str, Int>() : Map<Str, Int>
+    live _1
+    store.any _1, v3 cleanup bb1
+    v4 = const "x" : Str
+    v5 = const 1 : Int
+    v6 = call std/prelude.Map<K, V>.insert<Str, Int>(&_1, own v4, own v5) : Option<Int> cleanup bb1
+    v7 = const "y" : Str
+    v8 = const 2 : Int
+    v9 = call std/prelude.Map<K, V>.insert<Str, Int>(&_1, own v7, own v8) : Option<Int> cleanup bb1
+    v10 = load.use _1 : Map<Str, Int>
+    dead _1
+    live n
+    store.any n, v10 cleanup bb2
+    v11 = const "x" : Str
+    v12 = call std/prelude.Map<K, V>.get<Str, Int>(read n, v11) : Option<Int> cleanup bb2
+    switch variant v12 { (some) => bb3, (none) => bb4 }
+bb1: cleanup
+    dead _1
+    resume
+bb2: cleanup
+    dead n
+    resume
+bb3(v13: Int):
+    goto bb5(v13)
+bb4:
+    v15 = const 0 : Int
+    goto bb5(v15)
+bb5(v14: Int):
+    v16 = call std/prelude.Map<K, V>.len<Str, Int>(read m) : Int cleanup bb2
+    v17 = add v14, v16 : Int cleanup bb2
+    dead n
+    return v17
+}
+
+fn ~.show(name: Str, x: Float) -> Str [raw] {
+bb0:
+    v0 = const "hi " : Str
+    v1 = call std/prelude.Show.show for Str(read name) : Str
+    v2 = const ": " : Str
+    v3 = const ".2" : Str
+    v4 = call std/prelude.format_with<Float>(read x, v3) : Str
+    v5 = const " " : Str
+    v6 = call std/prelude.Debug.debug for Str(read name) : Str
+    v7 = const " {ok}\n" : Str
+    v8 = concat (v0, v1, v2, v4, v5, v6, v7) : Str
+    return v8
+}
+
+fn ~.within(x: Int, r: Range<Int>) -> Bool [raw] {
+bb0:
+    v1 = call std/prelude.Contains.contains<Int> for Range<Int>(read r, read x) : Bool
+    branch v1 ? bb3 : bb2
+bb1(v0: Bool):
+    return v0
+bb2:
+    v8 = const false : Bool
+    goto bb1(v8)
+bb3:
+    v2 = const 0 : Int
+    v3 = const 9 : Int
+    v4 = const true : Bool
+    v5 = make (v2, v3, v4) : Range<Int>
+    v6 = call std/prelude.Contains.contains<Int> for Range<Int>(v5, read x) : Bool
+    branch v6 ? bb4 : bb2
+bb4:
+    v7 = const true : Bool
+    goto bb1(v7)
+}
+

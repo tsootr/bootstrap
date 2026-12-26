@@ -1,0 +1,70 @@
+200 OK: hello
+200 OK, 1000000 bytes
+200 OK, 100000 bytes
+404 Not Found: {"type":"about:blank","title":"Not Found","status":404}
+200 OK, then invalid response from http://server/raw: invalid UTF-8 at byte 0
+200 OK: DELETE /seen [:] ""
+    user-agent: test
+200 OK: GET /seen/a%20b [x: [1, 2], q: [a&b = ü]] ""
+    x-more: yes
+    user-agent: test
+200 OK: POST /seen [:] "name=Ann%20B&k=1%2B1"
+    content-type: application/x-www-form-urlencoded
+    content-length: 20
+    authorization: Bearer token
+    user-agent: test
+200 OK: PUT /seen [:] "raw"
+    content-length: 3
+    user-agent: test
+Item { name: "nut", count: 2 }
+invalid response from http://server/hello: invalid JSON at line 1, column 1: expected a value, found 'h'
+Item { name: "", count: 0 }
+redirects
+200 OK http://server/seen?from=here
+200 OK: GET /seen [:] ""
+    user-agent: test
+200 OK: POST /seen [:] "kept"
+    content-length: 4
+    user-agent: test
+invalid response from http://server/loop: more than 10 redirects
+302 Found some("/loop")
+connections
+the same connection: true
+another client: false
+200 OK some("5") ""
+http://server/missing answered 404 Not Found
+200 OK, then invalid response from http://server/big: body larger than 1000 bytes
+1000000 bytes from a reader
+odd answers
+until the end: 200 OK: all of it
+old: 200 OK: old
+early hints: 200 OK: hi
+without words: 200 OK: hi
+unknown status: 200 OK: 
+no content: 204 No Content: 
+chunks: 200 OK: abcde
+nothing: request to http://server/x failed: network error: the server closed the connection
+cut head: invalid response from http://server/x: the connection ended before the headers
+cut body: 200 OK, then invalid response from http://server/x: the connection ended before the body
+cut chunks: 200 OK, then invalid response from http://server/x: the connection ended before the body
+not HTTP: invalid response from http://server/x: a wrong version of HTTP
+a wrong status: invalid response from http://server/x: a status that isn't a number
+two lengths: invalid response from http://server/x: two different `Content-Length`
+a wrong place: invalid response from http://server/x: a redirect to "ftp://x/"
+silent: request to http://server/x timed out
+slow body: 200 OK, then request to http://server/x timed out
+two tries more: 200 OK: fine
+one try more: 503 Service Unavailable: busy
+retries and time: request to http://server/x timed out
+first: 200 OK: hi
+after the end: 200 OK: hi
+a post: 200 OK: hi
+addresses
+request to https://127.0.0.1:1/ failed: connection refused by 127.0.0.1:1
+request to ftp://a/ failed: invalid address "ftp://a/"
+request to nothing failed: invalid address "nothing"
+request to http:// failed: invalid address "http://"
+request to http://…@a/ failed: invalid address "http://…@a/"
+request to http://a:99999/ failed: invalid address "http://a:99999/"
+request to http://a/
+ failed: invalid address "http://a/\n"

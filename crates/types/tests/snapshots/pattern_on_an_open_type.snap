@@ -1,0 +1,7 @@
+error[E0218]: the type of the value that this pattern takes apart isn't known here
+  --> src/main.tsr:4:39
+   |
+ 4 |     val i = use_it(fn(x) => match x { [y, ..] => y, _ => 0 }, 3);
+   |                                       ^^^^^^^
+   = help: write the type of the variable, such as `fn(x: Int) => …`
+

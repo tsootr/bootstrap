@@ -1,0 +1,26 @@
+== one task at a time has the lock
+0 in
+none
+0 out
+1 in
+1 out
+2 in
+2 out
+some(3) 3
+
+== the lock comes back after an error, a panic and a cancellation
+Odd(n: 1)
+true
+5
+drop value
+
+== locking twice
+some(none)
+
+== atomics
+5050 5050 5000 7
+ok(7) err(8)
+true
+panic: overflow: the result of `-` doesn't fit `UInt8`
+  at test.tsr:28:9 in `main`
+

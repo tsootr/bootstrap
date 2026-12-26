@@ -1,0 +1,119 @@
+== import of another file
+-- src/main.tsr
+import ~/a;
+fn main() -> () { println(a.one() + other()); }
+-- src/other.tsr
+fn other() -> Int => a.one();
+-- src/a/x.tsr
+pub fn one() -> Int => 1;
+== import after an item
+-- src/main.tsr
+fn main() -> () { println(a.one()); }
+import ~/a;
+-- src/a/x.tsr
+pub fn one() -> Int => 1;
+== trait methods and as
+-- src/main.tsr
+import ~/a as b;
+fn main() -> () { println("{b.one()} {5.twice()}"); }
+-- src/a/x.tsr
+pub fn one() -> Int => 1;
+pub trait Twice { fn twice(self) -> Int; }
+impl Twice for Int { fn twice(self) -> Int => self * 2; }
+== as hides the name
+-- src/main.tsr
+import ~/a as b;
+fn main() -> () { println("{b.one()} {a.one()}"); }
+-- src/a/x.tsr
+pub fn one() -> Int => 1;
+== items don't bind the module
+-- src/main.tsr
+import ~/a.{one};
+fn main() -> () { println("{one()} {a.one()}"); }
+-- src/a/x.tsr
+pub fn one() -> Int => 1;
+== root items used
+-- src/main.tsr
+pub(pkg) fn base() -> Int => 4;
+fn main() -> () { println(base()); }
+-- src/a/x.tsr
+import ~.{base};
+pub fn one() -> Int => base();
+== own name
+-- src/main.tsr
+import myapp/a;
+fn main() -> () { println(a.one()); }
+-- src/a/x.tsr
+pub fn one() -> Int => 1;
+== relative
+-- src/main.tsr
+import ./a;
+fn main() -> () { println(a.one()); }
+-- src/a/x.tsr
+pub fn one() -> Int => 1;
+== up
+-- src/main.tsr
+fn main() -> () {}
+-- src/a/x.tsr
+import ../b;
+pub fn one() -> Int => 1;
+== glob
+-- src/main.tsr
+import ~/a.*;
+fn main() -> () { println(one()); }
+-- src/a/x.tsr
+pub fn one() -> Int => 1;
+== glob in braces
+-- src/main.tsr
+import ~/a.{*};
+fn main() -> () { println(one()); }
+-- src/a/x.tsr
+pub fn one() -> Int => 1;
+== trace
+-- src/main.tsr
+import ~/a;
+fn main() -> () { a.fall(); }
+-- src/a/x.tsr
+pub fn fall() -> () { panic("x"); }
+== test import cycle [test]
+-- src/main.tsr
+fn main() -> () {}
+-- src/d/d.tsr
+pub fn k() -> Int => 1;
+-- src/d/d_test.tsr
+import ~/e;
+test "t" { expect_eq(e.m(), 1); }
+-- src/e/e.tsr
+import ~/d;
+pub fn m() -> Int => d.k();
+== a module of the prelude, and names from it
+-- src/main.tsr
+import std/fs;
+import std/fs as files;
+import ~/other;
+fn main() -> () { val p: Path = "a"; println("{p} {files.exists("nothing")} {other.exists()}"); }
+-- src/other/other.tsr
+pub fn exists() -> Bool with Fs => fs.exists("nothing");
+== hidden prelude
+-- src/main.tsr
+fn max(a: Int, b: Int) -> Str => "mine";
+struct Map {}
+fn main() -> () { println(max(1, 2)); val print = 3; println(print); val m = Map {}; }
+== names with a dash [check]
+-- src/main.tsr
+import ~/two-words;
+fn main() -> () { println(two.one()); }
+-- src/two-words/x.tsr
+pub fn one() -> Int => 1;
+== a dash and another name
+-- src/main.tsr
+import ~/two-words as two;
+fn main() -> () { println(two.one()); }
+-- src/two-words/x.tsr
+pub fn one() -> Int => 1;
+== twice in one module [check]
+-- src/main.tsr
+fn main() -> () { same(); }
+fn same() -> () {}
+-- src/other.tsr
+struct same {}

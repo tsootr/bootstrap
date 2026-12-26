@@ -1,0 +1,41 @@
+error[E0212]: `yield` needs a part of `self` or of another parameter, and `n` is a variable of the `subscript`
+  --> src/test.tsr:7:41
+   |
+ 7 |         match self.m.len() + j { n => { yield n; } } // E0212
+   |                                  ----------------- declared here
+   |                                         ^^^^^^^
+
+error[E0212]: `yield` needs a part of `self` or of another parameter, and `mine` is a variable of the `subscript`
+  --> src/test.tsr:16:69
+   |
+16 |     subscript(self, a: Int, b: Int) -> Int { val mine = N { n: a }; yield self[mine].n; } // E0212
+   |                                              ---------------------- declared here
+   |                                                                     ^^^^^^^^^^^^^^^^^^
+
+error[E0120]: nothing can be changed through this `[…]`: it gives access to its argument `a`, which it only reads
+  --> src/test.tsr:22:5
+   |
+22 |     o[n].n = 1; // E0120
+   |     ^^^^
+   = help: change the variable itself
+
+error[E0120]: nothing can be changed through this `[…]`: it gives access to its argument `a`, which it only reads
+  --> src/test.tsr:23:5
+   |
+23 |     o[n, 1, 2].n = 1; // E0120
+   |     ^^^^^^^^^^
+   = help: change the variable itself
+
+error[E0120]: nothing can be changed through this `[…]`: it gives access to a part of a shared Rc<N>
+  --> src/test.tsr:24:5
+   |
+24 |     o[1, 2, 3, 4] = 1; // E0120
+   |     ^^^^^^^^^^^^^
+   = help: put what changes in a `Cell` or a `Mutex`
+
+error[E0310]: cannot mutate `q.ys` while it is borrowed by this index
+  --> src/test.tsr:37:34
+   |
+37 |     match q[0, 1] { some(s) => { q.ys.clear(); s.len(); } none => q.ys.clear() } // E0310
+   |           ------- borrowed here
+   |                                  ^

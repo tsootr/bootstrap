@@ -1,0 +1,35 @@
+error[E1202]: the field of `Email` is private to module `~/users`
+  --> src/main.tsr:6:13
+   |
+ 6 |     val a = Email("junk");
+   |             ^^^^^
+   = help: add `@open` to the struct `Email`, or use a function of `~/users` such as `Email.parse`
+
+error[E1202]: the field of `Even` is private to module `~/users`
+  --> src/main.tsr:9:11
+   |
+ 9 |     apply(Even);
+   |           ^^^^
+   = help: add `@open` to the struct `Even`, or use a function of `~/users`
+
+error[E1202]: field `secret` of `Options` is private to module `~/users`
+  --> src/main.tsr:10:13
+   |
+10 |     val d = Options { size: 3 };
+   |             ^^^^^^^
+   = help: add `pub` to the field `secret`, or `@open` to the struct `Options`
+
+error[E1202]: field `secret` of `Options` is private to module `~/users`
+  --> src/main.tsr:11:13
+   |
+11 |     val e = Options { size: 3, ..options() };
+   |             ^^^^^^^
+   = help: add `pub` to the field `secret`, or `@open` to the struct `Options`
+
+error[E1202]: field `hi` of `Range2` is private to module `~/users`
+  --> src/main.tsr:12:13
+   |
+12 |     val f = Range2 { lo: 1 };
+   |             ^^^^^^
+   = help: add `pub` to the field `hi`, or use a function of `~/users`
+

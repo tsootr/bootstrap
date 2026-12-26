@@ -1,0 +1,25 @@
+error[E0212]: this `subscript` can end without a `yield`
+  --> src/test.tsr:4:5
+   |
+ 4 |     subscript(self, i: Int) -> Int { if i > 0 { yield self.d } } // E0212
+   |     ^^^^^^^^^
+   = help: give access to a place on every path, or panic on the paths that have none
+
+error[E0212]: this `subscript` can end without a `yield`
+  --> src/test.tsr:5:5
+   |
+ 5 |     subscript(self, i: Str, j: Int) -> Int { } // E0212
+   |     ^^^^^^^^^
+   = help: give access to a place on every path, or panic on the paths that have none
+
+error[E0212]: this `yield` can run after another one, and a `subscript` gives access to one place
+  --> src/test.tsr:8:9
+   |
+ 8 |         yield self.l[0]; // E0212
+   |         ^^^^^^^^^^^^^^^
+
+error[E0212]: this `yield` can run after another one, and a `subscript` gives access to one place
+  --> src/test.tsr:7:19
+   |
+ 7 |         while i { yield self.d; } // E0212
+   |                   ^^^^^^^^^^^^

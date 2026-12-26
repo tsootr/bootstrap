@@ -1,0 +1,13 @@
+error[E0204]: no method `go` on `Int`
+  --> src/main.tsr:10:15
+   |
+10 |     val a = 1.go();
+   |               ^^
+
+error[E0601]: `go` is ambiguous: `A.go` and `B.go` both apply
+  --> src/main.tsr:12:15
+   |
+12 |     val b = l.go();
+   |               ^^
+   = help: call it through the trait: `A.go(…)`
+

@@ -1,0 +1,64 @@
+error[E0310]: cannot mutate `xs` while it is borrowed by the `for` loop (line 4)
+  --> src/test.tsr:5:9
+   |
+ 4 |     for x in xs {
+   |              -- borrowed here
+ 5 |         xs.push(x); // E0310
+   |         ^^
+
+error[E0310]: cannot use `xs` while it is borrowed as `mut` by the `for` loop (line 10)
+  --> src/test.tsr:11:14
+   |
+10 |     for mut x in xs {
+   |                  -- borrowed here
+11 |         x += xs.len(); // E0310
+   |              ^^
+
+error[E0310]: cannot move `xs` while it is borrowed by the `for` loop (line 15)
+  --> src/test.tsr:16:17
+   |
+15 |     for x in xs {
+   |              -- borrowed here
+16 |         discard(xs); // E0310
+   |                 ^^
+
+error[E0310]: cannot mutate `xs` while it is borrowed by the `for` loop (line 22)
+  --> src/test.tsr:23:9
+   |
+22 |     for x in xs {
+   |              -- borrowed here
+23 |         xs = [2]; // E0310
+   |         ^^
+
+error[E0311]: `f` passed as `mut` twice in the same call
+  --> src/test.tsr:27:5
+   |
+27 |     both(&f, &f); // E0311
+   |     ^^^^^^^^^^^^
+
+error[E0310]: cannot mutate `f` while it is borrowed by the same call
+  --> src/test.tsr:30:5
+   |
+30 |     mixed(&f, f); // E0310
+   |     ^^^^^^^^^^^^
+
+error[E0311]: `fs[…]` passed as `mut` twice in the same call
+  --> src/test.tsr:34:5
+   |
+34 |     both(&fs[0], &fs[1]); // E0311
+   |     ^^^^^^^^^^^^^^^^^^^^
+
+error[E0310]: cannot mutate `o` while it is borrowed by `f` (line 38)
+  --> src/test.tsr:39:13
+   |
+38 |         some(f) => {
+   |         ------------ borrowed here
+39 |             o = none; // E0310
+   |             ^
+
+error[E0310]: cannot mutate `f` while it is borrowed by the closure
+  --> src/test.tsr:50:11
+   |
+50 |     runs(&f, fn() => log(f.name)); // E0310
+   |           ^
+   |              ------------------- borrowed here

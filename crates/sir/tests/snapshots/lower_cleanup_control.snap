@@ -1,0 +1,258 @@
+fn ~.branches(n: Int) -> Int [raw] {
+    val m: Int
+    mut _2: Int
+    val i: Int
+    val m#4: Int
+    val m#5: Int
+bb0:
+    v12 = const 0 : Int
+    v13 = load.use n : Int
+    live _2
+    store.any _2, v12 cleanup bb1
+    goto bb5
+bb1: cleanup
+    cleans_up true
+    v0 = load.use n : Int
+    v1 = const 1 : Int
+    v2 = add v0, v1 : Int
+    live m
+    store.any m, v2
+    v3 = load.use m : Int
+    v4 = const 2 : Int
+    v5 = gt v3, v4 : Bool
+    branch v5 ? bb4 : bb3
+bb2: cleanup
+    v10 = const () : ()
+    v11 = const () : ()
+    dead m
+    cleans_up false
+    resume
+bb3: cleanup
+    v9 = const () : ()
+    goto bb2
+bb4: cleanup
+    v6 = call std/prelude.Show.show for Int(read m) : Str
+    v7 = call ~.log(v6) : ()
+    v8 = const () : ()
+    goto bb2
+bb5:
+    v14 = load.use _2 : Int
+    v15 = lt v14, v13 : Bool
+    branch v15 ? bb8 : bb7
+bb6:
+    v51 = load.use _2 : Int
+    v52 = const 1 : Int
+    v53 = wrapadd v51, v52 : Int
+    store.any _2, v53 cleanup bb1
+    goto bb5
+bb7:
+    dead _2
+    v54 = const () : ()
+    v55 = load.use n : Int
+    cleans_up true
+    v56 = load.use n : Int
+    v57 = const 1 : Int
+    v58 = add v56, v57 : Int
+    live m#5
+    store.any m#5, v58
+    v59 = load.use m#5 : Int
+    v60 = const 2 : Int
+    v61 = gt v59, v60 : Bool
+    branch v61 ? bb19 : bb18
+bb8:
+    live i
+    store.any i, v14 cleanup bb1
+    v18 = load.use i : Int
+    v19 = const 1 : Int
+    v20 = eq v18, v19 : Bool
+    branch v20 ? bb11 : bb10
+bb9: cleanup
+    cleans_up true
+    v16 = const "next" : Str
+    v17 = call ~.log(v16) : ()
+    cleans_up false
+    goto bb1
+bb10:
+    v25 = const () : ()
+    v26 = const () : ()
+    v27 = load.use i : Int
+    v28 = const 5 : Int
+    v29 = eq v27, v28 : Bool
+    branch v29 ? bb13 : bb12
+bb11:
+    cleans_up true
+    v21 = const "next" : Str
+    v22 = call ~.log(v21) : () cleanup bb1
+    cleans_up false
+    dead i
+    goto bb6
+bb12:
+    v46 = const () : ()
+    v47 = const () : ()
+    v48 = const () : ()
+    cleans_up true
+    v49 = const "next" : Str
+    v50 = call ~.log(v49) : () cleanup bb1
+    cleans_up false
+    dead i
+    goto bb6
+bb13:
+    v30 = load.use i : Int
+    cleans_up true
+    v31 = const "next" : Str
+    v32 = call ~.log(v31) : () cleanup bb1
+    cleans_up false
+    dead i
+    dead _2
+    cleans_up true
+    v33 = load.use n : Int
+    v34 = const 1 : Int
+    v35 = add v33, v34 : Int
+    live m#4
+    store.any m#4, v35
+    v36 = load.use m#4 : Int
+    v37 = const 2 : Int
+    v38 = gt v36, v37 : Bool
+    branch v38 ? bb16 : bb15
+bb14:
+    v43 = const () : ()
+    v44 = const () : ()
+    dead m#4
+    cleans_up false
+    return v30
+bb15:
+    v42 = const () : ()
+    goto bb14
+bb16:
+    v39 = call std/prelude.Show.show for Int(read m#4) : Str
+    v40 = call ~.log(v39) : ()
+    v41 = const () : ()
+    goto bb14
+bb17:
+    v66 = const () : ()
+    v67 = const () : ()
+    dead m#5
+    cleans_up false
+    return v55
+bb18:
+    v65 = const () : ()
+    goto bb17
+bb19:
+    v62 = call std/prelude.Show.show for Int(read m#5) : Str
+    v63 = call ~.log(v62) : ()
+    v64 = const () : ()
+    goto bb17
+}
+
+fn ~.handles() -> () [raw] {
+    val x: Int
+    val x#1: Int
+bb0:
+    v11 = const "body" : Str
+    v12 = call ~.log(v11) : () cleanup bb1
+    v13 = const () : ()
+    cleans_up true
+    v16 = const 1 : Int
+    v17 = call ~.low.{default by}() : Int
+    v18 = call ~.low(v16, v17) : Result<Int, Low>
+    switch variant v18 { (ok) => bb8, (err) => bb9 }
+bb1: cleanup
+    cleans_up true
+    v2 = const 1 : Int
+    v3 = call ~.low.{default by}() : Int
+    v4 = call ~.low(v2, v3) : Result<Int, Low>
+    switch variant v4 { (ok) => bb4, (err) => bb5 }
+bb2(v0: Int): cleanup
+    live x
+    store.any x, v0
+    v8 = call std/prelude.Show.show for Int(read x) : Str
+    v9 = call ~.log(v8) : ()
+    v10 = const () : ()
+    dead x
+    cleans_up false
+    resume
+bb3(v1: Low): cleanup
+    v7 = const 0 : Int
+    goto bb2(v7)
+bb4(v5: Int): cleanup
+    goto bb2(v5)
+bb5(v6: Low): cleanup
+    goto bb3(v6)
+bb6(v14: Int):
+    live x#1
+    store.any x#1, v14
+    v22 = call std/prelude.Show.show for Int(read x#1) : Str
+    v23 = call ~.log(v22) : ()
+    v24 = const () : ()
+    dead x#1
+    cleans_up false
+    return v13
+bb7(v15: Low):
+    v21 = const 0 : Int
+    goto bb6(v21)
+bb8(v19: Int):
+    goto bb6(v19)
+bb9(v20: Low):
+    goto bb7(v20)
+}
+
+fn ~.nested(xs: List<Int>) -> () [raw] {
+    mut _1: Int
+    val x: Int
+bb0:
+    v0 = access xs : access List<Int>
+    v1 = call std/prelude.List<T>.len<Int>(read *v0) : Int
+    v2 = const 0 : Int
+    live _1
+    store.any _1, v2
+    goto bb1
+bb1:
+    v3 = load.use _1 : Int
+    v4 = lt v3, v1 : Bool
+    branch v4 ? bb3 : bb2
+bb2:
+    dead _1
+    end_access v0
+    v16 = const () : ()
+    v17 = const () : ()
+    return v17
+bb3:
+    v5 = load.use *v0[v3] : Int
+    live x
+    store.any x, v5
+    v8 = closure 0 [read x] : fn() -> ()
+    v9 = call ~.run(v8) : () cleanup bb4
+    v10 = const () : ()
+    cleans_up true
+    v11 = const "x" : Str
+    v12 = call ~.log(v11) : ()
+    cleans_up false
+    dead x
+    v13 = load.use _1 : Int
+    v14 = const 1 : Int
+    v15 = wrapadd v13, v14 : Int
+    store.any _1, v15
+    goto bb1
+bb4: cleanup
+    cleans_up true
+    v6 = const "x" : Str
+    v7 = call ~.log(v6) : ()
+    cleans_up false
+    end_access v0
+    resume
+}
+
+fn ~.nested.{closure 0}(x: Int) -> () [raw] {
+bb0:
+    v0 = call std/prelude.Show.show for Int(read x) : Str
+    v1 = call ~.log(v0) : ()
+    return v1
+}
+
+fn ~.run(f: fn() -> ()) -> () [raw] {
+bb0:
+    v0 = call value f() : ()
+    v1 = const () : ()
+    return v1
+}
+

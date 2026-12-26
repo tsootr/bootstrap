@@ -1,0 +1,49 @@
+== all
+contract violated: requires `n > 0` of `api`
+  values:   n = 0
+  caller:   test.tsr:20:24  <- blamed
+  callee:   test.tsr:12:8
+contract violated: ensures `result == 1` of `api`
+  values:   result = 2
+  function: test.tsr:12:8  <- blamed
+contract violated: requires `n > 0` of `inside`
+  values:   n = 0
+  caller:   test.tsr:22:24  <- blamed
+  callee:   test.tsr:13:4
+contract violated: requires `k > 0` of `Shape.area`
+  values:   k = 0
+  caller:   test.tsr:23:24  <- blamed
+  callee:   test.tsr:14:22
+contract violated: requires `k > 0` of `Small.size`
+  values:   k = 0
+  caller:   test.tsr:24:24  <- blamed
+  callee:   test.tsr:15:18
+contract violated: invariant `side > 0` of `Sq`
+  values:   side = 0
+  type:     test.tsr:16:8  <- blamed
+false
+
+== pub
+contract violated: requires `n > 0` of `api`
+  values:   n = 0
+  caller:   test.tsr:20:24  <- blamed
+  callee:   test.tsr:12:8
+fine
+fine
+contract violated: requires `k > 0` of `Shape.area`
+  values:   k = 0
+  caller:   test.tsr:23:24  <- blamed
+  callee:   test.tsr:14:22
+fine
+fine
+false
+
+== none
+fine
+fine
+fine
+fine
+fine
+fine
+false
+

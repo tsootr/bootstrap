@@ -1,0 +1,18 @@
+https://api.example.com/repos/rocket answered 502 Bad Gateway
+Repo { name: "rocket", stars: 42 }
+Repo { name: "rocket", stars: 42 }
+invalid response from http://b.example:81/z: expected object at `$`, found array
+made
+200 OK
+request to http://down.example/ failed: connection refused by down.example
+request to https://other.example/ failed: could not resolve other.example
+GET https://api.example.com/repos/rocket Headers { all: [("Host", "api.example.com"), ("User-Agent", "tsootr")] } b""
+GET https://api.example.com/repos/rocket Headers { all: [("Host", "api.example.com"), ("User-Agent", "tsootr")] } b""
+GET https://api.example.com/repos/moved Headers { all: [("Host", "api.example.com"), ("User-Agent", "tsootr")] } b""
+GET https://api.example.com/repos/rocket Headers { all: [("Host", "api.example.com"), ("User-Agent", "tsootr")] } b""
+GET https://api.example.com/repos/away Headers { all: [("Host", "api.example.com"), ("User-Agent", "tsootr")] } b""
+GET http://b.example:81/z Headers { all: [("Host", "b.example:81"), ("User-Agent", "tsootr")] } b""
+POST http://b.example:81/x?y=1 Headers { all: [("Host", "b.example:81"), ("User-Agent", "tsootr"), ("Content-Type", "application/json"), ("Content-Length", "5")] } b"[1,2]"
+GET https://api.example.com/repos/away Headers { all: [("Host", "api.example.com"), ("User-Agent", "tsootr"), ("Authorization", "Bearer secret"), ("X-Kept", "1")] } b""
+GET http://b.example:81/z Headers { all: [("Host", "b.example:81"), ("User-Agent", "tsootr"), ("X-Kept", "1")] } b""
+panic: `FakeNet` has no response for "GET https://api.example.com/unknown": give one with `respond`

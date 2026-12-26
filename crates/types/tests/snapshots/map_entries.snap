@@ -1,0 +1,67 @@
+error[E0604]: `P` doesn't implement `Copy`
+  --> src/main.tsr:14:13
+   |
+14 |     val x = m["a"];
+   |             ^^^^^^
+   = note: `map[key]` gives a copy of the value
+
+error[E0604]: `P` doesn't implement `Copy`
+  --> src/main.tsr:15:11
+   |
+15 |     match m["a"] { o => {} }
+   |           ^^^^^^
+   = note: `map[key]` gives a copy of the value
+
+error[E0604]: `P` doesn't implement `Copy`
+  --> src/main.tsr:16:11
+   |
+16 |     match m["a"] { some(_) => {}, o => {} }
+   |           ^^^^^^
+   = note: `map[key]` gives a copy of the value
+
+error[E0604]: `P` doesn't implement `Copy`
+  --> src/main.tsr:17:9
+   |
+17 |     _ = m["a"]?.xs;
+   |         ^^^^^^
+   = note: `map[key]` gives a copy of the value
+
+error[E0604]: `P` doesn't implement `Copy`
+  --> src/main.tsr:18:9
+   |
+18 |     _ = m["a"]?.give();
+   |         ^^^^^^
+   = note: `map[key]` gives a copy of the value
+
+error[E0604]: `P` doesn't implement `Copy`
+  --> src/main.tsr:19:12
+   |
+19 |     match (m["a"] ?? return) { p => {} }
+   |            ^^^^^^
+   = note: `map[key]` gives a copy of the value
+
+error[E0120]: parameter `m` can't be changed
+  --> src/main.tsr:20:5
+   |
+13 | fn copies(m: Map<Str, P>) -> () {
+   |           - declared here
+20 |     m["a"]?.grow();
+   |     ^
+   = help: take it as `mut m` to change the caller's value
+
+error[E0120]: `o` names an entry that may be missing, so it can't be changed
+  --> src/main.tsr:23:21
+   |
+23 |     match &m["a"] { mut o => {} }
+   |                     ^^^^^
+   = help: match it with `some(mut v)`; `map[key] = v` adds an entry, and `map.remove(key)` removes one
+
+error[E0120]: parameter `n` can't be changed
+  --> src/main.tsr:24:9
+   |
+22 | fn places(mut m: Map<Str, Int>, n: Map<Str, Int>) -> () {
+   |                                 - declared here
+24 |     if &n["a"] is some(mut v) { v += 1; }
+   |         ^
+   = help: take it as `mut n` to change the caller's value
+

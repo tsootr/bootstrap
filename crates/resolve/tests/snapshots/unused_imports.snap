@@ -1,0 +1,45 @@
+error[E1208]: unused import `json`
+  --> src/main.tsr:1:1
+   |
+ 1 | import std/json;
+   | ^^^^^^^^^^^^^^^^
+   = fix: remove `import std/json;` (1:1)
+
+error[E1208]: unused import `File`
+  --> src/main.tsr:3:22
+   |
+ 3 | import std/fs.{Path, File};
+   |                      ^^^^
+
+error[E1208]: unused import `FsError`
+  --> src/main.tsr:4:1
+   |
+ 4 | import std/fs.{FsError};
+   | ^^^^^^^^^^^^^^^^^^^^^^^^
+   = fix: remove `import std/fs.{FsError};` (4:1)
+
+error[E1208]: unused import `page`
+  --> src/main.tsr:5:1
+   |
+ 5 | import ~/page;
+   | ^^^^^^^^^^^^^^
+   = fix: remove `import ~/page;` (5:1)
+
+error[E1209]: import cycle: ~ -> ~/page -> ~
+  --> src/page/use.tsr:1:8
+   |
+ 1 | import ~.{main};
+   |        ^
+   = help: move what both modules need into a third module that both import
+
+error[E1202]: function `main` is private to module `~`
+  --> src/page/use.tsr:1:11
+   |
+ 1 | import ~.{main};
+   |           ^^^^
+  ::: src/main.tsr:7:4
+   |
+ 7 | fn main() -> () { val p: Path = todo(); val t = html"<.Card/>"; }
+   |    ---- declared here
+   = help: add `pub(pkg)` or `pub` to `main`
+

@@ -1,0 +1,308 @@
+//! Programs that use the network of the computer. They say the same when they
+//! are interpreted, and compiled with any number of workers.
+
+use std::io::{BufRead, BufReader, Read, Write};
+use std::net::{TcpListener, UdpSocket};
+use std::process::{Command, Stdio};
+use std::time::Duration;
+
+mod program;
+use program::{Program, text};
+
+/// Runs a program in each way, and gives what it says.
+fn same(name: &'static str, args: &[&str]) -> String {
+    let p = Program::new(name);
+    let says = p.interpreted(args);
+    for workers in ["1", "2", "8"] {
+        assert_eq!(p.compiled(workers, args), says, "{workers} workers");
+    }
+    says
+}
+
+#[test]
+fn addresses() {
+    base::assert_snapshot!("addresses", same("addresses", &[]));
+}
+
+#[test]
+fn echo() {
+    assert_eq!(same("echo", &[]), "850 bytes\n");
+}
+
+/// Deadlines, cancelling, datagrams, large texts and ends that are gone.
+#[test]
+fn waiting_ends() {
+    base::assert_snapshot!("waiting_ends", same("stop", &[]));
+}
+
+#[test]
+fn locks_of_cancelled_tasks() {
+    let p = Program::new("locks");
+    assert_eq!(p.interpreted(&["50"]), "lost: 0\n");
+    // A single worker needs a whole turn of the busy task for each round.
+    for (workers, rounds) in [("1", "50"), ("2", "4000"), ("8", "4000")] {
+        assert_eq!(p.compiled(workers, &[rounds]), "lost: 0\n");
+    }
+}
+
+/// The program says which signal it waits for, or got; then the next one is
+/// sent. Only compiled programs hear them.
+#[test]
+fn signals() {
+    let p = Program::new("signals");
+    let steps = [
+        ("starts", Some("USR1")),
+        ("one task: User1", None),
+        ("waits", Some("USR1")),
+        ("User1", Some("HUP")),
+        ("a task: Hangup", Some("USR1")),
+        ("User1", None),
+        ("deadline of 20ms exceeded", None),
+        ("Terminate", Some("TERM")),
+        ("last: Terminate", None),
+    ];
+    for workers in ["1", "2", "8"] {
+        let mut c = Command::new(p.dir.join("target/debug/signals"));
+        let c = c.env("TSOOTR_WORKERS", workers).stdout(Stdio::piped());
+        let mut child = c.spawn().unwrap();
+        let mut lines = BufReader::new(child.stdout.take().unwrap()).lines();
+        for (says, next) in steps {
+            assert_eq!(lines.next().unwrap().unwrap(), says, "{workers} workers");
+            if let Some(signal) = next {
+                // Until the task waits, the signal would end the program.
+                std::thread::sleep(Duration::from_millis(60));
+                let id = child.id().to_string();
+                let told = Command::new("kill").args(["-s", signal, &id]).status();
+                assert!(told.unwrap().success());
+            }
+        }
+        assert!(child.wait().unwrap().success());
+    }
+}
+
+#[test]
+fn a_busy_neighbour() {
+    assert_eq!(same("busy", &[]), "true\n");
+}
+
+#[test]
+fn silent_connections() {
+    let says =
+        |n| format!("1000 answers next to {n} silent connections\neverybody got an answer\n");
+    let p = Program::new("idle");
+    assert_eq!(p.interpreted(&["20"]), says("20"));
+    // Both ends of each connection are open files of the program.
+    let limit = Command::new("sh").args(["-c", "ulimit -Hn"]).output();
+    let limit = text(&limit.unwrap()).trim().parse().unwrap_or(u64::MAX);
+    let many = if limit > 20_100 { "10000" } else { "400" };
+    for workers in ["1", "8"] {
+        assert_eq!(p.compiled(workers, &[many]), says(many));
+    }
+}
+
+#[test]
+fn in_memory() {
+    base::assert_snapshot!("in_memory", same("fake", &[]));
+}
+
+/// The fakes of `std/testing` for the time and for random numbers.
+#[test]
+fn fakes() {
+    base::assert_snapshot!("fakes", same("fakes", &[]));
+}
+
+/// A fake clock gives the network a moment before it moves on.
+#[test]
+fn clock_and_sockets() {
+    let says = "true\ndeadline of 1h exceeded\ntrue\n3600\n";
+    assert_eq!(same("clock", &[]), says);
+}
+
+/// The client of `std/http`, against a real server and against broken ones.
+#[test]
+fn http_client() {
+    base::assert_snapshot!("http_client", same("client", &[]));
+}
+
+/// A named pipe that somebody could write to, so opening it doesn't wait.
+fn quiet_pipe(p: &Program) -> std::fs::File {
+    let at = p.dir.join("pipe");
+    let made = Command::new("mkfifo").arg(&at).status();
+    assert!(made.unwrap().success());
+    let mut options = std::fs::OpenOptions::new();
+    options.read(true).write(true).open(at).unwrap()
+}
+
+/// 800 reads that end at any moment. Nobody may write to their memory later.
+#[test]
+fn cancelled() {
+    let p = Program::new("cancelled");
+    let _writer = quiet_pipe(&p);
+    for workers in ["1", "6"] {
+        assert_eq!(p.compiled(workers, &["pipe"]), "right\n");
+    }
+}
+
+/// Calls for files in several tasks, and reads of a pipe that are cancelled.
+#[test]
+fn files() {
+    let p = Program::new("files");
+    let _writer = quiet_pipe(&p);
+    let says = p.compiled("1", &["pipe"]);
+    for workers in ["2", "8"] {
+        assert_eq!(p.compiled(workers, &["pipe"]), says, "{workers} workers");
+    }
+    base::assert_snapshot!("files", says);
+}
+
+/// `FakeNet.respond`, up to a request that it has no response for.
+#[test]
+fn scripted_responses() {
+    let p = Program::new("scripted");
+    let says = p.ends(None, 101);
+    for workers in ["1", "2", "8"] {
+        assert_eq!(p.ends(Some(workers), 101), says, "{workers} workers");
+    }
+    base::assert_snapshot!("scripted_responses", says);
+}
+
+/// The answer of a DNS server to `question`, with these records: a kind and
+/// its data.
+fn answer(question: &[u8], code: u8, records: &[(u8, Vec<u8>)]) -> Vec<u8> {
+    let mut out = question.to_vec();
+    out[2] |= 128;
+    out[3] = 128 | code;
+    out[6..8].copy_from_slice(&(records.len() as u16).to_be_bytes());
+    for (kind, data) in records {
+        // The name of the question, the class, and how long it is true.
+        out.extend([192, 12, 0, *kind, 0, 1, 0, 0, 0, 60]);
+        out.extend((data.len() as u16).to_be_bytes());
+        out.extend(data);
+    }
+    out
+}
+
+/// The name and the kind that a question asks for.
+fn asked(q: &[u8]) -> (String, u8) {
+    let (mut at, mut parts) = (12, Vec::new());
+    while q[at] != 0 {
+        let end = at + 1 + q[at] as usize;
+        parts.push(String::from_utf8_lossy(&q[at + 1..end]).into_owned());
+        at = end;
+    }
+    (parts.join("."), q[at + 2])
+}
+
+/// Two DNS servers that aren't always helpful. Gives their addresses.
+fn dns() -> [String; 2] {
+    [1, 2].map(|n: u8| {
+        // The same port for both kinds of transport.
+        let (udp, tcp) = loop {
+            let tcp = TcpListener::bind("127.0.0.1:0").unwrap();
+            if let Ok(udp) = UdpSocket::bind(tcp.local_addr().unwrap()) {
+                break (udp, tcp);
+            }
+        };
+        let at = udp.local_addr().unwrap().to_string();
+        std::thread::spawn(move || serve_datagrams(&udp, n));
+        std::thread::spawn(move || {
+            for conn in tcp.incoming() {
+                let mut conn = conn.unwrap();
+                let mut size = [0; 2];
+                conn.read_exact(&mut size).unwrap();
+                let mut q = vec![0; u16::from_be_bytes(size) as usize];
+                conn.read_exact(&mut q).unwrap();
+                let many = (0..100).map(|i| (1, vec![10, 9, 8, i])).collect::<Vec<_>>();
+                let a = answer(&q, 0, if asked(&q).1 == 1 { &many } else { &[] });
+                conn.write_all(&(a.len() as u16).to_be_bytes()).unwrap();
+                conn.write_all(&a).unwrap();
+            }
+        });
+        at
+    })
+}
+
+fn serve_datagrams(udp: &UdpSocket, n: u8) {
+    let mut seen = Vec::new();
+    let mut room = [0; 1000];
+    loop {
+        let (len, from) = udp.recv_from(&mut room).unwrap();
+        let q = &room[..len];
+        let (name, kind) = asked(q);
+        let first = !seen.contains(&(name.clone(), kind));
+        seen.push((name.clone(), kind));
+        let v4 = |last| {
+            if kind == 1 {
+                vec![(1, vec![10, 0, n, last])]
+            } else {
+                vec![]
+            }
+        };
+        let send = |data: &[u8]| {
+            udp.send_to(data, from).unwrap();
+        };
+        match &*name {
+            "both.test" if kind == 28 => {
+                let ip = [32, 1, 13, 184, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1];
+                send(&answer(q, 0, &[(28, ip.to_vec())]));
+            }
+            "both.test" | "found.search.test" => send(&answer(q, 0, &v4(1))),
+            // Another name first, and then its address.
+            "alias.test" => {
+                let mut all = vec![(5, vec![1, b'x', 192, 17])];
+                all.extend(v4(2));
+                send(&answer(q, 0, &all));
+            }
+            "big.test" => {
+                let mut a = answer(q, 0, &[]);
+                a[2] |= 2;
+                send(&a);
+            }
+            "slow.test" if first => {}
+            "slow.test" => send(&answer(q, 0, &v4(3))),
+            // Answers to other questions, and none at all.
+            "liar.test" => {
+                let mut a = answer(q, 0, &v4(66));
+                a[1] ^= 1;
+                send(&a);
+                let mut a = answer(q, 0, &v4(66));
+                a[13] = b'x';
+                send(&a);
+                send(&q[..5]);
+                send(q);
+                send(&answer(q, 0, &v4(4)));
+            }
+            "fail.test" if n == 1 => send(&answer(q, 2, &[])),
+            "fail.test" => send(&answer(q, 0, &v4(5))),
+            "short.test" if n == 1 => {
+                let a = answer(q, 0, &[(1, vec![1; 4])]);
+                send(&a[..a.len() - 3]);
+            }
+            "short.test" => send(&answer(q, 0, &v4(6))),
+            "silent.test" => {}
+            _ => send(&answer(q, 3, &[])),
+        }
+    }
+}
+
+/// The code that finds names is ordinary Tsootr. Here it gets the texts of the
+/// system's files and the servers from the test.
+#[test]
+fn names() {
+    let p = Program::package("names");
+    let run = |c: &mut Command| {
+        let out = c.args(dns()).current_dir(&p.dir).output().unwrap();
+        assert!(out.status.success(), "{}", text(&out));
+        text(&out)
+    };
+    let says = run(Command::new(env!("CARGO_BIN_EXE_tsootr")).args(["run", ".", "--"]));
+    base::assert_snapshot!("names", says.clone());
+    for workers in ["1", "8"] {
+        let mut c = Command::new(p.dir.join("target/debug/names"));
+        assert_eq!(
+            run(c.env("TSOOTR_WORKERS", workers)),
+            says,
+            "{workers} workers"
+        );
+    }
+}

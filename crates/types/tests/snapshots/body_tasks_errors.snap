@@ -1,0 +1,123 @@
+error[E0903]: a `Task` can't be stored in a field
+  --> src/main.tsr:3:21
+   |
+ 3 | struct Keep { task: Task<Int, Never>, n: Int }
+   |                     ^^^^^^^^^^^^^^^^
+   = note: a `Task` is used only inside its scope
+
+error[E0903]: a `Spawner` can't be stored in a field
+  --> src/main.tsr:4:17
+   |
+ 4 | enum Kept { One(Spawner) }
+   |                 ^^^^^^^
+   = note: a `Spawner` is used only inside its scope
+
+error[E0903]: a `Task` can't be returned
+  --> src/main.tsr:5:37
+   |
+ 5 | fn give(own t: Task<Int, Never>) -> Task<Int, Never> { t }
+   |                                     ^^^^^^^^^^^^^^^^
+   = note: a `Task` is used only inside its scope
+
+error[E0701]: unhandled failure: the task fails with `Bad`
+  --> src/main.tsr:7:33
+   |
+ 7 | fn received(s: Spawner) -> () { s.spawn even(1); }
+   |                                 ^^^^^^^^^^^^^^^
+   = help: handle them in the task: `s.spawn { … catch e { … } }`
+   = note: its scope is in the function that gave the `Spawner`, which can't see these errors
+
+error[E0701]: unhandled failure: the task fails with `Bad`
+  --> src/main.tsr:9:13
+   |
+ 9 |     val t = s.spawn even(1);
+   |             ^^^^^^^^^^^^^^^
+   = help: handle them in the task: `s.spawn { … catch e { … } }`
+   = note: its scope is in the function that gave the `Spawner`, which can't see these errors
+
+error[E0702]: `Bad` isn't in the error set of `no_fails`
+  --> src/main.tsr:12:23
+   |
+12 | fn no_fails() -> () { scope { spawn even(1); } }
+   |                       ^^^^^^^^^^^^^^^^^^^^^^^^
+   = help: add `fails Bad` to `no_fails`
+   = note: `no_fails` has no `fails` clause, so it can't fail
+
+error[E0701]: unhandled failure: `join` fails with `Bad`
+  --> src/main.tsr:13:66
+   |
+13 | fn joined_too() -> () fails Bad { scope { val t = spawn even(1); t.join(); } }
+   |                                                                  ^
+   = help: mark the call with `try`, or handle the error with `catch`
+
+error[E0903]: `spawn` outside a `scope`
+  --> src/main.tsr:15:5
+   |
+15 |     spawn 1;
+   |     ^^^^^
+   = help: wrap the tasks in `scope { … }`
+
+error[E0903]: `spawn` outside a `scope`
+  --> src/main.tsr:16:21
+   |
+16 |     scope { spawn { spawn 2; } }
+   |                     ^^^^^
+   = help: name the scope with `scope as s { … }`, and write `s.spawn …`
+   = note: the body of a task or a closure has no scope of its own
+
+error[E0903]: `spawn` outside a `scope`
+  --> src/main.tsr:17:31
+   |
+17 |     scope { val f = fn() => { spawn 3; 0 }; }
+   |                               ^^^^^
+   = help: name the scope with `scope as s { … }`, and write `s.spawn …`
+   = note: the body of a task or a closure has no scope of its own
+
+error[E0903]: a `Task` can't be stored
+  --> src/main.tsr:18:15
+   |
+18 |     mut out = none;
+   |               ^^^^
+   = help: join the task in its scope, and use its result
+   = note: a `Task` is used only inside its scope
+
+error[E0903]: a `Task` can't be stored outside its scope
+  --> src/main.tsr:19:19
+   |
+19 |     scope { out = some(spawn 4); }
+   |                   ^^^^^^^^^^^^^
+   = help: join the task in its scope, and use its result
+   = note: a `Task` is used only inside its scope
+
+error[E0903]: a `Spawner` can't be used outside its scope
+  --> src/main.tsr:20:26
+   |
+20 |     val s = scope as s { s };
+   |                          ^
+   = help: pass it as an argument to the function that starts the tasks
+   = note: a `Spawner` is used only inside its scope
+
+error[E0903]: a `Task` can't be stored
+  --> src/main.tsr:22:41
+   |
+22 | fn in_a_list() -> () { scope { val ts = [spawn 5]; } }
+   |                                         ^^^^^^^^^
+   = help: join the task in its scope, and use its result
+   = note: a `Task` is used only inside its scope
+
+error[E0903]: a `Task` can't be stored
+  --> src/main.tsr:23:45
+   |
+23 | fn in_a_task() -> () { scope as s { val t = spawn { s.spawn { 6 } }; } }
+   |                                             ^^^^^^^^^^^^^^^^^^^^^^^
+   = help: join the task in its scope, and use its result
+   = note: a `Task` is used only inside its scope
+
+error[E0903]: a `Task` can't be stored
+  --> src/main.tsr:24:34
+   |
+24 | fn from_a_loop() -> () { val t = loop { scope { break spawn 7; } }; }
+   |                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   = help: join the task in its scope, and use its result
+   = note: a `Task` is used only inside its scope
+

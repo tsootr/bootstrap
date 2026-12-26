@@ -1,0 +1,18 @@
+error[E1210]: a `subscript` with 1 parameter is declared twice for `A`
+  --> src/main.tsr:6:5
+   |
+ 4 |     subscript (self, i: Int) -> Int { yield self.n; }
+   |     --------- the other declaration
+ 6 |     subscript (self, s: Str) -> Int { yield self.n; }
+   |     ^^^^^^^^^
+   = help: `x[…]` is chosen by the number of values between the brackets
+
+error[E1210]: a `subscript` with 2 parameters is declared twice for `A`
+  --> src/main.tsr:8:10
+   |
+ 5 |     subscript (self, i: Int, j: Int) -> Int { yield self.n; }
+   |     --------- the other declaration
+ 8 | impl A { subscript (self, a: Bool, b: Bool) -> Int { yield self.n; } }
+   |          ^^^^^^^^^
+   = help: `x[…]` is chosen by the number of values between the brackets
+

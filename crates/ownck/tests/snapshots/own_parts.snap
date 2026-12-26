@@ -1,0 +1,101 @@
+fn ~.one(own p: Pair) -> Int [owned] {
+bb0:
+    v0 = load.move p.left : File
+    v1 = call ~.keep(own v0) : () cleanup bb1
+    v2 = load.copy p.n : Int
+    drop p.right
+    return v2
+bb1: cleanup
+    drop p.right
+    resume
+}
+
+fn ~.two(own p: Pair) -> () [owned] {
+bb0:
+    v0 = load.move p.right : File
+    v1 = call ~.keep(own v0) : () cleanup bb1
+    v2 = call ~.log(read p.left.name) : () cleanup bb1
+    v3 = const () : ()
+    drop p.left
+    return v3
+bb1: cleanup
+    drop p.left
+    resume
+}
+
+fn ~.refill(own p: Pair) -> Pair [owned] {
+bb0:
+    v0 = load.move p.left : File
+    v1 = call ~.keep(own v0) : () cleanup bb1
+    v2 = const "new" : Str
+    v3 = call ~.file(v2) : File cleanup bb2
+    drop v2
+    store.init p.left, v3
+    v4 = load.move p : Pair
+    return v4
+bb1: cleanup
+    drop p.right
+    resume
+bb2: cleanup
+    drop v2
+    goto bb1
+}
+
+fn ~.sometimes(own p: Pair, c: Bool) -> () [owned] {
+    mut _2: Bool
+bb0:
+    live _2
+    v9 = const true : Bool
+    store.init _2, v9
+    v0 = load.copy c : Bool
+    branch v0 ? bb3 : bb2
+bb1:
+    v5 = const () : ()
+    v6 = const "end" : Str
+    v7 = call ~.log(v6) : () cleanup bb7
+    drop v6
+    v8 = const () : ()
+    v11 = load.copy _2 : Bool
+    branch v11 ? bb8 : bb9
+bb2:
+    v4 = const () : ()
+    goto bb1
+bb3:
+    v1 = load.move p.left : File
+    v12 = const false : Bool
+    store.init _2, v12
+    v2 = call ~.keep(own v1) : () cleanup bb11
+    v3 = const () : ()
+    goto bb1
+bb4: cleanup
+    drop p.left
+    goto bb6
+bb5: cleanup
+    goto bb6
+bb6: cleanup
+    drop p.right
+    resume
+bb7: cleanup
+    drop v6
+    v10 = load.copy _2 : Bool
+    branch v10 ? bb4 : bb5
+bb8:
+    drop p.left
+    goto bb10
+bb9:
+    goto bb10
+bb10:
+    drop p.right
+    return v8
+bb11: cleanup
+    drop p.right
+    resume
+}
+
+fn ~.tuple(own t: (File, File)) -> File [owned] {
+bb0:
+    v0 = load.move t.1 : File
+    drop t.0
+    return v0
+}
+

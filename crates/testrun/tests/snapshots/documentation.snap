@@ -1,0 +1,396 @@
+310 passed, 197 failed; 281 ran, 124 compared
+
+docs/book/02-basics.md, block 4
+  error[E1206]: no module `std/math` in the standard library
+docs/book/02-basics.md, block 14
+  error[E1206]: no module `std/log` in the standard library
+docs/book/03-control-flow.md, block 10
+  error: it uses code of this page that has errors
+docs/book/fixtures/03-control-flow.tsr
+  error[E1206]: no module `std/collections` in the standard library
+docs/book/04-functions.md, block 1
+  error[E0604]: `Time` doesn't implement `Show`
+docs/book/04-functions.md, block 2
+  error[E1206]: no module `std/log` in the standard library
+docs/book/05-structs-and-enums.md, block 19
+  error[E1206]: no module `std/math` in the standard library
+docs/book/05-structs-and-enums.md, block 22
+  error[E1206]: no module `std/crypto` in the standard library
+docs/book/06-memory.md, block 17
+  error[E1206]: no module `std/log` in the standard library
+docs/book/06-memory.md, block 22
+  error[E1206]: no module `std/collections` in the standard library
+docs/book/08-errors.md, block 6
+  error: it uses code of this page that has errors
+docs/book/08-errors.md, block 9
+  error[E0604]: `Time` doesn't implement `Show`
+docs/book/08-errors.md, block 10
+  error[E0124]: no derive `Validate` in scope
+docs/book/08-errors.md, block 11
+  error[E0124]: no type `ValidationFailed` in scope
+docs/book/fixtures/08-errors.tsr
+  error[E1206]: no module `std/time` in the standard library
+docs/book/09-traits-and-generics.md, block 1
+  error[E1206]: no module `std/math` in the standard library
+docs/book/09-traits-and-generics.md, block 8
+  error: it uses code of this page that has errors
+docs/book/09-traits-and-generics.md, block 11
+  error: it uses code of this page that has errors
+docs/book/11-testing.md, block 5
+  error[E0124]: no derive `Fake` in scope
+docs/book/11-testing.md, block 12
+  error[E0124]: no item `postgres` in module `std/testing`
+docs/book/fixtures/11-testing.tsr
+  error[E1206]: no module `std/sql` in the standard library
+docs/book/12-capabilities.md, block 1
+  error[E0204]: no method `hour` on `Time`
+docs/book/12-capabilities.md, block 2
+  error[E1206]: no module `std/log` in the standard library
+docs/book/12-capabilities.md, block 4
+  error: it uses code of this page that has errors
+docs/book/12-capabilities.md, block 5
+  error[E0604]: `Time` doesn't implement `Show`
+docs/book/12-capabilities.md, block 6
+  error: it uses code of this page that has errors
+docs/book/fixtures/12-capabilities.tsr
+  error[E1207]: no item `CaptureLog` in module `std/testing`
+docs/book/14-building-a-web-service.md, block 1
+  error[E1206]: no module `std/log` in the standard library
+docs/book/14-building-a-web-service.md, block 5
+  error[E1206]: no module `std/sql` in the standard library
+docs/book/14-building-a-web-service.md, block 6
+  error[E1206]: no module `std/sql` in the standard library
+docs/book/15-metaprogramming.md, block 6
+  error[E0124]: no derive `Validate` in scope
+docs/book/19-gpu-programming.md, block 1
+  error[E1206]: no module `std/gpu` in the standard library
+docs/book/19-gpu-programming.md, block 2
+  error: it uses code of this page that has errors
+docs/book/19-gpu-programming.md, block 3
+  error[E1206]: no module `std/gpu` in the standard library
+docs/book/19-gpu-programming.md, block 4
+  error[E1206]: no module `std/gpu/ops` in the standard library
+docs/book/19-gpu-programming.md, block 5
+  error[E1206]: no module `std/gpu` in the standard library
+docs/book/20-project-link-shortener.md
+  error[E1206]: no module `std/config` in the standard library
+docs/book/22-project-text-generation.md
+  error[E1206]: no module `std/config` in the standard library
+docs/std/archive.md, block 1
+  error[E1206]: no module `std/archive` in the standard library
+docs/std/archive.md, block 2
+  error: it uses code of this page that has errors
+docs/std/archive.md, block 3
+  error: it uses code of this page that has errors
+docs/std/cli.md, block 4
+  error[E1206]: no module `std/config` in the standard library
+docs/std/collections.md, block 1
+  error[E1206]: no module `std/collections` in the standard library
+docs/std/collections.md, block 2
+  error: it uses code of this page that has errors
+docs/std/collections.md, block 3
+  error: it uses code of this page that has errors
+docs/std/collections.md, block 4
+  error[E0124]: no value `Reverse` in scope
+docs/std/collections.md, block 5
+  error: it uses code of this page that has errors
+docs/std/collections.md, block 6
+  error: it uses code of this page that has errors
+docs/std/collections.md, block 7
+  error: it uses code of this page that has errors
+docs/std/compress.md, block 1
+  error[E1206]: no module `std/compress/gzip` in the standard library
+docs/std/compress.md, block 2
+  error[E0124]: no type `FsError` in scope
+docs/std/config.md, block 1
+  error[E1206]: no module `std/config` in the standard library
+docs/std/config.md, block 2
+  error[E0124]: no derive `Config` in scope
+docs/std/config.md, block 3
+  error: it uses code of this page that has errors
+docs/std/crypto-raw.md, block 1
+  error[E1206]: no module `std/crypto/raw` in the standard library
+docs/std/crypto-raw.md, block 2
+  error[E1206]: no module `std/encoding` in the standard library
+docs/std/crypto.md, block 1
+  error[E1206]: no module `std/crypto` in the standard library
+docs/std/crypto.md, block 2
+  error[E1206]: no module `std/crypto` in the standard library
+docs/std/crypto.md, block 3
+  error: it uses code of this page that has errors
+docs/std/crypto.md, block 4
+  error[E1206]: no module `std/crypto` in the standard library
+docs/std/crypto.md, block 5
+  error[E1206]: no module `std/crypto` in the standard library
+docs/std/crypto.md, block 6
+  error: it uses code of this page that has errors
+docs/std/crypto.md, block 7
+  error[E1206]: no module `std/crypto/ct` in the standard library
+docs/std/crypto.md, block 8
+  error[E1206]: no module `std/crypto` in the standard library
+docs/std/encoding.md, block 1
+  error[E1206]: no module `std/encoding` in the standard library
+docs/std/encoding.md, block 2
+  error: it uses code of this page that has errors
+docs/std/encoding.md, block 3
+  error[E0124]: no derive `Csv` in scope
+docs/std/gpu-ops.md, block 1
+  error[E1206]: no module `std/gpu/ops` in the standard library
+docs/std/gpu-ops.md, block 2
+  error[E0124]: no value `gpu` in scope
+docs/std/gpu-ops.md, block 3
+  error[E1206]: no module `std/gpu` in the standard library
+docs/std/gpu.md, block 1
+  error[E1206]: no module `std/gpu` in the standard library
+docs/std/gpu.md, block 2
+  error[E0003]: `@kernel` isn't built yet
+docs/std/gpu.md, block 3
+  error[E0124]: no trait `Gpu` in scope
+docs/std/hash.md, block 1
+  error[E1207]: no item `xxh3` in module `std/hash`
+docs/std/hash.md, block 2
+  error: it uses code of this page that has errors
+docs/std/hash.md, block 4
+  error: it uses code of this page that has errors
+docs/std/html.md, block 1
+  error[E1206]: no module `std/encoding` in the standard library
+docs/std/html.md, block 2
+  error: it uses code of this page that has errors
+docs/std/html.md, block 3
+  error: it uses code of this page that has errors
+docs/std/html.md, block 4
+  error: it uses code of this page that has errors
+docs/std/html.md, block 6
+  error: it uses code of this page that has errors
+docs/std/html.md, block 7
+  error: it uses code of this page that has errors
+docs/std/fixtures/html.tsr
+  error[E1206]: no module `std/math` in the standard library
+docs/std/http.md, block 2
+  error[E0124]: no item `middleware` in module `std/http`
+docs/std/http.md, block 6
+  error[E0124]: no type `Form` in scope
+docs/std/http.md, block 7
+  error[E0204]: no method `last_event_id` on `Request`
+docs/std/http.md, block 8
+  error[E0204]: no method `ws` on `Router`
+docs/std/http.md, block 9
+  error[E0124]: no type `Subscriber` in scope
+docs/std/http.md, block 10
+  error[E0124]: no derive `Query` in scope
+docs/std/http.md, block 13
+  error: it uses code of this page that has errors
+docs/std/http.md, block 14
+  error[E0204]: no method `ws` on `TestClient`
+docs/std/fixtures/http.tsr
+  error[E1207]: no item `Event` in module `std/http`
+docs/std/image.md, block 1
+  error[E1206]: no module `std/image` in the standard library
+docs/std/image.md, block 2
+  error[E0124]: no type `ImageError` in scope
+docs/std/image.md, block 3
+  error: it uses code of this page that has errors
+docs/std/image.md, block 5
+  error: it uses code of this page that has errors
+docs/std/io.md, block 2
+  error[E1206]: no module `std/compress/gzip` in the standard library
+docs/std/iter.md, block 8
+  error[E1206]: no module `std/iter` in the standard library
+docs/std/iter.md, block 9
+  error: it uses code of this page that has errors
+docs/std/log.md, block 1
+  error[E1206]: no module `std/log` in the standard library
+docs/std/log.md, block 2
+  error[E1207]: no item `CaptureLog` in module `std/testing`
+docs/std/log.md, block 3
+  error[E0204]: no method `with_fields` in trait `Log`
+docs/std/log.md, block 5
+  error[E1206]: no module `std/log` in the standard library
+docs/std/log.md, block 6
+  error[E0124]: no type `LogError` in scope
+docs/std/log.md, block 7
+  error: it uses code of this page that has errors
+docs/std/log.md, block 8
+  error[E1206]: no module `std/log` in the standard library
+docs/std/log.md, block 9
+  error[E0124]: no value `FakeClock` in scope
+docs/std/log.md, block 10
+  error: it uses code of this page that has errors
+docs/std/fixtures/log.tsr
+  error[E1206]: no module `std/log` in the standard library
+docs/std/mail.md, block 1
+  error[E1206]: no module `std/mail` in the standard library
+docs/std/mail.md, block 2
+  error[E1206]: no module `std/html` in the standard library
+docs/std/mail.md, block 3
+  error: it uses code of this page that has errors
+docs/std/mail.md, block 4
+  error: it uses code of this page that has errors
+docs/std/math.md, block 1
+  error[E1206]: no module `std/math` in the standard library
+docs/std/math.md, block 2
+  error: it uses code of this page that has errors
+docs/std/math.md, block 4
+  error[E0204]: no method `mul_wide` on `UInt32`
+docs/std/math.md, block 5
+  error[E0204]: no method `to_be_bytes` on `UInt16`
+docs/std/math.md, block 7
+  error[E0204]: no method `round_with` on a float literal
+docs/std/math.md, block 8
+  error: it uses code of this page that has errors
+docs/std/math.md, block 9
+  error: it uses code of this page that has errors
+docs/std/math.md, block 10
+  error: it uses code of this page that has errors
+docs/std/math.md, block 12
+  error[E1210]: `vat` is declared twice in module `~`
+docs/std/metrics.md, block 1
+  error[E1206]: no module `std/metrics` in the standard library
+docs/std/metrics.md, block 2
+  error[E0124]: no value `PromMetrics` in scope
+docs/std/metrics.md, block 3
+  error[E0124]: no value `PromMetrics` in scope
+docs/std/metrics.md, block 4
+  error[E0124]: no value `CaptureMetrics` in scope
+docs/std/net.md, block 2
+  error[E1206]: no module `std/log` in the standard library
+docs/std/os.md, block 1
+  error[E1207]: no item `Command` in module `std/os`
+docs/std/os.md, block 3
+  error[E1207]: no item `FakeProcess` in module `std/testing`
+docs/std/redis.md, block 1
+  error[E1206]: no module `std/redis` in the standard library
+docs/std/redis.md, block 2
+  error: it uses code of this page that has errors
+docs/std/redis.md, block 3
+  error: it uses code of this page that has errors
+docs/std/redis.md, block 4
+  error: it uses code of this page that has errors
+docs/std/redis.md, block 5
+  error[E0124]: no value `http` in scope
+docs/std/redis.md, block 6
+  error[E1206]: no module `std/crypto` in the standard library
+docs/std/redis.md, block 7
+  error: it uses code of this page that has errors
+docs/std/redis.md, block 8
+  error: it uses code of this page that has errors
+docs/std/regex.md, block 1
+  error[E1206]: no module `std/regex` in the standard library
+docs/std/regex.md, block 2
+  error: it uses code of this page that has errors
+docs/std/regex.md, block 3
+  error[E0124]: no derive `Form` in scope
+docs/std/regex.md, block 4
+  error[E0124]: no item `matching` in module `std/testing/gen`
+docs/std/set.md, block 1
+  error[E1206]: no module `std/log` in the standard library
+docs/std/simd.md, block 1
+  error[E1206]: no module `std/simd` in the standard library
+docs/std/simd.md, block 2
+  error: it uses code of this page that has errors
+docs/std/simd.md, block 3
+  error[E0124]: no value `F32x4` in scope
+docs/std/simd.md, block 4
+  error[E0003]: `@multiversion` isn't built yet
+docs/std/sql.md, block 1
+  error[E1206]: no module `std/sql` in the standard library
+docs/std/sql.md, block 2
+  error[E1206]: no module `std/sql/sqlite` in the standard library
+docs/std/sql.md, block 3
+  error: it uses code of this page that has errors
+docs/std/sql.md, block 4
+  error[E1206]: no module `std/sql/mysql` in the standard library
+docs/std/sql.md, block 5
+  error: it uses code of this page that has errors
+docs/std/sync.md, block 1
+  error[E1207]: no item `RwLock` in module `std/sync`
+docs/std/sync.md, block 7
+  error: it uses code of this page that has errors
+docs/std/sync.md, block 8
+  error: it uses code of this page that has errors
+docs/std/sync.md, block 9
+  error: it uses code of this page that has errors
+docs/std/term.md, block 1
+  error[E1207]: no item `ProgressBar` in module `std/term`
+docs/std/term.md, block 2
+  error[E1206]: no module `std/crypto` in the standard library
+docs/std/term.md, block 6
+  error[E0124]: no type `PromptError` in scope
+docs/std/term.md, block 7
+  error: it uses code of this page that has errors
+docs/std/fixtures/term.tsr
+  error[E1206]: no module `std/crypto` in the standard library
+docs/std/testing.md, block 1
+  error[E1207]: no item `CaptureLog` in module `std/testing`
+docs/std/testing.md, block 2
+  error[E1206]: no module `std/math` in the standard library
+docs/std/time-locale.md, block 1
+  error[E1206]: no module `std/time/locale` in the standard library
+docs/std/time-locale.md, block 2
+  error[E1206]: no module `std/time` in the standard library
+docs/std/time-locale.md, block 3
+  error[E1206]: no module `std/html` in the standard library
+docs/std/time-locale.md, block 4
+  error: it uses code of this page that has errors
+docs/std/time.md, block 1
+  error[E1206]: no module `std/time` in the standard library
+docs/std/time.md, block 4
+  error[E0204]: no method `parse` on `Time`
+docs/std/time.md, block 5
+  error[E1206]: no module `std/time` in the standard library
+docs/std/time.md, block 6
+  error[E1206]: no module `std/time` in the standard library
+docs/std/time.md, block 7
+  error[E1206]: no module `std/time` in the standard library
+docs/std/tls.md, block 1
+  error[E1206]: no module `std/tls` in the standard library
+docs/std/tls.md, block 2
+  error[E0203]: `bind` has no parameter `tls`
+docs/std/toml.md, block 1
+  error[E1206]: no module `std/toml` in the standard library
+docs/std/toml.md, block 2
+  error[E0604]: `Option<Time>` doesn't implement `Data`
+docs/std/toml.md, block 3
+  error: it uses code of this page that has errors
+docs/std/tui.md, block 1
+  error[E1206]: no module `std/tui` in the standard library
+docs/std/tui.md, block 2
+  error[E1206]: no module `std/redis` in the standard library
+docs/std/tui.md, block 3
+  error: it uses code of this page that has errors
+docs/std/tui.md, block 4
+  error: it uses code of this page that has errors
+docs/std/fixtures/tui.tsr
+  error[E1206]: no module `std/redis` in the standard library
+docs/std/unicode.md, block 1
+  error[E1206]: no module `std/unicode` in the standard library
+docs/std/unicode.md, block 2
+  error[E0204]: no method `graphemes` on `Str`
+docs/std/unicode.md, block 3
+  error: it uses code of this page that has errors
+docs/std/uuid.md, block 1
+  error[E1206]: no module `std/uuid` in the standard library
+docs/std/uuid.md, block 2
+  error[E1206]: no module `std/math` in the standard library
+docs/std/uuid.md, block 3
+  error[E0124]: no type `Path` in module `std/http`
+docs/std/uuid.md, block 4
+  error: it uses code of this page that has errors
+docs/std/wire.md, block 1
+  error[E1206]: no module `std/wire` in the standard library
+docs/std/wire.md, block 2
+  error: it uses code of this page that has errors
+docs/std/wire.md, block 4
+  error[E0124]: no value `event` in scope
+docs/std/xml.md, block 1
+  error[E1206]: no module `std/xml` in the standard library
+docs/std/xml.md, block 2
+  error[E0124]: no type `Decimal` in scope
+docs/std/xml.md, block 4
+  error[E0204]: no method `parse` on `Time`
+docs/std/yaml.md, block 1
+  error[E1206]: no module `std/yaml` in the standard library
+docs/std/yaml.md, block 2
+  error: it uses code of this page that has errors
+docs/std/yaml.md, block 3
+  error: it uses code of this page that has errors

@@ -1,0 +1,14 @@
+error[E0218]: nothing says which enum `.B` belongs to
+  --> src/main.tsr:3:39
+   |
+ 3 | fn failing() -> Int fails Bad { fail .B ?? return 3; }
+   |                                       ^
+   = help: write the enum before the dot: `Color.B`, for example
+
+error[E0218]: nothing says which enum `.B` belongs to
+  --> src/main.tsr:4:30
+   |
+ 4 | fn never() -> Int { val x = .B ?? return 3; 4 }
+   |                              ^
+   = help: write the enum before the dot: `Color.B`, for example
+
