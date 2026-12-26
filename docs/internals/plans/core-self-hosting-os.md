@@ -57,9 +57,10 @@ The *core* is the grammar, types, memory, errors, traits and generics, capabilit
 - [x] **S5 Random programs for the checks.** Random programs test the back end, type checking and the ownership pass: no crash in an hour, and no accepted program that the later stages refuse. The unclear messages found by the [trial of the memory model](../specs/memory-model-trial.md#unclear-messages) are corrected. (M)
   - Done: `testrun/tests/fuzz.rs` changes the programs of the documentation and of the tests at random, and compares the interpreter with the compiled program. The last hour, about 300,000 programs, had no crash and no difference.
   - Done: each mistake that it found is corrected, with a test. The unclear messages of the trial are corrected too.
-- [ ] **R Several repositories.** The compilers `bootstrap` and `tsootr` share the standard library, the examples, the tests and the documentation, each in a repository of its own, as git submodules. Links between repositories are full addresses, and a check looks them up. Nothing changes in how the compiler works. (M)
+- [x] **R Several repositories.** The compilers `bootstrap` and `tsootr` share the standard library, the examples, the tests and the documentation, each in a repository of its own, as git submodules. Links between repositories are full addresses, and a check looks them up. Nothing changes in how the compiler works. (M)
 - [ ] **S6 Packages in a local directory.** `[dependencies]` is read, but the code of a dependency isn't loaded. Dependencies with a path work, for checking, running, building and testing. The C libraries, the embedded files and the tests of a dependency work too. Versions and downloads are later. (M)
-- [ ] **S7 CI.** One recorded run on GitHub passes. (S)
+- [x] **S7 CI.** One recorded run on GitHub passes. (S)
+  - Done: the first run of the repository `bootstrap`, on 26 December 2026, in 13 minutes.
 - [ ] **S8 The same source gives the same program.** Two builds of one package in different folders give the same bytes, and CI compares them. With `--strip` this holds today for a small program. Without it, the debug information contains the path of the folder. A choice is made between a path relative to the package and an option of `tsootr build`. (S)
 
 **Exit criteria:**
@@ -67,7 +68,7 @@ The *core* is the grammar, types, memory, errors, traits and generics, capabilit
 - [ ] the list "Not represented yet" is empty;
 - [ ] no attribute and no setting is accepted without an effect, except the clause of `main`, which waits for B9;
 - [ ] two builds in different folders give the same program;
-- [ ] CI passes.
+- [x] CI passes.
 
 ## Stage G: a real program as a test
 
@@ -75,7 +76,8 @@ An emulator is written in Tsootr, to find what is wrong or missing before the fr
 
 E0 to E2 need no window, no C and no other package, so they can begin after R, before S6 is done. E3 begins after S6. S7 and S8 run in between. Stage B begins after the review of E5, and the freeze waits for the findings.
 
-- [ ] **E0 CHIP-8.** The machine with about 35 instructions, in `examples/projects/chip8`. It draws in the terminal and takes its keys from a recording. (S)
+- [x] **E0 CHIP-8.** The machine with about 35 instructions, in `examples/projects/chip8`. It draws in the terminal and takes its keys from a recording. (S)
+  - Done: it passes the public test programs, and comes with a small game of its own. [What it showed](emulator-findings.md) about Tsootr.
 - [ ] **E1 The processor of the Game Boy.** Instructions, memory, timers and interrupts. The public tests for single instructions pass. (M)
 - [ ] **E2 The picture.** Background, window and objects at 160×144. The public test picture is equal, point by point. (M)
 - [ ] **E3 Window and keys.** A package calls SDL3, which is written in C, and has a fake for tests. A game can be controlled. (M)

@@ -219,8 +219,33 @@ impl<'a, 't> Lowerer<'a, 't> {
     }
 
     /// A call whose result type is known.
-    pub(super) fn call_as(&mut self, callee: Callee, args: Vec<Arg>, ty: Ty) -> ValueId {
+    pub(super) fn call_as(&mut self, callee: Callee, mut args: Vec<Arg>, ty: Ty) -> ValueId {
+        self.copy_plain(&mut args);
         self.guarded(Op::Call(Box::new(callee), args), ty)
+    }
+
+    /// Copies the plain values that a call reads from what it also changes,
+    /// as in `self.set(self.n)`.
+    fn copy_plain(&mut self, args: &mut [Arg]) {
+        let changed = args.iter().filter_map(|a| match a {
+            Arg::Mut(p) => Some(p.clone()),
+            _ => None,
+        });
+        let changed: Vec<Place> = changed.collect();
+        // Two items of a list may be the same one.
+        let same =
+            |a: &Proj, b: &Proj| a == b || matches!((a, b), (Proj::Index(_), Proj::Index(_)));
+        let overlap = |a: &Place, b: &Place| {
+            a.base == b.base && a.proj.iter().zip(&b.proj).all(|(a, b)| same(a, b))
+        };
+        for a in args {
+            if let Arg::Read(p) = a
+                && changed.iter().any(|c| overlap(c, p))
+                && self.is_plain(self.b.place_ty(p))
+            {
+                *a = Arg::Lend(self.b.load(Load::Use, p.clone()));
+            }
+        }
     }
 
     /// `timeout(d) { … }`: its block is a task of a scope of its own, and

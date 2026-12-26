@@ -275,18 +275,45 @@ impl<'t> Lowerer<'_, 't> {
 
     /// The arguments in the order of the parameters; they are evaluated in
     /// the order they are written. `None` for one that is left out.
-    fn written_args(&mut self, list: Node<'t>, call: &CallFact) -> Vec<Option<Arg>> {
+    fn written_args(
+        &mut self,
+        list: Node<'t>,
+        call: &CallFact,
+        recv: Option<&Arg>,
+    ) -> Vec<Option<Arg>> {
+        let nodes = self.arg_nodes(list);
+        // The variables that the call changes.
+        let mut changed: Vec<Option<LocalId>> = Vec::new();
+        if let Some(Arg::Mut(p)) = recv
+            && let Base::Local(l) = p.base
+        {
+            changed.push(Some(l));
+        }
+        for (e, i) in nodes.iter().zip(&call.args) {
+            if call.params[*i as usize].0 == Convention::Mut {
+                let l = self.variable_of(*e);
+                changed.push(l);
+            }
+        }
         let mut out: Vec<Option<Arg>> = vec![None; call.params.len()];
-        for (e, i) in self.arg_nodes(list).into_iter().zip(&call.args) {
+        for (e, i) in nodes.into_iter().zip(&call.args) {
             let (conv, ty) = call.params[*i as usize];
             let ty = self.known(e, ty);
-            out[*i as usize] = Some(self.pass(e, conv, ty));
+            let part = conv == Convention::Read
+                && !changed.is_empty()
+                && self
+                    .variable_of(e)
+                    .is_some_and(|l| changed.contains(&Some(l)));
+            out[*i as usize] = Some(match part {
+                true => self.lend_part(e, ty),
+                false => self.pass(e, conv, ty),
+            });
         }
         out
     }
 
     fn plain_args(&mut self, list: Node<'t>, call: &CallFact) -> Vec<Arg> {
-        self.written_args(list, call)
+        self.written_args(list, call, None)
             .into_iter()
             .flatten()
             .collect()
@@ -301,7 +328,7 @@ impl<'t> Lowerer<'_, 't> {
         u: &FnUse,
         recv: Option<Arg>,
     ) -> Vec<Arg> {
-        let written = self.written_args(list, call);
+        let written = self.written_args(list, call, recv.as_ref());
         let mut out: Vec<Arg> = recv.into_iter().filter(|_| !u.cap).collect();
         // `Trait.method(x, …)` writes the receiver as the first argument.
         let written_self = (call.recv.is_none() && !u.cap) as u32;

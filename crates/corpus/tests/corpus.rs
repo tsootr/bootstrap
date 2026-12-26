@@ -36,5 +36,5 @@ fn corpus_is_not_empty() {
         s.run > 300 && s.compile_fail > 10 && s.project_file > 30,
         "{s:?}"
     );
-    assert_eq!(s.projects, 8, "{s:?}");
+    assert_eq!(s.projects, 9, "{s:?}");
 }

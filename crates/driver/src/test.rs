@@ -179,6 +179,7 @@ fn test(args: Args) -> Result<bool, String> {
         options.root = here;
     }
     let start = Instant::now();
+    let filter = options.filter.clone();
     let mut runner = Runner::new(&db, &sources, options);
     let tests = runner.tests(Pkg::Local(0));
     let width = tests.iter().map(|t| t.name.chars().count()).max();
@@ -202,7 +203,10 @@ fn test(args: Args) -> Result<bool, String> {
             }
         }
         match all.is_empty() {
-            true => println!("no tests to run"),
+            true => match &filter {
+                Some(f) => println!("no tests to run: no name contains `{f}`"),
+                None => println!("no tests to run"),
+            },
             false => println!("\n{}", report::summary(&all, time)),
         }
     }

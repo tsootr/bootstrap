@@ -400,6 +400,10 @@ const PROGRAMS: &[(&str, &[&str])] = &[
     ("ledger", &[]),
     ("tasks", &[]),
     ("crawler", &[]),
+    (
+        "chip8",
+        &["run", "programs/catch.hex", "--frames", "300", "--last"],
+    ),
     ("logstat", &["summary"]),
     (
         "logstat",
@@ -427,8 +431,15 @@ fn access_log() -> Vec<u8> {
 fn programs() {
     let std = repo().join("std");
     let mut out = String::new();
-    for (name, args) in PROGRAMS {
+    for (name, shown) in PROGRAMS {
         let root = repo().join("examples/projects").join(name);
+        // The compiled program runs in a folder of its own.
+        let args = shown.iter().map(|a| match a.starts_with("programs/") {
+            true => root.join(a).display().to_string(),
+            false => a.to_string(),
+        });
+        let args: Vec<String> = args.collect();
+        let args: &[&str] = &args.iter().map(|a| a.as_str()).collect::<Vec<_>>();
         let (mut db, mut sources) = (Db::new(), SourceMap::new());
         comptime::install(&db);
         let std = loader::StdSource::Dir(&std);
@@ -480,7 +491,7 @@ fn programs() {
         assert_eq!(why, "", "{name}");
         out.push_str(&format!(
             "== {}: {} tests pass\n{}\n",
-            [&[*name], *args].concat().join(" "),
+            [&[*name], *shown].concat().join(" "),
             all.len(),
             wrote.0
         ));

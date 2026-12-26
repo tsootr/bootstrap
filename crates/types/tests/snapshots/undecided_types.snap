@@ -166,3 +166,10 @@ error[E0124]: no value `nope` in scope
 49 |     val n = nope(xs);
    |             ^^^^
 
+error[E0204]: `comptime` has no function `embed_str`
+  --> src/main.tsr:51:21
+   |
+51 | val TEXT = comptime.embed_str("a.txt");
+   |                     ^^^^^^^^^
+   = help: it has `embed_file` and `embed_bytes`, which read a file
+

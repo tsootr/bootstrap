@@ -60,6 +60,24 @@ ok
   /slow        no answer in 50ms, linked from /docs
 asked for /news 3 times
 
+== chip8 run programs/catch.hex --frames 300 --last: 104 tests pass
+                           █▀▀█ █▀▀█                            
+                           █  █ █  █                            
+                           ▀▀▀▀ ▀▀▀▀                            
+                                                                
+                                                                
+                                                                
+                                                                
+                                                                
+                                                                
+                                                                
+                                                                
+                                                                
+                                                                
+                                                                
+                                                                
+                         ▄  ▄▄▄▄▄▄▄▄                            
+
 == logstat summary: 16 tests pass
 requests  60
 errors    11 (18.3 %)

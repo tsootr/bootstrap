@@ -25,6 +25,9 @@ pub(crate) struct Raised {
 #[derive(Clone, Debug)]
 pub(crate) enum Waiting {
     Unhandled(Raised),
+    /// A call that fails with a type that nothing decides yet. When it stays
+    /// open, the call can't fail.
+    Open(Ty, Span),
     /// An error that the node sends out of the function `name`, whose error
     /// set is `set`.
     Propagated {
@@ -66,7 +69,9 @@ impl Checker<'_> {
     /// Whether nothing can be said about an error set.
     fn unknown_set(&self, set: Ty) -> bool {
         match self.kind(set) {
-            TyKind::Error | TyKind::Infer(_) => true,
+            TyKind::Error => true,
+            // The type of a number is one, whichever it will be.
+            TyKind::Infer(_) => self.infer.var_kind(set) == Some(VarKind::Any),
             TyKind::ErrorSet(tys) => tys.iter().any(|t| matches!(self.kind(*t), TyKind::Error)),
             _ => false,
         }
@@ -121,6 +126,21 @@ impl Checker<'_> {
                         self.unhandled_call(&r);
                     }
                 }
+                Waiting::Open(ty, span) => {
+                    let ty = self.infer.resolve(ty);
+                    if matches!(
+                        self.kind(ty),
+                        TyKind::Infer(_) | TyKind::Never | TyKind::Error
+                    ) {
+                        continue;
+                    }
+                    let shown = self.show_error(ty);
+                    let msg = "the type that this call fails with isn't known here".to_string();
+                    let d = Diagnostic::error(codes::E0218, span, msg)
+                        .note(format!("what follows says that it is `{shown}`"))
+                        .help("write the type of the variable that it comes from");
+                    self.push(d);
+                }
                 Waiting::Propagated {
                     err,
                     set,
@@ -147,6 +167,15 @@ impl Checker<'_> {
         }
     }
 
+    /// An error type as it is written in a `fails` clause.
+    fn show_error(&self, t: Ty) -> String {
+        match self.infer.var_kind(t) {
+            Some(VarKind::Int) => "Int".into(),
+            Some(VarKind::Float) => "Float".into(),
+            _ => crate::ty::display(self.db, t),
+        }
+    }
+
     pub(crate) fn show_set(&self, set: Ty) -> String {
         let members = self.infer.pool.members(self.infer.resolve(set));
         if members.is_empty() {
@@ -154,8 +183,7 @@ impl Checker<'_> {
         }
         members
             .iter()
-            .map(|t| crate::ty::display(self.db, *t))
-            .map(|s| format!("`{s}`"))
+            .map(|t| format!("`{}`", self.show_error(*t)))
             .collect::<Vec<_>>()
             .join(", ")
     }
@@ -290,11 +318,19 @@ impl Checker<'_> {
             format!("{shown} isn't in the error set of `{name}`"),
         );
         d = if set.is_empty() {
+            let error = self.lang_trait("Error", &[]);
+            // A type of the package can become an error.
+            let own =
+                matches!(self.kind(err), TyKind::Adt(item, _) if item.pkg != resolve::Pkg::Std);
+            let allowed = own
+                || self.infer.pool.of_param(err)
+                || error.is_none_or(|e| self.implements(err, e) == Answer::Yes);
             d.note(format!("`{name}` has no `fails` clause, so it can't fail"))
-                .help(format!(
-                    "add `fails {}` to `{name}`",
-                    crate::ty::display(self.db, err)
-                ))
+                .help(match allowed {
+                    true => format!("add `fails {}` to `{name}`", self.show_error(err)),
+                    // No `fails` clause can name this type.
+                    false => "handle it with `catch`".into(),
+                })
         } else if fits.len() > 1 {
             let list: Vec<String> = fits.iter().map(|t| self.show(*t)).collect();
             d.note(format!("it can be {}", list.join(" or ")))
@@ -798,12 +834,13 @@ impl Checker<'_> {
 
     /// The error set of a function type, made concrete for a call: a
     /// variable left free means the call can't fail.
-    pub(crate) fn call_fails(&mut self, fails: Ty) -> Ty {
+    pub(crate) fn call_fails(&mut self, fails: Ty, span: Span) -> Ty {
         let f = self.infer.resolve(fails);
         let f = self.normalize(f);
         if let TyKind::Infer(_) = self.kind(f)
             && self.infer.var_kind(f) == Some(VarKind::Any)
         {
+            self.waiting.push(Waiting::Open(f, span));
             return Ty::ERROR;
         }
         f

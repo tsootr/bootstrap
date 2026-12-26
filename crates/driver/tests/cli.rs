@@ -646,7 +646,10 @@ fn test_runs_the_package() {
         "{lir}"
     );
     let (code, out, _) = tsootr_test(&dir, &["none of them"]);
-    assert_eq!((code, out.as_str()), (0, "no tests to run\n"));
+    assert_eq!(
+        (code, out.as_str()),
+        (0, "no tests to run: no name contains `none of them`\n")
+    );
     let (code, out, err) = tsootr_test(&dir, &["--json", "bad"]);
     assert_eq!((code, err.as_str()), (1, ""), "{out}");
     assert!(

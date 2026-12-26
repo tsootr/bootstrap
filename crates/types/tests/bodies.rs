@@ -1006,6 +1006,7 @@ fn other() -> () {
     val xs = [];
     val n = nope(xs);
 }
+val TEXT = comptime.embed_str("a.txt");
 "#;
     assert_snapshot!("undecided_types", check(bad));
     // What follows decides the type.
@@ -1729,4 +1730,25 @@ fn operators_on_an_open_type() {
         out += "----\n";
     }
     assert_snapshot!("operators_on_an_open_type", out);
+}
+
+/// A call whose error type is the type of one of its arguments.
+#[test]
+fn open_error_types() {
+    let head = "fn g<E>(own e: E) -> () fails E { fail e; }\n";
+    let bad = r#"fn number() -> () { g(1.5); }
+fn sent() -> () { try g(1); }
+fn later() -> () {
+    mut xs = [];
+    if xs.pop() is some(x) { g(x) catch e {}; }
+    xs.push(1);
+}
+"#;
+    assert_snapshot!("open_error_types", check(&format!("{head}{bad}")));
+    let good = r#"fn number() -> () with Stdio {
+    g(1.5) catch e { println("{e}"); };
+    g(1) catch e { val b: Byte = e; println("{b}"); };
+}
+"#;
+    assert_eq!(check(&format!("{head}{good}")), "");
 }

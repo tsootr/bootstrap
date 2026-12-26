@@ -164,6 +164,31 @@ impl<'t> Lowerer<'_, 't> {
         Arg::ReadAs(place, list)
     }
 
+    /// `n`, a part of a variable that the same call changes. A plain value
+    /// that a `subscript` lends is copied, and the access ends before the
+    /// call.
+    pub(super) fn lend_part(&mut self, n: Node<'t>, want: Ty) -> Arg {
+        let mark = self.open();
+        match self.lend(n, want) {
+            Arg::Read(p) if self.entries.len() > mark && self.is_plain(want) => {
+                let v = self.b.load(Load::Use, p);
+                self.close(mark);
+                Arg::Lend(v)
+            }
+            arg => arg,
+        }
+    }
+
+    /// The variable that the place `n` is a part of.
+    pub(super) fn variable_of(&mut self, n: Node<'t>) -> Option<LocalId> {
+        let n = strip(n);
+        match (n.kind(), exprs(n).first()) {
+            (K::FIELD_EXPR | K::INDEX_EXPR | K::PREFIX_EXPR, Some(e)) => self.variable_of(*e),
+            (K::NAME_REF, _) if self.def(n).is_none() => self.lookup(n.text().trim(), false),
+            _ => None,
+        }
+    }
+
     /// `n` passed as `conv` says.
     pub(super) fn pass(&mut self, n: Node<'t>, conv: Convention, want: Ty) -> Arg {
         match conv {

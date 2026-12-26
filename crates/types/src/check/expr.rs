@@ -2525,7 +2525,7 @@ impl Checker<'_> {
                 }
                 self.call_bounds(&sig, &map, &extra, &from, &name, span);
                 let fails = subst(&self.infer.pool, sig.fails, &map);
-                let fails = self.call_fails(fails);
+                let fails = self.call_fails(fails, span);
                 self.raise(fails, span, &name);
                 let recv = sig.receiver.map(Convention::from);
                 self.note_call(node, def, recv, given, &params, ret);
@@ -2630,7 +2630,7 @@ impl Checker<'_> {
                         .collect();
                     let given = self.match_args(&ps, args, "the function", span);
                     let name = callee.text().trim().to_string();
-                    let fails = self.call_fails(fails);
+                    let fails = self.call_fails(fails, span);
                     self.raise(fails, span, &name);
                     self.note_call(node, def, None, given, &ps, ret);
                     self.note_fails(fails);

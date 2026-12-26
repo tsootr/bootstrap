@@ -23,6 +23,8 @@ pub(crate) struct Open {
 enum What {
     /// `.Red` where no type is expected.
     Variant(Rc<str>),
+    /// `comptime.name`, which looks like a variant.
+    Comptime(Rc<str>),
     /// `x.name`, `x + …`, `x[0]` or `x()`, where the type of `x` is open: which
     /// value that is, as in "before `.name`".
     Value(Rc<str>),
@@ -66,7 +68,13 @@ impl Checker<'_> {
         self.args_as(args, None);
         self.open.truncate(inside);
         let ty = self.infer.fresh(VarKind::Any);
-        self.note_open(What::Variant(name.into()), span, span.hi, ty);
+        // The names of functions are written in lower case.
+        let function = self.compiling && name.starts_with(char::is_lowercase);
+        let what = match function {
+            true => What::Comptime(name.into()),
+            false => What::Variant(name.into()),
+        };
+        self.note_open(what, span, span.hi, ty);
         ty
     }
 
@@ -155,7 +163,9 @@ impl Checker<'_> {
         // Names first, as they can be given a type. Then in the order in
         // which the values are computed: `[]` before `f([])`.
         open.sort_by_key(|o| match &o.what {
-            What::Variant(_) | What::Value(_) | What::Pattern => (0, o.span.lo, 0),
+            What::Variant(_) | What::Comptime(_) | What::Value(_) | What::Pattern => {
+                (0, o.span.lo, 0)
+            }
             What::Param(_) => (1, o.span.lo, 0),
             What::Variable(_) => (2, o.span.lo, 0),
             What::Argument { .. } => (3, o.end, 0),
@@ -168,7 +178,7 @@ impl Checker<'_> {
             let ty = self.infer.resolve(ty);
             let mut vars = Vec::new();
             self.infer.pool.variables(ty, &mut vars);
-            let variant = matches!(o.what, What::Variant(_));
+            let variant = matches!(o.what, What::Variant(_) | What::Comptime(_));
             if !variant && vars.iter().all(|v| reported.contains(v)) {
                 continue;
             }
@@ -182,6 +192,11 @@ impl Checker<'_> {
             let d = |msg: String| Diagnostic::error(codes::E0218, o.span, msg);
             let d = match o.what {
                 What::Value(_) | What::Pattern => continue,
+                What::Comptime(name) => {
+                    let msg = format!("`comptime` has no function `{name}`");
+                    Diagnostic::error(codes::E0204, o.span, msg)
+                        .help("it has `embed_file` and `embed_bytes`, which read a file")
+                }
                 What::Variant(name) => d(format!("nothing says which enum `.{name}` belongs to"))
                     .help(format!(
                         "write the enum before the dot: `Color.{name}`, for example"

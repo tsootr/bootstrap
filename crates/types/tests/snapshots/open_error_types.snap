@@ -1,0 +1,23 @@
+error[E0701]: unhandled failure: `g` fails with `Float`
+  --> src/main.tsr:2:21
+   |
+ 2 | fn number() -> () { g(1.5); }
+   |                     ^
+   = help: mark the call with `try`, or handle the error with `catch`
+
+error[E0702]: an integer literal isn't in the error set of `sent`
+  --> src/main.tsr:3:19
+   |
+ 3 | fn sent() -> () { try g(1); }
+   |                   ^^^^^^^^
+   = help: handle it with `catch`
+   = note: `sent` has no `fails` clause, so it can't fail
+
+error[E0218]: the type that this call fails with isn't known here
+  --> src/main.tsr:6:30
+   |
+ 6 |     if xs.pop() is some(x) { g(x) catch e {}; }
+   |                              ^
+   = help: write the type of the variable that it comes from
+   = note: what follows says that it is `Int`
+
