@@ -86,14 +86,19 @@ The package also has to write the two numbers at `sys.stack_limit()`. The refere
 
 ## 4. Registers
 
-A device is a `@repr(C)` struct of registers. Each has a type that says what is allowed: `ReadOnly32`, `WriteOnly32` or `Register32`, and the same for 8, 16 and 64 bits. `get` and `set` are volatile. One `@system` line per device says at which address it is, and everything after it is ordinary code. Ports of the processor get the same form.
+A device is a `@repr(C)` struct of registers. Each has a type that says what is allowed: `ReadOnly32`, `WriteOnly32` or `Register32`, and the same for 8, 16 and 64 bits. `get` and `set` are volatile. One `@system` line per device, `Device<Uart>.at(address)`, says where it is, and everything after it is ordinary code. Ports of the processor are `Port8`, `Port16` and `Port32`, made in the same way.
+
+Reading can change a device, so `get` needs a `mut` register too. A struct with `@repr(C)` can't have type parameters, so the package has 12 types of registers that differ only in their size and rights.
 
 ## 5. Page tables
 
 - `Frame` owns a page of physical memory. It can't be copied.
 - `space.map(at, frame, rights)` takes the `Frame`, and `space.unmap(at)` gives it back, after the processor has forgotten the old address.
 - Only the lower half of the addresses can be mapped this way, so ordinary code can't take the kernel's own memory away.
-- Physical and virtual addresses are different types.
+- The space has the tables in between. It gives them back when it is destroyed, with every page that is still mapped. If the processor uses the space at that moment, it goes back to the kernel's own table first.
+- The first `@system` call says what a kernel promises: it is in the upper half, with a window to all physical memory. A program in the lower half can't use this.
+- Addresses are plain numbers. Two types for physical and virtual ones, as planned, weren't needed: ordinary code gets a physical address only from `frame.address()`, and no function that it can call takes one.
+- `Machine` stands for the processor, as `Cpu` does for the locks. A test on Linux pretends one, and looks addresses up in the tables itself.
 
 ## 6. A buffer that belongs to an operation
 
@@ -123,7 +128,7 @@ If a limit isn't kept, the report says so, and the review decides.
 1. `lend_at`, with its rule in the reference and `--sys-check` (small). Built.
 2. the table and the queue (small). Built.
 3. `Once`, `Held` and the switch between tasks (medium). Built.
-4. registers and page tables (medium)
+4. registers and page tables (medium). Built.
 5. the buffer, the program that boots, the measurements and the report (medium)
 
 Each step ends with tests and a commit.

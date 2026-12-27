@@ -75,7 +75,7 @@ impl Dir {
         std::fs::create_dir_all(dir.join("src")).unwrap();
         let d = Dir(dir.canonicalize().unwrap());
         let mut manifest = MANIFEST.to_string();
-        if program == "flows.tsr" {
+        if ["flows.tsr", "pages.tsr"].contains(&program) {
             copy(
                 &base::folders::repo().join("examples/projects/kernel"),
                 &d.0.join("kernel"),
@@ -255,6 +255,21 @@ fn flows() {
 /// How often to boot the same program.
 fn boots() -> u32 {
     std::env::var("TSOOTR_BOOTS").map_or(12, |n| n.parse().expect("a number"))
+}
+
+/// The clock of the computer, and pages that its processor looks up. It refuses
+/// what a page doesn't allow.
+#[test]
+fn devices_and_pages() {
+    let d = Dir::new("pages", "pages.tsr", HIGH);
+    let ends = std::thread::scope(|s| {
+        let runs = [0, 1, 2, 3].map(|n| {
+            let d = &d;
+            s.spawn(move || format!("== {n}\n{}", d.boot(Start::With(n))))
+        });
+        runs.map(|r| r.join().unwrap()).concat()
+    });
+    assert_snapshot!("boot_pages", ends);
 }
 
 /// Boots a loader so often. It has to write `expected` each time.
