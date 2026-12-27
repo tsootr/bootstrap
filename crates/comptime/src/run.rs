@@ -1173,14 +1173,15 @@ impl<'a> Machine<'a> {
                 let Some(n) = len.map(|n| n as usize) else {
                     return internal("the length of an array isn't known");
                 };
-                if self.info(ty(*a)).works {
+                let v = self.take(code, *a);
+                let bare = matches!(&v, Value::Enum(_, vs) if vs.is_empty());
+                if !bare && self.info(ty(*a)).works {
                     return Err(Stop::Fault(Fault::Unsupported(
                         "repeating a value whose copies run code".into(),
                         Some(i.span),
                     )));
                 }
                 self.make_room(n.checked_mul(size_of::<Value>()))?;
-                let v = self.take(code, *a);
                 Value::Many(vec![v; n])
             }
             Op::Concat(vs) => {

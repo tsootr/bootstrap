@@ -1,4 +1,4 @@
-312 passed, 197 failed; 283 ran, 126 compared
+313 passed, 197 failed; 284 ran, 126 compared
 
 docs/book/02-basics.md, block 4
   error[E1206]: no module `std/math` in the standard library

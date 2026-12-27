@@ -102,7 +102,7 @@ A method of an `impl` with a `with` clause takes capabilities from its value. It
 | `letgo p` | lets go of the implementations that the value in `p` keeps, after its parts were moved out or destroyed one by one |
 | `tag p` | the number of the variant that a place holds |
 | `make (…)`, `make (some) (…)` | builds a struct, tuple, array or list, or a variant of an enum. `make (…) with Stdio` also stores the current implementation of `Stdio` in the value; the type decides which capabilities a value keeps |
-| `repeat v` | an array with the same value in every element |
+| `repeat v` | an array with the same value in every element: a plain one, or a variant without fields, such as `none` |
 | `concat (…)` | a string made of the given strings |
 | `widen v` | an error, or a set of errors, as a member of a larger error set |
 | `dyn v` | a value as a value of a trait type, such as `Shape` |

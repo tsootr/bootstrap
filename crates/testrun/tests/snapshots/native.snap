@@ -1,4 +1,4 @@
-240 the same, 0 not supported
+241 the same, 0 not supported
 
 docs/book/01-getting-started.md, block 1
 docs/book/01-getting-started.md, block 2
@@ -128,6 +128,7 @@ docs/book/18-writing-libraries.md, block 1
 docs/book/18-writing-libraries.md, block 2
 docs/book/18-writing-libraries.md, block 3
 docs/reference/capabilities.md, block 1
+docs/reference/expressions.md, block 2
 docs/reference/functions.md, block 1
 docs/reference/operators.md, block 1
 docs/reference/operators.md, block 2

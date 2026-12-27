@@ -19,3 +19,37 @@ error[E0604]: `fn() -> _` doesn't implement `Copy`
    |              ^^^^^^^^^
    = note: `[value; count]` holds copies of the value
 
+error[E0604]: `Option<Once>` doesn't implement `Copy`
+  --> src/main.tsr:13:14
+   |
+13 |     val g = [f; 3];
+   |              ^
+   = note: `[value; count]` holds copies of the value
+
+error[E0604]: `Option<Once>` doesn't implement `Copy`
+  --> src/main.tsr:14:33
+   |
+14 |     val h: [Option<Once>; 1] = [some(Once { n: 1 }); 1];
+   |                                 ^^^^^^^^^^^^^^^^^^^
+   = note: `[value; count]` holds copies of the value
+
+error[E0604]: `Option<Option<Once>>` doesn't implement `Copy`
+  --> src/main.tsr:15:41
+   |
+15 |     val i: [Option<Option<Once>>; 2] = [some(none); 2];
+   |                                         ^^^^^^^^^^
+   = note: `[value; count]` holds copies of the value
+
+error[E0604]: `Option<Once>` doesn't implement `Copy`
+  --> src/main.tsr:16:33
+   |
+16 |     val j: [Option<Once>; 2] = [(none); 2];
+   |                                 ^^^^^^
+   = note: `[value; count]` holds copies of the value
+
+error[E0201]: expected `Int`, found `Option<_>`
+  --> src/main.tsr:17:24
+   |
+17 |     val k: [Int; 2] = [none; 2];
+   |                        ^^^^
+

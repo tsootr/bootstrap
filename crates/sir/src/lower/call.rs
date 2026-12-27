@@ -559,7 +559,7 @@ impl<'t> Lowerer<'_, 't> {
             let TyKind::Array(_, len) = self.pool.kind(ty) else {
                 return self.b.unit();
             };
-            let value = match self.is_plain(item_ty) {
+            let value = match self.is_plain(item_ty) || types::check::is_none(items[0]) {
                 true => Arg::Own(self.expr(items[0], item_ty)),
                 false => self.lend(items[0], item_ty),
             };

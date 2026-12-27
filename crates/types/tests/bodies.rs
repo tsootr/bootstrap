@@ -724,7 +724,15 @@ fn main() -> () {
     val b = [[1]; 3];
     val c = [Once { n: 1 }; 3];
     val d = [fn() => 1; 3];
+    val e: [Option<Once>; 3] = [none; 3];
+    val f: Option<Once> = none;
+    val g = [f; 3];
+    val h: [Option<Once>; 1] = [some(Once { n: 1 }); 1];
+    val i: [Option<Option<Once>>; 2] = [some(none); 2];
+    val j: [Option<Once>; 2] = [(none); 2];
+    val k: [Int; 2] = [none; 2];
 }
+fn places<T, comptime N: Int>() -> [Option<T>; N] => [none; N];
 "#;
     assert_snapshot!("repeated_values", check(main));
 }

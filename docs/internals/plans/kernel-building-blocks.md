@@ -31,8 +31,19 @@ pub fn lend_at<T, R, E: Error>(at: PtrMut<T>, f: fn(mut T) -> R fails E) -> R fa
 `Table<T, N>` has room for `N` entries and needs no memory of its own. `add` gives an `Id<T>`, a number that is copied freely. `table[id]` lends the entry. Queues and linked structures store an `Id` where C has an address.
 
 - An `Id` has a type, so the number of a task isn't one of a page.
-- It contains the age of its place. After `remove`, an old `Id` is noticed: `table[id]` panics, and `table.get(id)` gives `none`.
-- No system code.
+- It contains the age of its place. After `remove`, an old `Id` is noticed: `table[id]` panics, `table.has(id)` is `false`, and `table.remove(id)` gives `none`. A function that gives the entry or `none` would have to store a borrow, so there is none.
+- No system code, and no memory from the heap. For this, `[none; N]` now works for every type ([expressions](https://github.com/tsootr/reference/blob/main/expressions.md#arrays-of-one-value)).
+- `Queue<T, N>` keeps entries in the order in which they were added, such as the tasks that are ready. An entry can leave it from the middle.
+
+One turn takes the first task out of the queue, changes it, and adds it at the end. The fastest of three runs, before stage O:
+
+| Work in one turn | Addresses | Table, one lookup | Table, a lookup for each addition |
+|---|---|---|---|
+| none | 21 ns | 74 ns | 74 ns |
+| 20 additions | 59 ns | 112 ns | 329 ns |
+| 200 additions | 417 ns | 463 ns | 2,606 ns |
+
+So the limit of 10 % isn't kept here. An entry should be looked up once and then lent, not looked up for each access.
 
 ## 3. A value that exists once, and its lock
 
@@ -86,7 +97,7 @@ If a limit isn't kept, the report says so, and the review decides.
 ## The order
 
 1. `lend_at`, with its rule in the reference and `--sys-check` (small). Built.
-2. the table (small)
+2. the table and the queue (small). Built.
 3. `Once`, `Held` and the switch between tasks (medium)
 4. registers and page tables (medium)
 5. the buffer, the program that boots, the measurements and the report (medium)

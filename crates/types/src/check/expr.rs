@@ -146,6 +146,11 @@ pub(crate) fn op_token(node: Node) -> Option<syntax::Token> {
     })
 }
 
+/// Whether this is the literal `none`. `[none; count]` needs no copies.
+pub fn is_none(node: Node) -> bool {
+    node.kind() == K::LITERAL && op_token(node).is_some_and(|t| t.kind() == K::NONE_KW)
+}
+
 /// The prelude type that a literal has when nothing else is expected.
 fn natural_type(node: Node) -> Option<&'static str> {
     match node.kind() {
@@ -3289,11 +3294,13 @@ impl Checker<'_> {
                 self.push(d);
                 return Ty::ERROR;
             }
-            self.require_copy(
-                elem,
-                self.span(*value),
-                "`[value; count]` holds copies of the value",
-            );
+            if !is_none(*value) {
+                self.require_copy(
+                    elem,
+                    self.span(*value),
+                    "`[value; count]` holds copies of the value",
+                );
+            }
             return self.intern(TyKind::Array(elem, len));
         }
         if expected.is_some_and(|e| self.kind(e) == TyKind::Error) {

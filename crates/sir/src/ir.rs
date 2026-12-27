@@ -329,7 +329,8 @@ pub enum Op {
     /// Builds a struct, a tuple, an array or a list from all its parts, in
     /// order.
     Make(Vec<ValueId>),
-    /// Builds an array whose items are all copies of one value.
+    /// Builds an array whose items are all copies of one value: a plain one,
+    /// or a variant without fields (`Function::is_bare_variant`).
     Repeat(ValueId),
     /// Joins pieces of text into one: an interpolated string.
     Concat(Vec<ValueId>),
@@ -931,6 +932,15 @@ pub fn iterator_method(f: &FnRef) -> Option<&Rc<str>> {
 }
 
 impl Function {
+    /// Whether the value is a variant without fields, such as `none`. It owns
+    /// nothing, whatever its type is.
+    pub fn is_bare_variant(&self, v: ValueId) -> bool {
+        let mut insts = self.blocks.iter().flat_map(|b| &b.insts);
+        insts
+            .find(|i| i.result == Some(v))
+            .is_some_and(|i| matches!(i.op.inner(), Op::MakeVariant(_, vs) if vs.is_empty()))
+    }
+
     /// The blocks that only a panic or the report of a contract gets to, by
     /// their number.
     pub fn rare_blocks(&self) -> Vec<bool> {

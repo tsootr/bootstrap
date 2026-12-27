@@ -73,6 +73,9 @@ pub(crate) fn interrupts(db: &Db, mono: &mono::Program, p: &Program) -> Vec<Diag
     c.out
 }
 
+/// What `--sys-check` calls instead of `allocate`.
+const CHECKED_ALLOCATE: &str = "std/runtime.checked_allocate";
+
 /// A function that another one calls, or whose value it uses.
 type Edge = (FuncId, Option<Span>);
 
@@ -135,6 +138,13 @@ impl<'a> Check<'a> {
                 .is_some_and(|f| f.code.f.result == Ty::NEVER)
     }
 
+    /// Whether the function belongs to `--sys-check`. The memory that it needs
+    /// for itself doesn't count: the answer is the same without the option.
+    fn only_checks(&self, id: FuncId) -> bool {
+        let name = &*self.p.funcs[id].name;
+        name.starts_with("std/runtime.checked_") && name != CHECKED_ALLOCATE
+    }
+
     fn edges(&mut self, id: FuncId) -> Vec<Edge> {
         if let Some(e) = self.edges.get(&id) {
             return e.clone();
@@ -176,7 +186,7 @@ impl<'a> Check<'a> {
             };
             out.push((to, at));
         }
-        out.retain(|(f, _)| !self.ends(*f) && !is_list(p, id, *f));
+        out.retain(|(f, _)| !self.ends(*f) && !self.only_checks(*f) && !is_list(p, id, *f));
         self.edges.insert(id, out.clone());
         out
     }
@@ -191,7 +201,8 @@ impl<'a> Check<'a> {
         while n < seen.len() && !found {
             let f = seen[n];
             n += 1;
-            found = self.p.funcs[f].name == "std/runtime.allocate";
+            let name = &*self.p.funcs[f].name;
+            found = name == "std/runtime.allocate" || name == CHECKED_ALLOCATE;
             for (to, _) in self.edges(f) {
                 if !self.is_own(to) && !seen.contains(&to) {
                     seen.push(to);

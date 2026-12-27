@@ -51,6 +51,12 @@ fn refused() {
         shown.replacen("[\"build\"]", "", 1),
         p.tsootr(&["run"]).replacen("[\"run\"]", "", 1)
     );
+    // The memory that the check needs for itself doesn't count.
+    assert_eq!(
+        shown.replacen("[\"build\"]", "", 1),
+        p.tsootr(&["run", "--sys-check"])
+            .replacen("[\"run\", \"--sys-check\"]", "", 1)
+    );
     assert_snapshot!("no_alloc_refused", shown);
 }
 

@@ -1593,7 +1593,7 @@ impl Lower<'_, '_, '_> {
                 let Some(r) = i.result else { return Ok(()) };
                 let layout = self.layout(ty(r))?;
                 let of = ty(*v);
-                if self.drop_id(of)?.is_some() {
+                if self.drop_id(of)?.is_some() && !sir.is_bare_variant(*v) {
                     return self.refuse("`[value; count]` of a value with an owner");
                 }
                 let (Loc::Mem(to), from) = (self.place_for(sir, r)?, self.loc(*v)?) else {
