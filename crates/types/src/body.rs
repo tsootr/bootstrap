@@ -433,6 +433,9 @@ fn check_item(cx: &Ctx, node: Node, out: &mut BodyResult) {
                 merge(out, c.check_invariant(&item, node));
             }
             cx.field_defaults(node, out);
+            if let Some(item) = cx.item(node) {
+                crate::layout::check(db, file, node, &item, &mut out.diagnostics);
+            }
         }
         SyntaxKind::IMPL_DECL => check_impl(cx, node, out),
         SyntaxKind::DERIVE_DECL => crate::derives::check_derive_decl(cx, node, out),

@@ -82,25 +82,25 @@ error[E1305]: the value of `T` depends on itself
    |              ^^^^^^^^^^^^
 
 == lengths
-error[E0201]: a length can't be negative, and `NEGATIVE` is -1
+error[E0410]: a length can't be negative, and `NEGATIVE` is -1
   --> test.tsr:7:24
    |
  7 | fn written(a: Row<Int, NEGATIVE>, b: [Int; NEGATIVE]) -> () {}
    |                        ^^^^^^^^
 
-error[E0201]: a length can't be negative, and `NEGATIVE` is -1
+error[E0410]: a length can't be negative, and `NEGATIVE` is -1
   --> test.tsr:7:44
    |
  7 | fn written(a: Row<Int, NEGATIVE>, b: [Int; NEGATIVE]) -> () {}
    |                                            ^^^^^^^^
 
-error[E0201]: a length can't be negative, and `COMPUTED` is -3
+error[E0410]: a length can't be negative, and `COMPUTED` is -3
   --> test.tsr:8:25
    |
  8 | fn computed(a: Row<Int, COMPUTED>) -> () {}
    |                         ^^^^^^^^
 
-error[E0201]: a length can't be negative, and `NEGATIVE` is -1
+error[E0410]: a length can't be negative, and `NEGATIVE` is -1
   --> test.tsr:10:35
    |
 10 | fn main() -> () { val a: Row<Int, NEGATIVE> = Row { cells: [] }; }

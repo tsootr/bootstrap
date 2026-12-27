@@ -186,7 +186,7 @@ impl Layouts {
         match pool(db).kind(ty) {
             TyKind::Never => return Ok(Layout::of(0, 1)),
             // Two halves in memory, the lower one first.
-            TyKind::Scalar(s) if is_wide(s) => return Ok(Layout::of(16, 8)),
+            TyKind::Scalar(s) if is_wide(s) => return Ok(Layout::of(16, 16)),
             TyKind::Scalar(s) => {
                 kind(s).ok_or_else(shown)?;
                 return Ok(Layout {
@@ -207,6 +207,17 @@ impl Layouts {
             TyKind::Dyn(_) | TyKind::Fn(..) => return Ok(Layout::of(16, 8)),
             TyKind::ErrorSet(_) | TyKind::Tuple(_) | TyKind::Adt(..) => {}
             _ => return Err(shown()),
+        }
+        if types::layout::form(db, ty).is_some() {
+            let all = types::layout::fixed(db, ty).map_err(|_| shown())?;
+            // Offsets are 32-bit numbers with a sign.
+            if all.size >= 1 << 30 {
+                return Err(shown());
+            }
+            return Ok(Layout {
+                fields: all.fields.iter().map(|at| *at as u32).collect(),
+                ..Layout::of(all.size as u32, all.align as u32)
+            });
         }
         if let Some(fs) = fields(db, ty) {
             let tys: Vec<Ty> = fs.iter().map(|f| f.1).collect();

@@ -20,9 +20,10 @@ The layout of a type is its size, its alignment and the offset of each part. A p
 | Type | Layout |
 |---|---|
 | scalars | the size in [built-in types](https://github.com/tsootr/reference/blob/main/builtin-types.md#scalars), aligned to that size. `Bool` is 0 or 1 |
-| `Int128`, `UInt128` | 16 bytes, aligned to 8: the lower half, then the upper one |
+| `Int128`, `UInt128` | 16 bytes, aligned to 16: the lower half, then the upper one |
 | `()`, `Never` | no bytes, alignment 1 |
 | struct, tuple | the fields ordered by falling alignment; fields with the same alignment keep their order. The size is rounded up to a multiple of the largest alignment |
+| struct with `@repr(C)`, `@repr(packed)` or `@repr(C, overlay)` | what the language fixes. `types::layout` computes it, because the checker needs it for constants |
 | `[T; N]` | the elements, one after the other |
 | enum, `Option`, `Result`, error set | the number of the variant, in the smallest unsigned integer that holds it, then the fields of the variant, laid out like a struct from the first offset that suits the alignment of the whole enum |
 | `Str` | 24 bytes: the address of the text, its length in bytes, and the address of the *owner*, the counted memory that holds the text. The owner is 0 for text that is part of the program. Storing short texts inside the 24 bytes comes later (*planned*) |

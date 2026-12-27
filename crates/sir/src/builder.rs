@@ -198,6 +198,12 @@ impl<'a> Builder<'a> {
         place_ty(self.db, &self.f, place).unwrap_or(Ty::ERROR)
     }
 
+    /// Field number `i` of the struct or tuple at `place`.
+    pub fn field(&self, place: Place, i: u32) -> Place {
+        let step = field_step(self.db, self.place_ty(&place), i);
+        place.project(step)
+    }
+
     pub fn value_ty(&self, v: ValueId) -> Ty {
         self.f.values[v].ty
     }
@@ -400,5 +406,13 @@ pub fn prune(f: &mut Function) {
             t.each_block(&mut |b| *b = new[b.index()]);
         }
         f.blocks.push(block);
+    }
+}
+
+/// The step to field number `i` of a value of type `ty`.
+pub(crate) fn field_step(db: &Db, ty: Ty, i: u32) -> Proj {
+    match types::layout::is_overlay(db, ty) {
+        true => Proj::Overlay(i),
+        false => Proj::Field(i),
     }
 }

@@ -6,7 +6,7 @@
 //! same index, so queries read and extend it without recording a dependency
 //! ([`Db::shared`]).
 
-use crate::fnref::FnRef;
+use crate::fnref::{FnRef, Measure};
 use crate::signature::Receiver;
 use base::hash::FastMap;
 use db::{Db, StableHash, StableHasher};
@@ -383,6 +383,27 @@ impl TyPool {
         }
     }
 
+    /// Whether `ty` or a part of it depends on a type parameter.
+    pub fn has_param(&self, ty: Ty) -> bool {
+        let any = |ts: &[Ty]| ts.iter().any(|t| self.has_param(*t));
+        match self.kind(ty) {
+            TyKind::Param(_) | TyKind::SelfTy => true,
+            TyKind::Array(t, n) => self.has_param(t) || self.has_param(n),
+            TyKind::Is(t) | TyKind::Given(_, t) | TyKind::Assoc(t, _) => self.has_param(t),
+            TyKind::Tuple(ts) | TyKind::ErrorSet(ts) | TyKind::Dyn(ts) => any(&ts),
+            TyKind::Adt(_, ts) | TyKind::Trait(_, ts) => any(&ts),
+            TyKind::Fn(ps, r, f) => {
+                ps.iter().any(|p| self.has_param(p.1)) || self.has_param(r) || self.has_param(f)
+            }
+            TyKind::Error
+            | TyKind::Infer(_)
+            | TyKind::Value(_)
+            | TyKind::Later(_)
+            | TyKind::Never
+            | TyKind::Scalar(_) => false,
+        }
+    }
+
     /// Whether part of `ty` is still to be inferred, or has an error.
     pub fn is_open(&self, ty: Ty) -> bool {
         let any = |ts: &[Ty]| ts.iter().any(|t| self.is_open(*t));
@@ -552,6 +573,16 @@ fn write_ty(pool: &TyPool, ty: Ty, out: &mut String) {
         }
         TyKind::Value(v) => out.push_str(&v.to_string()),
         TyKind::Later(FnRef::Const(i)) => out.push_str(&i.name),
+        TyKind::Later(FnRef::Layout { what, of }) => {
+            let (name, field) = match &what {
+                Measure::Size => ("size_of", String::new()),
+                Measure::Align => ("align_of", String::new()),
+                Measure::Offset(f) => ("offset_of", format!("{f:?}")),
+            };
+            out.push_str(&format!("sys.{name}<"));
+            write_ty(pool, of, out);
+            out.push_str(&format!(">({field})"));
+        }
         TyKind::Later(_) => out.push_str("comptime _"),
         TyKind::Adt(item, args) | TyKind::Trait(item, args) => {
             out.push_str(&item.name);

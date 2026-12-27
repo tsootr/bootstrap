@@ -1,0 +1,89 @@
+//! Every wrong use, except those that hide others.
+
+import std/sys;
+
+enum Color { Red, Green }
+
+struct Free { a: Int }
+
+@repr(C)
+struct Fields { t: (Int, Int), c: Color, s: Str, l: Duration, o: Option<Int>, f: Free }
+
+@repr(C)
+struct Generic<T> { x: T }
+
+@repr(C)
+enum OfEnum { X }
+
+@repr(C, packed)
+struct Both { a: Int }
+
+@repr(overlay)
+struct Alone { a: Int }
+
+@repr(C)
+struct Closes { a: Int }
+
+impl Drop for Closes {
+    fn drop(mut self) -> () {}
+}
+
+@repr(C)
+struct Around { c: [Closes; 2] }
+
+@repr(C, overlay)
+@derive(Eq)
+struct Wrong {
+    a: NoPlain,
+    b: Int,
+    invariant b > 0,
+}
+
+@repr(C, overlay)
+struct NoNames(Int, Int);
+
+@repr(C, overlay)
+@derive(Plain)
+struct Word { whole: UInt32, bytes: [Byte; 4] }
+
+@repr(C)
+struct Me { x: [Byte; sys.size_of<Me>()] }
+
+@repr(C)
+struct One { x: [Byte; sys.size_of<Two>()] }
+
+@repr(C)
+struct Two { x: [Byte; sys.size_of<One>()] }
+
+struct Lengths {
+    a: [Byte; sys.size_of<List<Int>>()],
+    b: [Byte; sys.offset_of<Word>("nope")],
+    c: [Byte; sys.offset_of<Free>("a")],
+    d: [Byte; sys.size_of<Nope>()],
+}
+
+struct OfParameter<T> { a: [Byte; sys.size_of<T>()] }
+
+fn offset<T>() -> Int => sys.offset_of<T>("a");
+
+fn main() -> () with Stdio {
+    val r = Word { whole: 1, bytes: [0; 4] };
+    println(r.whole);
+    val e = Word {};
+    val s = Word { ..e };
+    mut m = Word { whole: 1 };
+    m.whole += 1;
+    m.bytes[0] += 1;
+    m.whole = m.bytes[0].into();
+    match s {
+        Word { whole: 1, .. } => {}
+        _ => {}
+    }
+    val name = "whole";
+    println(sys.offset_of<Word>(name));
+    println(sys.offset_of<Word>("wole"));
+    println(sys.offset_of<Word>("a{1}"));
+    println(sys.offset_of<Free>("a"));
+    val g = sys.offset_of<Word>;
+    val z = [0; sys.size_of<List<Int>>()];
+}

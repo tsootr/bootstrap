@@ -136,7 +136,7 @@ fn find(db: &Db, func: &FnRef) -> Option<Found> {
             let body = facts.bodies.iter().find(|b| b.func == *func)?;
             Some(find_body(db, *file, *node, body))
         }
-        FnRef::Closure { .. } => None,
+        FnRef::Closure { .. } | FnRef::Layout { .. } => None,
         FnRef::Checked(of) | FnRef::Direct(of) => find(db, of),
         FnRef::Invariant(item) => {
             let sig = db.get::<ItemSignature>(item);

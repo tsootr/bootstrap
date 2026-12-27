@@ -79,6 +79,8 @@ pub enum Base {
 pub enum Proj {
     /// A field of a struct or a tuple, by position.
     Field(u32),
+    /// A field of a struct whose fields share their place, by position.
+    Overlay(u32),
     /// A field of a variant of an enum. The enum holds that variant.
     Variant(u32, u32),
     /// The value inside `Box`, `Rc` or `Arc`.

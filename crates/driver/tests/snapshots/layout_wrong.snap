@@ -1,0 +1,291 @@
+error[E1301]: the field `t` has the type `(Int, Int)`, which has no fixed layout
+  --> src/main.tsr:10:17
+   |
+10 | struct Fields { t: (Int, Int), c: Color, s: Str, l: Duration, o: Option<Int>, f: Free }
+   |                 ^^^^^^^^^^^^^
+   = help: numbers, `Bool`, `Char`, addresses, arrays of these and structs with `@repr(C)` or `@repr(packed)` have one
+
+error[E1301]: the field `c` has the type `Color`, which has no fixed layout
+  --> src/main.tsr:10:32
+   |
+10 | struct Fields { t: (Int, Int), c: Color, s: Str, l: Duration, o: Option<Int>, f: Free }
+   |                                ^^^^^^^^
+   = help: numbers, `Bool`, `Char`, addresses, arrays of these and structs with `@repr(C)` or `@repr(packed)` have one
+
+error[E1301]: the field `s` has the type `Str`, which has no fixed layout
+  --> src/main.tsr:10:42
+   |
+10 | struct Fields { t: (Int, Int), c: Color, s: Str, l: Duration, o: Option<Int>, f: Free }
+   |                                          ^^^^^^
+   = help: numbers, `Bool`, `Char`, addresses, arrays of these and structs with `@repr(C)` or `@repr(packed)` have one
+
+error[E1301]: the field `l` has the type `Duration`, which has no fixed layout
+  --> src/main.tsr:10:50
+   |
+10 | struct Fields { t: (Int, Int), c: Color, s: Str, l: Duration, o: Option<Int>, f: Free }
+   |                                                  ^^^^^^^^^^^
+   = help: numbers, `Bool`, `Char`, addresses, arrays of these and structs with `@repr(C)` or `@repr(packed)` have one
+
+error[E1301]: the field `o` has the type `Option<Int>`, which has no fixed layout
+  --> src/main.tsr:10:63
+   |
+10 | struct Fields { t: (Int, Int), c: Color, s: Str, l: Duration, o: Option<Int>, f: Free }
+   |                                                               ^^^^^^^^^^^^^^
+   = help: numbers, `Bool`, `Char`, addresses, arrays of these and structs with `@repr(C)` or `@repr(packed)` have one
+
+error[E1301]: the field `f` has the type `Free`, which has no fixed layout
+  --> src/main.tsr:10:79
+   |
+10 | struct Fields { t: (Int, Int), c: Color, s: Str, l: Duration, o: Option<Int>, f: Free }
+   |                                                                               ^^^^^^^
+   = help: numbers, `Bool`, `Char`, addresses, arrays of these and structs with `@repr(C)` or `@repr(packed)` have one
+
+error[E1301]: a struct with `@repr(C)` can't have the type parameter `T`
+  --> src/main.tsr:12:2
+   |
+12 | @repr(C)
+   |  ^^^^
+   = help: its layout would depend on the type
+
+error[E1301]: this `@repr` doesn't apply to an enum
+  --> src/main.tsr:15:2
+   |
+15 | @repr(C)
+   |  ^^^^
+   = help: an enum can have `@repr(Int)`
+
+error[E1301]: `@repr` is written `@repr(Int)`, `@repr(C)`, `@repr(packed)` or `@repr(C, overlay)`
+  --> src/main.tsr:18:2
+   |
+18 | @repr(C, packed)
+   |  ^^^^
+
+error[E1301]: `@repr` is written `@repr(Int)`, `@repr(C)`, `@repr(packed)` or `@repr(C, overlay)`
+  --> src/main.tsr:21:2
+   |
+21 | @repr(overlay)
+   |  ^^^^
+
+error[E1301]: a struct with `@repr(C, overlay)` can't have an `invariant`
+  --> src/main.tsr:34:2
+   |
+34 | @repr(C, overlay)
+   |  ^^^^
+   = help: it would read fields that may not have been written
+
+error[E1301]: `Eq` can't be derived for a struct with `@repr(C, overlay)`
+  --> src/main.tsr:35:9
+   |
+35 | @derive(Eq)
+   |         ^^
+   = help: it would read every field, and only one of them was written
+
+error[E0124]: no type `NoPlain` in scope
+  --> src/main.tsr:37:8
+   |
+37 |     a: NoPlain,
+   |        ^^^^^^^
+   = help: did you mean `Plain`?
+
+error[E1301]: the fields of a struct with `@repr(C, overlay)` need names
+  --> src/main.tsr:42:2
+   |
+42 | @repr(C, overlay)
+   |  ^^^^
+   = help: a value is written with the name of one field
+
+error[E0216]: the size of `Me` is needed to find itself
+  --> src/main.tsr:50:23
+   |
+50 | struct Me { x: [Byte; sys.size_of<Me>()] }
+   |                       ^^^^^^^^^^^^^^^^^
+
+error[E0216]: the size of `Two` is needed to find itself
+  --> src/main.tsr:53:24
+   |
+53 | struct One { x: [Byte; sys.size_of<Two>()] }
+   |                        ^^^^^^^^^^^^^^^^^^
+
+error[E0216]: the size of `One` is needed to find itself
+  --> src/main.tsr:56:24
+   |
+56 | struct Two { x: [Byte; sys.size_of<One>()] }
+   |                        ^^^^^^^^^^^^^^^^^^
+
+error[E1302]: the size of `List<Int>` isn't known while the program is checked
+  --> src/main.tsr:59:15
+   |
+59 |     a: [Byte; sys.size_of<List<Int>>()],
+   |               ^^^^^^^^^^^^^^^^^^^^^^^^
+   = help: only numbers, `Bool`, `Char`, addresses, arrays of these and structs with `@repr(C)` or `@repr(packed)` have a fixed layout
+
+error[E0204]: no field `nope` on `Word`
+  --> src/main.tsr:60:15
+   |
+60 |     b: [Byte; sys.offset_of<Word>("nope")],
+   |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[E0201]: `Free` isn't a struct with a fixed layout
+  --> src/main.tsr:61:15
+   |
+61 |     c: [Byte; sys.offset_of<Free>("a")],
+   |               ^^^^^^^^^^^^^^^^^^^^^^^^
+   = help: `@repr(C)` or `@repr(packed)` above a struct says where its fields are
+
+error[E0124]: no type `Nope` in scope
+  --> src/main.tsr:62:27
+   |
+62 |     d: [Byte; sys.size_of<Nope>()],
+   |                           ^^^^
+
+error[E0410]: `sys.size_of<T>()` can't be the length of an array
+  --> src/main.tsr:65:35
+   |
+65 | struct OfParameter<T> { a: [Byte; sys.size_of<T>()] }
+   |                                   ^^^^^^^^^^^^^^^^
+   = help: a length is an integer, a module-level `val`, or a length or `comptime` parameter
+
+error[E0201]: `T` isn't a struct with a fixed layout
+  --> src/main.tsr:67:43
+   |
+67 | fn offset<T>() -> Int => sys.offset_of<T>("a");
+   |                                           ^^^
+   = help: `@repr(C)` or `@repr(packed)` above a struct says where its fields are
+
+error[E0210]: a value of `Word` is written with exactly one field
+  --> src/main.tsr:70:13
+   |
+70 |     val r = Word { whole: 1, bytes: [0; 4] };
+   |             ^^^^
+   = help: the fields share their place: write one, and assign to the others later
+
+error[E1901]: only a `@system` block can read the field `whole` of `Word`
+  --> src/main.tsr:71:15
+   |
+71 |     println(r.whole);
+   |               ^^^^^
+   = help: the fields share their place, so its bytes may come from another field: write `@system { … }`, below a comment that begins with `Safety:` and says why they are right
+
+error[E0210]: a value of `Word` is written with exactly one field
+  --> src/main.tsr:72:13
+   |
+72 |     val e = Word {};
+   |             ^^^^
+   = help: the fields share their place: write one, and assign to the others later
+
+error[E0210]: a value of `Word` is written with exactly one field
+  --> src/main.tsr:73:13
+   |
+73 |     val s = Word { ..e };
+   |             ^^^^
+   = help: the fields share their place: write one, and assign to the others later
+
+error[E1901]: only a `@system` block can read the field `whole` of `Word`
+  --> src/main.tsr:75:7
+   |
+75 |     m.whole += 1;
+   |       ^^^^^
+   = help: the fields share their place, so its bytes may come from another field: write `@system { … }`, below a comment that begins with `Safety:` and says why they are right
+
+error[E1901]: only a `@system` block can read the field `bytes` of `Word`
+  --> src/main.tsr:76:7
+   |
+76 |     m.bytes[0] += 1;
+   |       ^^^^^
+   = help: the fields share their place, so its bytes may come from another field: write `@system { … }`, below a comment that begins with `Safety:` and says why they are right
+
+error[E1901]: only a `@system` block can read the field `bytes` of `Word`
+  --> src/main.tsr:77:17
+   |
+77 |     m.whole = m.bytes[0].into();
+   |                 ^^^^^
+   = help: the fields share their place, so its bytes may come from another field: write `@system { … }`, below a comment that begins with `Safety:` and says why they are right
+
+error[E0204]: no method `into` on `UInt8`
+  --> src/main.tsr:77:26
+   |
+77 |     m.whole = m.bytes[0].into();
+   |                          ^^^^
+
+error[E1901]: only a `@system` block can read the field `whole` of `Word`
+  --> src/main.tsr:79:16
+   |
+79 |         Word { whole: 1, .. } => {}
+   |                ^^^^^
+   = help: the fields share their place, so its bytes may come from another field: write `@system { … }`, below a comment that begins with `Safety:` and says why they are right
+
+error[E0410]: the name of the field has to be written here as a text, without `{…}`
+  --> src/main.tsr:83:33
+   |
+83 |     println(sys.offset_of<Word>(name));
+   |                                 ^^^^
+
+error[E0204]: no field `wole` on `Word`
+  --> src/main.tsr:84:33
+   |
+84 |     println(sys.offset_of<Word>("wole"));
+   |                                 ^^^^^^
+   = help: did you mean `whole`?
+
+error[E0410]: the name of the field has to be written here as a text, without `{…}`
+  --> src/main.tsr:85:33
+   |
+85 |     println(sys.offset_of<Word>("a{1}"));
+   |                                 ^^^^^^
+
+error[E0201]: `Free` isn't a struct with a fixed layout
+  --> src/main.tsr:86:33
+   |
+86 |     println(sys.offset_of<Free>("a"));
+   |                                 ^^^
+   = help: `@repr(C)` or `@repr(packed)` above a struct says where its fields are
+
+error[E0410]: `offset_of` isn't a value: it is called with the name of a field
+  --> src/main.tsr:87:13
+   |
+87 |     val g = sys.offset_of<Word>;
+   |             ^^^^^^^^^^^^^
+
+error[E1302]: the size of `List<Int>` isn't known while the program is checked
+  --> src/main.tsr:88:17
+   |
+88 |     val z = [0; sys.size_of<List<Int>>()];
+   |                 ^^^^^^^^^^^^^^^^^^^^^^^^
+   = help: only numbers, `Bool`, `Char`, addresses, arrays of these and structs with `@repr(C)` or `@repr(packed)` have a fixed layout
+
+38 errors
+==== two places
+error[E0311]: `w.whole` passed as `mut` twice in the same call
+  --> src/main.tsr:8:15
+   |
+ 8 |     @system { put(&w.whole, &w.bytes[0]); }
+   |               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+   = note: the fields of this struct share their place
+
+1 error
+==== a constant that needs itself
+error[E1305]: the value of `N` depends on itself
+  --> src/main.tsr:4:14
+   |
+ 4 | val N: Int = sys.size_of<A>();
+   |              ^^^^^^^^^^^^^^^^
+
+1 error
+==== a layout that the compiler chooses
+error[E1302]: the value of `N` uses what can't run during compilation: the layout of `List<Int>`, which the compiler chooses later
+  --> src/main.tsr:2:14
+   |
+ 2 | val N: Int = sys.size_of<List<Int>>();
+   |              ^^^^^^^^^^^^^^^^^^^^^^^^
+
+1 error
+==== no permission
+error[E1901]: only a package with `[system] code = true` can have fields that share their place
+  --> src/main.tsr:1:2
+   |
+ 1 | @repr(C, overlay)
+   |  ^^^^
+
+1 error
+==== without permission
+1

@@ -728,7 +728,7 @@ fn home(func: &FnRef) -> Option<(Pkg, u32)> {
         | FnRef::Checked(parent)
         | FnRef::Direct(parent)
         | FnRef::Why(parent) => home(parent),
-        FnRef::At { .. } => None,
+        FnRef::At { .. } | FnRef::Layout { .. } => None,
     }
 }
 

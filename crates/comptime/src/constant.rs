@@ -342,6 +342,7 @@ fn item_of(db: &Db, func: &FnRef) -> Option<ItemKey> {
             let node = parsed.parse.node(*node).range();
             find(*file, &|n| n.range().0 <= node.0 && node.1 <= n.range().1)
         }
+        FnRef::Layout { .. } => None,
     }
 }
 
@@ -625,7 +626,7 @@ pub(crate) fn outcome(end: Ending, what: &str, span: Span, steps: u64) -> Result
             Diagnostic::error(
                 codes::E1302,
                 s.unwrap_or(span),
-                format!("{what} uses what can't run during compilation yet: {w}"),
+                format!("{what} uses what can't run during compilation: {w}"),
             ),
             &[],
         ),
@@ -917,6 +918,20 @@ impl Walk {
         };
         let blocks = code.f.blocks.iter().zip(live).filter(|b| b.1);
         for i in blocks.flat_map(|(b, _)| &b.insts) {
+            // `[0; n]`, where only this copy knows `n`.
+            let made = i.result.map(|r| pool(m.db).kind(code.f.values[r].ty));
+            if let Some(TyKind::Array(_, n)) = made
+                && let TyKind::Value(ConstVal::Int(n)) = pool(m.db).kind(n)
+                && n < 0
+            {
+                let msg = format!("a length can't be negative, and this one is {n}");
+                found.push(InCopy {
+                    error: Box::new(Diagnostic::error(codes::E1302, i.span, msg)),
+                    call: None,
+                    of: None,
+                });
+                continue;
+            }
             match &i.op {
                 Op::Comptime(n) => {
                     if let Err(e) = m.comptime(&code.closures[*n as usize]) {

@@ -41,6 +41,7 @@ pub mod format;
 pub mod infer;
 pub mod interop;
 pub mod later;
+pub mod layout;
 mod lengths;
 pub mod lints;
 pub mod lower;

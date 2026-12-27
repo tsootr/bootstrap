@@ -376,11 +376,19 @@ fn args_of<'f>(args: &'f [Arg], out: &mut Vec<(&'f Place, bool)>) {
 /// Whether two places may be the same storage, or one inside the other. Two
 /// indices aren't known to be different.
 pub fn overlap(a: &Place, b: &Place) -> bool {
-    a.base == b.base
-        && a.proj.iter().zip(&b.proj).all(|(a, b)| match (a, b) {
-            (Proj::Index(_), Proj::Index(_)) => true,
-            (a, b) => a == b,
-        })
+    if a.base != b.base {
+        return false;
+    }
+    for steps in a.proj.iter().zip(&b.proj) {
+        match steps {
+            (Proj::Index(_), Proj::Index(_)) => {}
+            // The fields share their place, whatever follows.
+            (Proj::Overlay(a), Proj::Overlay(b)) if a != b => return true,
+            (a, b) if a != b => return false,
+            _ => {}
+        }
+    }
+    true
 }
 
 /// The block and position of a step.

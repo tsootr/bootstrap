@@ -1,0 +1,66 @@
+//! Structs with a fixed layout, and the numbers that `std/sys` gives.
+
+import std/sys;
+import std/sys.{size_of};
+
+@repr(C)
+@derive(Plain, Eq, Debug)
+struct H { a: Byte, b: UInt32, c: UInt16 }
+@repr(packed)
+@derive(Plain, Eq, Debug)
+struct P { a: Byte, b: UInt32, c: H, d: Float }
+@repr(C)
+struct W { a: Byte, w: Int128, p: P, z: [Int; 0], ptr: sys.Ptr<W> }
+/// A register: one number, or its four bytes.
+@repr(C, overlay)
+@derive(Plain)
+struct R { whole: UInt32, bytes: [Byte; 4], half: UInt16, h: Two }
+@repr(C)
+@derive(Plain, Debug)
+struct Two { low: UInt16, high: UInt16 }
+@repr(C)
+struct Block<comptime N: Int> { n: Byte, data: [UInt16; N] }
+/// As long as an `H`.
+struct K { x: [Byte; sys.size_of<H>()], y: [Byte; size_of<Block<5>>()] }
+
+val SIZE: Int = sys.size_of<H>();
+val AT: Int = sys.offset_of<P>("d");
+val WORD: R = R { whole: 0x01020304 };
+val HALF: R = R { half: 7 };
+
+fn bump(mut x: UInt32) -> () {
+    x += 1;
+}
+fn many<comptime N: Int>(x: [Byte; N]) -> Int => N;
+
+fn main() -> () with Stdio {
+    comptime assert(sys.size_of<H>() == 12, "size");
+    println("{sys.size_of<H>()} {SIZE} {AT} {sys.size_of<P>()} {sys.align_of<P>()}");
+    println(
+        "{sys.size_of<W>()} {sys.align_of<W>()} {sys.offset_of<W>("w")} {sys.offset_of<W>("p")} {sys.offset_of<W>("z")} {sys.offset_of<W>("ptr")}",
+    );
+    val k = K { x: [1; 12], y: [2; 12] };
+    println("{k.x.len()} {k.y.len()} {many([0; sys.size_of<P>()])}");
+    mut p = P { a: 1, b: 2, c: H { a: 3, b: 4, c: 5 }, d: 1.5 };
+    p.c.b += 10;
+    bump(&p.b);
+    println("{p:?}");
+    mut r = WORD;
+    // Safety: any bytes are right for numbers.
+    @system { println("{r.bytes[0]} {r.bytes[3]} {r.half} {r.h:?} {HALF.whole}"); }
+    r.half = 0;
+    // Safety: as before.
+    @system { println("{r.whole:x} {r.copy().whole:x}"); }
+    r.bytes[3] = 9;
+    r.h.low = 1;
+    // Safety: as before.
+    @system {
+        r.whole += 1;
+        bump(&r.whole);
+        println("{r.whole:x}");
+        val R { half, .. } = r;
+        println(half);
+    }
+    // The compiler chooses this one, so it is no constant.
+    println(sys.align_of<List<Int>>());
+}

@@ -81,13 +81,16 @@ pub fn settle(db: &Db, ty: Ty) -> Ty {
         return ty;
     }
     pool.map_later(ty, &mut |t| match pool.kind(t) {
-        TyKind::Later(body @ FnRef::Const(_)) => value(db, &body),
+        TyKind::Later(body @ (FnRef::Const(_) | FnRef::Layout { .. })) => value(db, &body),
         _ => t,
     })
 }
 
 /// The value of `body` as a type argument.
 pub(crate) fn value(db: &Db, body: &FnRef) -> Ty {
+    if let FnRef::Layout { what, of } = body {
+        return crate::layout::as_value(db, what, *of).unwrap_or(Ty::ERROR);
+    }
     let run = db.shared::<Hook>().0.get();
     match run.map(|run| run(db, body)) {
         Some(Ran::Value(v)) => pool(db).intern(TyKind::Value(v)),

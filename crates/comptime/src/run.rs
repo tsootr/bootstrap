@@ -774,6 +774,7 @@ impl<'a> Machine<'a> {
     fn step(&self, path: &mut Path, step: &Proj) -> Result<(), Stop> {
         let part = match step {
             Proj::Field(i) | Proj::Variant(_, i) => *i,
+            Proj::Overlay(_) => return Err(shared_place()),
             Proj::Index(i) => self.index(self.at(path)?, *i)?,
             Proj::Deref => match self.at(path)? {
                 Value::Handle(id) => {
@@ -840,6 +841,7 @@ impl<'a> Machine<'a> {
         for step in &place.proj {
             let part = match step {
                 Proj::Field(i) | Proj::Variant(_, i) => *i,
+                Proj::Overlay(_) => return Err(shared_place()),
                 Proj::Index(i) => self.index(v, *i)?,
                 Proj::Deref => match v {
                     Value::Handle(id) => {
@@ -2019,4 +2021,11 @@ fn constant(c: &Const, s: Option<Scalar>) -> Value {
         // Its value was put in with the types.
         Const::Of(_) | Const::AllChecks | Const::Place(_) => Value::default(),
     }
+}
+
+/// The interpreter keeps values, and no bytes that could be seen in another
+/// way.
+fn shared_place() -> Stop {
+    let what = "a field that shares its place with others, outside a compiled program";
+    Stop::Fault(Fault::Unsupported(what.into(), None))
 }

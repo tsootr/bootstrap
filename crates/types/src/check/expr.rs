@@ -665,6 +665,7 @@ impl Checker<'_> {
             && node.kind() != K::GENERIC_EXPR
         {
             self.system_use(node, self.span(node), sig);
+            self.offset_value(node, &res);
         }
         if matches!(noted, Some(Def::Const(_))) {
             self.constants.push(node.id());
@@ -678,6 +679,115 @@ impl Checker<'_> {
             }
         }
         res
+    }
+
+    /// Whether this is `offset_of` of `std/sys`, whose argument is the name of
+    /// a field.
+    fn is_offset(&self, from: &FnFrom) -> bool {
+        matches!(&from.func, FnRef::Item(i)
+            if &*i.name == "offset_of" && crate::system::is_sys(self.db, i.pkg, i.module))
+    }
+
+    /// `E0410`: `offset_of` as a value, which nothing could give a field.
+    fn offset_value(&mut self, node: Node, res: &Res) {
+        if !matches!(res, Res::Fn { from, .. } if self.is_offset(from)) {
+            return;
+        }
+        let around = node.around();
+        let mut outer = around.iter().rev().filter(|n| n.kind() != K::GENERIC_EXPR);
+        let called = outer.next().is_some_and(|n| {
+            let first = n.child_nodes().next();
+            n.kind() == K::CALL_EXPR && first.is_some_and(|f| f.range().0 == node.range().0)
+        });
+        if !called {
+            let msg = "`offset_of` isn't a value: it is called with the name of a field";
+            self.err(codes::E0410, self.span(node), msg);
+        }
+    }
+
+    /// The type and the field of `sys.offset_of<T>("field")`.
+    fn check_offset(
+        &mut self,
+        from: &FnFrom,
+        map: &[(Rc<str>, Ty)],
+        args: Option<Node>,
+        span: Span,
+    ) {
+        if !self.is_offset(from) {
+            return;
+        }
+        let ty = map.last().map_or(Ty::ERROR, |m| self.infer.resolve(m.1));
+        let Some(args) = args.filter(|_| !self.unknown(ty)) else {
+            return;
+        };
+        let given = args.child_nodes().next();
+        let at = given.map_or(span, |a| self.span(a));
+        let wrong = match crate::lower::only_text(args) {
+            Some(name) => crate::layout::no_field(self.db, ty, &name, at),
+            None => given.map(|_| {
+                let msg = "the name of the field has to be written here as a text, without `{…}`";
+                Diagnostic::error(codes::E0410, at, msg)
+            }),
+        };
+        let wrong = wrong.or_else(|| {
+            let why = crate::layout::fixed(self.db, ty).err()?;
+            crate::layout::no_constant(self.db, ty, why, at)
+        });
+        if let Some(d) = wrong {
+            self.push(d);
+        }
+    }
+
+    /// `E1901`: a field of a struct whose fields share their place is read
+    /// outside a `@system` block. `base` is the struct, before the `.`.
+    fn overlay_read(&mut self, base: Node, ty: Ty, name: &str, field: Ty, span: Span) {
+        if !crate::layout::is_overlay(self.db, ty)
+            || crate::system::in_block(base)
+            || self.is_written(base, field)
+        {
+            return;
+        }
+        self.unsafe_field(ty, name, span);
+    }
+
+    pub(super) fn unsafe_field(&mut self, ty: Ty, name: &str, span: Span) {
+        let shown = self.show(ty);
+        let msg = format!("only a `@system` block can read the field `{name}` of {shown}");
+        let help = "the fields share their place, so its bytes may come from another field: write \
+                    `@system { … }`, below a comment that begins with `Safety:` and says why they \
+                    are right";
+        self.push(Diagnostic::error(codes::E1901, span, msg).help(help));
+    }
+
+    /// Whether the field after `base`, of type `ty`, is only the target of a
+    /// `=`: itself, or a field or an element somewhere in it.
+    fn is_written(&self, base: Node, mut ty: Ty) -> bool {
+        let around = base.around();
+        let mut outer = around.iter().rev();
+        let Some(mut inner) = outer.next().copied() else {
+            return false;
+        };
+        for n in outer {
+            let first = n.child_nodes().next().is_some_and(|f| f.id() == inner.id());
+            match (n.kind(), self.kind(ty)) {
+                (K::FIELD_EXPR, _) if first => {
+                    let all = crate::shape::fields(self.db, ty).unwrap_or_default();
+                    let name = member(*n);
+                    let Some(f) = all.iter().find(|f| name.is_some_and(|t| *f.0 == *t.text()))
+                    else {
+                        return false;
+                    };
+                    ty = f.1;
+                }
+                (K::INDEX_EXPR, TyKind::Array(item, _)) if first => ty = item,
+                (K::ASSIGN_STMT, _) => {
+                    return first && op_token(*n).is_some_and(|t| t.kind() == K::EQ);
+                }
+                _ => return false,
+            }
+            inner = *n;
+        }
+        false
     }
 
     /// `E1901`: the `@system` function `name` is used outside a `@system`
@@ -975,6 +1085,20 @@ impl Checker<'_> {
                         None => None,
                     },
                 }
+            }
+            K::CALL_EXPR => {
+                let (what, of, _) = self.lower.measured(node)?;
+                Some(match crate::layout::as_value(self.db, &what, of) {
+                    Ok(v) => v,
+                    Err(why) => {
+                        // Checking the call itself reports a wrong field.
+                        let at = self.span(node);
+                        if let Some(d) = crate::layout::no_constant(self.db, of, why, at) {
+                            self.push(d);
+                        }
+                        Ty::ERROR
+                    }
+                })
             }
             K::COMPTIME_EXPR => {
                 // `comptime 4` is as good as `4`.
@@ -1529,6 +1653,11 @@ impl Checker<'_> {
                 exprs(node).iter().all(|e| self.is_constant(*e))
             }
             K::VARIANT_EXPR => !node.child_nodes().any(|n| n.kind() == K::ARG_LIST),
+            // `sys.size_of<Header>()`.
+            K::CALL_EXPR => {
+                let of = self.lower.measured(node);
+                of.is_some_and(|m| !self.infer.pool.has_param(m.1))
+            }
             K::NAME_REF => match self.lookup_local(node.text().trim()) {
                 Some(l) => l.kind == LocalKind::Comptime,
                 None => true,
@@ -1795,6 +1924,7 @@ impl Checker<'_> {
                     return self.no_field(node, ty, name, span);
                 }
                 self.check_field_visible(&item, f, span);
+                self.overlay_read(node, ty, name, f.ty, span);
                 self.noted = Some(Def::Field(i as u32));
                 return f.ty;
             }
@@ -2578,6 +2708,7 @@ impl Checker<'_> {
                 self.compiling = compiling;
                 self.capturing = outer;
                 self.comptime_args(&sig, &map, args);
+                self.check_offset(&from, &map, args, span);
                 if capture {
                     // The failures of the arguments become the `Result`.
                     self.take_raised(mark);
@@ -3153,6 +3284,14 @@ impl Checker<'_> {
                 ));
                 return Ty::ERROR;
             };
+            if let TyKind::Value(ConstVal::Int(n)) = self.kind(len)
+                && n < 0
+            {
+                let text = count.text().trim();
+                let d = crate::lengths::negative(text, n, self.span(*count));
+                self.push(d);
+                return Ty::ERROR;
+            }
             self.require_copy(
                 elem,
                 self.span(*value),
@@ -3359,6 +3498,16 @@ impl Checker<'_> {
                 }
                 _ => {}
             }
+        }
+        if crate::layout::is_overlay(self.db, ty) {
+            if spread || given.len() != 1 {
+                let msg = format!("a value of `{owner}` is written with exactly one field");
+                let d = Diagnostic::error(codes::E0210, span, msg);
+                self.push(d.help(
+                    "the fields share their place: write one, and assign to the others later",
+                ));
+            }
+            return;
         }
         // Outside the struct's module, a private field that is left out can't
         // be filled in either: no literal can be written.

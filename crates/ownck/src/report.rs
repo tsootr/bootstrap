@@ -709,6 +709,11 @@ impl Report {
                 format!("cannot mutate `{name}` while it is borrowed by the same call"),
             )
         };
+        let shares = p.proj.iter().any(|s| matches!(s, Proj::Overlay(_)));
+        let d = match shares {
+            true => d.note("the fields of this struct share their place"),
+            false => d,
+        };
         self.add(d, "at once");
     }
 }
@@ -817,7 +822,7 @@ pub fn show(b: &Body, p: &Place) -> String {
     };
     for step in &p.proj {
         match step {
-            Proj::Field(i) => {
+            Proj::Field(i) | Proj::Overlay(i) => {
                 let ty = ty_of(b.kinds, &b.f, &at);
                 // `map[key]` that is matched is an item of a field of `Map`.
                 let is_map = matches!(pool(b.kinds.db).kind(ty), TyKind::Adt(i, _)

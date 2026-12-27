@@ -466,7 +466,10 @@ impl<'t> Lowerer<'_, 't> {
                 });
                 self.finish_call(c, n, call, recv)
             }
-            (None, Some(Def::Field(i))) => self.b.load(Load::Use, inner.project(Proj::Field(*i))),
+            (None, Some(Def::Field(i))) => {
+                let field = self.b.field(inner, *i);
+                self.b.load(Load::Use, field)
+            }
             _ => {
                 self.missing(c, "a member whose declaration isn't known");
                 self.b.unit()

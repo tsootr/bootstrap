@@ -36,7 +36,10 @@ fn field_tys(db: &Db, item: &ItemRef, args: &[Ty], fields: &[Field]) -> Vec<Ty> 
         return fields.iter().map(put).collect();
     }
     let args = Args::of_item(db, item, map);
-    let put = |f: &Field| pool.map_assoc(args.put(db, f.ty), known);
+    let put = |f: &Field| {
+        let ty = pool.map_assoc(args.put(db, f.ty), known);
+        crate::later::settle(db, ty)
+    };
     fields.iter().map(put).collect()
 }
 

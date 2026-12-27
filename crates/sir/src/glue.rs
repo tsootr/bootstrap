@@ -14,7 +14,7 @@ use crate::ir::*;
 use base::idx::{Idx, IndexVec};
 use base::source::Span;
 use db::Db;
-use resolve::Pkg;
+use resolve::{Modules, Pkg};
 use std::rc::Rc;
 use syntax::SyntaxKind as K;
 use types::derives::{ErrorAttrs, Piece, field_at, names_of, read_attrs};
@@ -603,6 +603,24 @@ impl Writer<'_> {
             return self.ret(v);
         }
         let ty = self.ty;
+        // The fields that share their place are plain, so the bytes are the
+        // whole value.
+        if types::layout::is_overlay(self.db, ty)
+            && let Some(sys) = self.db.get::<Modules>(&Pkg::Std).find("sys")
+        {
+            let item = ItemRef {
+                pkg: Pkg::Std,
+                module: sys,
+                name: "bits_of".into(),
+            };
+            let callee = Callee::Fn {
+                func: FnRef::Item(item),
+                self_ty: None,
+                targs: vec![ty, ty],
+            };
+            let v = self.b.call_as(callee, vec![Arg::Read(param(SELF))], ty);
+            return self.ret(v);
+        }
         if matches!(self.shape, Shape::Enum(_)) {
             return self.each_variant(|w, v, _, parts| {
                 let vs = w.copies(parts);

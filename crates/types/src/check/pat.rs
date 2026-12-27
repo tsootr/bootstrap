@@ -982,6 +982,11 @@ impl Checker<'_> {
                     {
                         Some(i) => {
                             self.check_field_visible(&item, &sfields[i], span);
+                            if crate::layout::is_overlay(self.db, ty)
+                                && !crate::system::in_block(node)
+                            {
+                                self.unsafe_field(ty, n.text(), span);
+                            }
                             seen[i] = true;
                             let t = sfields[i].ty;
                             args[i] = match sub {

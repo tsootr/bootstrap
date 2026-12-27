@@ -993,7 +993,7 @@ impl Lower<'_, '_, '_> {
             so_far.proj.push(*step);
             let layout = self.layout(ty)?;
             at = match step {
-                Proj::Field(n) => at.plus(layout.fields[*n as usize]),
+                Proj::Field(n) | Proj::Overlay(n) => at.plus(layout.fields[*n as usize]),
                 // The value itself: a `Result` that can't be an error.
                 Proj::Variant(..) if inner(self.cx.m.db, ty) != ty => at,
                 Proj::Variant(v, n) => {
@@ -1208,6 +1208,12 @@ impl Lower<'_, '_, '_> {
                 };
                 put(0, n as u64, k.size());
                 return self.encode(v, *of, out, start + all[n][0]);
+            }
+            // The one field that was written of those that share their place.
+            (Value::Enum(n, vs), None) if types::layout::is_overlay(db, ty) => {
+                let field = types::shape::fields(db, ty).unwrap_or_default();
+                let ty = field.into_iter().nth(*n as usize).map(|f| f.1);
+                (vec![0], ty.into_iter().collect(), vs)
             }
             (Value::Enum(n, vs), Some((k, all))) => {
                 put(0, *n as u64, k.size());
@@ -1515,6 +1521,17 @@ impl Lower<'_, '_, '_> {
                 }
                 let to = self.place_for(sir, r)?;
                 let layout = self.layout(ty(r))?;
+                if let (None, [v]) = (&layout.variants, &vs[..]) {
+                    // One of the fields that share their place.
+                    if let Loc::Mem(at) = to {
+                        let zero = Loc::Val(self.num(Kind::I8, 0));
+                        self.fill(Ty::scalar(Scalar::UInt8), at, layout.size, zero)?;
+                        let from = self.loc(*v)?;
+                        self.store(ty(*v), at, from)?;
+                    }
+                    self.vals[r.index()] = Some(to);
+                    return Ok(());
+                }
                 let (Loc::Mem(at), Some((k, all))) = (to, &layout.variants) else {
                     return self.refuse("a variant of something else than an enum");
                 };

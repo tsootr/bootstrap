@@ -100,16 +100,10 @@ error[E1301]: `@tailrec` is written `@tailrec`
 44 | @tailrec(yes)
    |  ^^^^^^^
 
-error[E1301]: `@repr` is written `@repr(Int)`, `@repr(C)` or `@repr(packed)`
+error[E1301]: `@repr` is written `@repr(Int)`, `@repr(C)`, `@repr(packed)` or `@repr(C, overlay)`
   --> src/main.tsr:48:2
    |
 48 | @repr(nonsense)
-   |  ^^^^
-
-error[E0003]: `@repr(C)` isn't built yet
-  --> src/main.tsr:50:2
-   |
-50 | @repr(C)
    |  ^^^^
 
 error[E1301]: this `@repr` doesn't apply to a struct

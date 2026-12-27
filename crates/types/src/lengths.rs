@@ -1,12 +1,12 @@
 //! Names used as lengths in types, `[T; N]` and `Grid<T, N>`, that stand for
-//! something other than an `Int` from 0 up: `E0201`
+//! something other than an `Int`, `E0201`, or for a negative one, `E0410`
 //! (`https://github.com/tsootr/reference/blob/main/types.md`, length parameters).
 //!
 //! Signatures are lowered before the types and values of constants are
 //! known, so this is a check of its own. Finding a value runs code, which
 //! needs the declarations to be checked: it goes with the checks of bodies.
 
-use crate::fnref::FnRef;
+use crate::fnref::{FnRef, Measure};
 use crate::lower::{Lower, first_name, is_comptime, type_child, written_args};
 use crate::ty::{ConstVal, Ty, TyKind, display, pool};
 use base::diag::{Diagnostic, codes};
@@ -73,7 +73,25 @@ impl<'t> Walk<'_, 't> {
 
     /// Checks the name at `node`, if it is that of a value.
     fn length(&mut self, node: Node) {
+        if let Some((what, of, _)) = self.lower.measured(node) {
+            let db = self.lower.db;
+            let (lo, hi) = node.range();
+            let at = Span::new(self.lower.file, lo, hi);
+            if matches!(pool(db).kind(of), TyKind::Error) {
+                return;
+            }
+            let wrong = match &what {
+                Measure::Offset(name) => crate::layout::no_field(db, of, name, at),
+                _ => None,
+            };
+            let why = || crate::layout::measure(db, &what, of).err();
+            let wrong = wrong.or_else(|| crate::layout::no_constant(db, of, why()?, at));
+            self.out.extend(wrong);
+            return;
+        }
         let text = node.text().trim();
+        let (lo, hi) = node.range();
+        let span = Span::new(self.lower.file, lo, hi);
         let named = |p: &&Node| first_name(**p).is_some_and(|t| t.text() == text);
         let problem = match self.params.iter().rev().find(named) {
             Some(p) if p.kind() == K::PARAM && is_comptime(*p) => match type_child(*p) {
@@ -99,18 +117,26 @@ impl<'t> Walk<'_, 't> {
                     let value = crate::later::value(db, &FnRef::Const(item));
                     match pool(db).kind(value) {
                         TyKind::Value(ConstVal::Int(n)) if n < 0 => {
-                            format!("a length can't be negative, and `{text}` is {n}")
+                            self.out.push(negative(text, n, span));
+                            return;
                         }
                         _ => return,
                     }
                 }
             }
         };
-        let (lo, hi) = node.range();
-        let span = Span::new(self.lower.file, lo, hi);
         self.out
             .push(Diagnostic::error(codes::E0201, span, problem));
     }
+}
+
+/// `E0410`: the length `text` is `n`, which is less than 0.
+pub(crate) fn negative(text: &str, n: i128, at: Span) -> Diagnostic {
+    let msg = match text == n.to_string() {
+        true => format!("a length can't be negative: `{text}`"),
+        false => format!("a length can't be negative, and `{text}` is {n}"),
+    };
+    Diagnostic::error(codes::E0410, at, msg)
 }
 
 fn not_int(name: &str, ty: &str) -> String {

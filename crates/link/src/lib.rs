@@ -50,6 +50,16 @@ pub fn uses_system(db: &Db) -> bool {
     (0..packages).any(|n| db.get::<PackageManifest>(&n).manifest.system_code)
 }
 
+/// Whether the program has a value whose fields share their place.
+fn has_overlay(db: &Db, p: &mono::Program) -> bool {
+    p.funcs.iter().any(|f| {
+        let f = &f.code.f;
+        let locals = f.locals.iter().map(|l| l.ty);
+        let mut all = locals.chain(f.values.iter().map(|v| v.ty));
+        all.any(|t| types::layout::is_overlay(db, t))
+    })
+}
+
 /// Whether a function outside the standard library calls one of `std/sys`.
 fn calls_system(db: &Db, p: &mono::Program) -> bool {
     let in_sys = |f: &FnRef| match f {
@@ -72,7 +82,7 @@ pub fn lir_if_needed(m: &mut Machine<'_>, main: &FnRef) -> Option<Result<lir::Pr
         return None;
     }
     match mono::collect(m, main) {
-        Ok(p) if p.c_fns.is_empty() && !calls_system(m.db, &p) => None,
+        Ok(p) if p.c_fns.is_empty() && !calls_system(m.db, &p) && !has_overlay(m.db, &p) => None,
         Ok(p) => Some(lir::lower(m, &p).map_err(Failed::Refused)),
         Err(f) => Some(Err(Failed::Fault(f))),
     }

@@ -102,8 +102,10 @@ fn wrong_value(name: &str, a: Node) -> Option<String> {
         | "kernel" | "tile_kernel" | "system" | "builtin" => format!("`@{name}`"),
         "inline" if value.is_none() || word(&["never"]) => return None,
         "inline" => "`@inline` or `@inline(never)`".into(),
-        "repr" if word(&["Int", "C", "packed"]) => return None,
-        "repr" => "`@repr(Int)`, `@repr(C)` or `@repr(packed)`".into(),
+        "repr" if label.is_none() && crate::layout::is_known(&crate::layout::words(a)) => {
+            return None;
+        }
+        "repr" => "`@repr(Int)`, `@repr(C)`, `@repr(packed)` or `@repr(C, overlay)`".into(),
         "deprecated" => {
             let plain = value.is_some_and(|v| v.child_nodes().next().is_none());
             let quoted = text.starts_with('"') && text.len() > 2;
@@ -421,14 +423,8 @@ fn check_decl(
                 let msg = format!("this `@repr` doesn't apply to {kind}");
                 let help = format!("{kind} can have {own}");
                 out.push(Diagnostic::error(codes::E1301, a.span, msg).help(help));
-            } else if NOT_BUILT.contains(&&*a.name) || a.name == "repr" && !is_int(a.node) {
-                // One form of `@repr` is built, so the message names the other.
-                let value = crate::tests::attr_value(a.node).1;
-                let form = match value.filter(|_| a.name == "repr") {
-                    Some(v) => format!("({})", v.text().trim()),
-                    None => String::new(),
-                };
-                let msg = format!("`@{}{form}` isn't built yet", a.name);
+            } else if NOT_BUILT.contains(&&*a.name) {
+                let msg = format!("`@{}` isn't built yet", a.name);
                 out.push(Diagnostic::error(codes::E0003, a.span, msg));
             } else if a.name == "internal" && signature::written_vis(node) != Vis::Pub {
                 let msg = "`@internal` is for `pub` items: others aren't documented anyway";

@@ -21,6 +21,7 @@ use crate::value::Value;
 use db::Db;
 use sir::FnRef;
 use std::rc::Rc;
+use types::fnref::Measure;
 use types::{ItemSignature, ModuleImpls, SigKind, Ty, TyKind, pool};
 
 /// The arguments: values given away, and references to what is lent. The
@@ -108,6 +109,20 @@ pub fn find(key: &str) -> Option<Run> {
         })
 }
 
+/// `size_of` and `align_of` of a type with a fixed layout. The back end
+/// chooses every other one.
+fn measured(m: &mut Machine<'_>, n: &Native, what: Measure) -> Result<Value, Stop> {
+    let of = n.targs.first().copied().unwrap_or(Ty::ERROR);
+    match types::layout::measure(m.db, &what, of) {
+        Ok(n) => Ok(Value::Int(n.into())),
+        Err(_) => {
+            let shown = types::display(m.db, of);
+            let what = format!("the layout of `{shown}`, which the compiler chooses later");
+            Err(Stop::Fault(Fault::Unsupported(what, None)))
+        }
+    }
+}
+
 /// A function of `std/sys`: the interpreter has no addresses.
 fn only_compiled(_: &mut Machine<'_>, n: &Native, _: Args<'_>) -> Result<Value, Stop> {
     let what = format!(
@@ -143,6 +158,8 @@ pub fn scalar(key: &str) -> Option<Run> {
 }
 
 const TABLE: &[(&str, Run)] = &[
+    ("size_of", |m, n, _| measured(m, n, Measure::Size)),
+    ("align_of", |m, n, _| measured(m, n, Measure::Align)),
     ("Task.cancel", |m, _, a| {
         m.cancel_task(&a[0])?;
         Ok(Value::Unit)

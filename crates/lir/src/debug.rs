@@ -329,7 +329,9 @@ impl Lower<'_, '_, '_> {
             so_far.proj.push(*step);
             let layout = self.layout(ty).ok()?;
             match step {
-                Proj::Field(n) => out.push(Find::Add(layout.fields[*n as usize] as i32)),
+                Proj::Field(n) | Proj::Overlay(n) => {
+                    out.push(Find::Add(layout.fields[*n as usize] as i32))
+                }
                 Proj::Variant(..) if inner(db, ty) != ty => {}
                 Proj::Variant(v, n) => {
                     let at = layout.variants.as_ref()?.1[*v as usize][*n as usize];

@@ -2,7 +2,7 @@
 //! checking.
 
 use crate::traits::ImplRef;
-use crate::ty::ItemRef;
+use crate::ty::{ItemRef, Ty};
 use base::source::FileId;
 use db::{StableHash, StableHasher, stable_hash_fields};
 use std::rc::Rc;
@@ -50,6 +50,31 @@ pub enum FnRef {
     Invariant(ItemRef),
     /// The contract `of` as a function that describes the clause that fails.
     Why(Rc<FnRef>),
+    /// The size of a type, or something like it, where a type needs it as a
+    /// length. No function has this name.
+    Layout { what: Measure, of: Ty },
+}
+
+/// What a function of `std/sys` says about the layout of a type.
+#[derive(Clone, PartialEq, Eq, Hash, Debug)]
+pub enum Measure {
+    Size,
+    Align,
+    /// Where this field starts.
+    Offset(Rc<str>),
+}
+
+impl Measure {
+    /// What the function `name` gives. That of `offset_of` still needs the
+    /// name of the field.
+    pub fn named(name: &str) -> Option<Measure> {
+        Some(match name {
+            "size_of" => Measure::Size,
+            "align_of" => Measure::Align,
+            "offset_of" => Measure::Offset("".into()),
+            _ => return None,
+        })
+    }
 }
 
 /// The position of an `impl` block (see [`ImplRef`]).
@@ -142,6 +167,16 @@ impl StableHash for FnRef {
             FnRef::Direct(of) => (11u8, of).stable_hash(h),
             FnRef::Invariant(i) => (12u8, i).stable_hash(h),
             FnRef::Why(of) => (13u8, of).stable_hash(h),
+            FnRef::Layout { what, of } => {
+                let (kind, name) = match what {
+                    Measure::Size => (0u8, ""),
+                    Measure::Align => (1, ""),
+                    Measure::Offset(name) => (2, &**name),
+                };
+                (14u8, kind).stable_hash(h);
+                name.stable_hash(h);
+                of.stable_hash(h);
+            }
         }
     }
 }

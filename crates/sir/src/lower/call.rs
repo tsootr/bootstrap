@@ -194,6 +194,9 @@ impl<'t> Lowerer<'_, 't> {
                 self.make(parts, ret)
             }
             Def::Fn(u) => {
+                if let Some(n) = self.offset(u, list) {
+                    return self.b.constant(Const::Int(n), ret);
+                }
                 let args = self.args(list, call, u, recv);
                 self.at(n);
                 for t in &u.targs {
@@ -237,6 +240,21 @@ impl<'t> Lowerer<'_, 't> {
                 self.b.unit()
             }
         }
+    }
+
+    /// The number that `sys.offset_of<T>("field")` stands for.
+    fn offset(&self, u: &FnUse, list: Node<'t>) -> Option<i128> {
+        let FnRef::Item(i) = &u.func else {
+            return None;
+        };
+        if &*i.name != "offset_of" || !types::system::is_sys(self.db, i.pkg, i.module) {
+            return None;
+        }
+        let args = list.child_nodes().find(|c| c.kind() == K::ARG_LIST)?;
+        let name = types::lower::only_text(args)?;
+        let what = types::fnref::Measure::Offset(name.into());
+        let n = types::layout::measure(self.db, &what, *u.targs.first()?);
+        n.ok().map(i128::from)
     }
 
     /// The function value that a call calls. The call only borrows it.
@@ -488,6 +506,13 @@ impl<'t> Lowerer<'_, 't> {
             }
         }
         self.at(n);
+        if types::layout::is_overlay(self.db, ty) {
+            let given = parts.iter().position(Option::is_some);
+            let Some((i, v)) = given.and_then(|i| Some((i, parts[i]?))) else {
+                return self.b.unit();
+            };
+            return self.b.push_value(Op::MakeVariant(i as u32, vec![v]), ty);
+        }
         let (item, targs) = match self.pool.kind(ty) {
             TyKind::Adt(i, a) => (i, a.to_vec()),
             _ => return self.b.unit(),

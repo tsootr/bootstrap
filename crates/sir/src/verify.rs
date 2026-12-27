@@ -40,7 +40,7 @@ pub fn project(db: &Db, ty: Ty, step: &Proj) -> Result<Ty, String> {
     }
     let shown = || display(db, ty);
     match step {
-        Proj::Field(n) => fields(db, ty)
+        Proj::Field(n) | Proj::Overlay(n) => fields(db, ty)
             .and_then(|f| f.get(*n as usize).map(|x| x.1))
             .ok_or_else(|| format!("no field {n} in `{}`", shown())),
         Proj::Variant(v, n) => variants(db, ty)
@@ -589,9 +589,15 @@ impl Verifier<'_> {
                 }
             }
             Op::MakeVariant(n, vs) => {
-                let parts = variants(self.db, result)
-                    .and_then(|v| v.into_iter().nth(*n as usize))
-                    .map(|v| v.1);
+                let n = *n as usize;
+                let parts = match types::layout::is_overlay(self.db, result) {
+                    true => fields(self.db, result)
+                        .and_then(|f| f.into_iter().nth(n))
+                        .map(|f| vec![f.1]),
+                    false => variants(self.db, result)
+                        .and_then(|v| v.into_iter().nth(n))
+                        .map(|v| v.1),
+                };
                 self.parts(result, parts, vs);
             }
             Op::Widen(v) => {

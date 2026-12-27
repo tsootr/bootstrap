@@ -32,6 +32,7 @@ fn home(f: &FnRef) -> Pkg {
         FnRef::At { .. } => Pkg::Local(0),
         FnRef::Checked(of) | FnRef::Direct(of) | FnRef::Why(of) => home(of),
         FnRef::Invariant(i) => i.pkg,
+        FnRef::Layout { .. } => Pkg::Std,
     }
 }
 
@@ -118,6 +119,7 @@ pub fn fn_name(db: &Db, f: &FnRef, from: Pkg) -> String {
         FnRef::Checked(of) => format!("checked {}", fn_name(db, of, from)),
         FnRef::Direct(of) => format!("direct {}", fn_name(db, of, from)),
         FnRef::Invariant(i) => format!("invariant {}", item(db, i, from)),
+        FnRef::Layout { of, .. } => format!("layout of {}", display(db, *of)),
         FnRef::Why(of) => format!("why {}", fn_name(db, of, from)),
     }
 }
@@ -293,7 +295,7 @@ impl Printer<'_> {
         let mut ty = crate::verify::base_ty(self.db, self.f, &p.base);
         for step in &p.proj {
             match step {
-                Proj::Field(n) => {
+                Proj::Field(n) | Proj::Overlay(n) => {
                     let name = ty
                         .and_then(|t| types::shape::fields(self.db, t))
                         .and_then(|f| f.get(*n as usize).map(|x| x.0.to_string()));

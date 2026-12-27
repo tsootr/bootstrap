@@ -72,7 +72,8 @@ impl<'t> Lowerer<'_, 't> {
                     _ => unreachable!("not a place"),
                 },
                 (Some(Def::Field(i)), Some(base)) => {
-                    self.place(base, mutable).project(Proj::Field(*i))
+                    let of = self.place(base, mutable);
+                    self.b.field(of, *i)
                 }
                 _ => match self.lookup(n.text().trim(), mutable) {
                     Some(id) => id.into(),

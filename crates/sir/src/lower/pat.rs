@@ -453,7 +453,10 @@ impl<'a, 't> Lowerer<'a, 't> {
         let mut place = base.clone();
         for (i, s) in path.iter().enumerate() {
             let proj = match *s {
-                Step::Field(f) => Proj::Field(f),
+                Step::Field(f) => {
+                    let of = self.b.place_ty(&self.found(place.clone()));
+                    crate::builder::field_step(self.db, of, f)
+                }
                 Step::Variant(v, f) => Proj::Variant(v, f),
                 Step::Deref => Proj::Deref,
                 Step::Item(k) => Proj::Index(self.b.constant(Const::Int(k as i128), Ty::INT)),
@@ -960,13 +963,17 @@ impl<'a, 't> Lowerer<'a, 't> {
         let mut place = base.clone();
         for (ctor, i) in way {
             let i = *i as u32;
-            place = place.project(match ctor {
+            let step = match ctor {
                 Ctor::Variant(v) => Proj::Variant(*v as u32, i),
                 Ctor::Deref => Proj::Deref,
                 // The items of a list have one type, whatever their index.
                 Ctor::List(_) | Ctor::ListRest(..) => Proj::Index(base::idx::Idx::from_usize(0)),
-                _ => Proj::Field(i),
-            });
+                _ => {
+                    let of = self.b.place_ty(&self.found(place.clone()));
+                    crate::builder::field_step(self.db, of, i)
+                }
+            };
+            place = place.project(step);
         }
         self.b.place_ty(&self.found(place))
     }

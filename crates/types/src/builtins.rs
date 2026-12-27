@@ -96,6 +96,7 @@ pub const SYSTEM: &[&str] = &[
     "forget",
     "land_at",
     "local_of",
+    "offset_of",
     "on_signal",
     "read_at",
     "scalar_less",

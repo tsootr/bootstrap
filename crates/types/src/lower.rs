@@ -4,7 +4,7 @@
 
 use crate::builtins;
 use crate::equal::Equal;
-use crate::fnref::FnRef;
+use crate::fnref::{FnRef, Measure};
 use crate::ty::{ConstVal, Convention, ItemRef, Scalar, Ty, TyKind, TyPool, pool};
 use base::diag::{Diagnostic, codes};
 use base::source::{FileId, Span};
@@ -49,6 +49,19 @@ pub fn type_child(node: Node) -> Option<Node> {
 pub(crate) fn written_args(args: Node<'_>) -> impl Iterator<Item = Node<'_>> {
     args.child_nodes()
         .filter(|n| n.kind() == SyntaxKind::LITERAL || is_type_node(n.kind()))
+}
+
+/// The only argument of a call, when it is a text without values.
+pub fn only_text(args: Node) -> Option<String> {
+    let mut all = args.child_nodes();
+    let (arg, None) = (all.next()?, all.next()) else {
+        return None;
+    };
+    let mut parts = arg.child_nodes();
+    let text = parts
+        .next()
+        .filter(|n| n.kind() == SyntaxKind::STRING_EXPR)?;
+    crate::tests::name_of(text)
 }
 
 /// What a name in a type refers to.
@@ -625,6 +638,10 @@ impl<'a> Lower<'a> {
         if let Some(error) = self.missing_const(count) {
             return error;
         }
+        // The errors in the type of `sys.size_of<T>()`.
+        if let Some((_, _, of)) = self.measured(count) {
+            self.lower(of, Expect::Type);
+        }
         // A parameter that stands for a type is no length.
         let is_length = |t: &Ty| match self.pool.kind(*t) {
             TyKind::Param(name) => self.is_length_param(&name, count),
@@ -654,7 +671,67 @@ impl<'a> Lower<'a> {
             let n = u64::try_from(syntax::literal::int(node.text().trim())?).ok()?;
             return Some(self.intern(TyKind::Value(ConstVal::Int(i128::from(n)))));
         }
+        if let Some((what, of, _)) = self.measured(node) {
+            if self.pool.has_param(of) {
+                return None;
+            }
+            let body = FnRef::Layout { what, of };
+            return Some(match self.in_body {
+                true => crate::later::value(self.db, &body),
+                false => self.intern(TyKind::Later(body)),
+            });
+        }
         self.named_const(node).map(|t| self.no_negative(t))
+    }
+
+    /// What `sys.size_of<T>()`, `sys.align_of<T>()` or
+    /// `sys.offset_of<T>("field")` asks for, and the type. The errors in the
+    /// type are left to others.
+    pub(crate) fn measured<'t>(&self, node: Node<'t>) -> Option<(Measure, Ty, Node<'t>)> {
+        if node.kind() != SyntaxKind::CALL_EXPR {
+            return None;
+        }
+        let mut parts = node.child_nodes();
+        let callee = parts
+            .next()
+            .filter(|n| n.kind() == SyntaxKind::GENERIC_EXPR)?;
+        let args = parts.find(|n| n.kind() == SyntaxKind::ARG_LIST)?;
+        let mut inner = callee.child_nodes();
+        let what = match self.named(inner.next()?)? {
+            Found::Item(item, ItemKind::Fn)
+                if crate::system::is_sys(self.db, item.pkg, item.module) =>
+            {
+                Measure::named(&item.name)?
+            }
+            _ => return None,
+        };
+        let list = inner.find(|n| n.kind() == SyntaxKind::TYPE_ARGS)?;
+        let mut types = written_args(list);
+        let (ty, None) = (types.next()?, types.next()) else {
+            return None;
+        };
+        let what = match what {
+            Measure::Offset(_) => Measure::Offset(only_text(args)?.into()),
+            what => what,
+        };
+        let mut quiet = Lower {
+            db: self.db,
+            pool: self.pool.clone(),
+            file: self.file,
+            scope: self.scope.clone(),
+            generics: self.generics.clone(),
+            self_ty: self.self_ty,
+            equal: self.equal.clone(),
+            assoc_args: false,
+            diagnostics: Vec::new(),
+            visiting: self.visiting.clone(),
+            alias_cycle: false,
+            expanded: None,
+            in_body: self.in_body,
+            quiet: true,
+            inserted: self.inserted.clone(),
+        };
+        Some((what, quiet.lower(ty, Expect::Type), ty))
     }
 
     /// The error for a name of the prelude whose module doesn't exist yet,
