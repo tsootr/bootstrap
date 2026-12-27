@@ -8,7 +8,7 @@ concurrency.md: 45 + 0 + 0 of 45, 0 open
 contracts.md: 39 + 0 + 0 of 39, 0 open
 errors.md: 42 + 1 + 0 of 43, 0 open
 expressions.md: 42 + 2 + 0 of 44, 0 open
-functions.md: 31 + 0 + 1 of 32, 0 open
+functions.md: 31 + 7 + 1 of 39, 0 open
 grammar.md: 14 + 0 + 0 of 14, 0 open
 interop.md: 26 + 0 + 6 of 32, 0 open
 memory.md: 58 + 0 + 0 of 58, 0 open
@@ -19,6 +19,6 @@ runtime.md: 6 + 0 + 0 of 6, 0 open
 system-layer.md: 0 + 18 + 0 of 18, 0 open
 testing.md: 41 + 0 + 0 of 41, 0 open
 types.md: 60 + 4 + 3 of 67, 0 open
-all: 640 rules, 0 open
+all: 647 rules, 0 open
 
 only on the interpreter:

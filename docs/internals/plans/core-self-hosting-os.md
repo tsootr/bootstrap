@@ -84,7 +84,8 @@ E0 to E2 need no window, no C and no other package, so they can begin after R, b
   - Done. [What it showed](emulator-findings.md#e2-the-picture-of-the-game-boy).
 - [x] **E3 Window and keys.** A package calls SDL3, which is written in C, and has a fake for tests. A game can be controlled. (M)
 - [x] **E4 Sound and larger games.** Four sound channels, the common kinds of cartridges, and saved games. (M)
-- [ ] **E5 Finish.** One freely licensed game can be played from start to end. The findings are reviewed. (S)
+- [x] **E5 Finish.** One freely licensed game can be played from start to end. The findings are reviewed. (S)
+  - Done: Tobu Tobu Girl is played to its ending. [What Tsootr learned](emulator-findings.md#what-tsootr-learned), and what the review decided.
 
 Every test runs interpreted and compiled, with the same result. The goal is at least 60 pictures per second in a compiled program. No commercial game is used, and a foreign file is only added when its licence allows it.
 

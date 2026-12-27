@@ -126,7 +126,7 @@ The emulators, the package for windows and the first game found 28 points:
 - Speed is only visible in compiled programs with much data. Three of the five slow points were in code whose tests all passed (17 to 19).
 - Messages. Almost half of the points are errors that were right, but didn't say what to do.
 
-**Open questions for the review**
-1. Closures in a chain of iterators can't use a borrowed list (27). Should a chain that is consumed in place be allowed to borrow?
-2. The optimised build, `--release`, comes with the compiler in Tsootr. Without it, Tsidy needs about 7 of the 16.7 ms of a picture. Is that enough until then?
-3. The pages show commands that don't exist yet, such as `tsootr watch`, `tsootr bench` and `tsootr new --service`. The reference marks many missing parts as *planned*, but not these. Should they be marked there, and in the book?
+**Decided at the review**, on 27 December 2026
+1. A closure in a chain of iterators that is used up in place may borrow (27). The rule is written first, and read by the user before it is built.
+2. The optimised build waits for the compiler in Tsootr.
+3. Commands and flags that don't exist yet are marked *planned* in the reference, the book and the pages of the library.
