@@ -1,0 +1,10 @@
+== 0
+same
+--- panic
+panic: the end
+  at src/main.tsr:8:5 in `main`
+== 1
+same
+--- panic
+panic: the end
+  at src/main.tsr:8:5 in `main`

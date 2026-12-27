@@ -7,11 +7,14 @@ struct Backtrace { text: Str }
 struct Bool;
 struct Box<T>;
 type Byte = UInt8
+struct ByteIter { bytes: Bytes, at: Int }
 struct Bytes;
 struct BytesBuilder { bytes: Bytes }
 struct Cell<T>;
 struct ChainIter<I, J> { a: I, b: J, first: Bool }
 struct Char;
+struct CharIndices { text: Str, at: Int }
+struct Chars { text: Str, at: Int }
 struct ChunksExact { bytes: Bytes, at: Int, size: Int }
 struct ChunksIter<I> { it: I, size: Int }
 trait Clock
@@ -192,6 +195,7 @@ struct UInt8;
 struct Utf8Error { at: Int }
 struct Variant { name: Str, fields: List<Field>, owner: Type, index: Int }
 struct Weak<T>;
+struct Windows { bytes: Bytes, size: Int, at: Int }
 struct ZipIter<I, J> { a: I, b: J }
 @builtin fn __field_default<T, V>(index: Int) -> V
 fn add_context(own e: Error, text: Str) -> Error
@@ -265,6 +269,7 @@ fn note_input(text: Str) -> ()
 @builtin fn open_queue<T>(items: Arc<List<T>>, capacity: Int) -> Int
 fn order<T: Ord>(a: T, b: T) -> Ordering
 @builtin fn panic(msg: Str) -> Never
+@builtin fn panic_after(before: Str, message: Str) -> Never
 fn print<T: Show>(x: T) -> ()
 fn println<T: Show>(x: T) -> ()
 @builtin fn quote_text(file: Int, start: Int, end: Int) -> Code
@@ -319,7 +324,7 @@ impl Bytes
     @builtin fn to_hex(self) -> Str
     fn array<comptime N: Int>(self, at: Int) -> [UInt8; N]
     fn chunks_exact(self, n: Int) -> ChunksExact
-    fn windows(self, n: Int) -> Iter<Bytes>
+    fn windows(self, n: Int) -> Windows
     fn u16_le(self, at: Int) -> UInt16
     fn try_u16_le(self, at: Int) -> Option<UInt16>
     fn u16_be(self, at: Int) -> UInt16
@@ -370,8 +375,14 @@ impl Index<Int> for Bytes
     type Output = UInt8
     @builtin fn index(self, key: Int) -> UInt8
 impl Iterable for Bytes
-    type Iter = Iter<UInt8>
-    fn iter(self) -> Iter<UInt8>
+    type Iter = ByteIter
+    fn iter(self) -> ByteIter
+impl Iterator for ByteIter
+    type Item = UInt8
+    fn next(mut self) -> Option<UInt8>
+impl Iterator for Windows
+    type Item = Bytes
+    fn next(mut self) -> Option<Bytes>
 impl From<List<UInt8>> for Bytes
     @builtin fn from(own x: List<UInt8>) -> Bytes
 impl From<Str> for Bytes
@@ -1466,12 +1477,11 @@ impl Str
     fn pad_start(self, width: Int, fill: Char = …) -> Str
     fn pad_end(self, width: Int, fill: Char = …) -> Str
     fn reverse(self) -> Str
-    fn chars(self) -> Iter<Char>
-    fn char_indices(self) -> Iter<(Int, Char)>
-    fn bytes(self) -> Iter<UInt8>
+    fn chars(self) -> Chars
+    fn char_indices(self) -> CharIndices
+    fn bytes(self) -> ByteIter
     @builtin fn char_list(self) -> List<Char>
-    @builtin fn char_index_list(self) -> List<(Int, Char)>
-    @builtin fn byte_list(self) -> List<UInt8>
+    @builtin fn char_from(self, at: Int) -> Char
     @builtin fn repeat(self, n: Int) -> Str
     @builtin fn push(mut self, c: Char) -> ()
     @builtin fn push_str(mut self, s: Str) -> ()
@@ -1483,6 +1493,12 @@ impl Str
 impl Parse for Str
     type Error = Never
     fn parse(s: Str) -> Str
+impl Iterator for Chars
+    type Item = Char
+    fn next(mut self) -> Option<Char>
+impl Iterator for CharIndices
+    type Item = (Int, Char)
+    fn next(mut self) -> Option<(Int, Char)>
 impl Contains<Str> for Str
     @builtin fn contains(self, part: Str) -> Bool
 impl Contains<Char> for Str

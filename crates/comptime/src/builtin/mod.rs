@@ -272,6 +272,10 @@ const TABLE: &[(&str, Run)] = &[
         Ok(Value::Unit)
     }),
     ("panic", |m, _, a| panic(m.text(&a[0])?.to_string())),
+    ("panic_after", |m, _, a| {
+        let before = m.text(&a[0])?.to_string();
+        panic(before + m.text(&a[1])?)
+    }),
     ("bad_clamp", |_, _, a| bad_clamp(a)),
     ("bad_clamp_uint", |_, _, a| bad_clamp(a)),
     ("type_name", |m, n, _| {

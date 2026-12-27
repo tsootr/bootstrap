@@ -127,11 +127,14 @@ fn std_declares_the_builtins() {
         let result = name.ends_with("Iter")
             || [
                 "Backtrace",
+                "CharIndices",
+                "Chars",
                 "ChunksExact",
                 "Number",
                 "Peekable",
                 "SystemClock",
                 "Timeline",
+                "Windows",
             ]
             .contains(&name);
         assert!(

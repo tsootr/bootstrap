@@ -3,6 +3,7 @@
 use super::num::{fits, limits};
 use super::scalar::{feed, ordering};
 use super::{Args, Native, Run};
+use crate::Fault;
 use crate::run::{Machine, Stop, panic};
 use crate::value::Value;
 use std::rc::Rc;
@@ -225,14 +226,11 @@ pub const TABLE: &[(&str, Run)] = &[
         let cs = m.text(&a[0])?.chars().map(|c| Value::Int(c as i128));
         Ok(Value::Many(cs.collect()))
     }),
-    ("Str.char_index_list", |m, _, a| {
-        let cs = m.text(&a[0])?.char_indices();
-        let pair = |(i, c)| Value::Many(vec![Value::Int(i as i128), Value::Int(c as i128)]);
-        Ok(Value::Many(cs.map(pair).collect()))
-    }),
-    ("Str.byte_list", |m, _, a| {
-        let bs = m.text(&a[0])?.bytes().map(|b| Value::Int(b as i128));
-        Ok(Value::Many(bs.collect()))
+    ("Str.char_from", |m, _, a| {
+        let at = m.int(&a[1])? as usize;
+        let c = m.text(&a[0])?.get(at..).and_then(|t| t.chars().next());
+        let wrong = || Stop::Fault(Fault::Internal(format!("no character starts at {at}")));
+        Ok(Value::Int(c.ok_or_else(wrong)? as i128))
     }),
     ("Contains<Str> for Str.contains", |m, _, a| {
         Ok(Value::Bool(m.text(&a[0])?.contains(m.text(&a[1])?)))

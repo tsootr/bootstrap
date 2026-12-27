@@ -220,13 +220,21 @@ fn main() -> Never {
         6 => { _ = zero.clamp(5, 4); }
         7 => { _ = 1 << zero; }
         8 => { _ = "abc".slice(2..9); }
+        10 => assert(zero > 0, "zero is greater"),
+        11 => assert(zero > 0),
+        12 => todo("later"),
+        13 => unreachable("really"),
+        14 => assert(zero > 0, LONG),
         _ => {}
     }
     panic("the end\nof two lines")
 }
+
+/// 1024 bytes with the words before it, and the last character doesn't fit.
+val LONG: Str = "\n{"x".repeat(200)}\n".repeat(4) + "{"y".repeat(197)}é.";
 "#;
     let p = Package::new("panics", main, &[("src/screen.tsr", SCREEN)]);
-    let shown = p.runs(&[0, 1, 2, 100, 4, 5, 6, 7, 8, 9]);
+    let shown = p.runs(&[0, 1, 2, 100, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
     assert_snapshot!("bare_panics", shown);
 }
 
@@ -550,6 +558,37 @@ fn nothing_below_the_stack() {
     assert!(!has(&[0x48, 0x89, 0xec, 0x48, 0x81, 0xc4]));
     // `lea rsp, [rbp + …]`.
     assert!(has(&[0x48, 0x8d, 0xa5]));
+}
+
+/// Loops over texts and bytes allocate nothing: without memory from the
+/// program, an allocation is an error of the build.
+#[test]
+fn loops_without_memory() {
+    let main = r#"
+import std/sys;
+
+fn main() -> Never {
+    val text = if sys.start_value() == 0 { "aé😀!" } else { "" };
+    val sum = sum_of(text);
+    // The interpreter works out the same number.
+    show(if sum == if text.is_empty() { 0 } else { SUM } { "same" } else { "other" });
+    panic("the end")
+}
+
+val SUM: Int = sum_of("aé😀!");
+
+fn sum_of(text: Str) -> Int {
+    mut sum = 0;
+    for b in text.to_bytes() { sum = sum * 3 + Int(b); }
+    for b in text.bytes() { sum = sum * 3 + Int(b); }
+    for c in text.chars() { sum = sum * 3 + c.to_int(); }
+    for (at, c) in text.char_indices() { sum = sum * 3 + at * c.len_utf8(); }
+    for w in text.to_bytes().windows(3) { sum = sum * 3 + Int(w[2]); }
+    sum + text.chars().count()
+}
+"#;
+    let p = Package::new("loops", main, &[("src/screen.tsr", SCREEN)]);
+    assert_snapshot!("bare_loops", p.runs(&[0, 1]));
 }
 
 /// `sys.static_of` with an alignment, on both targets.

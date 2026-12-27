@@ -18,6 +18,7 @@ const REPLACED: &[(&str, &str)] = &[
     ("panic_ints", "bare_panic_ints"),
     ("panic_uint", "bare_panic_uint"),
     ("panic_uints", "bare_panic_uints"),
+    ("panic_with", "bare_panic_with"),
     ("start_panic", "bare_start_panic"),
     ("start_program", "bare_start_program"),
     ("stop", "bare_stop"),

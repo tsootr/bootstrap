@@ -147,6 +147,7 @@ pub const FUNCTIONS: &[&str] = &[
     "clock_new",
     "bad_clamp",
     "bad_clamp_uint",
+    "panic_after",
     "clock_steady",
     "clock_unix",
     "duration_over",
