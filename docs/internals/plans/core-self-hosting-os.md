@@ -102,7 +102,8 @@ This stage comes before the freeze, because it decides rules of the language tha
   - `@system { … }` as a block, and `@system` functions that only such a block can call. The compiler checks every call by its declaration. Today it looks for the names of the built-in functions, and not at all inside the runtime.
   - `Safety:` texts are required, and `tsootr audit --system` lists them.
   - The runtime and the standard library get the new marks. This is the first test of the rules.
-  - Still open: whether a type that contains an address is `Send`, and who may say so. The rule is written before the step begins.
+  - A type that contains an address isn't `Send`, unless its author says so with `@system impl Send` ([the rule](https://github.com/tsootr/reference/blob/main/system-layer.md#addresses-and-tasks)).
+  - The parts, one after the other: the permission, the marks, the rule about tasks, the marks in the runtime and the standard library, `tsootr audit --system`.
 - [ ] **B2 Memory layout.** `@repr(C)`, `@repr(packed)`, fields that share their place, and `offset_of`. A test compares sizes and offsets with those of a C compiler. (M)
 - [ ] **B3 Memory access.** `volatile_read` and `volatile_write`, for memory that a device reads or writes. Weaker orders for atomics, and fences: today only the strongest order exists. `--sys-check` finds reads and writes outside a block of memory or after its release, with the line, and is on in the tests of packages with system code. (L)
 - [ ] **B4 A target without a system.** `tsootr build --target=x86_64-none` makes a program with its own entry point, no system calls, and the load addresses that it asks for. The runtime gets three layers: a *core* that never allocates, an *alloc* layer for which the program supplies pages, and the *system* layer of today. The program says how a panic is reported. (L)

@@ -35,6 +35,8 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y gdb
       - name: test
         run: cargo test --all-targets
+      - name: examples in the documentation of the crates
+        run: cargo test --workspace --doc
       - name: documentation corpus
         run: cargo run -q -p corpus --bin tsootr-corpus
       - name: benchmark smoke test

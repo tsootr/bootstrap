@@ -4,9 +4,9 @@
 //! in `docs/internals/specs/compiler-architecture.md`.
 //!
 //! ```
-//! let parse = syntax::parse("fn main() { println(\"hi\"); }");
+//! let parse = syntax::parse("fn main() -> () { println(\"hi\"); }");
 //! assert!(parse.errors.is_empty());
-//! assert_eq!(parse.root().text(), "fn main() { println(\"hi\"); }");
+//! assert_eq!(parse.root().text(), "fn main() -> () { println(\"hi\"); }");
 //! ```
 
 mod grammar;
