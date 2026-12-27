@@ -118,7 +118,7 @@ fn word(p: &mut Parser) {
     let help = match word {
         "async" => "remove it: any function can wait, and `spawn` starts a task",
         "await" => "remove it: a call waits for its result by itself",
-        "unsafe" => "remove it: only the system layer of the standard library has such code",
+        "unsafe" => "remove it, or write `@system` in a package that contains system code",
         "gen" => "implement `Iterator`, whose `next` gives one item at a time",
         _ => "remove it: a function in an `impl` block without `self` belongs to the type",
     };

@@ -213,51 +213,52 @@ fn label_and_value(p: &mut Parser) -> bool {
 
 /// Tokens that can start an expression.
 fn at_expr_start(p: &mut Parser) -> bool {
-    matches!(
-        p.current(),
-        IDENT
-            | INT
-            | FLOAT
-            | DURATION
-            | CHAR
-            | BYTE
-            | BYTES
-            | STRING
-            | STR_HEAD
-            | TRUE_KW
-            | FALSE_KW
-            | NONE_KW
-            | SELF_KW
-            | UNDERSCORE
-            | SELF_TYPE_KW
-            | L_PAREN
-            | L_BRACK
-            | L_BRACE
-            | DOT
-            | MINUS
-            | BANG
-            | TILDE
-            | AMP
-            | FN_KW
-            | IF_KW
-            | MATCH_KW
-            | LOOP_KW
-            | FOR_KW
-            | WHILE_KW
-            | PARALLEL_KW
-            | SCOPE_KW
-            | SELECT_KW
-            | USING_KW
-            | QUOTE_KW
-            | COMPTIME_KW
-            | TRY_KW
-            | FAIL_KW
-            | RETURN_KW
-            | BREAK_KW
-            | CONTINUE_KW
-            | SPAWN_KW
-            | YIELD_KW
-    )
+    at_system_block(p)
+        || matches!(
+            p.current(),
+            IDENT
+                | INT
+                | FLOAT
+                | DURATION
+                | CHAR
+                | BYTE
+                | BYTES
+                | STRING
+                | STR_HEAD
+                | TRUE_KW
+                | FALSE_KW
+                | NONE_KW
+                | SELF_KW
+                | UNDERSCORE
+                | SELF_TYPE_KW
+                | L_PAREN
+                | L_BRACK
+                | L_BRACE
+                | DOT
+                | MINUS
+                | BANG
+                | TILDE
+                | AMP
+                | FN_KW
+                | IF_KW
+                | MATCH_KW
+                | LOOP_KW
+                | FOR_KW
+                | WHILE_KW
+                | PARALLEL_KW
+                | SCOPE_KW
+                | SELECT_KW
+                | USING_KW
+                | QUOTE_KW
+                | COMPTIME_KW
+                | TRY_KW
+                | FAIL_KW
+                | RETURN_KW
+                | BREAK_KW
+                | CONTINUE_KW
+                | SPAWN_KW
+                | YIELD_KW
+        )
 }
 
 /// Prefix operators and keywords, then a postfix expression.
@@ -648,6 +649,13 @@ fn primary(p: &mut Parser, r: R) -> Option<CompletedMarker> {
         }
         SELECT_KW => select_expr(p),
         USING_KW => using_expr(p),
+        AT if at_system_block(p) => {
+            let m = p.start();
+            p.bump();
+            p.bump();
+            block(p);
+            m.complete(p, SYSTEM_EXPR)
+        }
         QUOTE_KW => {
             // The body is code with `{…}` insertions in any position, so it is
             // kept as tokens and parsed after the insertions are made.
@@ -1083,6 +1091,7 @@ fn ends_with_block(kind: SyntaxKind) -> bool {
             | SCOPE_EXPR
             | SELECT_EXPR
             | USING_EXPR
+            | SYSTEM_EXPR
             | QUOTE_EXPR
             | SPAWN_EXPR
             | MEASURE_EXPR
@@ -1186,12 +1195,18 @@ fn continue_binary(p: &mut Parser, lhs: CompletedMarker, r: R) -> CompletedMarke
     lhs
 }
 
+/// Whether `@system {` comes next: a block, and no attribute of an item.
+pub(super) fn at_system_block(p: &mut Parser) -> bool {
+    p.at(AT) && p.nth_word(1, "system") && p.nth_at(2, L_BRACE)
+}
+
 /// Keywords that start an expression that ends with a block.
 fn at_block_like_start(p: &mut Parser) -> bool {
     match p.current() {
         IF_KW | MATCH_KW | LOOP_KW | FOR_KW | WHILE_KW | PARALLEL_KW | SCOPE_KW | SELECT_KW
         | USING_KW | L_BRACE => true,
         SPAWN_KW => p.nth_at(1, L_BRACE),
+        AT => at_system_block(p),
         IDENT => {
             (p.nth_at(1, COLON) && matches!(p.nth(2), LOOP_KW | FOR_KW | WHILE_KW | PARALLEL_KW))
                 || ((p.at_word("race") || p.at_word("measure")) && p.nth_at(1, L_BRACE))

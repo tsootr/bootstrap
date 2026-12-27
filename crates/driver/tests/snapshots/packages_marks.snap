@@ -1,0 +1,217 @@
+error[E1905]: the `@system` function `no_text` has no `Safety:` text
+  --> src/main.tsr:5:1
+   |
+ 5 | @system
+   | ^^^^^^^
+   = help: write `/// Safety: …` in its documentation, and say what the caller has to make sure of
+
+error[E1901]: `read` is `@system`: only a `@system` block can use it
+  --> src/main.tsr:6:37
+   |
+ 6 | fn no_text(p: Ptr<Int>) -> Int => p.read();
+   |                                     ^^^^
+   = help: write `@system { … }` around the call, below a comment that begins with `Safety:` and says why it is right
+
+error[E1901]: `read` is `@system`: only a `@system` block can use it
+  --> src/main.tsr:10:34
+   |
+10 | fn good(p: Ptr<Int>) -> Int => p.read();
+   |                                  ^^^^
+   = help: write `@system { … }` around the call, below a comment that begins with `Safety:` and says why it is right
+
+error[E1902]: the signature of the public function `shown` has an address
+  --> src/main.tsr:18:8
+   |
+18 | pub fn shown(p: Ptr<Int>) -> Int => 1;
+   |        ^^^^^
+   = help: hide the address in a type with private fields, or mark the function with `@system`
+
+error[E1902]: the signature of the public function `shown_list` has an address
+  --> src/main.tsr:19:8
+   |
+19 | pub fn shown_list() -> List<Ptr<Int>> => [];
+   |        ^^^^^^^^^^
+   = help: hide the address in a type with private fields, or mark the function with `@system`
+
+error[E1902]: the signature of the public function `inner` has an address
+  --> src/main.tsr:22:12
+   |
+22 |     pub fn inner(self) -> Option<Ptr<Int>> => some(self.p);
+   |            ^^^^^
+   = help: hide the address in a type with private fields, or mark the function with `@system`
+
+error[E1902]: the signature of the public function `find` has an address
+  --> src/main.tsr:25:22
+   |
+25 | pub trait Finds { fn find(self) -> Ptr<Int>; }
+   |                      ^^^^
+   = help: hide the address in a type with private fields, or mark the function with `@system`
+
+error[E1901]: `@system` applies to a function or a block
+  --> src/main.tsr:27:1
+   |
+27 | @system
+   | ^^^^^^^
+   = help: mark the functions whose callers have to make sure of something
+
+error[E0609]: `Send` can't be implemented by hand
+  --> src/main.tsr:30:1
+   |
+30 | @system
+   | ^^^^^^^
+   = help: the compiler finds out from the fields whether a type is `Send`
+
+error[E1901]: `@system` applies to a function or a block
+  --> src/main.tsr:33:1
+   |
+33 | @system
+   | ^^^^^^^
+   = help: mark the functions whose callers have to make sure of something
+
+error[E0605]: `show_it` of `impl Shows for Keeper` is `@system`
+  --> src/main.tsr:40:8
+   |
+40 |     fn show_it(self) -> Int => 1;
+   |        ^^^^^^^
+   = note: `Shows` declares it without the mark
+
+error[E1901]: `read_at` is `@system`: only a `@system` block can use it
+  --> src/main.tsr:44:13
+   |
+44 |     val f = read_at<Int>;
+   |             ^^^^^^^
+   = help: write `@system { … }` around the call, below a comment that begins with `Safety:` and says why it is right
+
+error[E1901]: `good` is `@system`: only a `@system` block can use it
+  --> src/main.tsr:45:13
+   |
+45 |     val g = good;
+   |             ^^^^
+   = help: write `@system { … }` around the call, below a comment that begins with `Safety:` and says why it is right
+
+error[E1905]: this `@system` block has no `Safety:` comment
+  --> src/main.tsr:46:5
+   |
+46 |     @system {
+   |     ^^^^^^^
+   = help: write `// Safety: …` before it, and say why nothing can go wrong here
+
+error[E1901]: `read` is `@system`: only a `@system` block can use it
+  --> src/main.tsr:49:44
+   |
+49 |         fn inside(p: Ptr<Int>) -> Int => p.read();
+   |                                            ^^^^
+   = help: write `@system { … }` around the call, below a comment that begins with `Safety:` and says why it is right
+
+error[E1905]: this `@system` block has no `Safety:` comment
+  --> src/main.tsr:57:10
+   |
+57 |     2 => @system { p.read() },
+   |          ^^^^^^^
+   = help: write `// Safety: …` before it, and say why nothing can go wrong here
+
+error[E1905]: this `@system` block has no `Safety:` comment
+  --> src/main.tsr:59:10
+   |
+59 |     3 => @system { p.read() },
+   |          ^^^^^^^
+   = help: write `// Safety: …` before it, and say why nothing can go wrong here
+
+error[E1901]: `read` is `@system`: only a `@system` block can use it
+  --> src/main.tsr:61:12
+   |
+61 |     _ => p.read() + @system { p.read() },
+   |            ^^^^
+   = help: write `@system { … }` around the call, below a comment that begins with `Safety:` and says why it is right
+
+error[E1905]: this `@system` block has no `Safety:` comment
+  --> src/main.tsr:66:36
+   |
+66 |     val x = @system { p.read() } + @system { p.read() };
+   |                                    ^^^^^^^
+   = help: write `// Safety: …` before it, and say why nothing can go wrong here
+
+error[E1901]: `read` is `@system`: only a `@system` block can use it
+  --> src/main.tsr:68:15
+   |
+68 |     val y = p.read();
+   |               ^^^^
+   = help: write `@system { … }` around the call, below a comment that begins with `Safety:` and says why it is right
+
+error[E1901]: `read` is `@system`: only a `@system` block can use it
+  --> src/main.tsr:71:17
+   |
+71 |     val s = "{p.read()} {good(p)}";
+   |                 ^^^^
+   = help: write `@system { … }` around the call, below a comment that begins with `Safety:` and says why it is right
+
+error[E1901]: `good` is `@system`: only a `@system` block can use it
+  --> src/main.tsr:71:26
+   |
+71 |     val s = "{p.read()} {good(p)}";
+   |                          ^^^^
+   = help: write `@system { … }` around the call, below a comment that begins with `Safety:` and says why it is right
+
+error[E1901]: `size_of` is `@system`: only a `@system` block can use it
+  --> src/main.tsr:75:27
+   |
+75 | fn size_of_it() -> Int => sys.size_of<Int>();
+   |                           ^^^^^^^^^^^
+   = help: write `@system { … }` around the call, below a comment that begins with `Safety:` and says why it is right
+
+error[E1901]: `main` can't be `@system`: nothing calls it that could make sure of something
+  --> src/main.tsr:78:1
+   |
+78 | @system
+   | ^^^^^^^
+
+error[E1901]: `get_it` is `@system`: only a `@system` block can use it
+  --> src/main.tsr:94:7
+   |
+94 |     x.get_it() + k.get_it() + d.get_it() + Reads.get_it(k);
+   |       ^^^^^^
+   = help: write `@system { … }` around the call, below a comment that begins with `Safety:` and says why it is right
+
+error[E1901]: `get_it` is `@system`: only a `@system` block can use it
+  --> src/main.tsr:94:20
+   |
+94 |     x.get_it() + k.get_it() + d.get_it() + Reads.get_it(k);
+   |                    ^^^^^^
+   = help: write `@system { … }` around the call, below a comment that begins with `Safety:` and says why it is right
+
+error[E1901]: `get_it` is `@system`: only a `@system` block can use it
+  --> src/main.tsr:94:33
+   |
+94 |     x.get_it() + k.get_it() + d.get_it() + Reads.get_it(k);
+   |                                 ^^^^^^
+   = help: write `@system { … }` around the call, below a comment that begins with `Safety:` and says why it is right
+
+error[E1901]: `get_it` is `@system`: only a `@system` block can use it
+  --> src/main.tsr:94:44
+   |
+94 |     x.get_it() + k.get_it() + d.get_it() + Reads.get_it(k);
+   |                                            ^^^^^^^^^^^^
+   = help: write `@system { … }` around the call, below a comment that begins with `Safety:` and says why it is right
+
+error[E1901]: `good` is `@system`: only a `@system` block can use it
+  --> src/main.tsr:95:61
+   |
+95 | fn mapped(ps: List<Ptr<Int>>) -> List<Int> => ps.iter().map(good).collect();
+   |                                                             ^^^^
+   = help: write `@system { … }` around the call, below a comment that begins with `Safety:` and says why it is right
+
+error[E1901]: `read` is `@system`: only a `@system` block can use it
+  --> src/main.tsr:96:83
+   |
+96 | fn mapped_by_closure(ps: List<Ptr<Int>>) -> List<Int> => ps.iter().map(fn(p) => p.read()).collect();
+   |                                                                                   ^^^^
+   = help: write `@system { … }` around the call, below a comment that begins with `Safety:` and says why it is right
+
+error[E1901]: `good` is `@system`: only a `@system` block can use it
+  --> src/main.tsr:97:26
+   |
+97 | fn with_default(n: Int = good(Ptr.null())) -> Int => n;
+   |                          ^^^^
+   = help: write `@system { … }` around the call, below a comment that begins with `Safety:` and says why it is right
+
+31 errors

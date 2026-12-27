@@ -70,7 +70,7 @@
 !! 4..9: Tsootr has no `async`
    instead: remove it: any function can wait, and `spawn` starts a task
 !! 26..32: Tsootr has no `unsafe`
-   instead: remove it: only the system layer of the standard library has such code
+   instead: remove it, or write `@system` in a package that contains system code
 !! 61..67: Tsootr has no `static`
    instead: remove it: a function in an `impl` block without `self` belongs to the type
 !! 68..73: Tsootr has no `async`
@@ -97,7 +97,7 @@
 == fn main() -> () { unsafe { f(); } async { g(); } val h = async fn(x) => x; }
 (FN_DECL fn main (PARAM_LIST ( )) (RET_TYPE -> (TUPLE_TYPE ( ))) (BLOCK { unsafe (EXPR_STMT (BLOCK { (EXPR_STMT (CALL_EXPR (NAME_REF f) (ARG_LIST ( ))) ;) })) async (EXPR_STMT (BLOCK { (EXPR_STMT (CALL_EXPR (NAME_REF g) (ARG_LIST ( ))) ;) })) (LET_STMT val (IDENT_PAT h) = async (CLOSURE fn (CLOSURE_PARAMS ( (CLOSURE_PARAM x) )) => (NAME_REF x)) ;) }))
 !! 18..24: Tsootr has no `unsafe`
-   instead: remove it: only the system layer of the standard library has such code
+   instead: remove it, or write `@system` in a package that contains system code
 !! 34..39: Tsootr has no `async`
    instead: write `spawn { … }` for a task, inside a `scope`
 !! 57..62: Tsootr has no `async`

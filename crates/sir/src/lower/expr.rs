@@ -133,6 +133,10 @@ impl<'t> Lowerer<'_, 't> {
                 self.block(n, ty)
             }
             K::NAME_REF | K::FIELD_EXPR | K::GENERIC_EXPR | K::PATH_EXPR => self.path(n),
+            K::SYSTEM_EXPR => match exprs(n).first() {
+                Some(b) => self.value(*b),
+                None => self.b.unit(),
+            },
             K::VARIANT_EXPR => self.variant_expr(n),
             K::CALL_EXPR => self.call(n),
             K::INDEX_EXPR => self.index_value(n),

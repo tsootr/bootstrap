@@ -48,6 +48,7 @@ mod names;
 pub mod repr;
 pub mod shape;
 pub mod signature;
+pub mod system;
 pub mod tests;
 pub mod traits;
 pub mod ty;

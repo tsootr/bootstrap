@@ -297,6 +297,8 @@ kinds! {
         SELECT_EXPR,
         SELECT_ARM,
         USING_EXPR,
+        /// `@system { … }`
+        SYSTEM_EXPR,
         USING_BINDING,
         QUOTE_EXPR,
         /// `{expr}` in the code of a `quote`.

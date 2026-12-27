@@ -138,6 +138,7 @@ fn class(k: K) -> Option<Class> {
         | K::SCOPE_EXPR
         | K::SELECT_EXPR
         | K::USING_EXPR
+        | K::SYSTEM_EXPR
         | K::COMPTIME_EXPR
         | K::TRY_EXPR
         | K::FAIL_EXPR

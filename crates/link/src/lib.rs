@@ -44,14 +44,35 @@ pub fn uses_c(db: &Db) -> bool {
     (0..packages).any(|n| db.get::<PackageManifest>(&n).manifest.interop_c)
 }
 
-/// The LIR of the program that starts with `main`, if it can call a C function:
-/// only a compiled program can do that.
-pub fn lir_with_c(m: &mut Machine<'_>, main: &FnRef) -> Option<Result<lir::Program, Failed>> {
-    if !uses_c(m.db) {
+/// Whether a package may contain system code.
+pub fn uses_system(db: &Db) -> bool {
+    let packages = db.input::<WorkspaceInput>(&()).packages.len() as u32;
+    (0..packages).any(|n| db.get::<PackageManifest>(&n).manifest.system_code)
+}
+
+/// Whether a function outside the standard library calls one of `std/sys`.
+fn calls_system(db: &Db, p: &mono::Program) -> bool {
+    let in_sys = |f: &FnRef| match f {
+        FnRef::Item(i) => types::system::is_sys(db, i.pkg, i.module),
+        FnRef::Method { imp, .. } => types::system::is_sys(db, imp.pkg, imp.module),
+        _ => false,
+    };
+    let own = p.funcs.iter().filter(|f| !f.code.std);
+    own.flat_map(|f| f.calls.values()).any(|c| match c {
+        mono::Called::Builtin(b) => types::builtins::SYSTEM.contains(&&*b.name),
+        mono::Called::Func(id) => in_sys(&p.funcs[*id].code.f.id),
+        _ => false,
+    })
+}
+
+/// The LIR of the program that starts with `main`, if it can call a C function
+/// or contains system code: only a compiled program can do that.
+pub fn lir_if_needed(m: &mut Machine<'_>, main: &FnRef) -> Option<Result<lir::Program, Failed>> {
+    if !uses_c(m.db) && !uses_system(m.db) {
         return None;
     }
     match mono::collect(m, main) {
-        Ok(p) if p.c_fns.is_empty() => None,
+        Ok(p) if p.c_fns.is_empty() && !calls_system(m.db, &p) => None,
         Ok(p) => Some(lir::lower(m, &p).map_err(Failed::Refused)),
         Err(f) => Some(Err(Failed::Fault(f))),
     }

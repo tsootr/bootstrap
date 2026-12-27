@@ -105,6 +105,8 @@ pub struct FnSig {
     pub tailrec: bool,
     /// The text of `@deprecated("text")`.
     pub deprecated: Option<Rc<str>>,
+    /// `@system`: only a `@system` block can use it.
+    pub system: bool,
 }
 
 impl FnSig {
@@ -130,6 +132,7 @@ impl FnSig {
             must_use: false,
             tailrec: false,
             deprecated: None,
+            system: false,
         }
     }
 
@@ -160,7 +163,8 @@ stable_hash_fields!(FnSig {
     contract,
     must_use,
     tailrec,
-    deprecated
+    deprecated,
+    system
 });
 
 /// A field of a struct or of a variant. Positional fields are named `0`,
@@ -574,6 +578,7 @@ pub fn fn_sig(l: &mut Lower, node: Node) -> FnSig {
         must_use: has_attr(node, "must_use"),
         tailrec: has_attr(node, "tailrec"),
         deprecated: crate::uses::deprecation(l.file, node),
+        system: crate::system::is_marked(l, node),
         name_span,
         caps,
     }

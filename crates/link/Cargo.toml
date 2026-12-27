@@ -14,8 +14,6 @@ lir.workspace = true
 mono.workspace = true
 resolve.workspace = true
 sir.workspace = true
-
-[dev-dependencies]
 types.workspace = true
 
 [lints]

@@ -213,7 +213,7 @@ pub fn explain(db: &Db, sources: &SourceMap, m: &Machine<'_>, why: Failed) {
                 eprintln!("error: compiled code doesn't support this yet: {}", r.what);
                 eprintln!("  at {}:{line} in `{}`", file.path, r.within);
             }
-            if !link::uses_c(db) {
+            if !link::uses_c(db) && !link::uses_system(db) {
                 eprintln!("  help: `tsootr run` runs the program with the interpreter");
             }
         }

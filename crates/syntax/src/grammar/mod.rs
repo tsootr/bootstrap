@@ -45,6 +45,7 @@ pub(crate) fn doc_block(p: &mut Parser) {
         match p.current() {
             IMPORT_KW => items::item_or_import(p),
             VAL_KW | MUT_KW => exprs::statement(p),
+            AT if exprs::at_system_block(p) => exprs::statement(p),
             _ if foreign::at_variable(p) => exprs::statement(p),
             _ => {
                 if !items::item(p) {

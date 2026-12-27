@@ -418,7 +418,7 @@ fn type_home(db: &Db, ty: Ty) -> Option<(Pkg, u32)> {
 }
 
 /// The trait's methods and associated types, from its signature.
-fn trait_items(
+pub(crate) fn trait_items(
     db: &Db,
     trait_: &ItemRef,
 ) -> Option<(Vec<FnSig>, Vec<crate::signature::AssocType>)> {
@@ -1146,6 +1146,12 @@ fn check_impl(db: &Db, index: &TraitIndex, here: &ImplRef, imp: &Impl, out: &mut
                         crate::signature::render_fn(db, m)
                     );
                     out.push(Diagnostic::error(codes::E0605, x.name_span, msg));
+                }
+                // A caller sees only what the trait declares.
+                Some(x) if x.system && !m.system => {
+                    let msg = format!("`{}` of `{}` is `@system`", x.name, head(imp));
+                    let note = format!("`{}` declares it without the mark", trait_.name);
+                    out.push(Diagnostic::error(codes::E0605, x.name_span, msg).note(note));
                 }
                 Some(x) => {
                     if let Some(note) = differs(db, imp, x, m, false, &mut c) {

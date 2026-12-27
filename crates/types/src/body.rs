@@ -803,6 +803,7 @@ impl Query for CheckDiagnostics {
         out.extend(db.get::<crate::traits::ImplChecks>(pkg).iter().cloned());
         out.extend(db.get::<crate::attrs::AttrChecks>(pkg).iter().cloned());
         out.extend(db.get::<crate::interop::InteropChecks>(pkg).iter().cloned());
+        out.extend(db.get::<crate::system::SystemChecks>(pkg).iter().cloned());
         out.extend(db.get::<crate::fails::FailsChecks>(pkg).iter().cloned());
         out.extend(db.get::<crate::written::WrittenChecks>(pkg).iter().cloned());
         out.extend(db.get::<crate::tests::TestChecks>(pkg).iter().cloned());

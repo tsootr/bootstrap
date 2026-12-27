@@ -245,6 +245,10 @@ val w = race { spawn a(); spawn b() };
 select { msg = rx.recv() => handle(msg), after(1s) => tick(), default => {} }
 ---
 using Clock = FakeClock.new(), Payments = Accepting {} { run() }
+@system { p.read() }
+@system { p.read() }.show();
+1 + @system { p.read() };
+if @system { ready() } { 1 } else { 2 }
 ---
 bench "b" { val u = setup(); measure { _ = encode(u) } }
 ---

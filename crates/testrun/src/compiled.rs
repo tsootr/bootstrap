@@ -1,4 +1,4 @@
-//! Tests that call C functions. The interpreter can't do that, so they are
+//! Tests that call C functions or contain system code. The interpreter can't do that, so they are
 //! compiled, and each runs as a process of its own
 //! (`docs/internals/specs/lir.md`, compiled tests).
 //!
@@ -26,7 +26,7 @@ use std::process::{Child, Command, ExitStatus};
 use std::time::{Duration, Instant};
 use syntax::{Node, SyntaxKind as K};
 
-/// The executable file of the test, if it can call a C function. `m` says how
+/// The executable file of the test, if it needs one. `m` says how
 /// it should run.
 pub fn compile(
     db: &Db,
@@ -43,7 +43,7 @@ pub fn compile(
         Clock::Real(_) => Clock::Real(Instant::now()),
     };
     c.reports = true;
-    Some(match link::lir_with_c(&mut c, main)? {
+    Some(match link::lir_if_needed(&mut c, main)? {
         Ok(lir) => Ok(link::file_of(&mut c, lir, Emit::Executable, true)),
         Err(Failed::Fault(f)) => Err(fault_text(&c, f).0),
         Err(Failed::Refused(all)) => {

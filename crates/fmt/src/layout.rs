@@ -92,7 +92,7 @@ fn is_postfix(k: SyntaxKind) -> bool {
 fn ends_with_block(n: Node) -> bool {
     match n.kind() {
         BLOCK | IF_EXPR | MATCH_EXPR | LOOP_EXPR | FOR_EXPR | WHILE_EXPR | SCOPE_EXPR
-        | SELECT_EXPR | USING_EXPR | QUOTE_EXPR | MEASURE_EXPR => true,
+        | SELECT_EXPR | USING_EXPR | SYSTEM_EXPR | QUOTE_EXPR | MEASURE_EXPR => true,
         SPAWN_EXPR => n.child_nodes().last().is_some_and(|c| c.kind() == BLOCK),
         _ => false,
     }
@@ -1044,7 +1044,7 @@ fn space(a: Tok, b: Tok, b_first: bool) -> bool {
     // After `a`.
     match a.kind {
         L_PAREN | L_BRACK | DOT | QUESTION_DOT => return false,
-        AT if matches!(a.parent, ATTRIBUTE | ATTRIBUTE_BLOCK) => return false,
+        AT if matches!(a.parent, ATTRIBUTE | ATTRIBUTE_BLOCK | SYSTEM_EXPR) => return false,
         MINUS if matches!(a.parent, PREFIX_EXPR | LITERAL_PAT | RANGE_PAT) => return false,
         AMP | BANG | TILDE if matches!(a.parent, PREFIX_EXPR | MATCH_EXPR) => return false,
         DOT2 | DOT2EQ => return false,

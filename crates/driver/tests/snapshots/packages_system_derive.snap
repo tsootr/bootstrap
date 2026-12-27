@@ -1,0 +1,45 @@
+==== // Safety: every type has a size.
+                @system { sys.size_of<Self>() }
+16
+---- the derive
+no errors
+==== @system { sys.size_of<Self>() }
+error[E0204]: no method `size` on `Pair`
+  --> src/main.tsr:4:47
+   |
+ 4 | fn main() -> () { println(Pair { a: 1, b: 2 }.size()); }
+   |                                               ^^^^
+
+error[E1905]: this `@system` block has no `Safety:` comment
+  --> ../zero/src/zero.tsr:7:17
+   |
+ 7 |                 @system { sys.size_of<Self>() }
+   |                 ^^^^^^^
+   = help: write `// Safety: …` before it, and say why nothing can go wrong here
+
+2 errors
+---- the derive
+error[E1905]: this `@system` block has no `Safety:` comment
+  --> src/zero.tsr:7:17
+   |
+ 7 |                 @system { sys.size_of<Self>() }
+   |                 ^^^^^^^
+   = help: write `// Safety: …` before it, and say why nothing can go wrong here
+
+1 error
+==== sys.size_of<Self>()
+error[E1901]: `size_of` is `@system`: only a `@system` block can use it
+  --> src/main.tsr:2:9
+   |
+ 2 | @derive(SizeOf)
+   |         ^^^^^^
+  ::: ../zero/src/zero.tsr:7:17
+   |
+ 7 |                 sys.size_of<Self>()
+   |                 ----------- in the code generated here
+   = help: write `@system { … }` around the call, below a comment that begins with `Safety:` and says why it is right
+   = note: the derive `SizeOf` generated this code for `Pair`; `tsootr expand` prints it
+
+1 error
+---- the derive
+no errors

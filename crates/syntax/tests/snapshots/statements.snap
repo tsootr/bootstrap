@@ -53,7 +53,15 @@
 (SELECT_EXPR select { (SELECT_ARM (IDENT_PAT msg) = (CALL_EXPR (FIELD_EXPR (NAME_REF rx) . recv) (ARG_LIST ( ))) => (CALL_EXPR (NAME_REF handle) (ARG_LIST ( (ARG (NAME_REF msg)) )))) , (SELECT_ARM after (ARG_LIST ( (ARG (LITERAL 1s)) )) => (CALL_EXPR (NAME_REF tick) (ARG_LIST ( )))) , (SELECT_ARM default => (BLOCK { })) })
 
 == using Clock = FakeClock.new(), Payments = Accepting {} { run() }
-(USING_EXPR using (USING_BINDING (PATH_TYPE (PATH Clock)) = (CALL_EXPR (FIELD_EXPR (NAME_REF FakeClock) . new) (ARG_LIST ( )))) , (USING_BINDING (PATH_TYPE (PATH Payments)) = (STRUCT_LIT (NAME_REF Accepting) { })) (BLOCK { (CALL_EXPR (NAME_REF run) (ARG_LIST ( ))) }))
+   @system { p.read() }
+   @system { p.read() }.show();
+   1 + @system { p.read() };
+   if @system { ready() } { 1 } else { 2 }
+(EXPR_STMT (USING_EXPR using (USING_BINDING (PATH_TYPE (PATH Clock)) = (CALL_EXPR (FIELD_EXPR (NAME_REF FakeClock) . new) (ARG_LIST ( )))) , (USING_BINDING (PATH_TYPE (PATH Payments)) = (STRUCT_LIT (NAME_REF Accepting) { })) (BLOCK { (CALL_EXPR (NAME_REF run) (ARG_LIST ( ))) })))
+(EXPR_STMT (SYSTEM_EXPR @ system (BLOCK { (CALL_EXPR (FIELD_EXPR (NAME_REF p) . read) (ARG_LIST ( ))) })))
+(EXPR_STMT (CALL_EXPR (FIELD_EXPR (SYSTEM_EXPR @ system (BLOCK { (CALL_EXPR (FIELD_EXPR (NAME_REF p) . read) (ARG_LIST ( ))) })) . show) (ARG_LIST ( ))) ;)
+(EXPR_STMT (BIN_EXPR (LITERAL 1) + (SYSTEM_EXPR @ system (BLOCK { (CALL_EXPR (FIELD_EXPR (NAME_REF p) . read) (ARG_LIST ( ))) }))) ;)
+(IF_EXPR if (SYSTEM_EXPR @ system (BLOCK { (CALL_EXPR (NAME_REF ready) (ARG_LIST ( ))) })) (BLOCK { (LITERAL 1) }) else (BLOCK { (LITERAL 2) }))
 
 == bench "b" { val u = setup(); measure { _ = encode(u) } }
 (BENCH_DECL bench "b" (BLOCK { (LET_STMT val (IDENT_PAT u) = (CALL_EXPR (NAME_REF setup) (ARG_LIST ( ))) ;) (MEASURE_EXPR measure (BLOCK { (ASSIGN_STMT (NAME_REF _) = (CALL_EXPR (NAME_REF encode) (ARG_LIST ( (ARG (NAME_REF u)) )))) })) }))

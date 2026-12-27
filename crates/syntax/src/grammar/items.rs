@@ -783,6 +783,7 @@ fn test_name(p: &mut Parser) {
 /// was found.
 pub(crate) fn item_in_block(p: &mut Parser) -> bool {
     let starts = match p.current() {
+        AT if exprs::at_system_block(p) => false,
         AT | STRUCT_KW | ENUM_KW | TRAIT_KW | IMPL_KW | CONTRACT_KW | DERIVE_KW | TEST_KW => true,
         FN_KW => p.nth_at(1, IDENT),
         TYPE_KW => p.nth_at(1, IDENT),

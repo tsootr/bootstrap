@@ -65,6 +65,7 @@ pub(crate) fn is_expr(kind: K) -> bool {
             | K::SCOPE_EXPR
             | K::SELECT_EXPR
             | K::USING_EXPR
+            | K::SYSTEM_EXPR
             | K::QUOTE_EXPR
             | K::MEASURE_EXPR
             | K::COMPTIME_EXPR
@@ -418,6 +419,10 @@ impl Checker<'_> {
             K::MAP_EXPR => self.map_lit(node, expected),
             K::STRUCT_LIT => self.struct_lit(node, expected),
             K::BLOCK => self.block(node, expected),
+            K::SYSTEM_EXPR => match node.child_nodes().next() {
+                Some(b) => self.expr(b, expected),
+                None => Ty::ERROR,
+            },
             K::QUOTE_EXPR => self.quote(node),
             K::IF_EXPR => self.if_expr(node, expected),
             K::MATCH_EXPR => self.match_expr(node, expected),
@@ -655,6 +660,12 @@ impl Checker<'_> {
         self.noted = None;
         let res = self.resolve_node(node, expected);
         let noted = self.noted.take();
+        // With type arguments, the name inside has been looked at.
+        if let Res::Fn { sig, .. } = &res
+            && node.kind() != K::GENERIC_EXPR
+        {
+            self.system_use(node, self.span(node), sig);
+        }
         if matches!(noted, Some(Def::Const(_))) {
             self.constants.push(node.id());
         }
@@ -667,6 +678,24 @@ impl Checker<'_> {
             }
         }
         res
+    }
+
+    /// `E1901`: the `@system` function `name` is used outside a `@system`
+    /// block. In the standard library, the mark still means that the function
+    /// itself contains system code.
+    fn system_use(&mut self, node: Node, at: Span, sig: &FnSig) {
+        let in_std = |o: resolve::Owner| o.pkg == Pkg::Std;
+        if !sig.system
+            || self.lower.scope.owner.is_some_and(in_std)
+            || crate::system::in_block(node)
+        {
+            return;
+        }
+        let name = &sig.name;
+        let msg = format!("`{name}` is `@system`: only a `@system` block can use it");
+        let help = "write `@system { … }` around the call, below a comment that begins with \
+                    `Safety:` and says why it is right";
+        self.push(Diagnostic::error(codes::E1901, at, msg).help(help));
     }
 
     /// What a function, a variant or a struct is, for lowering.
@@ -2363,6 +2392,7 @@ impl Checker<'_> {
                 from,
             }) => {
                 self.takes_receiver = sig.receiver == Some(Receiver::Own);
+                self.system_use(node, span, &sig);
                 if sig.receiver.is_none() && !self.is_unit_with(recv_node, &name) {
                     let shown = crate::display(self.db, self.infer.resolve(recv));
                     let msg = format!("`{name}` has no `self`, so it isn't called on a value");

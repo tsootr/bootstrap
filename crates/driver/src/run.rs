@@ -1,5 +1,6 @@
 //! `tsootr run [path] [-- args]`: checks a package and runs its `main` with
-//! the interpreter. A program that calls C is compiled and started instead.
+//! the interpreter. A program that calls C, or that contains system
+//! code, is compiled and started instead.
 
 use crate::check;
 use crate::programs::{self, Program};
@@ -170,7 +171,7 @@ pub fn run(args: &[String]) -> ExitCode {
         args: given_args(args),
     };
     m.clock = Clock::Real(std::time::Instant::now());
-    if let Some(lir) = link::lir_with_c(&mut m, &main) {
+    if let Some(lir) = link::lir_if_needed(&mut m, &main) {
         return match lir {
             Ok(lir) => crate::native::run_now(&mut m, lir, path, &name, given_args(args)),
             Err(e) => {

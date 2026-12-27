@@ -239,6 +239,24 @@ impl<'t> Node<'t> {
             .map(|idx| Node { tree, idx })
     }
 
+    /// The nodes that contain this one, from the root of the tree on.
+    pub fn around(self) -> Vec<Node<'t>> {
+        let mut all = Vec::new();
+        let mut at = Node {
+            tree: self.tree,
+            idx: 0,
+        };
+        while at.idx != self.idx {
+            all.push(at);
+            let inside = |n: &Node| n.idx <= self.idx && self.idx <= n.idx + n.size();
+            match at.child_nodes().find(inside) {
+                Some(n) => at = n,
+                None => break,
+            }
+        }
+        all
+    }
+
     /// Every token inside the node, in order.
     pub fn tokens(self) -> impl DoubleEndedIterator<Item = Token<'t>> + 't {
         let tree = self.tree;

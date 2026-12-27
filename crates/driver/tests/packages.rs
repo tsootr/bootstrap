@@ -8,8 +8,10 @@ use std::process::Command;
 fn write(name: &str, files: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("tsootr-packages-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
-    for part in files.split("== ").skip(1) {
+    let files = format!("\n{}", files.trim_end_matches('\n'));
+    for part in files.split("\n== ").skip(1) {
         let (path, text) = part.split_once('\n').unwrap();
+        let text = format!("{text}\n");
         // The fields that every package has.
         let text = text.replace("VERSION", "version = \"1.2.0\"\nedition = \"2026\"");
         let path = dir.join(path);
@@ -351,6 +353,255 @@ fn permission_for_system_code() {
     all.push_str(&format!("==== a single file\n{text}"));
     std::fs::remove_dir_all(&dir).unwrap();
     assert_snapshot!("packages_system", all);
+}
+
+/// A type that hides its address, and functions with and without marks.
+const MARKS: &str = r#"
+== tsootr.toml
+[package]
+name = "app"
+VERSION
+[system]
+code = true
+== src/main.tsr
+import std/sys;
+
+/// One number that is kept at an address.
+struct Slot { at: sys.PtrMut<Int> }
+
+impl Slot {
+    /// The first slot of the static memory.
+    fn first() -> Slot {
+        // Safety: an `Int` whose bytes are 0 is valid.
+        val at = @system { sys.static_of<Int>() };
+        Slot { at: sys.PtrMut.at(at) }
+    }
+
+    fn get(self) -> Int {
+        // Safety: the memory exists as long as the process.
+        @system { self.at.read() }
+    }
+
+    fn set(mut self, n: Int) -> () {
+        // Safety: as for `get`, and nothing else writes to it.
+        @system { self.at.write(n); }
+    }
+}
+
+/// Safety: `p` holds a valid `Int`.
+@system
+fn twice(p: sys.Ptr<Int>) -> Int {
+    // Safety: the caller answers for `p`.
+    val n = @system { p.read() };
+    n * 2
+}
+
+fn main() -> () {
+    mut s = Slot.first();
+    s.set(21);
+    println(s.get());
+    // Safety: the slot is valid.
+    println(@system { twice(s.at.as_const()) });
+    val at = s.at.as_const();
+    // Safety: the slot is valid.
+    val inner = @system { fn() => twice(at) + 1 };
+    println(inner());
+    if s.get() == 21 {
+        // Safety: the slot is valid.
+        @system { println(twice(s.at.as_const())) }
+    }
+}
+
+test "a slot" {
+    mut s = Slot.first();
+    s.set(4);
+    expect(s.get() == 4);
+}
+test "ordinary" {
+    expect(1 + 1 == 2);
+}
+"#;
+
+/// Every mistake with the marks.
+const WRONG_MARKS: &str = r##"
+== tsootr.toml
+[package]
+name = "app"
+VERSION
+[system]
+code = true
+== src/main.tsr
+import std/sys;
+import std/sys.{Ptr, read_at};
+
+/// Reads it.
+@system
+fn no_text(p: Ptr<Int>) -> Int => p.read();
+
+/// Safety: `p` is valid.
+@system
+fn good(p: Ptr<Int>) -> Int => p.read();
+
+/// Safety: `p` is valid.
+@system
+fn arrow(p: Ptr<Int>) -> Int
+// Safety: the caller answers for `p`.
+=> @system { p.read() };
+
+pub fn shown(p: Ptr<Int>) -> Int => 1;
+pub fn shown_list() -> List<Ptr<Int>> => [];
+pub struct Keeper { p: Ptr<Int> }
+impl Keeper {
+    pub fn inner(self) -> Option<Ptr<Int>> => some(self.p);
+    pub fn is_null(self) -> Bool => self.p.is_null();
+}
+pub trait Finds { fn find(self) -> Ptr<Int>; }
+
+@system
+struct Old { n: Int }
+
+@system
+impl Send for Keeper {}
+
+@system
+trait Bad {}
+
+trait Shows { fn show_it(self) -> Int; }
+impl Shows for Keeper {
+    /// Safety: valid.
+    @system
+    fn show_it(self) -> Int => 1;
+}
+
+fn uses(p: Ptr<Int>) -> Int {
+    val f = read_at<Int>;
+    val g = good;
+    @system {
+        /// Safety: `p` is valid.
+        @system
+        fn inside(p: Ptr<Int>) -> Int => p.read();
+        inside(p) + good(p)
+    }
+}
+
+fn arms(n: Int, p: Ptr<Int>) -> Int => match n {
+    // Safety: valid.
+    1 => @system { p.read() },
+    2 => @system { p.read() },
+    // Safety:
+    3 => @system { p.read() },
+    // Safety: valid.
+    _ => p.read() + @system { p.read() },
+};
+
+fn twoblocks(p: Ptr<Int>) -> Int {
+    // Safety: fine.
+    val x = @system { p.read() } + @system { p.read() };
+    // Safety: fine.
+    val y = p.read();
+    /* Safety: fine. */
+    val z = max(1, @system { p.read() });
+    val s = "{p.read()} {good(p)}";
+    x + y + z + size_of_it() + s.len()
+}
+
+fn size_of_it() -> Int => sys.size_of<Int>();
+
+/// Safety: nothing.
+@system
+fn main() -> () {}
+trait Reads {
+    /// Safety: it is valid.
+    @system
+    fn get_it(self) -> Int;
+}
+impl Reads for Keeper {
+    /// Safety: it is valid.
+    @system
+    fn get_it(self) -> Int {
+        // Safety: the caller says so.
+        @system { self.p.read() }
+    }
+}
+fn by_trait<T: Reads>(x: T, k: Keeper, d: Reads) -> Int =>
+    x.get_it() + k.get_it() + d.get_it() + Reads.get_it(k);
+fn mapped(ps: List<Ptr<Int>>) -> List<Int> => ps.iter().map(good).collect();
+fn mapped_by_closure(ps: List<Ptr<Int>>) -> List<Int> => ps.iter().map(fn(p) => p.read()).collect();
+fn with_default(n: Int = good(Ptr.null())) -> Int => n;
+"##;
+
+/// `run` and `test` compile a program that uses addresses, and `fmt` keeps
+/// the blocks.
+#[test]
+fn marks_of_system_code() {
+    let dir = write("marks", MARKS);
+    assert_eq!(tsootr(&dir, &["run"]), (true, "21\n42\n43\n42\n".into()));
+    let (fine, text) = tsootr(&dir, &["test"]);
+    assert!(fine && text.contains("2 passed"), "{text}");
+    let (fine, text) = tsootr(&dir, &["fmt", "--check", "src"]);
+    assert!(fine, "{text}");
+    std::fs::remove_dir_all(&dir).unwrap();
+    let dir = write("wrong-marks", WRONG_MARKS);
+    let (fine, text) = tsootr(&dir, &["check"]);
+    assert!(!fine);
+    std::fs::remove_dir_all(&dir).unwrap();
+    assert_snapshot!("packages_marks", text);
+}
+
+/// The code that a derive writes needs the marks too, and the permission is
+/// that of the package with the derive.
+#[test]
+fn system_code_from_a_derive() {
+    let files = |body: &str| {
+        let text = r#"
+== app/tsootr.toml
+[package]
+name = "app"
+VERSION
+[dependencies]
+"acme/zero" = { path = "../zero" }
+[system]
+allow = ["acme/zero"]
+== app/src/main.tsr
+import acme/zero.{SizeOf};
+@derive(SizeOf)
+struct Pair { a: Int, b: Int }
+fn main() -> () { println(Pair { a: 1, b: 2 }.size()); }
+== zero/tsootr.toml
+[package]
+name = "acme/zero"
+VERSION
+[system]
+code = true
+== zero/src/zero.tsr
+import std/sys;
+pub trait SizeOf { fn size(self) -> Int; }
+pub derive SizeOf(ty: Type) -> Impl {
+    quote {
+        impl SizeOf for {ty} {
+            fn size(self) -> Int {
+                BODY
+            }
+        }
+    }
+}
+"#;
+        write("derive", &text.replace("BODY", body))
+    };
+    let mut all = String::new();
+    for body in [
+        "// Safety: every type has a size.\n                @system { sys.size_of<Self>() }",
+        "@system { sys.size_of<Self>() }",
+        "sys.size_of<Self>()",
+    ] {
+        let dir = files(body);
+        let (_, text) = tsootr(&dir.join("app"), &["run"]);
+        let (_, own) = tsootr(&dir.join("zero"), &["check"]);
+        let text = format!("==== {body}\n{text}---- the derive\n{own}");
+        all.push_str(&text.replace(&dir.display().to_string(), "…"));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+    assert_snapshot!("packages_system_derive", all);
 }
 
 /// The program doesn't say where the package is, nor where `tsootr` ran.

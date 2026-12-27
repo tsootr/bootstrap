@@ -73,19 +73,13 @@ error[E1208]: unused import `sys`
    | ^^^^^^^^^^^^^^^
    = fix: remove `import std/sys;` (1:1)
 
-error[E0003]: system code in packages isn't built yet
-  --> src/main.tsr:1:8
-   |
- 1 | import std/sys;
-   |        ^^^^^^^
-
-error[E0003]: system code in packages isn't built yet
+error[E1901]: `main` can't be `@system`: nothing calls it that could make sure of something
   --> src/main.tsr:2:1
    |
  2 | @system
    | ^^^^^^^
 
-3 errors
+2 errors
 ==== a single file
 error[E1208]: unused import `sys`
   --> alone.tsr:1:1
