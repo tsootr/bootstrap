@@ -198,7 +198,7 @@ A task that runs for more than 10 to 20 ms gives way to the others.
 
 ## The runtime
 
-The module `std/runtime` has the code that every program needs: the allocator, texts, lists, shared values, numbers as text, panics, and output. It is written in Tsootr, in the [system layer](https://github.com/tsootr/reference/blob/main/system-layer.md). A built-in function of the standard library has a `@system` body over these functions, and compiled programs run that body. The compiler itself provides only the functions of `std/sys`, the operators of the number types and the start of the program. A program contains only the functions that it can call.
+The module `std/runtime` has the code that every program needs: the allocator, texts, lists, shared values, numbers as text, panics, and output. It is written in Tsootr, in the [system layer](https://github.com/tsootr/reference/blob/main/system-layer.md). A built-in function of the standard library has a body over these functions, and compiled programs run that body. The compiler itself provides only the functions of `std/sys`, the operators of the number types and the start of the program. A program contains only the functions that it can call.
 
 A number of 128 bits is never in a register: it lives in memory like a struct, and the runtime does its arithmetic with the two halves.
 

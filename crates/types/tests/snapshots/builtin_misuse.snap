@@ -23,35 +23,3 @@ error[E1901]: `@builtin` methods belong to the types and traits the compiler kno
 11 |     @builtin
    |     ^^^^^^^^
 
-error[E1901]: a `@builtin` function has a body only if it is `@system`
-  --> std/prelude/str.tsr:2:5
-   |
- 2 |     @builtin
-   |     ^^^^^^^^
-
-error[E0124]: no type `Ptr` in scope
-  --> std/prelude/str.tsr:5:16
-   |
- 5 | pub fn leak(p: Ptr<Int>) -> Int => 1;
-   |                ^^^
-   = help: did you mean `Str`?
-
-error[E1902]: a public function can't have a `Ptr`
-  --> std/prelude/str.tsr:5:16
-   |
- 5 | pub fn leak(p: Ptr<Int>) -> Int => 1;
-   |                ^^^
-
-error[E0124]: no type `Ptr` in scope
-  --> std/prelude/str.tsr:6:14
-   |
- 6 | fn hidden(p: Ptr<Int>) -> Int => read_at(1);
-   |              ^^^
-   = help: did you mean `Str`?
-
-error[E1901]: `read_at` can only be used in `@system` code
-  --> std/prelude/str.tsr:6:34
-   |
- 6 | fn hidden(p: Ptr<Int>) -> Int => read_at(1);
-   |                                  ^^^^^^^
-

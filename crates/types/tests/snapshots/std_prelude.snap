@@ -46,6 +46,7 @@ struct F8E5M2;
 struct Field { name: Str, ty: Type, is_pub: Bool, has_default: Bool, owner: Type, variant: Int, index: Int }
 struct FilterIter<I: Iterator> { it: I, f: fn(I.Item) -> Bool }
 struct FilterMapIter<I: Iterator, U> { it: I, f: fn(own I.Item) -> Option<U> }
+trait Fixed
 struct FlatMapIter<I: Iterator, U> { it: I, f: fn(own I.Item) -> List<U>, now: OwnItems<U> }
 struct Float;
 struct Float16;
@@ -205,8 +206,9 @@ fn array_hash<T: Hash, comptime N: Int>(a: [T; N], mut h: Hasher) -> ()
 @builtin fn array_items<T, comptime N: Int>(own items: [T; N]) -> OwnItems<T>
 fn array_show<T: Show, comptime N: Int>(a: [T; N]) -> Str
 fn assert(cond: Bool, msg: Str = …) -> ()
+fn bits_in(n: Int) -> UInt
 @builtin fn bytes_array<comptime N: Int>(own items: List<UInt8>) -> [UInt8; N]
-@builtin fn bytes_of<T>(x: T, big: Bool) -> Bytes
+@builtin fn bytes_of<T: Fixed>(x: T, big: Bool) -> Bytes
 fn chain<E: Error>(own e: E) -> Str
 fn channel<T>(capacity: Int) -> (Sender<T>, Receiver<T>)
 @builtin fn check_cancel() -> ()
@@ -348,11 +350,20 @@ impl Bytes
     fn try_f64_le(self, at: Int) -> Option<Float>
     fn f64_be(self, at: Int) -> Float
     fn try_f64_be(self, at: Int) -> Option<Float>
-    @builtin fn read<T>(self, at: Int, big: Bool) -> T
-    fn try_read<T>(self, at: Int, size: Int, big: Bool) -> Option<T>
+    @builtin fn read<T: Fixed>(self, at: Int, big: Bool) -> T
+    fn try_read<T: Fixed>(self, at: Int, size: Int, big: Bool) -> Option<T>
     @builtin fn append(mut self, b: Bytes) -> ()
     @builtin fn wrong_utf8(self) -> Int
     @builtin fn as_text(self) -> Str
+impl Fixed for UInt8
+impl Fixed for UInt16
+impl Fixed for UInt32
+impl Fixed for UInt
+impl Fixed for Int16
+impl Fixed for Int32
+impl Fixed for Int
+impl Fixed for Float32
+impl Fixed for Float
 impl Index<Int> for Bytes
     type Output = UInt8
     @builtin fn index(self, key: Int) -> UInt8
@@ -1217,8 +1228,8 @@ impl<T> Default for Option<T>
 impl<T> Range<T>
     fn contains(self, x: T) -> Bool where T: Ord
     fn is_empty(self) -> Bool where T: Ord
-    @builtin fn take_first(mut self) -> Option<T>
-    @builtin fn take_last(mut self) -> Option<T>
+    @builtin fn take_first(mut self) -> Option<T> where T: Step
+    @builtin fn take_last(mut self) -> Option<T> where T: Step
 impl Range<Int>
     fn end_before(self) -> Int
 impl<T> Eq for Range<T> where T: Eq
@@ -1430,6 +1441,7 @@ impl Str
     fn eq_ignore_case(self, other: Str) -> Bool
     fn get(self, r: Range<Int>) -> Option<Str>
     @builtin fn is_boundary(self, at: Int) -> Bool
+    fn check_boundary(self, at: Int) -> ()
     fn take(self, n: Int) -> Str
     fn skip(self, n: Int) -> Str
     fn offset_of(self, n: Int) -> Int

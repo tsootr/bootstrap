@@ -6,14 +6,14 @@
 use crate::attrs::{attr_name, attr_nodes};
 use crate::builtins::{SYSTEM_MODULES, item_name};
 use crate::check::Checker;
-use crate::lower::{Lower, prelude_item};
-use crate::signature::{FnSig, Impl, ItemSignature, ModuleImpls, SigKind, has_attr};
+use crate::lower::prelude_item;
+use crate::signature::{FnSig, Impl, ItemSignature, ModuleImpls, SigKind};
 use crate::traits::{TraitImpls, impl_at};
 use crate::ty::{ItemRef, Ty, TyKind, display, pool};
 use base::diag::{Diagnostic, codes};
 use base::source::{FileId, Span};
 use db::{Db, Query};
-use resolve::{Dir, Modules, PackageManifest, ParseFile, Pkg, Vis, WorkspaceInput};
+use resolve::{Modules, PackageManifest, ParseFile, Pkg, Vis, WorkspaceInput};
 use std::rc::Rc;
 use syntax::{Node, SyntaxKind as K, Token};
 
@@ -24,65 +24,6 @@ pub(crate) fn in_block(node: Node) -> bool {
     let decides = |n: &&Node| matches!(n.kind(), K::SYSTEM_EXPR | K::FN_DECL);
     let inner = around.iter().rev().find(decides);
     inner.is_some_and(|n| n.kind() == K::SYSTEM_EXPR)
-}
-
-/// The files of the standard library where `@system` still means that the
-/// function, the `impl` or the type itself contains system code. The list gets
-/// shorter with step B1 of the plan for the core, and then goes away.
-const OLD: &[&str] = &[
-    "fs/system.tsr",
-    "io/io.tsr",
-    "net/system.tsr",
-    "os/system.tsr",
-    "prelude/basics.tsr",
-    "prelude/bytes.tsr",
-    "prelude/channel.tsr",
-    "prelude/functions.tsr",
-    "prelude/list.tsr",
-    "prelude/numbers.tsr",
-    "prelude/range.tsr",
-    "prelude/shared.tsr",
-    "prelude/str.tsr",
-    "prelude/task.tsr",
-    "prelude/testing.tsr",
-    "prelude/time.tsr",
-    "sync/sync.tsr",
-    "testing/property.tsr",
-];
-
-/// Query: the files of [`OLD`].
-#[derive(Debug)]
-struct OldFiles;
-impl Query for OldFiles {
-    type Key = ();
-    type Value = Rc<Vec<FileId>>;
-    const NAME: &'static str = "old_system_files";
-
-    fn execute(db: &Db, _: &()) -> Self::Value {
-        let mut out = Vec::new();
-        for m in &db.get::<Modules>(&Pkg::Std).modules {
-            let Some(listing) = db.try_input::<Dir>(&m.dir).flatten() else {
-                continue;
-            };
-            let is_old = |name: &str| {
-                let mut all = OLD.iter().filter_map(|o| o.rsplit_once('/'));
-                all.any(|(module, file)| *module == *m.path && file == name)
-            };
-            let files = listing.files.iter().filter(|f| is_old(&f.name));
-            out.extend(files.filter_map(|f| f.file));
-        }
-        Rc::new(out)
-    }
-}
-
-/// Whether a file of the standard library still has the old marks.
-pub(crate) fn is_old(db: &Db, file: FileId) -> bool {
-    db.get::<OldFiles>(&()).contains(&file)
-}
-
-/// Whether the function at `node` is `@system` for its callers.
-pub(crate) fn is_marked(l: &Lower, node: Node) -> bool {
-    has_attr(node, "system") && !is_old(l.db, l.file)
 }
 
 /// Whether this is the module `std/sys`.
@@ -281,11 +222,10 @@ impl Query for SystemChecks {
         if !allowed {
             return Rc::new(out);
         }
-        let old = |file: FileId| *pkg == Pkg::Std && is_old(db, file);
         for (module, m) in db.get::<Modules>(pkg).modules.iter().enumerate() {
             let module = module as u32;
             let in_sys = is_sys(db, *pkg, module);
-            for &file in m.files.iter().chain(&m.test_files).filter(|f| !old(**f)) {
+            for &file in m.files.iter().chain(&m.test_files) {
                 let parsed = db.get::<ParseFile>(&file);
                 for node in parsed.parse.root().all_nodes() {
                     mark(file, node, &mut out);
@@ -317,7 +257,7 @@ impl Query for SystemChecks {
             }
             for imp in &db.get::<ModuleImpls>(&(*pkg, module)).impls {
                 // Those of a trait have the signature of the trait.
-                if imp.trait_.is_none() && !old(imp.file) {
+                if imp.trait_.is_none() {
                     let subscripts = imp.subscripts.iter();
                     for sig in imp.methods.iter().chain(subscripts) {
                         signature(db, in_sys, sig, &mut out);
@@ -501,18 +441,5 @@ pub(crate) fn has_address(db: &Db, ty: Ty) -> bool {
             has_address(db, t)
         }
         _ => false,
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    /// Every file with the old marks is there, and has some.
-    #[test]
-    fn old_files() {
-        let std = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../std");
-        for file in super::OLD {
-            let text = std::fs::read_to_string(std.join(file)).expect(file);
-            assert!(text.contains("@system"), "{file} has no old marks");
-        }
     }
 }

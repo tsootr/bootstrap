@@ -6,7 +6,7 @@ use crate::ty::Scalar;
 use base::diag::{Diagnostic, codes};
 use base::source::{FileId, Span};
 use db::{Db, Query};
-use resolve::{FileOwners, Modules, ParseFile, Pkg};
+use resolve::{FileOwners, ParseFile, Pkg};
 use std::rc::Rc;
 use syntax::{Element, Node, SyntaxKind};
 
@@ -236,64 +236,6 @@ fn impl_self_name(node: Node) -> Option<String> {
 /// The modules that only the standard library can import.
 pub(crate) const SYSTEM_MODULES: &[&str] = &["sys", "runtime"];
 
-/// The types of `std/sys`, which no public signature may name.
-const SYSTEM_TYPES: &[&str] = &["Ptr", "PtrMut"];
-
-/// Keeps the system layer inside the standard library and the packages that
-/// may contain system code
-/// (`https://github.com/tsootr/reference/blob/main/system-layer.md`, where system code is allowed).
-fn system_layer(db: &Db, file: FileId, root: Node, out: &mut Vec<Diagnostic>) {
-    let owner = db.get::<FileOwners>(&()).get(file);
-    let span = |(lo, hi): (u32, u32)| Span::new(file, lo, hi);
-    let Some(owner) = owner.filter(|o| o.pkg == Pkg::Std) else {
-        crate::system::permission(db, file, owner.map(|o| o.pkg), root, out);
-        return;
-    };
-    if !crate::system::is_old(db, file) {
-        crate::system::permission(db, file, Some(Pkg::Std), root, out);
-        return;
-    }
-    let modules = db.get::<Modules>(&Pkg::Std);
-    let path = &modules.modules[owner.module as usize].path;
-    if SYSTEM_MODULES.contains(&&**path) {
-        return;
-    }
-    for item in root.child_nodes() {
-        let lists = item
-            .child_nodes()
-            .filter(|n| n.kind() == SyntaxKind::ITEM_LIST);
-        let methods = lists.flat_map(Node::child_nodes);
-        for f in [item].into_iter().chain(methods) {
-            if f.kind() != SyntaxKind::FN_DECL {
-                continue;
-            }
-            // The names of these functions are used nowhere else.
-            let marked = attr_named(f, "system").or(attr_named(item, "system"));
-            if marked.is_none()
-                && let Some(t) = f
-                    .tokens()
-                    .find(|t| t.kind() == SyntaxKind::IDENT && SYSTEM.contains(&t.text()))
-            {
-                let msg = format!("`{}` can only be used in `@system` code", t.text());
-                out.push(Diagnostic::error(codes::E1901, span(t.range()), msg));
-            }
-            let public = f
-                .child_nodes()
-                .any(|n| n.kind() == SyntaxKind::VISIBILITY && n.text().trim() == "pub");
-            let bodies = |n: &Node| !matches!(n.kind(), SyntaxKind::BLOCK | SyntaxKind::FN_BODY);
-            let mut signature = f.child_nodes().filter(bodies);
-            let named = signature.find_map(|n| {
-                n.tokens()
-                    .find(|t| t.kind() == SyntaxKind::IDENT && SYSTEM_TYPES.contains(&t.text()))
-            });
-            if public && let Some(t) = named {
-                let msg = format!("a public function can't have a `{}`", t.text());
-                out.push(Diagnostic::error(codes::E1902, span(t.range()), msg));
-            }
-        }
-    }
-}
-
 /// Query: the `E1901` errors of `@builtin` in a file.
 #[derive(Debug)]
 pub struct BuiltinChecks;
@@ -304,26 +246,12 @@ impl Query for BuiltinChecks {
 
     fn execute(db: &Db, file: &FileId) -> Self::Value {
         let parsed = db.get::<ParseFile>(file);
-        let in_std = db
-            .get::<FileOwners>(&())
-            .get(*file)
-            .is_some_and(|o| o.pkg == Pkg::Std);
+        let owner = db.get::<FileOwners>(&()).get(*file);
+        let in_std = owner.is_some_and(|o| o.pkg == Pkg::Std);
         let span = |(lo, hi): (u32, u32)| Span::new(*file, lo, hi);
         let mut out = Vec::new();
-        system_layer(db, *file, parsed.parse.root(), &mut out);
-        let check_fn = |node: Node, attr: Node, out: &mut Vec<Diagnostic>| {
-            // Compiled programs run the body, and the interpreter its own code.
-            if has_body(node)
-                && crate::system::is_old(db, *file)
-                && attr_named(node, "system").is_none()
-            {
-                out.push(Diagnostic::error(
-                    codes::E1901,
-                    span(attr.range()),
-                    "a `@builtin` function has a body only if it is `@system`",
-                ));
-            }
-        };
+        let pkg = owner.map(|o| o.pkg);
+        crate::system::permission(db, *file, pkg, parsed.parse.root(), &mut out);
         for item in parsed.parse.root().child_nodes() {
             let attr = builtin_attr(item);
             if let Some(attr) = attr {
@@ -357,9 +285,6 @@ impl Query for BuiltinChecks {
                         span(attr.range()),
                         format!("`{name}` isn't a name the compiler knows"),
                     ));
-                }
-                if item.kind() == SyntaxKind::FN_DECL {
-                    check_fn(item, attr, &mut out);
                 }
             }
             // Methods: inside an `impl` of a built-in type, or a built-in trait.
@@ -395,8 +320,6 @@ impl Query for BuiltinChecks {
                         span(attr.range()),
                         "`@builtin` methods belong to the types and traits the compiler knows",
                     ));
-                } else {
-                    check_fn(method, attr, &mut out);
                 }
             }
         }

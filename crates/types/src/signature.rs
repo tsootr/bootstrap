@@ -601,7 +601,7 @@ pub fn fn_sig(l: &mut Lower, node: Node) -> FnSig {
         must_use: has_attr(node, "must_use"),
         tailrec: has_attr(node, "tailrec"),
         deprecated: crate::uses::deprecation(l.file, node),
-        system: crate::system::is_marked(l, node),
+        system: has_attr(node, "system"),
         name_span,
         caps,
     }

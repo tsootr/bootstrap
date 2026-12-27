@@ -683,10 +683,7 @@ impl Checker<'_> {
     /// `E1901`: the `@system` function `name` is used outside a `@system`
     /// block.
     fn system_use(&mut self, node: Node, at: Span, sig: &FnSig) {
-        if !sig.system
-            || crate::system::is_old(self.db, self.lower.file)
-            || crate::system::in_block(node)
-        {
+        if !sig.system || crate::system::in_block(node) {
             return;
         }
         let name = &sig.name;
