@@ -18,6 +18,7 @@ use std::rc::Rc;
 use types::later::{Ran, const_ty};
 use types::lower::with_item_node;
 use types::shape::{has_drop, parts, variants};
+use types::system::is_sys;
 use types::{CapturedCaps, ConstVal, ItemRef, Ty, TyKind, TyPool, pool};
 
 /// The steps of one evaluation, unless `tsootr.toml` says otherwise.
@@ -737,19 +738,20 @@ fn needs_running(db: &Db, f: &Function) -> bool {
 }
 
 /// The package of a function that the walk can go into for its own sake: a
-/// function or a method of the program, or a trait's default method.
-fn walked(func: &FnRef) -> Option<Pkg> {
-    let pkg = match func {
-        FnRef::Item(i) | FnRef::TraitMethod { trait_: i, .. } => i.pkg,
-        FnRef::Method { imp, .. } => imp.pkg,
+/// function or a method of the program or of `std/sys`, or a trait's default
+/// method. The rest of the standard library checks nothing of its callers.
+fn walked(db: &Db, func: &FnRef) -> Option<Pkg> {
+    let (pkg, module) = match func {
+        FnRef::Item(i) | FnRef::TraitMethod { trait_: i, .. } => (i.pkg, i.module),
+        FnRef::Method { imp, .. } => (imp.pkg, imp.module),
         _ => return None,
     };
-    (pkg != Pkg::Std).then_some(pkg)
+    (pkg != Pkg::Std || is_sys(db, pkg, module)).then_some(pkg)
 }
 
 /// Whether `func` is one of the [`GenericsThatRun`] of its package.
 fn runs_code(db: &Db, func: &FnRef) -> bool {
-    walked(func).is_some_and(|pkg| {
+    walked(db, func).is_some_and(|pkg| {
         let all = db.get::<GenericsThatRun>(&pkg);
         !all.is_empty() && all.contains(func)
     })
@@ -769,7 +771,10 @@ impl Query for GenericsThatRun {
         let mut found: Vec<FnRef> = Vec::new();
         // The functions that call others, until nothing changes.
         let mut callers: Vec<(FnRef, Vec<FnRef>)> = Vec::new();
-        for m in &db.get::<Modules>(pkg).modules {
+        for (n, m) in db.get::<Modules>(pkg).modules.iter().enumerate() {
+            if *pkg == Pkg::Std && !is_sys(db, *pkg, n as u32) {
+                continue;
+            }
             let written = m.files.iter().chain(&m.test_files);
             for file in generated::with_generated(db, written) {
                 for (func, body) in &db.get::<ownck::OwnFile>(&file).bodies {
@@ -777,11 +782,11 @@ impl Query for GenericsThatRun {
                     // The type that implements a trait isn't one of the
                     // parameters of its methods.
                     let is_default = matches!(func, FnRef::TraitMethod { .. });
-                    if walked(func).is_none() || f.generics.is_empty() && !is_default {
+                    if walked(db, func).is_none() || f.generics.is_empty() && !is_default {
                         continue;
                     }
                     let mut calls = Vec::new();
-                    if has_comptime(f, &mut calls) {
+                    if has_comptime(db, f, &mut calls) {
                         found.push(func.clone());
                     } else if !calls.is_empty() {
                         callers.push((func.clone(), calls));
@@ -790,7 +795,7 @@ impl Query for GenericsThatRun {
             }
         }
         loop {
-            let runs = |c: &FnRef| match walked(c) {
+            let runs = |c: &FnRef| match walked(db, c) {
                 Some(p) if p == *pkg => found.contains(c),
                 _ => runs_code(db, c),
             };
@@ -807,19 +812,19 @@ impl Query for GenericsThatRun {
 
 /// Whether `f` itself has code that runs during compilation. If not, `calls`
 /// gets the functions of the program that it calls.
-fn has_comptime(f: &Function, calls: &mut Vec<FnRef>) -> bool {
+fn has_comptime(db: &Db, f: &Function, calls: &mut Vec<FnRef>) -> bool {
     for i in f.blocks.iter().flat_map(|b| &b.insts) {
         match &i.op {
             Op::Comptime(_) => return true,
             op => calls.extend(
                 callee(op)
                     .map(|c| c.0)
-                    .filter(|c| walked(c).is_some())
+                    .filter(|c| walked(db, c).is_some())
                     .cloned(),
             ),
         }
     }
-    f.closures.iter().any(|c| has_comptime(c, calls))
+    f.closures.iter().any(|c| has_comptime(db, c, calls))
 }
 
 /// The function that an instruction calls, with its type arguments.
@@ -877,6 +882,23 @@ impl InCopy {
         }
         d.note(format!("checked in {of}"))
     }
+}
+
+/// What is wrong with the `sys.Order` of a call: a load can't write, a store
+/// can't read, and a fence without an order is nothing.
+fn wrong_order(db: &Db, func: &FnRef, targs: &[Ty]) -> Option<String> {
+    let FnRef::Item(i) = func else { return None };
+    let wrong: &[&str] = match &*i.name {
+        "atomic_load" => &["Release", "AcquireRelease"],
+        "atomic_store" => &["Acquire", "AcquireRelease"],
+        "fence" | "compiler_fence" => &["Relaxed"],
+        _ => return None,
+    };
+    let TyKind::Value(ConstVal::Variant(order, _)) = pool(db).kind(*targs.last()?) else {
+        return None;
+    };
+    let is_wrong = is_sys(db, i.pkg, i.module) && wrong.contains(&&*order);
+    is_wrong.then(|| format!("`{}` can't have the order `.{order}`", i.name))
 }
 
 /// A walk through the calls whose compile-time arguments are known.
@@ -975,6 +997,13 @@ impl Walk {
                 Diagnostic::error(codes::E1303, span, msg).help("end the calls with `if comptime`");
             return vec![InCopy {
                 error: Box::new(error),
+                call: None,
+                of: None,
+            }];
+        }
+        if let Some(msg) = wrong_order(m.db, func, targs) {
+            return vec![InCopy {
+                error: Box::new(Diagnostic::error(codes::E1302, span, msg)),
                 call: None,
                 of: None,
             }];

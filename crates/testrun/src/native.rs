@@ -98,6 +98,8 @@ pub fn compare(
     let mut out = Nowhere;
     let mut m = Machine::new(db, Some(sources), &mut out);
     m.contracts = contracts;
+    // Every program of a test suite with `--sys-check`.
+    m.sys_check = std::env::var_os("TSOOTR_SYS_CHECK").is_some();
     m.real = given.real;
     m.clock = match given.real || given.gives_way {
         true => Clock::Real(Instant::now()),

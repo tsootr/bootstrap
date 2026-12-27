@@ -65,6 +65,7 @@ The layout of a type is its size, its alignment and the offset of each part. A p
 | `frame` | the address of the frame of this function |
 | `root` | the square root of a float |
 | `syscall n(…)` | a Linux system call |
+| `fence` | reads and writes before it happen before those after it |
 
 | End | Meaning |
 |---|---|
@@ -208,6 +209,17 @@ A float is shown with whole numbers of any size, so that every digit is exact. T
 The allocator rounds a size up to a power of two, from 16 bytes to 1 MiB, and keeps a list of free blocks for each. Each thread has lists of its own. A full list goes to a list of lists for all threads, and a thread without free blocks takes one from there before it asks the system for memory. Only that step needs a lock. Larger blocks get pages of their own, which go back to the system when they are freed. The size is passed to `free`, so a block has no header. An allocator with finer sizes replaces it later ([runtime](https://github.com/tsootr/reference/blob/main/runtime.md#allocator)).
 
 Several values can have the memory of a `Str`, a `Bytes`, an `Arc` or an implementation, in different tasks. The number of these values changes with one instruction, `lock xadd`. A program without tasks leaves out the `lock`, which is the expensive part.
+
+### The checks of system code
+
+`--sys-check` ([the system layer](https://github.com/tsootr/reference/blob/main/system-layer.md#testing-system-code)) works in compiled programs only, because the interpreter has no addresses. `std/runtime/check.tsr` does the work, and its functions are in a program only with this option.
+
+1. Each 8 bytes of memory have one byte of *notes*, at `2^44 + address / 8`. It is 0 when all 8 bytes may be used, 1 to 7 when only the first ones may, and another number when none may, which says why. The program reserves the addresses for all notes at its start, and the system provides a page of them when it is first used. So memory from elsewhere is allowed without any work.
+2. The compiler calls `checked_access` before `read_at`, `write_at`, `copy_bytes`, and the volatile and atomic operations. Functions whose names begin with `checked_` are left out: they are the check itself.
+3. Calls of `allocate` and `free` in the runtime, and of `with_ptr`, `mark_free` and `mark_used` in `std/sys`, go to functions of the same purpose in `check.tsr`. A block gets 48 bytes before it, for its size and address, and at least 32 behind it. `with_ptr` moves the value into a block of its own, and back at the end.
+4. `static_of` gets 32 bytes behind its memory.
+5. A block that was given back goes to the end of a list. Blocks leave the list when those in it have more than 16 MB together.
+6. A program that allocates a lot takes about three times as long.
 
 ## The start of a program
 

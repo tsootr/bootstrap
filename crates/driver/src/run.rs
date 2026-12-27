@@ -117,25 +117,27 @@ pub fn run(args: &[String]) -> ExitCode {
     };
     let args = &args[..];
     let own = args.split(|a| a == "--").next().unwrap_or_default();
-    let (own, contracts) = match own {
-        [flag, rest @ ..] if flag.starts_with("--contracts=") => {
-            let mode = match contracts(flag) {
-                Ok(m) => m,
+    let (mut own, mut mode, mut sys_check) = (own, Contracts::All, false);
+    while let [flag, rest @ ..] = own {
+        match flag.as_str() {
+            "--sys-check" => sys_check = true,
+            f if f.starts_with("--contracts=") => match contracts(f) {
+                Ok(m) => mode = m,
                 Err(e) => {
                     eprintln!("error: {e}");
                     return ExitCode::from(2);
                 }
-            };
-            (rest, mode)
+            },
+            _ => break,
         }
-        _ => (own, Contracts::All),
-    };
+        own = rest;
+    }
     let path = match own {
         [] => ".",
         [path] if !path.starts_with('-') => path,
         _ => {
             eprintln!(
-                "error: expected `tsootr run [--bin name] [--contracts=all|pub|none] [path] [-- args]`"
+                "error: expected `tsootr run [--bin name] [--contracts=all|pub|none] [--sys-check] [path] [-- args]`"
             );
             return ExitCode::from(2);
         }
@@ -164,14 +166,20 @@ pub fn run(args: &[String]) -> ExitCode {
         out: std::io::BufWriter::new(std::io::stdout()),
     };
     let mut m = Machine::new(&db, Some(&sources), &mut streams);
-    m.contracts = contracts;
+    m.contracts = mode;
+    m.sys_check = sys_check;
     m.real = true;
     m.started = Started {
         program: name.clone(),
         args: given_args(args),
     };
     m.clock = Clock::Real(std::time::Instant::now());
-    if let Some(lir) = link::lir_if_needed(&mut m, &main) {
+    // Only a compiled program has addresses that can be checked.
+    let compiled = match sys_check {
+        true => Some(link::lir_of(&mut m, &main)),
+        false => link::lir_if_needed(&mut m, &main),
+    };
+    if let Some(lir) = compiled {
         return match lir {
             Ok(lir) => crate::native::run_now(&mut m, lir, path, &name, given_args(args)),
             Err(e) => {

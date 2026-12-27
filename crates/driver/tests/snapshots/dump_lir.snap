@@ -153,6 +153,6 @@ b8:
     v16: i64 = const 0
     store [s2 + 16], v16
     v17: i64 = address [s2]
-    call std/runtime.start_panic(v17) line 99
+    call std/runtime.start_panic(v17) line 95
     unreachable
 }

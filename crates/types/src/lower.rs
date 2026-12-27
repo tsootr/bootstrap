@@ -3,6 +3,7 @@
 //! expanded, and the scalars of the standard library become [`TyKind::Scalar`].
 
 use crate::builtins;
+use crate::check::{exprs, op_token};
 use crate::equal::Equal;
 use crate::fnref::{FnRef, Measure};
 use crate::ty::{ConstVal, Convention, ItemRef, Scalar, Ty, TyKind, TyPool, pool};
@@ -762,6 +763,89 @@ impl<'a> Lower<'a> {
             }),
             // The import has the error.
             Found::Silent | Found::Module(None) => Some(Ty::ERROR),
+            _ => None,
+        }
+    }
+
+    /// The value of the constant expression `node` as a type argument, for a
+    /// parameter of type `ty`. `None` when it can't be one.
+    pub(crate) fn const_value(&mut self, node: Node, ty: Ty) -> Option<Ty> {
+        let value = |l: &Self, v: ConstVal| Some(l.intern(TyKind::Value(v)));
+        let parts = exprs(node);
+        match node.kind() {
+            SyntaxKind::PAREN_EXPR => self.const_value(*parts.first()?, ty),
+            SyntaxKind::LITERAL => {
+                let text = node.text().trim().replace('_', "");
+                match text.as_str() {
+                    "true" => value(self, ConstVal::Bool(true)),
+                    "false" => value(self, ConstVal::Bool(false)),
+                    n => match syntax::literal::int(n) {
+                        Some(n) => value(self, ConstVal::Int(i128::try_from(n).ok()?)),
+                        None => None,
+                    },
+                }
+            }
+            SyntaxKind::CALL_EXPR => {
+                let (what, of, _) = self.measured(node)?;
+                Some(match crate::layout::as_value(self.db, &what, of) {
+                    Ok(v) => v,
+                    Err(why) => {
+                        // Checking the call itself reports a wrong field.
+                        let (lo, hi) = node.range();
+                        let at = Span::new(self.file, lo, hi);
+                        if let Some(d) = crate::layout::no_constant(self.db, of, why, at) {
+                            self.diagnostics.push(d);
+                        }
+                        Ty::ERROR
+                    }
+                })
+            }
+            SyntaxKind::COMPTIME_EXPR => {
+                // `comptime 4` is as good as `4`.
+                // The code of an inner `comptime` belongs to this one.
+                if let Some(t) = self.const_value(*parts.first()?, ty)
+                    && !matches!(self.pool.kind(t), TyKind::Later(FnRef::At { .. }))
+                {
+                    return Some(t);
+                }
+                let (file, node) = (self.file, node.id());
+                Some(self.intern(TyKind::Later(FnRef::At { file, node })))
+            }
+            SyntaxKind::PREFIX_EXPR => {
+                let of = self.const_value(*parts.first()?, ty)?;
+                match (self.pool.kind(of), op_token(node)?.kind()) {
+                    (TyKind::Value(ConstVal::Int(n)), SyntaxKind::MINUS) => {
+                        value(self, ConstVal::Int(-n))
+                    }
+                    (TyKind::Value(ConstVal::Bool(b)), SyntaxKind::BANG) => {
+                        value(self, ConstVal::Bool(!b))
+                    }
+                    _ => None,
+                }
+            }
+            SyntaxKind::LIST_EXPR => {
+                let TyKind::Array(item, _) = self.pool.kind(ty) else {
+                    return None;
+                };
+                let mut items = Vec::new();
+                for p in parts {
+                    match self.const_value(p, item).map(|t| self.pool.kind(t)) {
+                        Some(TyKind::Value(v)) => items.push(v),
+                        _ => return None,
+                    }
+                }
+                value(self, ConstVal::Array(items.into()))
+            }
+            SyntaxKind::VARIANT_EXPR | SyntaxKind::FIELD_EXPR | SyntaxKind::NAME_REF => {
+                let text = node.text().trim().to_string();
+                let name = text.rsplit('.').next()?;
+                if let Some((i, _)) = crate::check::variant_index(self.db, ty, name)
+                    && (node.kind() == SyntaxKind::VARIANT_EXPR || self.named_const(node).is_none())
+                {
+                    return value(self, ConstVal::Variant(name.into(), i as u32));
+                }
+                self.named_const(node)
+            }
             _ => None,
         }
     }

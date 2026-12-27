@@ -114,6 +114,31 @@ const HELPERS: &[&str] = &[
     "wide_to_float",
 ];
 
+/// How the names of the functions for `--sys-check` begin.
+pub const CHECKED: &str = "std/runtime.checked_";
+
+/// The function of `std/runtime` that takes the place of `func` with
+/// `--sys-check`.
+fn checked_name(db: &Db, func: &FnRef) -> Option<&'static str> {
+    let FnRef::Item(i) = func else { return None };
+    let is_sys = types::system::is_sys(db, i.pkg, i.module);
+    Some(match (&*i.name, is_sys) {
+        ("mark_free", true) => "checked_mark_free",
+        ("mark_used", true) => "checked_mark_used",
+        ("with_ptr", true) => "checked_with_ptr",
+        ("allocate" | "free", false) if in_runtime(db, i) => match &*i.name {
+            "allocate" => "checked_allocate",
+            _ => "checked_free",
+        },
+        _ => return None,
+    })
+}
+
+fn in_runtime(db: &Db, i: &ItemRef) -> bool {
+    let runtime = || db.get::<resolve::Modules>(&Pkg::Std).find("runtime");
+    i.pkg == Pkg::Std && runtime() == Some(i.module)
+}
+
 /// The function of `std/runtime` that destroys a type of the standard
 /// library, with the same type arguments.
 fn end_of(name: &str) -> Option<&'static str> {
@@ -345,6 +370,11 @@ pub fn collect(m: &mut Machine<'_>, main: &FnRef) -> Result<Program, Fault> {
     let main = c.add(code)?;
     for name in HELPERS {
         c.helper(name)?;
+    }
+    if c.m.sys_check {
+        for name in ["checked_access", "checked_start", "checked_static"] {
+            c.helper(name)?;
+        }
     }
     let report = c.report(fails)?;
     let mut next = 0;
@@ -648,7 +678,8 @@ impl Collector<'_, '_> {
                 let Some(result) = i.result else { continue };
                 match i.op.inner() {
                     Op::Call(callee, _) | Op::Project { callee, .. } => {
-                        calls.insert(result, self.called(callee)?);
+                        let own = code.name.starts_with(CHECKED);
+                        calls.insert(result, self.called(callee, own)?);
                         if let Callee::Cap { cap, name } = &**callee {
                             let call = (id, result, cap.clone(), name.clone());
                             self.current.push(call);
@@ -794,7 +825,12 @@ impl Collector<'_, '_> {
         if let Some(id) = self.helpers.get(name) {
             return Ok(*id);
         }
-        let id = self.runtime(name, &[])?;
+        let of = match name {
+            "allocate" if self.m.sys_check => "checked_allocate",
+            "free" if self.m.sys_check => "checked_free",
+            _ => name,
+        };
+        let id = self.runtime(of, &[])?;
         self.helpers.insert(name, id);
         Ok(id)
     }
@@ -873,7 +909,16 @@ impl Collector<'_, '_> {
         self.funcs[id].live[b.index()]
     }
 
-    fn called(&mut self, callee: &Callee) -> Result<Called, Fault> {
+    /// What a call calls. `own` says that it is in the functions that check
+    /// others.
+    fn called(&mut self, callee: &Callee, own: bool) -> Result<Called, Fault> {
+        if let Callee::Fn { func, targs, .. } = callee
+            && self.m.sys_check
+            && !own
+            && let Some(name) = checked_name(self.m.db, func)
+        {
+            return Ok(Called::Func(self.runtime(name, targs)?));
+        }
         let target = match callee {
             Callee::Fn {
                 func,

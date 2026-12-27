@@ -1,0 +1,28 @@
+_ = sys.fence()
+  error[E0203]: missing argument `order` in the call of `fence`
+read<Three>()
+  error[E1302]: a volatile access has 1, 2, 4 or 8 bytes
+     = note: checked in `std/sys.Ptr<T>.volatile_read`
+read<Loose>()
+  error[E1302]: the `comptime` expression uses what can't run during compilation: the layout of `Loose`, which the compiler chooses later
+     = note: checked in `std/sys.Ptr<T>.volatile_read`
+read<Int128>()
+  error[E1302]: a volatile access has 1, 2, 4 or 8 bytes
+     = note: checked in `std/sys.Ptr<T>.volatile_read`
+_ = sys.Ptr<Str>.at(8).volatile_read()
+  error[E0604]: `Str` doesn't implement `Plain`
+     = note: `volatile_read` requires `T: Plain`
+_ = sys.atomic_load<Int>(8, .Release)
+  error[E1302]: `atomic_load` can't have the order `.Release`
+_ = sys.atomic_load<Int>(8, .AcquireRelease)
+  error[E1302]: `atomic_load` can't have the order `.AcquireRelease`
+sys.atomic_store<Int>(8, 1, .Acquire)
+  error[E1302]: `atomic_store` can't have the order `.Acquire`
+sys.atomic_store<Int>(8, 1, .AcquireRelease)
+  error[E1302]: `atomic_store` can't have the order `.AcquireRelease`
+sys.fence(.Relaxed)
+  error[E1302]: `fence` can't have the order `.Relaxed`
+sys.compiler_fence(.Relaxed)
+  error[E1302]: `compiler_fence` can't have the order `.Relaxed`
+mut o: sys.Order = .Acquire; _ = sys.atomic_load<Int>(8, o)
+  error[E0410]: `o` is not known at compile time

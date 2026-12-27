@@ -355,9 +355,14 @@ impl<'t> Lowerer<'_, 't> {
             let (conv, ty) = call.params[i];
             out.push(a.unwrap_or_else(|| {
                 let first = written_self * has_receiver(self.db, &u.func) as u32;
+                let index = i as u32 - first;
+                let known = crate::declare::comptime_arg(self.db, &u.func, index);
+                if let Some(t) = known.and_then(|n| u.targs.get(n)) {
+                    return Arg::Lend(self.b.constant(Const::Of(*t), ty));
+                }
                 let default = FnRef::Default {
                     of: Rc::new(u.func.clone()),
-                    index: i as u32 - first,
+                    index,
                 };
                 let c = Callee::Fn {
                     func: default,

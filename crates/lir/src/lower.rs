@@ -69,6 +69,7 @@ pub fn lower(m: &mut Machine<'_>, p: &mono::Program) -> Result<Program, Vec<Refu
         locals: Vec::new(),
         glue: Vec::new(),
         imports: Vec::new(),
+        shares: false,
     };
     let mut add = |out: &mut Program, found: Result<Func, Stop>, within: &Rc<str>| {
         out.funcs.push(found.unwrap_or_else(|(what, span)| {
@@ -123,12 +124,13 @@ pub fn lower(m: &mut Machine<'_>, p: &mono::Program) -> Result<Program, Vec<Refu
     out.types = cx.types.all;
     out.statics = cx.statics.into_iter().map(|s| s.1).collect();
     out.imports = cx.imports;
+    let shares = cx.shares;
     out.libs = p.libs.clone();
     out.entry = Some(entry);
     out.at_limit = p.helpers.get("at_limit").map(|id| func_id(*id));
     let used = leave_out(&mut out);
     let start = p.helpers.get("start_task").map(|id| func_id(*id));
-    out.tasks = start.is_some_and(|f| used[f.index()]);
+    out.tasks = shares || start.is_some_and(|f| used[f.index()]);
     Ok(out)
 }
 
@@ -219,6 +221,9 @@ pub(crate) struct Cx<'m, 'a> {
     glue: Vec<Glue>,
     /// The functions of C libraries that are called.
     imports: Vec<Rc<str>>,
+    /// System code outside the standard library uses atomics, maybe with
+    /// threads that only it knows.
+    pub shares: bool,
 }
 
 /// The functions of the program come first.
@@ -878,6 +883,9 @@ impl Lower<'_, '_, '_> {
         self.emit(Inst::Frame(frame));
         let at_end = self.val(Kind::I64);
         self.f.params.push(at_end);
+        if self.cx.m.sys_check {
+            self.helper("checked_start", None, Vec::new())?;
+        }
         self.helper("start_program", None, vec![frame, at_end])?;
         if self.cx.m.reports {
             self.helper("start_test", None, Vec::new())?;

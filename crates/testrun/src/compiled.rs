@@ -26,13 +26,14 @@ use std::process::{Child, Command, ExitStatus};
 use std::time::{Duration, Instant};
 use syntax::{Node, SyntaxKind as K};
 
-/// The executable file of the test, if it needs one. `m` says how
+/// The executable file of the test, if it needs one, or `always`. `m` says how
 /// it should run.
 pub fn compile(
     db: &Db,
     sources: &SourceMap,
     m: &Machine<'_>,
     main: &FnRef,
+    always: bool,
 ) -> Option<Result<Vec<u8>, String>> {
     let mut out = Nowhere;
     let mut c = Machine::new(db, Some(sources), &mut out);
@@ -43,7 +44,12 @@ pub fn compile(
         Clock::Real(_) => Clock::Real(Instant::now()),
     };
     c.reports = true;
-    Some(match link::lir_if_needed(&mut c, main)? {
+    c.sys_check = m.sys_check;
+    let lir = match always {
+        true => link::lir_of(&mut c, main),
+        false => link::lir_if_needed(&mut c, main)?,
+    };
+    Some(match lir {
         Ok(lir) => Ok(link::file_of(&mut c, lir, Emit::Executable, true)),
         Err(Failed::Fault(f)) => Err(fault_text(&c, f).0),
         Err(Failed::Refused(all)) => {

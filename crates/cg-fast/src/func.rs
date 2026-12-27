@@ -1104,6 +1104,7 @@ impl Gen<'_> {
                 self.asm.store(8, next(old), RDX);
                 self.used(i);
             }
+            Inst::Fence => self.asm.fence(),
             Inst::Syscall(v, n, args) => {
                 self.leave_regs();
                 for (a, r) in args.iter().zip(SYSCALL_ARGS) {

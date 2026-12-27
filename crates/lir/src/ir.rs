@@ -273,6 +273,9 @@ pub enum Inst {
     /// ones. The old ones take the place of the expected ones. The first
     /// address is a multiple of 16.
     CompareWide(Addr, Addr, Addr),
+    /// Every read and write before it is done before those after it, for all
+    /// threads and devices.
+    Fence,
 }
 
 #[derive(Clone, PartialEq, Debug)]
@@ -469,6 +472,7 @@ impl Inst {
             Inst::Store(..)
             | Inst::Copy(..)
             | Inst::CompareWide(..)
+            | Inst::Fence
             | Inst::Move(..)
             | Inst::Exit(..) => None,
         }
@@ -481,7 +485,8 @@ impl Inst {
             }
         };
         match self {
-            Inst::Const(..) | Inst::Symbol(..) | Inst::Frame(_) | Inst::Local(..) => {}
+            Inst::Const(..) | Inst::Symbol(..) | Inst::Frame(_) | Inst::Local(..) | Inst::Fence => {
+            }
             Inst::AddrOf(_, a) | Inst::Load(_, a) => addr(a),
             Inst::Store(a, v) | Inst::Swap(_, a, v) | Inst::Fetch(_, a, v) => {
                 addr(a);
@@ -552,6 +557,7 @@ impl Inst {
             | Inst::Call(_)
             | Inst::Frame(_)
             | Inst::Syscall(..)
+            | Inst::Fence
             | Inst::Local(..) => {}
         }
     }

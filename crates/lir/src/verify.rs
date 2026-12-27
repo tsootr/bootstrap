@@ -46,7 +46,8 @@ impl Verifier<'_> {
                     | Inst::Load(..)
                     | Inst::Store(..)
                     | Inst::Copy(..)
-                    | Inst::CompareWide(..) => true,
+                    | Inst::CompareWide(..)
+                    | Inst::Fence => true,
                     Inst::Swap(r, _, x) | Inst::Fetch(r, _, x) => {
                         k(*r) == k(*x) && !k(*r).is_float()
                     }

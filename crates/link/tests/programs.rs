@@ -163,6 +163,11 @@ fn directory() -> PathBuf {
     dir
 }
 
+/// Whether every program of the suite runs with `--sys-check`.
+fn sys_check() -> bool {
+    std::env::var_os("TSOOTR_SYS_CHECK").is_some()
+}
+
 /// A checked program in a directory of its own.
 struct Loaded {
     dir: PathBuf,
@@ -247,6 +252,7 @@ impl Loaded {
     fn compile(&self) -> Result<(), Vec<String>> {
         let mut out = Written::default();
         let mut m = Machine::new(&self.db, Some(&self.sources), &mut out);
+        m.sys_check = sys_check();
         m.real = true;
         m.clock = self.clock();
         let lir = match link::lir_of(&mut m, &self.main) {
@@ -286,7 +292,13 @@ impl Loaded {
         } else {
             MEMORY
         };
-        let limited = format!("ulimit -v {memory}; ulimit -t 20; exec \"$0\" \"$@\"");
+        // The notes of `--sys-check` need more addresses than any limit has.
+        // The checks take time, too.
+        let (memory, time) = match sys_check() {
+            true => ("unlimited".into(), 90),
+            false => (memory.to_string(), 20),
+        };
+        let limited = format!("ulimit -v {memory}; ulimit -t {time}; exec \"$0\" \"$@\"");
         // Another test that starts a program at the same time can hold the
         // new file open for a moment.
         let input = self.dir.join("input");

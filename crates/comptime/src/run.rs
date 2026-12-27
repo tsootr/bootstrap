@@ -289,6 +289,9 @@ pub struct Machine<'a> {
     pub testing: crate::testing::Testing,
     /// A compiled program is a test, and reports to who runs it.
     pub reports: bool,
+    /// A compiled program looks at each access of system code before it
+    /// happens: `--sys-check`.
+    pub sys_check: bool,
 }
 
 impl std::fmt::Debug for Machine<'_> {
@@ -348,6 +351,7 @@ impl<'a> Machine<'a> {
             derive: None,
             testing: Default::default(),
             reports: false,
+            sys_check: false,
             ended: None,
         }
     }

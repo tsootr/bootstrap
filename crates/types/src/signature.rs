@@ -2,6 +2,7 @@
 //! declaration, lowered to [`Ty`]. Bodies are checked later, against these.
 
 use crate::builtins::{builtin_attr, has_body, item_name};
+use crate::fnref::FnRef;
 use crate::lower::{Expect, Lower, generic_names, is_type_node, type_child, with_item_node};
 use crate::ty::{Convention, ItemRef, Ty, TyKind, TyPool, display};
 use base::diag::{Diagnostic, codes};
@@ -397,6 +398,35 @@ fn check_comptime_param(l: &mut Lower, node: Node, ty: Ty) {
     }
 }
 
+/// The default of a `comptime` parameter, as a type argument.
+fn default_const(l: &mut Lower, param: Node, ty: Ty) -> Ty {
+    let Some(value) = crate::check::exprs(param).into_iter().next() else {
+        return Ty::ERROR;
+    };
+    let pool = crate::ty::pool(l.db);
+    let (lo, hi) = value.range();
+    match l.const_value(value, ty) {
+        // The value can't name another parameter, which is an error there.
+        Some(t) if pool.has_param(t) => Ty::ERROR,
+        Some(t) => t,
+        // `Int.MAX`, which is computed like `comptime Int.MAX`.
+        None if value.kind() == SyntaxKind::FIELD_EXPR => pool.intern(TyKind::Later(FnRef::At {
+            file: l.file,
+            node: value.id(),
+        })),
+        None => {
+            let text = value.text().trim();
+            let msg = format!("`{text}` is not known at compile time");
+            let d = Diagnostic::error(codes::E0410, Span::new(l.file, lo, hi), msg);
+            l.diagnostics.push(d.help(
+                "the default of a `comptime` parameter is a literal, a constant, or an \
+                 expression of those after `comptime`",
+            ));
+            Ty::ERROR
+        }
+    }
+}
+
 fn comptime_type(db: &Db, ty: Ty) -> bool {
     match crate::ty::pool(db).kind(ty) {
         TyKind::Error => true,
@@ -539,10 +569,11 @@ pub fn fn_sig(l: &mut Lower, node: Node) -> FnSig {
                     let ty = type_child(p).map_or(Ty::ERROR, |n| l.lower(n, Expect::Type));
                     if words.contains(&"comptime") {
                         check_comptime_param(l, p, ty);
+                        let default = words.contains(&"=").then(|| default_const(l, p, ty));
                         generics.push(Generic {
                             name: pname.into(),
                             bounds: vec![ty],
-                            default: None,
+                            default,
                             length: true,
                             param: true,
                         });

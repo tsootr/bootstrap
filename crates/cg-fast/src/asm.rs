@@ -264,6 +264,11 @@ impl Asm {
         self.code.push(0xf0);
     }
 
+    /// `mfence`.
+    pub fn fence(&mut self) {
+        self.code.extend([0x0f, 0xae, 0xf0]);
+    }
+
     /// Exchanges `r` and memory, always in one step.
     pub fn swap(&mut self, size: u32, at: Mem, r: Reg) {
         let code = 0x86 | (size > 1) as u8;

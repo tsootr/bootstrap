@@ -139,7 +139,7 @@ pub(crate) fn strip(node: Node) -> Node {
     }
 }
 
-fn op_token(node: Node) -> Option<syntax::Token> {
+pub(crate) fn op_token(node: Node) -> Option<syntax::Token> {
     node.children().find_map(|c| match c {
         Element::Token(t) if !t.kind().is_trivia() => Some(t),
         _ => None,
@@ -455,7 +455,7 @@ impl Checker<'_> {
             }
             K::FAIL_EXPR => self.fail_expr(node),
             K::TRY_EXPR if exprs(node).first().is_some_and(|e| e.kind() == K::IS_EXPR) => {
-                self.cond(node);
+                self.lone_cond(node);
                 Ty::scalar(Scalar::Bool)
             }
             K::TRY_EXPR => self.try_expr(node, expected),
@@ -464,7 +464,7 @@ impl Checker<'_> {
             K::PREFIX_EXPR => self.prefix(node, expected),
             K::RANGE_EXPR => self.range(node),
             K::IS_EXPR => {
-                self.cond(node);
+                self.lone_cond(node);
                 Ty::scalar(Scalar::Bool)
             }
             K::CALL_EXPR => self.call(node, expected),
@@ -1071,77 +1071,8 @@ impl Checker<'_> {
     /// The value of the constant expression `node` as a type argument, for a
     /// parameter of type `ty`. `None` when it can't be one.
     fn const_arg(&mut self, node: Node, ty: Ty) -> Option<Ty> {
-        let value = |c: &Self, v: ConstVal| Some(c.intern(TyKind::Value(v)));
-        let parts = exprs(node);
-        match node.kind() {
-            K::PAREN_EXPR => self.const_arg(*parts.first()?, ty),
-            K::LITERAL => {
-                let text = node.text().trim().replace('_', "");
-                match text.as_str() {
-                    "true" => value(self, ConstVal::Bool(true)),
-                    "false" => value(self, ConstVal::Bool(false)),
-                    n => match syntax::literal::int(n) {
-                        Some(n) => value(self, ConstVal::Int(i128::try_from(n).ok()?)),
-                        None => None,
-                    },
-                }
-            }
-            K::CALL_EXPR => {
-                let (what, of, _) = self.lower.measured(node)?;
-                Some(match crate::layout::as_value(self.db, &what, of) {
-                    Ok(v) => v,
-                    Err(why) => {
-                        // Checking the call itself reports a wrong field.
-                        let at = self.span(node);
-                        if let Some(d) = crate::layout::no_constant(self.db, of, why, at) {
-                            self.push(d);
-                        }
-                        Ty::ERROR
-                    }
-                })
-            }
-            K::COMPTIME_EXPR => {
-                // `comptime 4` is as good as `4`.
-                if let Some(t) = self.const_arg(*parts.first()?, ty) {
-                    return Some(t);
-                }
-                let (file, node) = (self.lower.file, node.id());
-                Some(self.intern(TyKind::Later(FnRef::At { file, node })))
-            }
-            K::PREFIX_EXPR => {
-                let of = self.const_arg(*parts.first()?, ty)?;
-                match (self.kind(of), op_token(node)?.kind()) {
-                    (TyKind::Value(ConstVal::Int(n)), K::MINUS) => value(self, ConstVal::Int(-n)),
-                    (TyKind::Value(ConstVal::Bool(b)), K::BANG) => value(self, ConstVal::Bool(!b)),
-                    _ => None,
-                }
-            }
-            K::LIST_EXPR => {
-                let TyKind::Array(item, _) = self.kind(ty) else {
-                    return None;
-                };
-                let mut items = Vec::new();
-                for p in parts {
-                    match self.const_arg(p, item).map(|t| self.kind(t)) {
-                        Some(TyKind::Value(v)) => items.push(v),
-                        _ => return None,
-                    }
-                }
-                value(self, ConstVal::Array(items.into()))
-            }
-            K::VARIANT_EXPR | K::FIELD_EXPR | K::NAME_REF => {
-                let text = node.text().trim().to_string();
-                let name = text.rsplit('.').next()?;
-                if let Some((i, _)) = self.variant_index(ty, name)
-                    && (node.kind() == K::VARIANT_EXPR || self.lower.named_const(node).is_none())
-                {
-                    return value(self, ConstVal::Variant(name.into(), i as u32));
-                }
-                let t = self.lower.named_const(node)?;
-                Some(self.normalize(t))
-            }
-            _ => None,
-        }
+        let v = self.lower.const_value(node, ty)?;
+        Some(self.normalize(v))
     }
 
     fn resolve_name(&mut self, node: Node, expected: Option<Ty>) -> Res {
@@ -1580,7 +1511,13 @@ impl Checker<'_> {
 
     /// `E0410`: the arguments of `comptime` parameters are constants.
     /// Their values become type arguments in `map`.
-    fn comptime_args(&mut self, sig: &FnSig, map: &[(Rc<str>, Ty)], args: Option<Node>) {
+    fn comptime_args(
+        &mut self,
+        sig: &FnSig,
+        map: &[(Rc<str>, Ty)],
+        args: Option<Node>,
+        span: Span,
+    ) {
         if !sig
             .params
             .iter()
@@ -1589,6 +1526,7 @@ impl Checker<'_> {
             return;
         }
         let mut next = 0;
+        let mut given = vec![false; sig.params.len()];
         for (name, arg) in self.arg_nodes(args) {
             let index = match name {
                 Some(n) => sig.params.iter().position(|p| *p.name == *n.text()),
@@ -1597,9 +1535,10 @@ impl Checker<'_> {
                     Some(next - 1)
                 }
             };
-            let Some(p) = index.and_then(|i| sig.params.get(i)) else {
+            let Some((i, p)) = index.and_then(|i| Some((i, sig.params.get(i)?))) else {
                 continue;
             };
+            given[i] = true;
             if p.convention.as_deref() != Some("comptime") {
                 continue;
             }
@@ -1639,6 +1578,33 @@ impl Checker<'_> {
                 );
                 self.push(d);
             }
+        }
+        let left_out = sig.params.iter().zip(given).filter(|p| !p.1);
+        for (p, _) in left_out {
+            self.default_arg(sig, map, &p.name, span);
+        }
+    }
+
+    /// Gives the `comptime` parameter `name`, which a call leaves out, the
+    /// value of its default.
+    fn default_arg(&mut self, sig: &FnSig, map: &[(Rc<str>, Ty)], name: &str, span: Span) {
+        let mut all = sig.generics.iter();
+        let Some(default) = all
+            .find(|g| g.param && *g.name == *name)
+            .and_then(|g| g.default)
+        else {
+            return;
+        };
+        let default = crate::later::settle(self.db, default);
+        let mut value = crate::later::computed(self.db, default);
+        if matches!(self.kind(value), TyKind::Later(_)) {
+            let msg = format!("the default of `{name}` is not known at compile time");
+            let d = Diagnostic::error(codes::E0410, span, msg);
+            self.push(d.help(format!("write the argument: `{name}: …`")));
+            value = Ty::ERROR;
+        }
+        if let Some(var) = map.iter().rev().find(|(n, _)| **n == *name) {
+            self.infer.unify(var.1, value);
         }
     }
 
@@ -2707,7 +2673,7 @@ impl Checker<'_> {
                 self.hints.truncate(hints);
                 self.compiling = compiling;
                 self.capturing = outer;
-                self.comptime_args(&sig, &map, args);
+                self.comptime_args(&sig, &map, args, span);
                 self.check_offset(&from, &map, args, span);
                 if capture {
                     // The failures of the arguments become the `Result`.
@@ -3724,7 +3690,7 @@ impl Checker<'_> {
         let bool_ty = Ty::scalar(Scalar::Bool);
         match op.as_str() {
             "&&" => {
-                self.cond(node);
+                self.lone_cond(node);
                 bool_ty
             }
             "||" => {
@@ -3890,6 +3856,15 @@ impl Checker<'_> {
             }
             _ => self.expr(e, expected),
         }
+    }
+
+    /// Checks a condition that no block follows. The names that it binds end
+    /// with it, and follow the same rules as others.
+    fn lone_cond(&mut self, node: Node) {
+        let locals = self.cond(node);
+        self.scopes.push(Vec::new());
+        self.declare_all(locals);
+        self.scopes.pop();
     }
 
     /// Checks a condition, and returns the names its `is` tests bind where

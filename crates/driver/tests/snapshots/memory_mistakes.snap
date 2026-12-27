@@ -1,0 +1,61 @@
+_ = p.offset(16).read()
+  error: system code read 1 byte directly behind a block of 16 bytes
+    at src/main.tsr:11:19 in `use_it`
+p.offset(-1).write(1)
+  error: system code wrote 1 byte, 1 byte before a block of 16 bytes
+    at src/main.tsr:11:15 in `use_it`
+p.offset(20).write(1)
+  error: system code wrote 1 byte, 4 bytes behind a block of 16 bytes
+    at src/main.tsr:11:15 in `use_it`
+p.offset(14).cast<UInt32>().write(1)
+  error: system code wrote 4 bytes, of which only 2 are in a block of 16 bytes
+    at src/main.tsr:11:15 in `use_it`
+sys.free(p, 16); _ = p.read()
+  error: system code read 1 byte in a block of 16 bytes that was given back
+    at src/main.tsr:11:36 in `use_it`
+sys.free(p, 16); sys.free(p, 16)
+  error: system code gave back a block of 16 bytes a second time
+    at src/main.tsr:11:32 in `use_it`
+sys.free(p, 8)
+  error: system code gave back a block of 16 bytes with the size 8
+    at src/main.tsr:11:15 in `use_it`
+sys.free(p.offset(8), 8)
+  error: system code gave back memory that isn't the start of a block
+    at src/main.tsr:11:15 in `use_it`
+_ = sys.Ptr<Int>.null().read()
+  error: system code read 8 bytes at the address 0x0, where no memory is
+    at src/main.tsr:11:19 in `use_it`
+_ = sys.Ptr<Int>.at(1 << 60).read()
+  error: system code read 8 bytes at the address 0x1000000000000000, where no memory is
+    at src/main.tsr:11:19 in `use_it`
+_ = sys.atomic_load<Int>(p.addr() + 1)
+  error: system code read 8 bytes in one step at the address 0x…, which isn't a multiple of 8
+    at src/main.tsr:11:19 in `use_it`
+p.offset(2).cast<Int>().volatile_write(1)
+  error: system code wrote 8 bytes in one step at the address 0x…, which isn't a multiple of 8
+    at src/main.tsr:11:15 in `use_it`
+_ = p.offset(16).volatile_read()
+  error: system code read 1 byte directly behind a block of 16 bytes
+    at src/main.tsr:11:19 in `use_it`
+_ = sys.atomic_add<Int>(p.addr() + 16, 1)
+  error: system code changed 8 bytes directly behind a block of 16 bytes
+    at src/main.tsr:11:19 in `use_it`
+sys.copy_bytes(p.addr(), p.addr() + 8, 9)
+  error: system code read 9 bytes, of which only 8 are in a block of 16 bytes
+    at src/main.tsr:11:15 in `use_it`
+sys.copy_bytes(p.addr() + 8, p.addr(), 9)
+  error: system code wrote 9 bytes, of which only 8 are in a block of 16 bytes
+    at src/main.tsr:11:15 in `use_it`
+mut x = 4; val q = sys.with_ptr(&x, fn(a) => a); println(x); _ = q.read()
+  4
+  error: system code read 8 bytes at an address of `with_ptr` after its end
+    at src/main.tsr:11:80 in `use_it`
+sys.mark_free(p.offset(8), 8); p.write(1); _ = p.offset(8).read()
+  error: system code read 1 byte of memory that is marked as free
+    at src/main.tsr:11:62 in `use_it`
+val s = sys.static_of<[Byte; 12]>(); _ = sys.read_at<Byte>(s + 12)
+  error: system code read 1 byte directly behind the memory of `static_of`
+    at src/main.tsr:11:56 in `use_it`
+val l = [1, 2]; val b = sys.bits_of<List<Int>, UInt>(l); sys.free(sys.PtrMut<Byte>.at(b + 8), 8)
+  error: system code gave back memory that isn't the start of a block
+    at src/main.tsr:11:72 in `use_it`

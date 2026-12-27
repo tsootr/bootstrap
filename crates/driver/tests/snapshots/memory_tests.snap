@@ -1,0 +1,14 @@
+==== on
+
+── behind ── src/lib.tsr:16
+  error: system code read 1 byte directly behind a block of 16 bytes
+    at src/lib.tsr:9:21 in `byte`
+    at src/lib.tsr:16:21 in `test "behind"`
+
+==== a dependency
+
+── behind ── src/lib.tsr:3
+  error: system code read 1 byte directly behind a block of 16 bytes
+    at ../tsootr-memory-part/src/lib.tsr:9:21 in `byte`
+    at src/lib.tsr:3:21 in `test "behind"`
+

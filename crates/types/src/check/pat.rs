@@ -678,17 +678,7 @@ impl Checker<'_> {
     /// The position and number of fields of the variant `name` of the enum
     /// `ty`.
     pub(crate) fn variant_index(&self, ty: Ty, name: &str) -> Option<(usize, usize)> {
-        let TyKind::Adt(item, _) = self.kind(ty) else {
-            return None;
-        };
-        let sig = self.db.get::<ItemSignature>(&item);
-        let SigKind::Enum(variants) = &sig.kind else {
-            return None;
-        };
-        variants
-            .iter()
-            .position(|v| &*v.name == name)
-            .map(|i| (i, variants[i].fields.len()))
+        variant_index(self.db, self.infer.shallow(ty), name)
     }
 
     fn variant_pat(
@@ -1112,6 +1102,19 @@ fn named_only(fields: &[FieldPat]) -> bool {
         && fields
             .iter()
             .any(|f| matches!(f, FieldPat::Named(_, Some(_))))
+}
+
+/// The position and number of fields of the variant `name` of the enum `ty`.
+pub(crate) fn variant_index(db: &db::Db, ty: Ty, name: &str) -> Option<(usize, usize)> {
+    let TyKind::Adt(item, _) = crate::ty::pool(db).kind(ty) else {
+        return None;
+    };
+    let sig = db.get::<ItemSignature>(&item);
+    let SigKind::Enum(variants) = &sig.kind else {
+        return None;
+    };
+    let at = variants.iter().position(|v| &*v.name == name)?;
+    Some((at, variants[at].fields.len()))
 }
 
 /// The variant name of a variant pattern: after `.`, or the last segment of

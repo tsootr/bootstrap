@@ -54,6 +54,8 @@ fn parse(args: &[String]) -> Result<Args, String> {
             "--json" => out.json = true,
             "--integration" => o.integration = true,
             "--update-snapshots" => o.update_snapshots = true,
+            "--sys-check" => o.sys_check = Some(true),
+            "--no-sys-check" => o.sys_check = Some(false),
             // The interpreter always runs tasks in a fixed order.
             "--deterministic" => {}
             _ if name == "--cases" || name == "--seed" => {

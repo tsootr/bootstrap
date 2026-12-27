@@ -124,6 +124,7 @@ fn inst(p: &Program, f: &Func, i: &Inst) -> String {
         Inst::CompareWide(at, a, b) => {
             format!("compare.swap {}, {}, {}", addr(*at), addr(*a), addr(*b))
         }
+        Inst::Fence => "fence".into(),
         Inst::Frame(_) => "frame".into(),
         Inst::Syscall(_, n, args) => format!("syscall {n}({})", vals(args)),
     };

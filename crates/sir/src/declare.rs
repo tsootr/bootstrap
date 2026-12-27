@@ -403,6 +403,19 @@ pub fn param_name(db: &Db, func: &FnRef, index: u32) -> Option<Rc<str>> {
     Some(found.sig.params.get(index as usize)?.name.clone())
 }
 
+/// Which type argument has the value of parameter number `index` of `func`,
+/// without the receiver, if it is a `comptime` parameter.
+pub fn comptime_arg(db: &Db, func: &FnRef, index: u32) -> Option<usize> {
+    let found = find(db, func)?;
+    let name = &found.sig.params.get(index as usize)?.name;
+    let at = found
+        .sig
+        .generics
+        .iter()
+        .position(|g| g.param && g.name == *name)?;
+    Some(found.outer.len() + at)
+}
+
 /// The parameters of a signature, with the receiver first.
 fn params(f: &Found) -> Vec<(Rc<str>, Convention, Ty)> {
     let recv = f.sig.receiver.map(|r| {

@@ -1,0 +1,22 @@
+//! Accesses and orders that the compiler refuses.
+
+import std/sys;
+
+@derive(Plain)
+struct Loose { a: UInt16, b: UInt16 }
+
+@repr(C)
+@derive(Plain)
+struct Three { a: Byte, b: Byte, c: Byte }
+
+/// Safety: none.
+@system
+fn read<T: Plain>() -> () {
+    // Safety: it never runs.
+    @system { _ = sys.Ptr<T>.at(8).volatile_read(); }
+}
+
+fn main() -> () {
+    // Safety: it never runs.
+    @system { WRONG; }
+}

@@ -66,7 +66,7 @@ impl Checker<'_> {
         let with_default: Vec<Ty> = sig
             .generics
             .iter()
-            .filter(|g| g.default.is_some())
+            .filter(|g| g.default.is_some() && !g.param)
             .map(param)
             .collect();
         if with_default.is_empty() {
@@ -74,7 +74,7 @@ impl Checker<'_> {
         }
         for g in &sig.generics {
             let of = subst(&pool, param(g), map);
-            if let Some(d) = g.default {
+            if let Some(d) = g.default.filter(|_| !g.param) {
                 self.defaults.push((of, subst(&pool, d, map)));
             }
             for b in &g.bounds {

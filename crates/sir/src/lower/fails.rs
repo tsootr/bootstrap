@@ -445,6 +445,7 @@ impl<'t> Lowerer<'_, 't> {
         let is_some = self.b.binary(BinOp::Eq, tag, c0);
         let none = self.b.new_block();
         self.go_if(is_some, none);
+        let found = self.open();
         let mut inner = self.found(whole.project(Proj::Variant(some, 0)));
         for _ in 0..self.facts.through(c) {
             inner = inner.project(Proj::Deref);
@@ -480,6 +481,8 @@ impl<'t> Lowerer<'_, 't> {
         self.leave(mark, false);
         self.give(done, v);
         self.b.switch_to(none);
+        // What the arguments made exists only on the other path.
+        self.entries.truncate(found);
         self.leave(mark, false);
         let no = self.variant_no(ty, "none");
         let v = self.b.push_value(Op::MakeVariant(no, Vec::new()), ty);
@@ -560,10 +563,28 @@ impl<'t> Lowerer<'_, 't> {
         if have.iter().all(|m| target.contains(m)) {
             return self.b.push_value(Op::Widen(e), self.fails);
         }
-        let (e, ty) = self.caught(e, &have);
-        match self.is_dyn(ty) {
-            true => e,
-            false => self.b.push_value(Op::MakeDyn(e), self.fails),
+        if let [m] = have.as_slice() {
+            return self.plain_one(e, *m, &target);
+        }
+        let done = self.join(self.fails);
+        self.each_member(e, &have, |l, v, m| {
+            let v = l.plain_one(v, m, &target);
+            l.give(done, v);
+        });
+        self.land(done)
+    }
+
+    /// An error of the type `from` as itself or as an `Error`, in the set
+    /// `target` of this function.
+    fn plain_one(&mut self, e: ValueId, from: Ty, target: &[Ty]) -> ValueId {
+        let dynamic = target.iter().copied().find(|t| self.is_dyn(*t));
+        let e = match dynamic {
+            Some(d) if !target.contains(&from) => self.b.push_value(Op::MakeDyn(e), d),
+            _ => e,
+        };
+        match target {
+            [_] => e,
+            _ => self.b.push_value(Op::Widen(e), self.fails),
         }
     }
 }

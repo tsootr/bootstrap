@@ -50,6 +50,8 @@ pub struct Options {
     /// A part of the names of the tests to run.
     pub filter: Option<String>,
     pub contracts: Contracts,
+    /// `--sys-check` or `--no-sys-check`. Otherwise the package decides.
+    pub sys_check: Option<bool>,
     /// Runs the tests that need the outside world, too.
     pub integration: bool,
     /// For how many inputs each property test runs.
@@ -332,6 +334,10 @@ impl<'a> Runner<'a> {
         let mut kept = Kept::default();
         let mut m = Machine::new(self.db, Some(self.sources), &mut kept);
         m.contracts = self.options.contracts;
+        m.sys_check = self
+            .options
+            .sys_check
+            .unwrap_or_else(|| has_system(self.db, test.file));
         // What the others get is fake.
         m.real = test.attrs.integration;
         if test.real_clock {
@@ -347,7 +353,8 @@ impl<'a> Runner<'a> {
             file: test.file,
             node: test.node,
         };
-        let compiled = compiled::compile(self.db, self.sources, &m, &main);
+        let always = self.options.sys_check == Some(true);
+        let compiled = compiled::compile(self.db, self.sources, &m, &main, always);
         m.start_timeout();
         let start = Instant::now();
         let mut fault = None;
@@ -433,5 +440,13 @@ impl<'a> Runner<'a> {
             cases: (self.cases(test), self.options.seed),
             cases_flag: self.options.cases.is_some(),
         }
+    }
+}
+
+/// Whether the package of the file may contain system code.
+fn has_system(db: &Db, file: FileId) -> bool {
+    match db.get::<resolve::FileOwners>(&()).get(file).map(|o| o.pkg) {
+        Some(Pkg::Local(n)) => db.get::<resolve::PackageManifest>(&n).manifest.system_code,
+        _ => false,
     }
 }

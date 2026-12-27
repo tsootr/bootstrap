@@ -80,6 +80,7 @@ pub const CAPABILITY_ALIASES: &[(&str, &str)] = &[
 
 /// The functions of `std/sys`, which only compiled programs have.
 pub const SYSTEM: &[&str] = &[
+    "address_of",
     "align_of",
     "atomic_add",
     "atomic_compare_swap",
@@ -88,17 +89,20 @@ pub const SYSTEM: &[&str] = &[
     "atomic_swap",
     "bits_of",
     "call_table",
+    "compiler_fence",
     "stack_limit",
     "step_of",
     "catching",
     "copy_bytes",
     "destroys",
+    "fence",
     "forget",
     "land_at",
     "local_of",
     "offset_of",
     "on_signal",
     "read_at",
+    "return_memory",
     "scalar_less",
     "scalar_next",
     "set_bits",
@@ -116,7 +120,10 @@ pub const SYSTEM: &[&str] = &[
     "static_of",
     "switch_stack",
     "syscall",
+    "take_memory",
     "this_frame",
+    "volatile_read_at",
+    "volatile_write_at",
     "write_at",
 ];
 

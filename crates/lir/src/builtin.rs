@@ -38,7 +38,38 @@ pub(crate) fn small_float(s: Scalar) -> Option<u64> {
     })
 }
 
+/// What an access does, for `checked_access` of `std/runtime/check.tsr`.
+const READS: u64 = 0;
+const WRITES: u64 = 1;
+const CHANGES: u64 = 2;
+/// Is added when the address has to be a multiple of the size.
+const ALIGNED: u64 = 4;
+
+/// The name of the `sys.Order` of an atomic operation or a fence.
+fn order_of(db: &db::Db, b: &Builtin) -> Rc<str> {
+    match b.targs.last().map(|t| pool(db).kind(*t)) {
+        Some(TyKind::Value(ConstVal::Variant(name, _))) => name,
+        _ => "Sequential".into(),
+    }
+}
+
 impl Lower<'_, '_, '_> {
+    /// With `--sys-check`, looks at an access to a value of the type of `b`.
+    fn check_one(&mut self, b: &Builtin, at: Val, how: u64) -> Result<(), Stop> {
+        let one_step = !matches!(&*b.name, "read_at" | "write_at");
+        let size = self.layout(b.targs[0])?.size;
+        let size = self.num(Kind::I64, size as u64);
+        self.check_access(at, size, if one_step { how + ALIGNED } else { how })
+    }
+
+    fn check_access(&mut self, at: Val, size: Val, how: u64) -> Result<(), Stop> {
+        if !self.cx.m.sys_check || self.src.code.name.starts_with(mono::CHECKED) {
+            return Ok(());
+        }
+        let how = self.num(Kind::I64, how);
+        self.helper("checked_access", None, vec![at, size, how])
+    }
+
     pub(crate) fn builtin(
         &mut self,
         sir: &sir::Function,
@@ -86,12 +117,18 @@ impl Lower<'_, '_, '_> {
         }
         let first = |l: &mut Self| l.layout(b.targs.first().copied().unwrap_or(Ty::ERROR));
         match (&*b.name, &given[..]) {
-            ("read_at", [Loc::Val(at)]) => self.load(sir.values[r].ty, Addr::Val(*at, 0)),
-            ("write_at", [Loc::Val(at), x]) => {
+            ("read_at" | "volatile_read_at", [Loc::Val(at)]) => {
+                self.check_one(b, *at, READS)?;
+                self.load(sir.values[r].ty, Addr::Val(*at, 0))
+            }
+            ("write_at" | "volatile_write_at", [Loc::Val(at), x]) => {
+                self.check_one(b, *at, WRITES)?;
                 self.store(b.targs[0], Addr::Val(*at, 0), *x)?;
                 Ok(Loc::None)
             }
             ("copy_bytes", [Loc::Val(to), Loc::Val(from), Loc::Val(n)]) => {
+                self.check_access(*from, *n, READS)?;
+                self.check_access(*to, *n, WRITES)?;
                 self.emit(Inst::Move(*to, *from, *n));
                 Ok(Loc::None)
             }
@@ -253,9 +290,19 @@ impl Lower<'_, '_, '_> {
             }
             ("static_of", _) => {
                 let l = first(self)?;
-                let id = self.cx.static_of(b.targs[0], &l);
+                let checked = self.cx.m.sys_check;
+                let room = match checked {
+                    // The bytes behind it belong to nobody.
+                    true => Layout::of(l.size.next_multiple_of(8) + 32, l.align.max(8)),
+                    false => Layout::of(l.size, l.align),
+                };
+                let id = self.cx.static_of(b.targs[0], &room);
                 let v = self.val(Kind::I64);
                 self.emit(Inst::Symbol(v, Symbol::Static(id)));
+                if checked {
+                    let size = self.num(Kind::I64, l.size as u64);
+                    self.helper("checked_static", None, vec![v, size])?;
+                }
                 Ok(Loc::Val(v))
             }
             ("local_of", _) => {
@@ -265,7 +312,8 @@ impl Lower<'_, '_, '_> {
                 self.emit(Inst::Local(v, start));
                 Ok(Loc::Val(v))
             }
-            ("atomic_load", [Loc::Val(at)]) => {
+            ("atomic_load", [Loc::Val(at), ..]) => {
+                self.check_one(b, *at, READS)?;
                 let at = Addr::Val(*at, 0);
                 let l = first(self)?;
                 if l.scalar.is_some() {
@@ -277,12 +325,21 @@ impl Lower<'_, '_, '_> {
                 self.emit(Inst::CompareWide(at, found, found));
                 Ok(Loc::Mem(found))
             }
-            ("atomic_store", [Loc::Val(at), Loc::Val(x)]) => {
+            ("atomic_store", [Loc::Val(at), Loc::Val(x), ..]) => {
+                self.check_one(b, *at, WRITES)?;
+                // The processor keeps the order of what it writes. Only a read
+                // that comes later could be done first.
+                if *order_of(self.cx.m.db, b) != *"Sequential" {
+                    self.emit(Inst::Store(Addr::Val(*at, 0), *x));
+                    return Ok(Loc::None);
+                }
                 let old = self.val(self.f.vals[*x]);
                 self.emit(Inst::Swap(old, Addr::Val(*at, 0), *x));
                 Ok(Loc::None)
             }
-            ("atomic_swap" | "atomic_add", [Loc::Val(at), Loc::Val(x)]) => {
+            ("atomic_swap" | "atomic_add", [Loc::Val(at), Loc::Val(x), ..]) => {
+                self.check_one(b, *at, CHANGES)?;
+                self.cx.shares |= !self.src.code.std;
                 let (old, at) = (self.val(self.f.vals[*x]), Addr::Val(*at, 0));
                 self.emit(match &*b.name {
                     "atomic_swap" => Inst::Swap(old, at, *x),
@@ -290,7 +347,9 @@ impl Lower<'_, '_, '_> {
                 });
                 Ok(Loc::Val(old))
             }
-            ("atomic_compare_swap", [Loc::Val(at), Loc::Val(expected), Loc::Val(new)]) => {
+            ("atomic_compare_swap", [Loc::Val(at), Loc::Val(expected), Loc::Val(new), ..]) => {
+                self.check_one(b, *at, CHANGES)?;
+                self.cx.shares |= !self.src.code.std;
                 let to = self.val(self.f.vals[*new]);
                 self.emit(Inst::Compare {
                     to,
@@ -300,14 +359,37 @@ impl Lower<'_, '_, '_> {
                 });
                 Ok(Loc::Val(to))
             }
-            ("atomic_compare_swap", [Loc::Val(at), Loc::Mem(expected), Loc::Mem(new)]) => {
+            ("atomic_compare_swap", [Loc::Val(at), Loc::Mem(expected), Loc::Mem(new), ..]) => {
+                self.check_one(b, *at, CHANGES)?;
+                self.cx.shares |= !self.src.code.std;
                 let l = first(self)?;
                 let found = self.slot(&l);
                 self.emit(Inst::Copy(found, *expected, l.size));
                 self.emit(Inst::CompareWide(Addr::Val(*at, 0), found, *new));
                 Ok(Loc::Mem(found))
             }
-            ("syscall", [.., Loc::Mem(at)]) => {
+            // Nothing here changes the order of the instructions, and the
+            // processor keeps it, except for a read after a write.
+            ("fence", _) => {
+                if *order_of(self.cx.m.db, b) == *"Sequential" {
+                    self.emit(Inst::Fence);
+                }
+                Ok(Loc::None)
+            }
+            ("compiler_fence", _) => Ok(Loc::None),
+            ("take_memory", [Loc::Val(size)]) => {
+                let at = self.val(Kind::I64);
+                self.helper("allocate", Some(at), vec![*size])?;
+                Ok(Loc::Val(at))
+            }
+            ("return_memory", [Loc::Val(at), Loc::Val(size)]) => {
+                self.helper("free", None, vec![*at, *size])?;
+                Ok(Loc::None)
+            }
+            ("address_of", [Loc::Mem(at)]) => Ok(Loc::Val(self.address(*at))),
+            // A value without bytes. No access uses the address.
+            ("address_of", _) => Ok(Loc::Val(self.num(Kind::I64, 0))),
+            ("syscall", [.., args]) => {
                 let numbers = b.targs.iter().map(|t| match pool(self.cx.m.db).kind(*t) {
                     TyKind::Value(ConstVal::Int(n)) => u32::try_from(n).ok(),
                     _ => None,
@@ -316,7 +398,11 @@ impl Lower<'_, '_, '_> {
                     return self.refuse("a system call without a number");
                 };
                 let mut all = Vec::new();
+                // An empty array has no place.
                 for i in 0..k {
+                    let Loc::Mem(at) = args else {
+                        return self.refuse("the arguments of this system call");
+                    };
                     let v = self.val(Kind::I64);
                     self.emit(Inst::Load(v, at.plus(i * 8)));
                     all.push(v);

@@ -28,6 +28,8 @@ mod template;
 mod through;
 mod undecided;
 pub(crate) use caps::InImpl;
+pub(crate) use expr::{exprs, op_token};
+pub(crate) use pat::variant_index;
 pub(crate) use solve::{Answer, HasAssoc};
 pub(crate) use tasks::second_class;
 pub use tasks::{holds_task, racers, select_arms, select_call, select_operation, spawn_parts};
