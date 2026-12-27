@@ -93,7 +93,13 @@ error[E1908]: `on_fault` can't allocate, because an interrupt enters it
 11 |     panic("fault {code} at {at.address}")
    |                   ^^^^
 
-2 errors
+error[E1908]: `on_fault` can't allocate, because an interrupt enters it
+  --> src/main.tsr:11:29
+   |
+11 |     panic("fault {code} at {at.address}")
+   |                             ^^^^^^^^^^
+
+3 errors
 error[E1901]: only a package with `[system] code = true` can contain system code
   --> src/main.tsr:1:1
    |

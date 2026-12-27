@@ -450,6 +450,8 @@ pub struct Block {
     pub places: Vec<(u32, Origin)>,
     /// `None` only while the block is being built.
     pub term: Option<Term>,
+    /// Only a panic or the report of a contract gets here.
+    pub rare: bool,
 }
 
 #[derive(Clone, Debug, Default)]

@@ -127,7 +127,11 @@ This stage comes before the freeze, because it decides rules of the language tha
   - `@interrupt` functions can't allocate. The check follows the calls, as for `@supplies`. B6 makes it available to every function.
   - The tests put interrupts into a process with `gdb`, at 120 single instructions. A trial in QEMU ran the same with all rights: 2,000 interrupts of the timer during a computation changed no result, and a page fault was reported and skipped. B7 makes a test of it.
   - Left open: a text with `{…}` in `panic` allocates, so an interrupt function shows numbers itself. `swapgs`, `sysret`, `rdtsc` and `pause` don't exist yet.
-- [ ] **B6 No hidden allocation.** An attribute for functions that must not allocate. If such a function can reach an allocation, the error shows the path of calls to it. The crate `mono` already follows these calls. (M)
+- [x] **B6 No hidden allocation.** An attribute for functions that must not allocate. If such a function can reach an allocation, the error shows the path of calls to it. (M)
+  - The attribute is `@no_alloc`, for every package and every target. The rules are in [memory](https://github.com/tsootr/reference/blob/main/memory.md#functions-that-dont-allocate).
+  - The check follows the calls in the LIR, because the compiler adds some of them. It leaves out the blocks that only a panic or the report of a contract gets to.
+  - Interrupt functions have the same check. It removed two mistakes of B5: a contract was refused in a program with memory, and a stored function that allocates wasn't noticed.
+  - Left open: `tsootr check` doesn't find the error, only a program or a test that reaches the function. A function value from elsewhere is trusted, except in an interrupt. Memory that an interrupt function gives back isn't noticed, although the interrupted code may be in the allocator.
 - [ ] **B7 The boot test.** A program that boots in an emulator, writes to the serial port and exits. (M)
 - [ ] **B8 Building blocks for a kernel.** Prototypes that hide system code behind ordinary functions, so that a kernel rarely needs marks: (L)
   - a table whose entries are named by checked numbers, for run queues and linked structures;

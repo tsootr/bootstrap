@@ -43,6 +43,8 @@ The layout of a type is its size, its alignment and the offset of each part. A p
 4. A block can have parameters, and a jump gives a value for each, as in [SIR](sir.md#functions-and-blocks).
 5. A value is used only where it is defined on every path from the start.
 
+A block is *rare* when only a panic or the report of a contract gets there. `link` uses this for functions with `@no_alloc` and for those that an interrupt enters: it follows the calls of all other blocks, and none of a function of the runtime that never returns, because that begins a panic. The printed form doesn't show it.
+
 ## Instructions
 
 | Instruction | Meaning |
@@ -241,6 +243,7 @@ A program for `none-x64` has the same LIR, with these differences:
 8. An instruction that a process can't use, such as `rdmsr`, is the LIR instruction `special`. Its operands go to the registers that the processor expects.
 9. `sys.interrupt_entry(f)` is the address of the code `{interrupt f}`, which the code generator writes once for each such function. It pushes 0 if the processor gave no error code, and then begins like every function: `push rbp`, `mov rbp, rsp`. It saves the ten registers and eight float registers that compiled code uses, and the rules for floats. It sets the limit of the stack to 0, calls `f`, puts everything back, and ends with `iretq`.
 10. In its frame, the error code is where another frame has the address to return to, and what the processor saved is above it. So a walk through the frames has to know such a frame: the table of calls marks the call of `f` as guarded, but without a cleanup block. No other call has this. A panic that gets there is reported at once, and the report goes on with the interrupted code, whose frame `rbp` had.
+11. The report of a contract asks when it runs whether it shows values: only if the limit of the stack isn't 0. The entry of an interrupt sets it to 0, and an interrupt can't make the text. A program without memory never shows them.
 
 ## Files
 

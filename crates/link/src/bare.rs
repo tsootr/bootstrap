@@ -132,7 +132,7 @@ impl Reached {
 /// (`std/runtime/steps.tsr`), which is on the heap. The functions that the
 /// program supplies never use one, and a program without a heap neither: only
 /// a long array always has one.
-fn is_list(p: &Program, caller: FuncId, f: FuncId) -> bool {
+pub(crate) fn is_list(p: &Program, caller: FuncId, f: FuncId) -> bool {
     match p.funcs[f].name.as_str() {
         "std/runtime.push_step" => true,
         "std/runtime.destroy_from" => !p.funcs[caller].name.starts_with("{drop ["),
@@ -142,12 +142,15 @@ fn is_list(p: &Program, caller: FuncId, f: FuncId) -> bool {
 
 /// The instructions of a function, each with its place in the source.
 fn insts(f: &lir::Func) -> impl Iterator<Item = (&Inst, Option<Span>)> {
-    f.blocks.iter().flat_map(|b| {
-        b.insts.iter().enumerate().map(|(n, i)| {
-            let before = b.places.partition_point(|p| p.0 as usize <= n);
-            let at = before.checked_sub(1).map(|p| b.places[p].1.span);
-            (i, at)
-        })
+    f.blocks.iter().flat_map(insts_of)
+}
+
+/// The same for a block.
+pub(crate) fn insts_of(b: &lir::Block) -> impl Iterator<Item = (&Inst, Option<Span>)> {
+    b.insts.iter().enumerate().map(|(n, i)| {
+        let before = b.places.partition_point(|p| p.0 as usize <= n);
+        let at = before.checked_sub(1).map(|p| b.places[p].1.span);
+        (i, at)
     })
 }
 
@@ -168,6 +171,14 @@ fn lacks(p: &Program, id: FuncId, has_pages: bool) -> Option<(Lacks, Option<Span
         }
         _ => None,
     })
+}
+
+/// The name of a function for an error.
+pub(crate) fn short_name(p: &Program, id: FuncId) -> &str {
+    let name = p.funcs[id].name.as_str();
+    // `std/prelude.sleep`, and the types of a copy.
+    name.rsplit_once('/')
+        .map_or(name, |(_, n)| n.split_once('.').map_or(n, |n| n.1))
 }
 
 /// The errors of a program without an operating system.
@@ -195,12 +206,7 @@ pub fn check(m: &Machine<'_>, mono: &mono::Program, p: &Program) -> Vec<Diagnost
         let known = id.index() < mono.funcs.len();
         known && !mono.funcs[mono::FuncId::from_usize(id.index())].code.std
     };
-    let name = |id: FuncId| {
-        let name = p.funcs[id].name.as_str();
-        // `std/prelude.sleep`, and the types of a copy.
-        name.rsplit_once('/')
-            .map_or(name, |(_, n)| n.split_once('.').map_or(n, |n| n.1))
-    };
+    let name = |id: FuncId| short_name(p, id);
     // The last call out of the program's own code, and how it got there.
     let explain = |r: &Reached, id: FuncId| {
         let path = r.path(id);
@@ -293,32 +299,8 @@ pub fn check(m: &Machine<'_>, mono: &mono::Program, p: &Program) -> Vec<Diagnost
         out.push(d);
     }
     // Without memory, an allocation is an error everywhere.
-    let mut entered: Vec<FuncId> = Vec::new();
-    for id in all.all.iter().filter(|_| has_pages) {
-        for (i, _) in insts(&p.funcs[*id]) {
-            if let Inst::Symbol(_, Symbol::Interrupt(f, _)) = i
-                && !entered.contains(f)
-            {
-                entered.push(*f);
-            }
-        }
-    }
-    for f in entered {
-        let r = Reached::new(p, [f], shows);
-        let allocates = |f: &&FuncId| p.funcs[**f].name == "std/runtime.allocate";
-        let Some(found) = r.all.iter().find(allocates) else {
-            continue;
-        };
-        let (at, _, calls) = explain(&r, *found);
-        let msg = format!(
-            "`{}` can't allocate, because an interrupt enters it",
-            name(f)
-        );
-        let mut d = Diagnostic::error(codes::E1908, at, msg);
-        if let Some(calls) = calls {
-            d = d.note(calls);
-        }
-        out.push(d);
+    if has_pages {
+        out.extend(crate::no_alloc::interrupts(m.db, mono, p));
     }
     out
 }

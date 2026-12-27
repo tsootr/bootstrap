@@ -100,7 +100,7 @@ pub fn fn_name(func: &FnRef) -> Rc<str> {
 }
 
 /// The signature of a function, a method or a constant of an `impl` block.
-fn signature(db: &Db, func: &FnRef) -> Option<FnSig> {
+pub(crate) fn signature(db: &Db, func: &FnRef) -> Option<FnSig> {
     let of_impl = |imp: &crate::fnref::ImplKey, name: &str| {
         let impls = db.get::<ModuleImpls>(&(imp.pkg, imp.module));
         let imp = impls.impls.get(imp.index as usize)?;

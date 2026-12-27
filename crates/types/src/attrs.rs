@@ -74,8 +74,8 @@ fn compiler_attr(name: &str) -> Option<&'static [Target]> {
         "derive" => &[Struct, Enum, Trait],
         "repr" | "secret" => TYPE,
         "open" => &[Struct],
-        "inline" | "cold" | "tailrec" | "must_use" | "kernel" | "tile_kernel" | "tune"
-        | "multiversion" | "extern" | "blocking" | "supplies" | "interrupt" => FN,
+        "inline" | "cold" | "tailrec" | "must_use" | "no_alloc" | "kernel" | "tile_kernel"
+        | "tune" | "multiversion" | "extern" | "blocking" | "supplies" | "interrupt" => FN,
         "deprecated" | "internal" => ANY,
         "skip" | "only" | "slow" | "integration" | "timeout" | "deterministic" | "flaky"
         | "cases" => TEST,
@@ -92,14 +92,16 @@ fn wrong_value(name: &str, a: Node) -> Option<String> {
     let text = value.map_or("", |v| v.text().trim());
     let word = |words: &[&str]| label.is_none() && words.contains(&text);
     let forms = match name {
-        "cold" | "tailrec" | "must_use" | "internal" | "open" | "blocking" | "interrupt"
-        | "secret" | "kernel" | "tile_kernel" | "system" | "builtin"
+        "cold" | "tailrec" | "must_use" | "no_alloc" | "internal" | "open" | "blocking"
+        | "interrupt" | "secret" | "kernel" | "tile_kernel" | "system" | "builtin"
             if value.is_none() =>
         {
             return None;
         }
-        "cold" | "tailrec" | "must_use" | "internal" | "open" | "blocking" | "interrupt"
-        | "secret" | "kernel" | "tile_kernel" | "system" | "builtin" => format!("`@{name}`"),
+        "cold" | "tailrec" | "must_use" | "no_alloc" | "internal" | "open" | "blocking"
+        | "interrupt" | "secret" | "kernel" | "tile_kernel" | "system" | "builtin" => {
+            format!("`@{name}`")
+        }
         "inline" if value.is_none() || word(&["never"]) => return None,
         "inline" => "`@inline` or `@inline(never)`".into(),
         "repr" if label.is_none() && crate::layout::is_known(&crate::layout::words(a)) => {
@@ -149,6 +151,7 @@ const COMPILER_ATTRS: &[&str] = &[
     "kernel",
     "multiversion",
     "must_use",
+    "no_alloc",
     "only",
     "open",
     "repr",
@@ -430,6 +433,8 @@ fn check_decl(
             } else if NOT_BUILT.contains(&&*a.name) {
                 let msg = format!("`@{}` isn't built yet", a.name);
                 out.push(Diagnostic::error(codes::E0003, a.span, msg));
+            } else if a.name == crate::no_alloc::NAME {
+                out.extend(crate::no_alloc::check(file, node, a.span));
             } else if a.name == "internal" && signature::written_vis(node) != Vis::Pub {
                 let msg = "`@internal` is for `pub` items: others aren't documented anyway";
                 out.push(Diagnostic::error(codes::E1301, a.span, msg));

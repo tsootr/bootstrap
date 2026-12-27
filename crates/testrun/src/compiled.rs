@@ -57,8 +57,9 @@ pub fn compile(
         Ok(file) => Ok(file),
         Err(Failed::Fault(f)) => Err(fault_text(&c, f).0),
         Err(Failed::Errors(all)) => {
-            let all: Vec<String> = all.into_iter().map(|d| d.message).collect();
-            Err(all.join("\n"))
+            let place = |d| resolve::generated::place(db, d).render(sources);
+            let all: Vec<String> = all.into_iter().map(place).collect();
+            Err(all.join("\n").trim_end().to_string())
         }
         Err(Failed::Refused(all)) => {
             let what = all.iter().map(|r| format!("\n  {}", r.what));

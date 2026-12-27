@@ -366,6 +366,11 @@ fn added_requires(file: FileId, imp: Node, m: Node, out: &mut BodyResult) {
 /// The start of a program gives nothing back or never ends, and takes nothing or the
 /// arguments of the command line.
 fn check_main(cx: &Ctx, sig: &FnSig, out: &mut BodyResult) {
+    if sig.no_alloc {
+        let msg = "`@no_alloc` doesn't apply to `main`: a program needs memory to start";
+        let d = base::diag::Diagnostic::error(base::diag::codes::E0312, sig.name_span, msg);
+        out.diagnostics.push(d);
+    }
     let is_text = |ty: &Ty| crate::derives::prelude_args(cx.db, *ty, "Str").is_some();
     let is_args = |ty: Ty| {
         let of = crate::derives::prelude_args(cx.db, ty, "List");

@@ -1,0 +1,85 @@
+== ["build"]: 1
+error[E0312]: `text` can't allocate, and this does
+  --> src/main.tsr:19:38
+   |
+19 | fn describe(n: Int) -> Str => "slot {n}";
+   |                                      ^
+   = note: the calls: `text`, `deeper`, `describe`
+
+error[E0312]: `two` can't allocate, and this does
+  --> src/main.tsr:27:5
+   |
+27 |     all.push(1);
+   |     ^^^^^^^^^^^
+
+error[E0312]: `two` can't allocate, and this does
+  --> src/main.tsr:28:13
+   |
+28 |     val b = [all.len(), 2, 3].iter().map(fn(x) => x + 1).sum();
+   |             ^^^^^^^^^^^^^^^^^
+
+error[E0312]: `two` can't allocate, and this does
+  --> src/main.tsr:29:13
+   |
+29 |     val c = Box.new(b);
+   |             ^^^^^^^^^^
+
+error[E0312]: `stops_with` can't allocate, and this does
+  --> src/main.tsr:36:60
+   |
+36 | fn stops_with(n: Int) -> () { if n < 0 { panic("negative: {n}"); } }
+   |                                                            ^
+
+error[E0312]: `with_own` can't allocate, and this does
+  --> src/main.tsr:19:38
+   |
+19 | fn describe(n: Int) -> Str => "slot {n}";
+   |                                      ^
+   = note: the calls: `with_own`, `with_own.{closure 0}`, `describe`
+
+error[E0312]: `sides` can't allocate, and `Shape.sides` may
+  --> src/main.tsr:62:30
+   |
+62 | fn sides(s: Shape) -> Int => s.sides();
+   |                              ^^^^^^^^^
+   = help: write `@no_alloc` above `sides` in the trait `Shape`
+
+error[E0312]: `first` can't allocate, and this does
+  --> src/main.tsr:67:37
+   |
+67 | fn first<T: Show>(x: T) -> Int => "{x}".len();
+   |                                     ^
+
+error[E0312]: `off` can't allocate, and this does
+  --> src/main.tsr:19:38
+   |
+19 | fn describe(n: Int) -> Str => "slot {n}";
+   |                                      ^
+   = note: the calls: `off`, `describe`
+
+error[E0312]: `calls_c` can't allocate, and the C function `abs_c` may
+  --> src/main.tsr:80:5
+   |
+80 |     abs_c(n)
+   |     ^^^^^^^^
+
+error[E0312]: `prints` can't allocate, and this does
+  --> src/main.tsr:69:32
+   |
+69 | fn prints() -> () with Stdio { println("fixed"); }
+   |                                ^^^^^^^^^^^^^^^^
+
+error[E0312]: `room` can't allocate, and `Store.room` may
+  --> src/main.tsr:96:32
+   |
+96 | fn room() -> Int with Store => Store.room();
+   |                                ^^^^^^^^^^^^
+   = help: write `@no_alloc` above `room` in the trait `Store`
+
+error[E0312]: `<Shape for Poly>.area` can't allocate, and this does
+  --> src/main.tsr:57:47
+   |
+57 | impl Shape for Poly { fn area(self) -> Int => self.sides.copy().len(); fn name(self) -> Str => "p"; fn sides(self) -> Int => 5; }
+   |                                               ^^^^^^^^^^^^^^^^^
+
+13 errors

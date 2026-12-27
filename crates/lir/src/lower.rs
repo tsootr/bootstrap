@@ -386,10 +386,13 @@ impl Cx<'_, '_> {
         l.start(id, sir)?;
         l.name_variables(sir);
         let order = order(sir, &src.live);
+        let rare = sir.rare_blocks();
         let alive = (!l.shown.is_empty()).then(|| Alive::new(sir, &order));
         for id in order {
             let b = &sir.blocks[id];
             l.cur = l.blocks[id.index()];
+            l.f.blocks[l.cur].rare = rare[id.index()];
+            let first = l.f.blocks.len();
             // Most instructions become one or two.
             l.f.blocks[l.cur].insts.reserve(b.insts.len() * 2);
             let mut set = alive.as_ref().map(|a| a.at(id));
@@ -415,6 +418,9 @@ impl Cx<'_, '_> {
                 }
                 Some(t) => l.term(sir, t)?,
                 None => return l.refuse("a block without an end"),
+            }
+            for n in first..l.f.blocks.len() {
+                l.f.blocks[BlockId::from_usize(n)].rare = rare[id.index()];
             }
         }
         l.place_variables(sir);
@@ -1723,6 +1729,15 @@ impl Lower<'_, '_, '_> {
                 return Ok(Loc::Mem(self.text_at(&text)));
             }
             Const::AllChecks => Value::Bool(self.cx.m.contracts == Contracts::All),
+            // An interrupt can't allocate the text. Its entry took the limit of
+            // the stack away.
+            Const::ShowsValues if self.cx.m.bare.is_some() && self.cx.m.has_heap() => {
+                let [limit, now] = [(); 2].map(|()| self.val(Kind::I64));
+                self.emit(Inst::Local(limit, 0));
+                self.emit(Inst::Load(now, Addr::Val(limit, 0)));
+                let none = self.num(Kind::I64, 0);
+                return Ok(Loc::Val(self.cmp(Cmp::Ne, false, now, none)));
+            }
             Const::ShowsValues => Value::Bool(self.cx.m.has_heap()),
             Const::Bool(b) => Value::Bool(*b),
             Const::Int(i) => Value::Int(*i),

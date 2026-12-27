@@ -5,6 +5,7 @@ pub mod bare;
 mod dwarf;
 mod elf;
 mod executable;
+mod no_alloc;
 mod object;
 
 use base::diag::{DiagId, Diagnostic, Severity, codes};
@@ -46,7 +47,7 @@ pub fn lir_of(m: &mut Machine<'_>, main: &FnRef) -> Result<lir::Program, Failed>
 fn lower(m: &mut Machine<'_>, p: &mono::Program) -> Result<lir::Program, Failed> {
     let lir = lir::lower(m, p).map_err(Failed::Refused)?;
     must_be_right(&lir);
-    let errors = match m.bare {
+    let mut errors = match m.bare {
         Some(_) => bare::check(m, p, &lir),
         None => {
             let mut all = bare::start_value(m.db, p);
@@ -54,6 +55,7 @@ fn lower(m: &mut Machine<'_>, p: &mono::Program) -> Result<lir::Program, Failed>
             all
         }
     };
+    errors.extend(no_alloc::check(m.db, p, &lir));
     match errors.is_empty() {
         true => Ok(lir),
         false => Err(Failed::Errors(errors)),
@@ -107,12 +109,15 @@ fn calls_system(db: &Db, p: &mono::Program) -> bool {
 }
 
 /// The LIR of the program that starts with `main`, if it can call a C function
-/// or contains system code: only a compiled program can do that.
+/// or contains system code: only a compiled program can do that. Also if it
+/// has a function that can't allocate, which only this looks at.
 pub fn lir_if_needed(m: &mut Machine<'_>, main: &FnRef) -> Option<Result<lir::Program, Failed>> {
-    if !uses_c(m.db) && !uses_system(m.db) {
+    let marks = no_alloc::may_have_marks(m.db, main);
+    if !marks && !uses_c(m.db) && !uses_system(m.db) {
         return None;
     }
     match mono::collect(m, main) {
+        Ok(p) if marks && no_alloc::has_marks(m.db, &p) => Some(lower(m, &p)),
         Ok(p) if p.c_fns.is_empty() && !calls_system(m.db, &p) && !has_overlay(m.db, &p) => None,
         Ok(p) => Some(lower(m, &p)),
         Err(f) => Some(Err(Failed::Fault(f))),

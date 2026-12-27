@@ -48,6 +48,7 @@ pub mod lints;
 pub mod lower;
 mod members;
 mod names;
+pub mod no_alloc;
 pub mod repr;
 pub mod shape;
 pub mod signature;

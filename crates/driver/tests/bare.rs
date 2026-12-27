@@ -906,6 +906,120 @@ fn main() -> Never {
     assert_snapshot!("bare_wrong_interrupts", shown);
 }
 
+/// Function values in an interrupt: from elsewhere, and its own. Also a method
+/// that isn't known.
+#[test]
+fn unknown_functions_in_interrupts() {
+    let main = r#"
+import std/sys;
+
+struct Hook { f: fn(Int) -> () }
+struct Room { all: [UInt; 8] }
+
+fn hook() -> sys.PtrMut<Hook> {
+    // Safety: the memory exists once, and is large enough.
+    @system { sys.PtrMut.at(sys.static_of<Room>(align: 16)) }
+}
+
+fn hooked(n: Int) -> () { show("{n}"); }
+fn applied(f: fn(Int) -> (), n: Int) -> () { f(n); }
+
+@interrupt
+fn on_tick(at: sys.Interrupted) -> () {
+    // Safety: `main` has written it.
+    val h = @system { hook().read() };
+    (h.f)(Int(at.flags));
+}
+
+@interrupt
+fn on_key(at: sys.Interrupted) -> () {
+    // Safety: as above.
+    val h = @system { hook().read() };
+    applied(h.f, Int(at.flags));
+}
+
+@interrupt
+fn fine(at: sys.Interrupted) -> () {
+    applied(fn(n) { if n == 0 { show("zero"); } }, Int(at.flags));
+    applied(shows, 1);
+}
+fn shows(n: Int) -> () { if n == 1 { show("one"); } }
+
+trait Device {
+    fn handle(self) -> ();
+    @no_alloc
+    fn reset(self) -> ();
+}
+struct Disk {}
+impl Device for Disk {
+    fn handle(self) -> () { show("{1 + 1}"); }
+    fn reset(self) -> () { show("reset"); }
+}
+fn handled(d: Device) -> () { d.reset(); d.handle(); }
+
+@interrupt
+fn on_disk(at: sys.Interrupted) -> () { if at.flags > 0 { handled(Disk {}); } }
+
+fn main() -> Never {
+    // Safety: no interrupt comes yet.
+    @system { hook().write(Hook { f: hooked }); }
+    _ = (sys.interrupt_entry(on_tick), sys.interrupt_entry(on_key));
+    _ = (sys.interrupt_entry(fine), sys.interrupt_entry(on_disk));
+    sys.halt()
+}
+"#;
+    let files = [("src/screen.tsr", SCREEN), ("src/pages.tsr", PAGES)];
+    let p = Package::new("unknown-functions", main, &files);
+    assert_snapshot!("bare_unknown_functions", p.tsootr(&["build"]).1);
+}
+
+/// In a program with memory, the report of a contract shows the values, but
+/// not in an interrupt, where making their text would allocate.
+#[test]
+fn contracts_in_interrupts() {
+    let main = r#"
+import std/sys;
+
+fn positive(n: Int) -> Int
+    requires n > 0
+{ n }
+
+@interrupt
+fn on_tick(at: sys.Interrupted) -> () { _ = positive(Int(at.flags) * 0); }
+
+fn watched(n: Int) -> Int {
+    mut sum = 0;
+    for i in 0..1000 { sum += i * n; }
+    sum
+}
+
+fn main() -> Never {
+    if sys.interrupt_entry(on_tick) == 0 { show("no entry"); }
+    show("{watched(3)}");
+    show("{positive(Int(sys.start_value()) - 1)}");
+    panic("the end")
+}
+"#;
+    let files = [("src/screen.tsr", SCREEN), ("src/pages.tsr", PAGES)];
+    let p = Package::new("contracts-in-interrupts", main, &files);
+    p.build();
+    let inside = format!(
+        "{INTERRUPT}set $tick = (long)&'{{interrupt on_tick}}'\nbreak watched\ncontinue\ndelete\n\
+         stepi 90\nset $segment = $cs\ninject $tick 0 0 0\n"
+    );
+    let text = p.run_with(1, &inside);
+    let text: Vec<&str> = text.lines().collect();
+    let text: Vec<&str> = text
+        .iter()
+        .map(|l| l.split_once(" at 0x").map_or(*l, |l| l.0))
+        .collect();
+    let mut shown = format!("== inside\n{}\n", text.join("\n"));
+    for n in [0, 3] {
+        shown.push_str(&format!("== {n}\n{}", p.run(n)));
+    }
+    assert_snapshot!("bare_contracts_in_interrupts", shown);
+}
+
 /// What the processor does for an interrupt, as a command of `gdb`: the
 /// arguments are the entry, whether there is an error code, the code, and how
 /// far the address is from the right one.

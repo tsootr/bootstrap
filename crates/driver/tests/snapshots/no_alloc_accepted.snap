@@ -1,0 +1,28 @@
+== ["run"]: 0
+some(0) 2 6
+x
+7 4 5 9
+1 4 1 1 3
+s1
+fixed
+2
+== ["test"]: 1
+  ✓ fine
+  ✗ a contract shows its values
+  ✗ not compiled
+
+── a contract shows its values ── src/a_test.tsr:3
+  panic: contract violated: requires `n % 2 == 0` of `half`
+    values:   n = 3
+    caller:   src/a_test.tsr:3:42  <- blamed
+    callee:   src/main.tsr:15:4
+    at src/a_test.tsr:3:42 in `test "a contract shows its values"`
+
+── not compiled ── src/a_test.tsr:8
+  error[E0312]: `makes` can't allocate, and this does
+    --> src/a_test.tsr:6:30
+     |
+   6 | fn makes(n: Int) -> Int => "{n}".len();
+     |                              ^
+
+1 passed, 2 failed

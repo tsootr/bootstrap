@@ -546,7 +546,13 @@ impl Machine<'_> {
                     i.result == Some(v) && matches!(i.op, Op::Const(sir::Const::ShowsValues))
                 };
                 if block.insts.iter().any(is_it) {
-                    work.push(if self.has_heap() { yes.block } else { no.block });
+                    if self.has_heap() {
+                        work.push(yes.block);
+                    }
+                    // Without a system, an interrupt shows no values.
+                    if !self.has_heap() || self.bare.is_some() {
+                        work.push(no.block);
+                    }
                     continue;
                 }
                 let mut insts = block.insts.iter();

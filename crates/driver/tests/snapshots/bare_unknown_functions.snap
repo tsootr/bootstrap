@@ -1,0 +1,30 @@
+error[E1908]: `on_tick` can't allocate, because an interrupt enters it, and this function value, which was stored elsewhere, may
+  --> src/main.tsr:18:5
+   |
+18 |     (h.f)(Int(at.flags));
+   |     ^^^^^^^^^^^^^^^^^^^^
+   = help: call the function by its name
+
+error[E1908]: `on_key` can't allocate, because an interrupt enters it, and this function value, which was stored elsewhere, may
+  --> src/main.tsr:12:46
+   |
+12 | fn applied(f: fn(Int) -> (), n: Int) -> () { f(n); }
+   |                                              ^^^^
+   = help: call the function by its name
+   = note: the calls: `on_key`, `applied`
+
+error[E1908]: `on_disk` can't allocate, because an interrupt enters it, and `Device.handle` may
+  --> src/main.tsr:45:42
+   |
+45 | fn handled(d: Device) -> () { d.reset(); d.handle(); }
+   |                                          ^^^^^^^^^^
+   = help: write `@no_alloc` above `handle` in the trait `Device`
+   = note: the calls: `on_disk`, `handled`
+
+error[E1908]: `on_disk` can't allocate, because an interrupt enters it
+  --> src/main.tsr:48:67
+   |
+48 | fn on_disk(at: sys.Interrupted) -> () { if at.flags > 0 { handled(Disk {}); } }
+   |                                                                   ^^^^^^^
+
+4 errors

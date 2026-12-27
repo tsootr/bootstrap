@@ -1,0 +1,21 @@
+== inside
+--- fatal
+panic: contract violated: requires `n > 0` of `positive`
+  caller:   src/main.tsr:8:45  <- blamed
+  callee:   src/main.tsr:3:4
+  at src/main.tsr:8:45 in `on_tick`
+interrupted
+== 0
+1498500
+--- panic
+panic: contract violated: requires `n > 0` of `positive`
+  values:   n = -1
+  caller:   src/main.tsr:19:12  <- blamed
+  callee:   src/main.tsr:3:4
+  at src/main.tsr:19:12 in `main`
+== 3
+1498500
+2
+--- panic
+panic: the end
+  at src/main.tsr:20:5 in `main`

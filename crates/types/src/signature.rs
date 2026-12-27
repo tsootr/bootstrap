@@ -102,6 +102,8 @@ pub struct FnSig {
     pub contract: bool,
     /// `@must_use`: ignoring the result is an error.
     pub must_use: bool,
+    /// `@no_alloc`: it can't reach an allocation.
+    pub no_alloc: bool,
     /// `@tailrec`: its calls to itself are jumps.
     pub tailrec: bool,
     /// The text of `@deprecated("text")`.
@@ -131,6 +133,7 @@ impl FnSig {
             vis: Vis::Module,
             contract: false,
             must_use: false,
+            no_alloc: false,
             tailrec: false,
             deprecated: None,
             system: false,
@@ -163,6 +166,7 @@ stable_hash_fields!(FnSig {
     vis,
     contract,
     must_use,
+    no_alloc,
     tailrec,
     deprecated,
     system
@@ -630,6 +634,7 @@ pub fn fn_sig(l: &mut Lower, node: Node) -> FnSig {
         vis: written_vis(node),
         contract: false,
         must_use: has_attr(node, "must_use"),
+        no_alloc: has_attr(node, "no_alloc"),
         tailrec: has_attr(node, "tailrec"),
         deprecated: crate::uses::deprecation(l.file, node),
         system: has_attr(node, "system"),

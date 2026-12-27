@@ -1,6 +1,7 @@
 //! The definition of SIR. The page `docs/internals/specs/sir.md` describes it.
 
 use base::define_idx;
+use base::idx::Idx;
 use base::idx::IndexVec;
 use base::source::Span;
 use std::rc::Rc;
@@ -926,5 +927,33 @@ pub fn iterator_method(f: &FnRef) -> Option<&Rc<str>> {
             Some(name)
         }
         _ => None,
+    }
+}
+
+impl Function {
+    /// The blocks that only a panic or the report of a contract gets to, by
+    /// their number.
+    pub fn rare_blocks(&self) -> Vec<bool> {
+        let mut rare: Vec<bool> = self.blocks.iter().map(|b| b.cleanup).collect();
+        let mut work: Vec<BlockId> = Vec::new();
+        for b in self.blocks.iter() {
+            // What shows the values of a contract that fails.
+            if let Some(Term::Branch(v, yes, _)) = &b.term
+                && b.insts
+                    .iter()
+                    .any(|i| i.result == Some(*v) && matches!(i.op, Op::Const(Const::ShowsValues)))
+            {
+                work.push(yes.block);
+            }
+        }
+        while let Some(b) = work.pop() {
+            if std::mem::replace(&mut rare[b.index()], true) {
+                continue;
+            }
+            if let Some(t) = &self.blocks[b].term {
+                t.each_target(&mut |to, _| work.push(to));
+            }
+        }
+        rare
     }
 }
