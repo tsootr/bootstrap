@@ -1,0 +1,111 @@
+==== 
+error[E1901]: `acme/io` contains system code, and `app` doesn't allow it
+  --> tsootr.toml:6:1
+   |
+ 6 | "acme/port" = { path = "../port" }
+   | ^^^^^^^^^^^
+   = help: after a review, write `allow = ["acme/probe", "acme/io"]` in the section `[system]`
+   = note: `app` needs `acme/port` needs `acme/io`
+
+error[E1901]: `acme/probe` contains system code, and `app` doesn't allow it
+  --> tsootr.toml:8:1
+   |
+ 8 | "acme/probe" = { path = "../probe" }
+   | ^^^^^^^^^^^^
+   = help: after a review, write `allow = ["acme/probe", "acme/io"]` in the section `[system]`
+
+2 errors
+==== [system]
+allow = ["acme/io"]
+error[E1901]: `acme/probe` contains system code, and `app` doesn't allow it
+  --> tsootr.toml:8:1
+   |
+ 8 | "acme/probe" = { path = "../probe" }
+   | ^^^^^^^^^^^^
+   = help: after a review, write `allow = ["acme/io", "acme/probe"]` in the section `[system]`
+
+1 error
+==== [system]
+allow = ["acme/io", "acme/probe"]
+no errors
+==== [system]
+allow = ["acme/io", "acme/probe", "acme/unseen"]
+error[E1204]: `app` doesn't depend on `acme/unseen`
+  --> tsootr.toml:10:35
+   |
+10 | allow = ["acme/io", "acme/probe", "acme/unseen"]
+   |                                   ^^^^^^^^^^^^^
+   = help: `allow` names packages that this one uses, also through others
+
+1 error
+==== [system]
+code = false
+allow = ["acme/io", "acme/probe"]
+error[E1208]: unused import `sys`
+  --> src/main.tsr:1:1
+   |
+ 1 | import std/sys;
+   | ^^^^^^^^^^^^^^^
+   = fix: remove `import std/sys;` (1:1)
+
+error[E1901]: only a package with `[system] code = true` can contain system code
+  --> src/main.tsr:1:8
+   |
+ 1 | import std/sys;
+   |        ^^^^^^^
+   = help: add it to `tsootr.toml`, or use a package that hides the system code
+
+error[E1901]: only a package with `[system] code = true` can contain system code
+  --> src/main.tsr:2:1
+   |
+ 2 | @system
+   | ^^^^^^^
+   = help: add it to `tsootr.toml`, or use a package that hides the system code
+
+3 errors
+==== [system]
+code = true
+allow = ["acme/io", "acme/probe"]
+error[E1208]: unused import `sys`
+  --> src/main.tsr:1:1
+   |
+ 1 | import std/sys;
+   | ^^^^^^^^^^^^^^^
+   = fix: remove `import std/sys;` (1:1)
+
+error[E0003]: system code in packages isn't built yet
+  --> src/main.tsr:1:8
+   |
+ 1 | import std/sys;
+   |        ^^^^^^^
+
+error[E0003]: system code in packages isn't built yet
+  --> src/main.tsr:2:1
+   |
+ 2 | @system
+   | ^^^^^^^
+
+3 errors
+==== a single file
+error[E1208]: unused import `sys`
+  --> alone.tsr:1:1
+   |
+ 1 | import std/sys;
+   | ^^^^^^^^^^^^^^^
+   = fix: remove `import std/sys;` (1:1)
+
+error[E1901]: only a package with `[system] code = true` can contain system code
+  --> alone.tsr:1:8
+   |
+ 1 | import std/sys;
+   |        ^^^^^^^
+   = help: a single file has no `tsootr.toml`: put it in a package
+
+error[E1901]: only a package with `[system] code = true` can contain system code
+  --> alone.tsr:2:1
+   |
+ 2 | @system
+   | ^^^^^^^
+   = help: a single file has no `tsootr.toml`: put it in a package
+
+3 errors

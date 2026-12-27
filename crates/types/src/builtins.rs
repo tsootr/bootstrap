@@ -6,7 +6,7 @@ use crate::ty::Scalar;
 use base::diag::{Diagnostic, codes};
 use base::source::{FileId, Span};
 use db::{Db, Query};
-use resolve::{FileOwners, Modules, ParseFile, Pkg};
+use resolve::{FileOwners, Modules, PackageManifest, ParseFile, Pkg, WorkspaceInput};
 use std::rc::Rc;
 use syntax::{Element, Node, SyntaxKind};
 
@@ -239,12 +239,34 @@ const SYSTEM_MODULES: &[&str] = &["sys", "runtime"];
 /// The types of `std/sys`, which no public signature may name.
 const SYSTEM_TYPES: &[&str] = &["Ptr", "PtrMut"];
 
-/// Keeps the system layer inside the standard library
+/// Keeps the system layer inside the standard library and the packages that
+/// may contain system code
 /// (`https://github.com/tsootr/reference/blob/main/system-layer.md`, where system code is allowed).
 fn system_layer(db: &Db, file: FileId, root: Node, out: &mut Vec<Diagnostic>) {
     let owner = db.get::<FileOwners>(&()).get(file);
     let span = |(lo, hi): (u32, u32)| Span::new(file, lo, hi);
-    let Some(owner) = owner.filter(|o| o.pkg == Pkg::Std) else {
+    let in_std = owner.as_ref().is_some_and(|o| o.pkg == Pkg::Std);
+    let Some(owner) = owner.filter(|_| in_std) else {
+        let pkg = match owner.map(|o| o.pkg) {
+            Some(Pkg::Local(n)) => Some(n),
+            _ => None,
+        };
+        let allowed = pkg.is_some_and(|n| db.get::<PackageManifest>(&n).manifest.system_code);
+        // A file outside a package is a package with the path of the file.
+        let ws = db.input::<WorkspaceInput>(&());
+        let alone = pkg.is_none_or(|n| ws.packages[n as usize].as_str().ends_with(".tsr"));
+        let refused = |at: Span| {
+            if allowed {
+                let msg = "system code in packages isn't built yet";
+                return Diagnostic::error(codes::E0003, at, msg);
+            }
+            let msg = "only a package with `[system] code = true` can contain system code";
+            let help = match alone {
+                true => "a single file has no `tsootr.toml`: put it in a package",
+                false => "add it to `tsootr.toml`, or use a package that hides the system code",
+            };
+            Diagnostic::error(codes::E1901, at, msg).help(help)
+        };
         for item in root.child_nodes() {
             if item.kind() == SyntaxKind::IMPORT
                 && let Some(path) = item
@@ -255,17 +277,19 @@ fn system_layer(db: &Db, file: FileId, root: Node, out: &mut Vec<Diagnostic>) {
                     .iter()
                     .any(|m| text.strip_prefix("std/") == Some(m))
             {
-                let msg = format!("only the standard library can import `{text}`");
-                out.push(Diagnostic::error(codes::E1901, span(path.range()), msg));
+                let at = span(path.range());
+                out.push(match &*text {
+                    "std/sys" => refused(at),
+                    _ => {
+                        let msg = format!("only the standard library can import `{text}`");
+                        Diagnostic::error(codes::E1901, at, msg)
+                    }
+                });
             }
             let inside = item.child_nodes().flat_map(Node::child_nodes);
             for n in [item].into_iter().chain(inside) {
                 if let Some(a) = attr_named(n, "system") {
-                    out.push(Diagnostic::error(
-                        codes::E1901,
-                        span(a.range()),
-                        "`@system` is only allowed in the standard library and the runtime",
-                    ));
+                    out.push(refused(span(a.range())));
                 }
             }
         }

@@ -290,6 +290,9 @@ impl Query for PackageManifest {
                 diagnostics.extend(dependency_error(db, &ws, *n, d));
             }
         }
+        if !ws.is_used(*n) {
+            system_permissions(db, &ws, *n, &manifest, &mut diagnostics);
+        }
         Rc::new(LoadedManifest {
             file: Some(file),
             manifest,
@@ -298,12 +301,79 @@ impl Query for PackageManifest {
     }
 }
 
-/// The name and the version that a package gives itself. Not a query, because
-/// packages can depend on each other by mistake.
-fn name_and_version(db: &Db, dir: &VPath) -> Option<(String, String)> {
+/// The `tsootr.toml` of another package. Not a query, because packages can
+/// depend on each other by mistake.
+fn manifest_of(db: &Db, dir: &VPath) -> Option<Manifest> {
     let file = dir_listing(db, dir)?.file("tsootr.toml")?.file?;
-    let (m, _) = manifest::parse(&db.input::<FileText>(&file), file);
-    m.package.map(|p| (p.name, p.version))
+    Some(manifest::parse(&db.input::<FileText>(&file), file).0)
+}
+
+/// The name and the version that a package gives itself.
+fn name_and_version(db: &Db, dir: &VPath) -> Option<(String, String)> {
+    let p = manifest_of(db, dir)?.package?;
+    Some((p.name, p.version))
+}
+
+/// The package `n`, which is built, names every package with system code
+/// that it depends on (`E1901`), and no other name (`E1204`).
+fn system_permissions(db: &Db, ws: &Workspace, n: u32, m: &Manifest, out: &mut Vec<Diagnostic>) {
+    let me = m.package.as_ref().map_or("", |p| &p.name);
+    // Each package that `n` needs, with the names on the way to it.
+    let mut found: Vec<(u32, Vec<String>)> = vec![(n, vec![me.to_string()])];
+    // Whether every package that is needed is there.
+    let mut complete = true;
+    let mut missing: Vec<Vec<String>> = Vec::new();
+    let mut next = 0;
+    while next < found.len() {
+        let (at, way) = found[next].clone();
+        next += 1;
+        let other = (at != n).then(|| manifest_of(db, &ws.packages[at as usize]));
+        let of = match &other {
+            None => m,
+            Some(Some(of)) => of,
+            Some(None) => {
+                complete = false;
+                continue;
+            }
+        };
+        let name = &way[way.len() - 1];
+        if of.system_code && at != n && !m.system_allow.iter().any(|a| a.0 == *name) {
+            missing.push(way.clone());
+        }
+        for d in of.dependencies.iter().filter(|d| at == n || !d.dev) {
+            match ws.link(at, &d.name) {
+                Some(l) if found.iter().any(|f| f.0 == l.to) => {}
+                Some(l) => found.push((l.to, [way.clone(), vec![d.name.clone()]].concat())),
+                None => complete = false,
+            }
+        }
+    }
+    let names = m.system_allow.iter().map(|a| &a.0);
+    let names = names.chain(missing.iter().filter_map(|w| w.last()));
+    let names: Vec<String> = names.map(|a| format!("\"{a}\"")).collect();
+    let help = format!(
+        "after a review, write `allow = [{}]` in the section `[system]`",
+        names.join(", ")
+    );
+    for way in &missing {
+        let first = m.dependencies.iter().find(|d| d.name == way[1]);
+        let span = first.map(|d| d.span).expect("the way starts here");
+        let name = &way[way.len() - 1];
+        let msg = format!("`{name}` contains system code, and `{me}` doesn't allow it");
+        let mut d = Diagnostic::error(codes::E1901, span, msg).help(help.clone());
+        if way.len() > 2 {
+            let way: Vec<String> = way.iter().map(|w| format!("`{w}`")).collect();
+            d = d.note(way.join(" needs "));
+        }
+        out.push(d);
+    }
+    for (name, span) in m.system_allow.iter().filter(|_| complete) {
+        if !found[1..].iter().any(|f| f.1.last() == Some(name)) {
+            let msg = format!("`{me}` doesn't depend on `{name}`");
+            let help = "`allow` names packages that this one uses, also through others";
+            out.push(Diagnostic::error(codes::E1204, *span, msg).help(help));
+        }
+    }
 }
 
 /// What is wrong with a dependency of the package `n` that has a `path`.

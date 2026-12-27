@@ -24,6 +24,11 @@ pub struct Manifest {
     pub interop_c: bool,
     /// `[interop] libs`: the names of C libraries.
     pub interop_libs: Vec<String>,
+    /// `[system] code = true`.
+    pub system_code: bool,
+    /// `[system] allow`: the packages with system code that may be used,
+    /// and where they are written.
+    pub system_allow: Vec<(String, Span)>,
     /// `[lints]`: lint names and levels.
     pub lints: Vec<(String, LintLevel)>,
     /// `[workspace] members`, if the file has a `[workspace]` section.
@@ -99,6 +104,8 @@ stable_hash_fields!(Manifest {
     gpu_targets,
     interop_c,
     interop_libs,
+    system_code,
+    system_allow,
     lints,
     workspace
 });
@@ -169,6 +176,7 @@ const SECTIONS: &[&str] = &[
     "build",
     "gpu",
     "interop",
+    "system",
     "lints",
     "workspace",
 ];
@@ -303,6 +311,27 @@ impl Checker {
                             self.error(f.item.lo, f.item.hi, msg)
                                 .help
                                 .push("a name looks like `libz.so.1`".into());
+                        }
+                    }
+                }
+                "system" => {
+                    if let Some(t) = self.table(e, "system") {
+                        for f in &t.entries {
+                            match f.key.as_str() {
+                                "code" => {
+                                    m.system_code = self.bool(&f.item, "code").unwrap_or(false);
+                                }
+                                "allow" => {
+                                    let names = self.strings(&f.item, "allow");
+                                    if let Value::Array(items) = &f.item.value
+                                        && items.len() == names.len()
+                                    {
+                                        let spans = items.iter().map(|i| self.span(i.lo, i.hi));
+                                        m.system_allow = names.into_iter().zip(spans).collect();
+                                    }
+                                }
+                                _ => self.unknown(f, &["code", "allow"], "`[system]`"),
+                            }
                         }
                     }
                 }

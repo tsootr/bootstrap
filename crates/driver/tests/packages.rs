@@ -260,6 +260,99 @@ fn mistakes_with_packages() {
     assert_snapshot!("packages_mistakes", all);
 }
 
+/// `app` needs `acme/port`, whose dependency `acme/io` contains system code.
+const SYSTEM: &str = r#"
+== app/tsootr.toml
+[package]
+name = "app"
+VERSION
+[dependencies]
+"acme/port" = { path = "../port" }
+[dev-dependencies]
+"acme/probe" = { path = "../probe" }
+SYSTEM
+== app/src/main.tsr
+import acme/port;
+fn main() -> () { println(port.speed()); }
+== port/tsootr.toml
+[package]
+name = "acme/port"
+VERSION
+[dependencies]
+"acme/io" = { path = "../io" }
+[dev-dependencies]
+"acme/unseen" = { path = "../unseen" }
+== port/src/port.tsr
+import acme/io;
+pub fn speed() -> Int => io.speed();
+== io/tsootr.toml
+[package]
+name = "acme/io"
+VERSION
+[system]
+code = true
+== io/src/io.tsr
+pub fn speed() -> Int => 9600;
+== probe/tsootr.toml
+[package]
+name = "acme/probe"
+VERSION
+[system]
+code = true
+== probe/src/probe.tsr
+pub fn probe() -> () {}
+== unseen/tsootr.toml
+[package]
+name = "acme/unseen"
+VERSION
+[system]
+code = true
+"#;
+
+/// Only the package that is built says which packages with system code it
+/// uses. What a dependency needs for its own tests doesn't count.
+#[test]
+fn permission_for_system_code() {
+    let code = "import std/sys;\n@system\nfn main() -> () {}\n";
+    let mut all = String::new();
+    for (system, main) in [
+        ("", None),
+        ("[system]\nallow = [\"acme/io\"]", None),
+        ("[system]\nallow = [\"acme/io\", \"acme/probe\"]", None),
+        (
+            "[system]\nallow = [\"acme/io\", \"acme/probe\", \"acme/unseen\"]",
+            None,
+        ),
+        (
+            "[system]\ncode = false\nallow = [\"acme/io\", \"acme/probe\"]",
+            Some(code),
+        ),
+        (
+            "[system]\ncode = true\nallow = [\"acme/io\", \"acme/probe\"]",
+            Some(code),
+        ),
+    ] {
+        let dir = write(
+            "system",
+            &SYSTEM.replace("\nSYSTEM\n", &format!("\n{system}\n")),
+        );
+        if let Some(main) = main {
+            std::fs::write(dir.join("app/src/main.tsr"), main).unwrap();
+        }
+        let (_, text) = tsootr(&dir.join("app"), &["check"]);
+        let text = text.replace(&dir.display().to_string(), "…");
+        all.push_str(&format!("==== {system}\n{text}"));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+    // A file outside a package.
+    let dir = write("system-file", &format!("== alone.tsr\n{code}"));
+    let (_, text) = tsootr(&dir, &["check", "alone.tsr"]);
+    let text = text.replace(&dir.display().to_string(), "…");
+    all.push_str(&format!("==== a single file\n{text}"));
+    std::fs::remove_dir_all(&dir).unwrap();
+    assert_snapshot!("packages_system", all);
+}
+
 /// The program doesn't say where the package is, nor where `tsootr` ran.
 #[test]
 fn the_same_source_gives_the_same_program() {

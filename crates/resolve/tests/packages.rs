@@ -272,6 +272,8 @@ fn field_types() {
         ("[build]", "comptime_steps", "5", "\"5\""),
         ("[gpu]", "targets", "[\"cuda\"]", "1"),
         ("[interop]", "c", "true", "\"yes\""),
+        ("[system]", "code", "true", "\"yes\""),
+        ("[system]", "allow", "[]", "\"acme/virtio\""),
         ("[lints]", "prefer-val", "\"deny\"", "2"),
         ("[workspace]", "members", "[]", "\"a\""),
     ];
