@@ -467,6 +467,28 @@ fn comptime_params(node: Node) -> Vec<Rc<str>> {
         .collect()
 }
 
+/// `self` at `at` is the first parameter of a method: of the function `node`
+/// in an `impl` block or a trait (`E0124`).
+fn check_self(l: &mut Lower, node: Node, at: Node, first: bool) {
+    let list = node.around().last().map(|n| n.kind());
+    let (msg, help) = if list != Some(SyntaxKind::ITEM_LIST) {
+        let help =
+            "write the function in an `impl` block, or give the parameter another name and a type";
+        (
+            "only a method in an `impl` block or a trait has a `self`",
+            help,
+        )
+    } else if !first {
+        let help = "write it before the other parameters";
+        ("`self` is the first parameter of a method", help)
+    } else {
+        return;
+    };
+    let (lo, hi) = at.range();
+    let d = Diagnostic::error(codes::E0124, Span::new(l.file, lo, hi), msg);
+    l.diagnostics.push(d.help(help));
+}
+
 /// The signature of the function at `node`.
 pub fn fn_sig(l: &mut Lower, node: Node) -> FnSig {
     let outer = (l.generics.len(), l.equal.len());
@@ -491,7 +513,7 @@ pub fn fn_sig(l: &mut Lower, node: Node) -> FnSig {
         .child_nodes()
         .find(|n| n.kind() == SyntaxKind::PARAM_LIST)
     {
-        for p in list.child_nodes() {
+        for (n, p) in list.child_nodes().enumerate() {
             let words: Vec<&str> = p
                 .children()
                 .filter_map(|c| match c {
@@ -501,6 +523,7 @@ pub fn fn_sig(l: &mut Lower, node: Node) -> FnSig {
                 .collect();
             match p.kind() {
                 SyntaxKind::SELF_PARAM => {
+                    check_self(l, node, p, n == 0);
                     receiver = Some(match words.first() {
                         Some(&"mut") => Receiver::Mut,
                         Some(&"own") => Receiver::Own,

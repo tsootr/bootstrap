@@ -265,7 +265,20 @@ fn builtin_misuse_in_std() {
             ("app/src/main.tsr", "fn main() -> () {}\n"),
             (
                 "std/prelude/p.tsr",
-                "@builtin\npub struct Int;\n@builtin\npub struct Gizmo;\n@builtin\npub fn panic(msg: Str) -> Never { loop {} }\n@builtin\npub val X: Int = 1;\npub struct Plain2 {}\nimpl Plain2 {\n    @builtin\n    pub fn f(self) -> Int;\n}\nimpl Int {\n    @builtin\n    pub fn g(self) -> Int { 1 }\n}\npub fn leak(p: Ptr<Int>) -> Int => 1;\nfn hidden(p: Ptr<Int>) -> Int => read_at(1);\n@system\nfn marked() -> Int => read_at(1);\n",
+                "@builtin\npub struct Int;\n@builtin\npub struct Gizmo;\n@builtin\npub fn panic(msg: Str) -> Never { loop {} }\n@builtin\npub val X: Int = 1;\npub struct Plain2 {}\nimpl Plain2 {\n    @builtin\n    pub fn f(self) -> Int;\n}\nimpl Int {\n    @builtin\n    pub fn g(self) -> Int { 1 }\n}\n",
+            ),
+            // A file whose marks still have the old meaning.
+            (
+                "std/prelude/str.tsr",
+                "impl Int {\n    @builtin\n    pub fn h(self) -> Int { 1 }\n}\npub fn leak(p: Ptr<Int>) -> Int => 1;\nfn hidden(p: Ptr<Int>) -> Int => read_at(1);\n@system\nfn marked() -> Int => read_at(1);\n",
+            ),
+            (
+                "std/sys/sys.tsr",
+                "pub struct Ptr<T> { at: UInt }\n@system\npub fn far() -> Int => 1;\n",
+            ),
+            (
+                "std/heap/heap.tsr",
+                "import std/sys.{far, Ptr};\npub fn leak(p: Ptr<Int>) -> Int => 1;\nfn bare() -> () { @system { } }\n",
             ),
         ],
     );

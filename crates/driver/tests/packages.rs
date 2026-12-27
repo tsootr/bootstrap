@@ -383,7 +383,7 @@ impl Slot {
 
     fn set(mut self, n: Int) -> () {
         // Safety: as for `get`, and nothing else writes to it.
-        @system { self.at.write(n); }
+        if n != 0 { @system { self.at.write(n); } }
     }
 }
 

@@ -1,13 +1,14 @@
+error[E1905]: this `@system` block has no `Safety:` comment
+  --> std/heap/heap.tsr:3:19
+   |
+ 3 | fn bare() -> () { @system { } }
+   |                   ^^^^^^^
+   = help: write `// Safety: …` before it, and say why nothing can go wrong here
+
 error[E1901]: `Gizmo` isn't a name the compiler knows
   --> std/prelude/p.tsr:3:1
    |
  3 | @builtin
-   | ^^^^^^^^
-
-error[E1901]: a `@builtin` function has a body only if it is `@system`
-  --> std/prelude/p.tsr:5:1
-   |
- 5 | @builtin
    | ^^^^^^^^
 
 error[E1901]: `@builtin` applies to a struct, an enum, a trait or a function
@@ -23,34 +24,34 @@ error[E1901]: `@builtin` methods belong to the types and traits the compiler kno
    |     ^^^^^^^^
 
 error[E1901]: a `@builtin` function has a body only if it is `@system`
-  --> std/prelude/p.tsr:15:5
+  --> std/prelude/str.tsr:2:5
    |
-15 |     @builtin
+ 2 |     @builtin
    |     ^^^^^^^^
 
 error[E0124]: no type `Ptr` in scope
-  --> std/prelude/p.tsr:18:16
+  --> std/prelude/str.tsr:5:16
    |
-18 | pub fn leak(p: Ptr<Int>) -> Int => 1;
+ 5 | pub fn leak(p: Ptr<Int>) -> Int => 1;
    |                ^^^
    = help: did you mean `Str`?
 
 error[E1902]: a public function can't have a `Ptr`
-  --> std/prelude/p.tsr:18:16
+  --> std/prelude/str.tsr:5:16
    |
-18 | pub fn leak(p: Ptr<Int>) -> Int => 1;
+ 5 | pub fn leak(p: Ptr<Int>) -> Int => 1;
    |                ^^^
 
 error[E0124]: no type `Ptr` in scope
-  --> std/prelude/p.tsr:19:14
+  --> std/prelude/str.tsr:6:14
    |
-19 | fn hidden(p: Ptr<Int>) -> Int => read_at(1);
+ 6 | fn hidden(p: Ptr<Int>) -> Int => read_at(1);
    |              ^^^
    = help: did you mean `Str`?
 
 error[E1901]: `read_at` can only be used in `@system` code
-  --> std/prelude/p.tsr:19:34
+  --> std/prelude/str.tsr:6:34
    |
-19 | fn hidden(p: Ptr<Int>) -> Int => read_at(1);
+ 6 | fn hidden(p: Ptr<Int>) -> Int => read_at(1);
    |                                  ^^^^^^^
 

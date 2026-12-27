@@ -249,6 +249,10 @@ fn system_layer(db: &Db, file: FileId, root: Node, out: &mut Vec<Diagnostic>) {
         crate::system::permission(db, file, owner.map(|o| o.pkg), root, out);
         return;
     };
+    if !crate::system::is_old(db, file) {
+        crate::system::permission(db, file, Some(Pkg::Std), root, out);
+        return;
+    }
     let modules = db.get::<Modules>(&Pkg::Std);
     let path = &modules.modules[owner.module as usize].path;
     if SYSTEM_MODULES.contains(&&**path) {
@@ -309,7 +313,10 @@ impl Query for BuiltinChecks {
         system_layer(db, *file, parsed.parse.root(), &mut out);
         let check_fn = |node: Node, attr: Node, out: &mut Vec<Diagnostic>| {
             // Compiled programs run the body, and the interpreter its own code.
-            if has_body(node) && attr_named(node, "system").is_none() {
+            if has_body(node)
+                && crate::system::is_old(db, *file)
+                && attr_named(node, "system").is_none()
+            {
                 out.push(Diagnostic::error(
                     codes::E1901,
                     span(attr.range()),

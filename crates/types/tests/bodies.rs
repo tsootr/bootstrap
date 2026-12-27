@@ -1104,8 +1104,10 @@ fn main() -> () {
     assert_snapshot!("fields_that_do_not_exist", check(source));
     let unknown = "fn main() -> () { val f = fn(x) => x.name; }\n";
     let method = "fn main() -> () { val f = fn(x) => x.hi(); }\n";
-    let both = format!("{}{}", check(unknown), check(method));
-    assert_snapshot!("members_of_unknown_types", both);
+    let maybe = "fn main() -> () { val f = fn(x) => x?.name; }\n";
+    let maybe_method = "fn main() -> () { val f = fn(x) => x?.hi(); }\n";
+    let all = [unknown, method, maybe, maybe_method].map(check).concat();
+    assert_snapshot!("members_of_unknown_types", all);
 }
 
 /// The variables of a property test have types that can be generated.

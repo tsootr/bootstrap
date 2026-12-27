@@ -681,12 +681,10 @@ impl Checker<'_> {
     }
 
     /// `E1901`: the `@system` function `name` is used outside a `@system`
-    /// block. In the standard library, the mark still means that the function
-    /// itself contains system code.
+    /// block.
     fn system_use(&mut self, node: Node, at: Span, sig: &FnSig) {
-        let in_std = |o: resolve::Owner| o.pkg == Pkg::Std;
         if !sig.system
-            || self.lower.scope.owner.is_some_and(in_std)
+            || crate::system::is_old(self.db, self.lower.file)
             || crate::system::in_block(node)
         {
             return;
@@ -2982,6 +2980,11 @@ impl Checker<'_> {
         let (base_ty, entry) = self.look_at(base);
         let inner = match self.as_lang(base_ty, "Option") {
             Some(args) => args[0],
+            None if self.infer.var_kind(base_ty) == Some(VarKind::Any) => {
+                self.args_as(args, None);
+                let which = format!("before `?.{}`", name_tok.text());
+                return self.open_value(which, self.token_span(name_tok));
+            }
             None if self.unknown(base_ty) => {
                 self.unchecked_args(args);
                 return Ty::ERROR;

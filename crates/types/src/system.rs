@@ -13,7 +13,7 @@ use crate::ty::{ItemRef, Ty, TyKind, display, pool};
 use base::diag::{Diagnostic, codes};
 use base::source::{FileId, Span};
 use db::{Db, Query};
-use resolve::{Modules, PackageManifest, ParseFile, Pkg, Vis, WorkspaceInput};
+use resolve::{Dir, Modules, PackageManifest, ParseFile, Pkg, Vis, WorkspaceInput};
 use std::rc::Rc;
 use syntax::{Node, SyntaxKind as K, Token};
 
@@ -26,14 +26,84 @@ pub(crate) fn in_block(node: Node) -> bool {
     inner.is_some_and(|n| n.kind() == K::SYSTEM_EXPR)
 }
 
-/// Whether the function at `node` is `@system` for its callers. In the
-/// standard library, that is so only in `std/sys`.
-pub(crate) fn is_marked(l: &Lower, node: Node) -> bool {
-    has_attr(node, "system")
-        && match l.scope.owner {
-            Some(o) if o.pkg == Pkg::Std => is_sys(l.db, o.pkg, o.module),
-            _ => true,
+/// The files of the standard library where `@system` still means that the
+/// function, the `impl` or the type itself contains system code. The list gets
+/// shorter with step B1 of the plan for the core, and then goes away.
+const OLD: &[&str] = &[
+    "fs/system.tsr",
+    "io/io.tsr",
+    "net/system.tsr",
+    "os/system.tsr",
+    "prelude/basics.tsr",
+    "prelude/bytes.tsr",
+    "prelude/channel.tsr",
+    "prelude/functions.tsr",
+    "prelude/list.tsr",
+    "prelude/numbers.tsr",
+    "prelude/range.tsr",
+    "prelude/shared.tsr",
+    "prelude/str.tsr",
+    "prelude/task.tsr",
+    "prelude/testing.tsr",
+    "prelude/time.tsr",
+    "runtime/calls.tsr",
+    "runtime/channels.tsr",
+    "runtime/context.tsr",
+    "runtime/files.tsr",
+    "runtime/floats.tsr",
+    "runtime/image.tsr",
+    "runtime/interop.tsr",
+    "runtime/letters.tsr",
+    "runtime/numbers.tsr",
+    "runtime/panics.tsr",
+    "runtime/rings.tsr",
+    "runtime/search.tsr",
+    "runtime/show.tsr",
+    "runtime/signals.tsr",
+    "runtime/sockets.tsr",
+    "runtime/system.tsr",
+    "runtime/tasks.tsr",
+    "runtime/tests.tsr",
+    "runtime/timers.tsr",
+    "runtime/wide.tsr",
+    "runtime/workers.tsr",
+    "sync/sync.tsr",
+    "testing/property.tsr",
+];
+
+/// Query: the files of [`OLD`].
+#[derive(Debug)]
+struct OldFiles;
+impl Query for OldFiles {
+    type Key = ();
+    type Value = Rc<Vec<FileId>>;
+    const NAME: &'static str = "old_system_files";
+
+    fn execute(db: &Db, _: &()) -> Self::Value {
+        let mut out = Vec::new();
+        for m in &db.get::<Modules>(&Pkg::Std).modules {
+            let Some(listing) = db.try_input::<Dir>(&m.dir).flatten() else {
+                continue;
+            };
+            let is_old = |name: &str| {
+                let mut all = OLD.iter().filter_map(|o| o.rsplit_once('/'));
+                all.any(|(module, file)| *module == *m.path && file == name)
+            };
+            let files = listing.files.iter().filter(|f| is_old(&f.name));
+            out.extend(files.filter_map(|f| f.file));
         }
+        Rc::new(out)
+    }
+}
+
+/// Whether a file of the standard library still has the old marks.
+pub(crate) fn is_old(db: &Db, file: FileId) -> bool {
+    db.get::<OldFiles>(&()).contains(&file)
+}
+
+/// Whether the function at `node` is `@system` for its callers.
+pub(crate) fn is_marked(l: &Lower, node: Node) -> bool {
+    has_attr(node, "system") && !is_old(l.db, l.file)
 }
 
 /// Whether this is the module `std/sys`.
@@ -64,11 +134,12 @@ pub(crate) fn permission(
     out: &mut Vec<Diagnostic>,
 ) {
     let span = |(lo, hi): (u32, u32)| Span::new(file, lo, hi);
+    let in_std = pkg == Some(Pkg::Std);
     let pkg = match pkg {
         Some(Pkg::Local(n)) => Some(n),
         _ => None,
     };
-    let allowed = pkg.is_some_and(|n| db.get::<PackageManifest>(&n).manifest.system_code);
+    let allowed = in_std || pkg.is_some_and(|n| db.get::<PackageManifest>(&n).manifest.system_code);
     let refused = |at: Span| {
         // A file outside a package is a package with the path of the file.
         let ws = db.input::<WorkspaceInput>(&());
@@ -80,7 +151,10 @@ pub(crate) fn permission(
         };
         Diagnostic::error(codes::E1901, at, msg).help(help)
     };
-    for item in root.child_nodes().filter(|n| n.kind() == K::IMPORT) {
+    for item in root
+        .child_nodes()
+        .filter(|n| n.kind() == K::IMPORT && !in_std)
+    {
         let mut paths = item.child_nodes().filter(|n| n.kind() == K::IMPORT_PATH);
         let Some(path) = paths.next() else {
             continue;
@@ -149,11 +223,17 @@ pub(crate) fn permission(
 fn is_explained(before: &[Token]) -> bool {
     // Closed brackets between here and there, and an arrow outside them.
     let (mut depth, mut arrow) = (0, false);
+    let mut same_line = true;
     for (i, t) in before.iter().enumerate().rev() {
+        if t.kind() == K::WHITESPACE && t.text().contains('\n') {
+            same_line = false;
+        }
         match t.kind() {
             K::COMMENT if is_safety(t.text().trim_start_matches('/')) => return true,
             K::BLOCK_COMMENT if is_safety(t.text().trim_start_matches(['/', '*'])) => return true,
             K::SEMI if depth <= 0 => return false,
+            // `if x { @system { … } }` in one line.
+            K::L_BRACE if same_line => {}
             K::L_BRACE if opens_struct(&before[..i]) => {}
             K::L_BRACE | K::R_BRACE => return false,
             K::R_PAREN | K::R_BRACK => depth += 1,
@@ -215,15 +295,18 @@ impl Query for SystemChecks {
 
     fn execute(db: &Db, pkg: &Pkg) -> Self::Value {
         let mut out = Vec::new();
-        let Pkg::Local(n) = pkg else {
-            return Rc::new(out);
+        let allowed = match pkg {
+            Pkg::Local(n) => db.get::<PackageManifest>(n).manifest.system_code,
+            Pkg::Std => true,
         };
-        if !db.get::<PackageManifest>(n).manifest.system_code {
+        if !allowed {
             return Rc::new(out);
         }
+        let old = |file: FileId| *pkg == Pkg::Std && is_old(db, file);
         for (module, m) in db.get::<Modules>(pkg).modules.iter().enumerate() {
             let module = module as u32;
-            for &file in m.files.iter().chain(&m.test_files) {
+            let in_sys = is_sys(db, *pkg, module);
+            for &file in m.files.iter().chain(&m.test_files).filter(|f| !old(**f)) {
                 let parsed = db.get::<ParseFile>(&file);
                 for node in parsed.parse.root().all_nodes() {
                     mark(file, node, &mut out);
@@ -238,7 +321,7 @@ impl Query for SystemChecks {
                             name: name.text().into(),
                         };
                         match (node.kind(), &db.get::<ItemSignature>(&item).kind) {
-                            (K::FN_DECL, SigKind::Fn(sig)) => signature(db, sig, &mut out),
+                            (K::FN_DECL, SigKind::Fn(sig)) => signature(db, in_sys, sig, &mut out),
                             _ => {
                                 let methods = crate::traits::trait_items(db, &item);
                                 let public = has_pub(node);
@@ -246,7 +329,7 @@ impl Query for SystemChecks {
                                     // Its methods are as visible as the trait.
                                     let vis = if public { Vis::Pub } else { sig.vis };
                                     let sig = FnSig { vis, ..sig.clone() };
-                                    signature(db, &sig, &mut out);
+                                    signature(db, in_sys, &sig, &mut out);
                                 }
                             }
                         }
@@ -255,10 +338,10 @@ impl Query for SystemChecks {
             }
             for imp in &db.get::<ModuleImpls>(&(*pkg, module)).impls {
                 // Those of a trait have the signature of the trait.
-                if imp.trait_.is_none() {
+                if imp.trait_.is_none() && !old(imp.file) {
                     let subscripts = imp.subscripts.iter();
                     for sig in imp.methods.iter().chain(subscripts) {
-                        signature(db, sig, &mut out);
+                        signature(db, in_sys, sig, &mut out);
                     }
                 }
             }
@@ -402,8 +485,9 @@ pub(crate) fn check_promise(db: &Db, imp: &Impl, out: &mut Vec<Diagnostic>) {
 }
 
 /// `E1902`: an address in the signature of a public function.
-fn signature(db: &Db, sig: &FnSig, out: &mut Vec<Diagnostic>) {
-    if sig.vis != Vis::Pub || sig.system {
+fn signature(db: &Db, in_sys: bool, sig: &FnSig, out: &mut Vec<Diagnostic>) {
+    // Giving addresses is what `std/sys` is for.
+    if sig.vis != Vis::Pub || sig.system || in_sys {
         return;
     }
     let bounds = sig
@@ -438,5 +522,18 @@ pub(crate) fn has_address(db: &Db, ty: Ty) -> bool {
             has_address(db, t)
         }
         _ => false,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    /// Every file with the old marks is there, and has some.
+    #[test]
+    fn old_files() {
+        let std = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../std");
+        for file in super::OLD {
+            let text = std::fs::read_to_string(std.join(file)).expect(file);
+            assert!(text.contains("@system"), "{file} has no old marks");
+        }
     }
 }

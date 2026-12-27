@@ -45,6 +45,14 @@ impl Checker<'_> {
             });
         }
         // The captures have the names of the variables outside.
+        for (i, l) in locals.iter().enumerate() {
+            if let Some(first) = locals[..i].iter().find(|o| o.name == l.name) {
+                let msg = format!("`{}` is captured twice", l.name);
+                let d = Diagnostic::error(codes::E0123, l.span, msg);
+                let d = d.secondary(first.span, "captured here");
+                self.push(d.help("remove one of them, or give it another name"));
+            }
+        }
         for l in locals {
             self.declare_raw(l);
         }
