@@ -33,7 +33,7 @@ pub fn is_sys(db: &Db, pkg: Pkg, module: u32) -> bool {
 
 /// The places of the word `system` behind an `@`, also in the code of a
 /// `quote`, and whether a block follows. `n @ system` is a pattern.
-fn marks<'t>(tokens: &[Token<'t>]) -> Vec<(usize, bool)> {
+pub(crate) fn marks<'t>(tokens: &[Token<'t>]) -> Vec<(usize, bool)> {
     let is = |i: usize, k: K| tokens.get(i).is_some_and(|t| t.kind() == k);
     let mark = |i: &usize| {
         is(*i, K::AT)
@@ -120,7 +120,7 @@ pub(crate) fn permission(
         let of_impl = code.get(i + 2).is_some_and(|t| t.kind() == K::IMPL_KW);
         if block || of_impl {
             let end = all.partition_point(|t| t.range().0 < code[i].range().0);
-            if !is_explained(&all[..end]) {
+            if explanation(&all[..end]).is_none() {
                 let (msg, help) = match block {
                     true => (
                         "this `@system` block has no `Safety:` comment",
@@ -138,9 +138,9 @@ pub(crate) fn permission(
     }
 }
 
-/// Whether a comment of the statement or the arm that these tokens end with
-/// begins with `Safety:`. After another block, a new one is needed.
-fn is_explained(before: &[Token]) -> bool {
+/// The comment that begins with `Safety:` in the statement or the arm that
+/// these tokens end with. After another block, a new one is needed.
+pub(crate) fn explanation(before: &[Token]) -> Option<usize> {
     // Closed brackets between here and there, and an arrow outside them.
     let (mut depth, mut arrow) = (0, false);
     let mut same_line = true;
@@ -149,22 +149,24 @@ fn is_explained(before: &[Token]) -> bool {
             same_line = false;
         }
         match t.kind() {
-            K::COMMENT if is_safety(t.text().trim_start_matches('/')) => return true,
-            K::BLOCK_COMMENT if is_safety(t.text().trim_start_matches(['/', '*'])) => return true,
-            K::SEMI if depth <= 0 => return false,
+            K::COMMENT if is_safety(t.text().trim_start_matches('/')) => return Some(i),
+            K::BLOCK_COMMENT if is_safety(t.text().trim_start_matches(['/', '*'])) => {
+                return Some(i);
+            }
+            K::SEMI if depth <= 0 => return None,
             // `if x { @system { … } }` in one line.
             K::L_BRACE if same_line => {}
             K::L_BRACE if opens_struct(&before[..i]) => {}
-            K::L_BRACE | K::R_BRACE => return false,
+            K::L_BRACE | K::R_BRACE => return None,
             K::R_PAREN | K::R_BRACK => depth += 1,
             K::L_PAREN | K::L_BRACK => depth -= 1,
             K::FAT_ARROW if depth <= 0 => arrow = true,
             // The arm before this one.
-            K::COMMA if depth <= 0 && arrow => return false,
+            K::COMMA if depth <= 0 && arrow => return None,
             _ => {}
         }
     }
-    false
+    None
 }
 
 /// Whether a `{` after these tokens begins the fields of a struct value, as in
@@ -199,7 +201,7 @@ fn opens_struct(before: &[Token]) -> bool {
 }
 
 /// Whether a line of a comment is `Safety: ` with a text.
-fn is_safety(line: &str) -> bool {
+pub(crate) fn is_safety(line: &str) -> bool {
     let text = line.trim_start().strip_prefix("Safety:");
     text.is_some_and(|t| !t.trim_end_matches(['*', '/']).trim().is_empty())
 }
@@ -308,19 +310,32 @@ fn mark(file: FileId, node: Node, out: &mut Vec<Diagnostic>) {
     }
 }
 
-/// Whether the documentation of a function has a `Safety:` text. In a body,
-/// the comment is outside the node of the function.
+/// Whether the documentation of a function has a `Safety:` text.
 fn is_documented(node: Node) -> bool {
-    if crate::derives::doc(node).lines().any(is_safety) {
-        return true;
+    doc_lines(node).iter().any(|l| is_safety(l))
+}
+
+/// The lines of the documentation of a function. In a body, it is outside the
+/// node of the function.
+pub(crate) fn doc_lines(node: Node) -> Vec<String> {
+    let doc = crate::derives::doc(node);
+    if !doc.is_empty() {
+        return doc.lines().map(str::to_string).collect();
     }
     let (lo, _) = node.range();
     let around = node.around();
     let all = around[0].tokens().take_while(|t| t.range().0 < lo);
-    let all: Vec<Token> = all.collect();
-    let close = all.iter().rev().take_while(|t| t.kind().is_trivia());
-    let mut docs = close.filter(|t| t.kind() == K::DOC_COMMENT);
-    docs.any(|t| is_safety(t.text().trim_start_matches('/')))
+    trailing_docs(&all.collect::<Vec<_>>())
+}
+
+/// The lines of the documentation that these tokens end with.
+pub(crate) fn trailing_docs(before: &[Token]) -> Vec<String> {
+    let close = before.iter().rev().take_while(|t| t.kind().is_trivia());
+    let docs = close.filter(|t| t.kind() == K::DOC_COMMENT);
+    let lines = docs.map(|t| t.text().trim_start_matches('/').to_string());
+    let mut lines: Vec<String> = lines.collect();
+    lines.reverse();
+    lines
 }
 
 /// Whether this is `Ptr` or `PtrMut` of `std/sys`.

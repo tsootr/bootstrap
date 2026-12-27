@@ -116,7 +116,7 @@ impl Workspace {
 
     /// The packages on a way from `from` to `to`, with both, along what
     /// packages need outside their tests.
-    fn way(&self, from: u32, to: u32) -> Option<Vec<u32>> {
+    pub fn way(&self, from: u32, to: u32) -> Option<Vec<u32>> {
         let mut ways = vec![vec![from]];
         let mut seen = vec![from];
         while let Some(way) = ways.pop() {

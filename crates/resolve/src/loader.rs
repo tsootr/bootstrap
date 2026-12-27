@@ -194,6 +194,29 @@ pub fn load_file(
     })
 }
 
+/// Loads only the standard library.
+pub fn load_std(
+    db: &mut Db,
+    sources: &mut SourceMap,
+    std: StdSource,
+    shown_from: &Path,
+) -> io::Result<()> {
+    let mut l = Loader {
+        db,
+        sources,
+        shown_from: std::path::absolute(shown_from)?,
+        beside: false,
+        read: Vec::new(),
+    };
+    let std = l.std(std)?;
+    let ws = Workspace {
+        std,
+        ..Default::default()
+    };
+    l.db.set::<WorkspaceInput>((), Rc::new(ws));
+    Ok(())
+}
+
 /// `services/*` is every directory of `services` that has a `tsootr.toml`.
 fn expand_member(root: &Path, member: &str) -> Vec<PathBuf> {
     match member.strip_suffix("/*") {

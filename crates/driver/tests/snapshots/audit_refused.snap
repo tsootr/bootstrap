@@ -1,0 +1,30 @@
+==== alone.tsr: 2
+error: `alone.tsr` is in no package, so it can't contain system code
+==== .: 2
+error: no `tsootr.toml` in `…` or a directory above it
+==== app io: 2
+error: `tsootr audit` takes one path
+==== --std app: 2
+error: `--std` lists the standard library, so it takes no path
+==== --format xml: 2
+error: `--format` takes `text` or `json`
+==== --all: 2
+error: unknown flag `--all` for `tsootr audit`
+==== app: 1
+error[E0002]: expected a name, found `->`
+  --> io/src/io.tsr:1:15
+   |
+ 1 | pub fn speed( -> Int => 9600;
+   |               ^^
+
+==== app --format json: 1
+{"code":"E0002","severity":"error","message":"expected a name, found `->`","primary":{"file":"io/src/io.tsr","line":1,"col":15,"label":""},"secondary":[],"help":[],"notes":[],"fixes":[],"docs":"https://lang.tsootr.org/errors/E0002"}
+==== app: 1
+error[E1204]: there is no package in the directory `../io`
+  --> pages/tsootr.toml:6:1
+   |
+ 6 | "acme/io" = { path = "../io" }
+   | ^^^^^^^^^
+   = help: `path` is the directory of a `tsootr.toml`, relative to this one
+
+error: only `tsootr audit --system` exists so far

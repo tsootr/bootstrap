@@ -4,6 +4,7 @@
 //! `https://github.com/tsootr/reference/blob/main/cli.md`. Arguments are parsed by hand, which keeps the
 //! tool free of dependencies.
 
+mod audit;
 mod check;
 mod dump;
 mod expand;
@@ -25,6 +26,11 @@ tsootr: the Tsootr toolchain (in development)
 usage: tsootr <command> [arguments]
 
 commands:
+  audit --system [path]
+                   list the system code of a package and of those it depends
+                   on, with its `Safety:` texts; --std lists that of the
+                   standard library, and --format json prints one JSON
+                   object per line
   build [path]     check a package or a file, and write its executable to
                    target/debug (Linux on x86-64); --emit=obj writes an
                    object file for another linker, and --strip leaves out
@@ -80,6 +86,7 @@ fn main() -> ExitCode {
             println!("tsootr {VERSION}");
             ExitCode::SUCCESS
         }
+        Some("audit") => audit::run(&args[1..]),
         Some("build") => native::run(&args[1..]),
         Some("check") => check::run(&args[1..]),
         Some("dump") => dump::run(&args[1..]),

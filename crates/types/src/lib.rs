@@ -25,6 +25,7 @@
 //!   errors of a package.
 
 pub mod attrs;
+pub mod audit;
 pub mod body;
 mod bounds;
 pub mod builtins;

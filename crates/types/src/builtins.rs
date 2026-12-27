@@ -221,7 +221,7 @@ pub fn item_name(node: Node) -> Option<syntax::Token> {
 
 /// The name of the type an `impl` block is for: the last path segment of
 /// its type, after `for` when there is one.
-fn impl_self_name(node: Node) -> Option<String> {
+pub(crate) fn impl_self_name(node: Node) -> Option<String> {
     let types: Vec<Node> = node
         .child_nodes()
         .filter(|n| n.kind() == SyntaxKind::PATH_TYPE)

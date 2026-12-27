@@ -1,0 +1,76 @@
+==== 
+acme/pages 1.2.0, not allowed
+  ../pages/src/pages.tsr:13  @system impl Send for Pages
+      a `Pages` is the only owner of its memory, which any thread can give back.
+  ../pages/src/pages.tsr:24  @system fn Pages.first
+      there is a page, and nothing uses it any more.
+  ../pages/src/pages.tsr:29  block in Pages.first
+      the caller answers for it.
+  ../pages/src/pages.tsr:36  block in Pages.twice
+      both reads are of the same page.
+  ../pages/src/pages.tsr:38  block in Pages.twice
+      a block in a block.
+  ../pages/src/pages.tsr:41  @system fn inside
+      `p` is valid.
+  ../pages/src/pages.tsr:50  @system fn Reads.get_it
+      it is valid.
+  ../pages/src/pages.tsr:54  block in count
+      no `Safety:` text
+  ../pages/src/pages.tsr:57  @system fn bare
+      no `Safety:` text
+  ../pages/src/pages.tsr:66  block in SizeOf
+      15 isn't the largest `Int`.
+  4 functions, 5 blocks, 1 impl; 9 of 41 lines are system code (22%)
+
+acme/io 1.2.0, not allowed
+  0 functions, 0 blocks, 0 impls; 0 of 1 lines are system code (0%)
+
+2 of 3 packages have system code
+==== as JSON
+{"kind":"package","package":"app","version":"1.2.0","allowed":false,"functions":0,"blocks":0,"impls":0,"lines":2,"system_lines":0}
+{"kind":"impl","package":"acme/pages","file":"../pages/src/pages.tsr","line":13,"name":"impl Send for Pages","safety":"a `Pages` is the only owner of its memory, which any thread can give back."}
+{"kind":"function","package":"acme/pages","file":"../pages/src/pages.tsr","line":24,"name":"Pages.first","safety":"there is a page, and nothing uses it any more."}
+{"kind":"block","package":"acme/pages","file":"../pages/src/pages.tsr","line":29,"name":"Pages.first","safety":"the caller answers for it."}
+{"kind":"block","package":"acme/pages","file":"../pages/src/pages.tsr","line":36,"name":"Pages.twice","safety":"both reads are of the same page."}
+{"kind":"block","package":"acme/pages","file":"../pages/src/pages.tsr","line":38,"name":"Pages.twice","safety":"a block in a block."}
+{"kind":"function","package":"acme/pages","file":"../pages/src/pages.tsr","line":41,"name":"inside","safety":"`p` is valid."}
+{"kind":"function","package":"acme/pages","file":"../pages/src/pages.tsr","line":50,"name":"Reads.get_it","safety":"it is valid."}
+{"kind":"block","package":"acme/pages","file":"../pages/src/pages.tsr","line":54,"name":"count","safety":null}
+{"kind":"function","package":"acme/pages","file":"../pages/src/pages.tsr","line":57,"name":"bare","safety":null}
+{"kind":"block","package":"acme/pages","file":"../pages/src/pages.tsr","line":66,"name":"SizeOf","safety":"15 isn't the largest `Int`."}
+{"kind":"package","package":"acme/pages","version":"1.2.0","allowed":false,"functions":4,"blocks":5,"impls":1,"lines":41,"system_lines":9}
+{"kind":"package","package":"acme/io","version":"1.2.0","allowed":false,"functions":0,"blocks":0,"impls":0,"lines":1,"system_lines":0}
+==== a workspace, where `two` allows nothing
+acme/io 1.2.0, not allowed
+  0 functions, 0 blocks, 0 impls; 0 of 1 lines are system code (0%)
+
+1 of 3 packages has system code
+==== [system]
+allow = ["acme/pages", "nothing"]
+acme/pages 1.2.0
+  ../pages/src/pages.tsr:13  @system impl Send for Pages
+      a `Pages` is the only owner of its memory, which any thread can give back.
+  ../pages/src/pages.tsr:24  @system fn Pages.first
+      there is a page, and nothing uses it any more.
+  ../pages/src/pages.tsr:29  block in Pages.first
+      the caller answers for it.
+  ../pages/src/pages.tsr:36  block in Pages.twice
+      both reads are of the same page.
+  ../pages/src/pages.tsr:38  block in Pages.twice
+      a block in a block.
+  ../pages/src/pages.tsr:41  @system fn inside
+      `p` is valid.
+  ../pages/src/pages.tsr:50  @system fn Reads.get_it
+      it is valid.
+  ../pages/src/pages.tsr:54  block in count
+      no `Safety:` text
+  ../pages/src/pages.tsr:57  @system fn bare
+      no `Safety:` text
+  ../pages/src/pages.tsr:66  block in SizeOf
+      15 isn't the largest `Int`.
+  4 functions, 5 blocks, 1 impl; 9 of 41 lines are system code (22%)
+
+acme/io 1.2.0, not allowed
+  0 functions, 0 blocks, 0 impls; 0 of 1 lines are system code (0%)
+
+2 of 3 packages have system code
