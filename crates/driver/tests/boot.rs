@@ -44,6 +44,20 @@ fn run(c: &mut Command) {
     );
 }
 
+/// Copies a package, without what was built.
+fn copy(from: &Path, to: &Path) {
+    std::fs::create_dir_all(to).unwrap();
+    for e in std::fs::read_dir(from).unwrap() {
+        let e = e.unwrap();
+        let to = to.join(e.file_name());
+        match e.file_type().unwrap().is_dir() {
+            true if e.file_name() == "target" => {}
+            true => copy(&e.path(), &to),
+            false => drop(std::fs::copy(e.path(), to).unwrap()),
+        }
+    }
+}
+
 /// How the program starts.
 #[derive(Clone, Copy)]
 enum Start {
@@ -60,7 +74,16 @@ impl Dir {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("src")).unwrap();
         let d = Dir(dir.canonicalize().unwrap());
-        std::fs::write(d.0.join("tsootr.toml"), format!("{MANIFEST}{image}")).unwrap();
+        let mut manifest = MANIFEST.to_string();
+        if program == "flows.tsr" {
+            copy(
+                &base::folders::repo().join("examples/projects/kernel"),
+                &d.0.join("kernel"),
+            );
+            manifest = manifest.replace("code = true\n", "code = true\nallow = [\"kernel\"]\n");
+            manifest += "[dependencies]\nkernel = { path = \"kernel\" }\n";
+        }
+        std::fs::write(d.0.join("tsootr.toml"), manifest + image).unwrap();
         for (from, to) in [(program, "main.tsr"), ("serial.tsr", "serial.tsr")] {
             std::fs::copy(sources().join(from), d.0.join("src").join(to)).unwrap();
         }
@@ -116,6 +139,12 @@ impl Dir {
         ]);
         run(linker.current_dir(&dir));
         dir.join("boot.elf")
+    }
+
+    /// The same, together with the folder that it is in.
+    fn loaded(self, start: Start) -> (Dir, PathBuf) {
+        let loader = self.loader(start);
+        (self, loader)
     }
 
     /// Boots the program once, and gives what it wrote.
@@ -204,15 +233,32 @@ fn a_trap_after_every_instruction() {
     assert_snapshot!("boot_traps", with);
 }
 
-/// Every boot writes the same: it handles a few interrupts of the timer, and
-/// ends.
+/// The flows of the package `kernel`: they hand over, end, and are interrupted
+/// in the middle of a computation. Then a stack overflows: that of a flow, and
+/// the first one.
 #[test]
-fn many_boots() {
-    let times = std::env::var("TSOOTR_BOOTS").map_or(12, |n| n.parse().expect("a number"));
-    let d = Dir::new("many", "interrupts.tsr", "");
-    let loader = d.loader(Start::With(3));
-    let expected = boot(&loader, 0);
-    assert_snapshot!("boot_short", expected);
+fn flows() {
+    let d = Dir::new("flows", "flows.tsr", "");
+    let ends = std::thread::scope(|s| {
+        let runs = [0, 1, 2, 3].map(|n| {
+            let d = &d;
+            s.spawn(move || format!("== {n}\n{}", d.boot(Start::With(n))))
+        });
+        runs.map(|r| r.join().unwrap()).concat()
+    });
+    // How often a function fits on a stack depends on the compiler.
+    let mut lines: Vec<&str> = ends.lines().filter(|l| !l.contains("… and")).collect();
+    lines.dedup();
+    assert_snapshot!("boot_flows", lines.join("\n") + "\n");
+}
+
+/// How often to boot the same program.
+fn boots() -> u32 {
+    std::env::var("TSOOTR_BOOTS").map_or(12, |n| n.parse().expect("a number"))
+}
+
+/// Boots a loader so often. It has to write `expected` each time.
+fn many(loader: &Path, expected: &str, times: u32) {
     let next = AtomicU32::new(1);
     let workers = std::thread::available_parallelism().map_or(1, |n| n.get().min(4));
     std::thread::scope(|s| {
@@ -223,9 +269,27 @@ fn many_boots() {
                     if n >= times {
                         break;
                     }
-                    assert_eq!(boot(&loader, n), expected, "boot {n}");
+                    assert_eq!(boot(loader, n), expected, "boot {n}");
                 }
             });
         }
     });
+}
+
+/// Every boot writes the same: it handles a few interrupts of the timer, and
+/// ends.
+#[test]
+fn many_boots() {
+    let loader = Dir::new("many", "interrupts.tsr", "").loaded(Start::With(3));
+    let expected = boot(&loader.1, 0);
+    assert_snapshot!("boot_short", expected);
+    many(&loader.1, &expected, boots());
+}
+
+/// The same for the flows, which the timer interrupts anywhere. They take
+/// longer, so they boot less often.
+#[test]
+fn many_boots_with_flows() {
+    let loader = Dir::new("many-flows", "flows.tsr", "").loaded(Start::With(0));
+    many(&loader.1, &boot(&loader.1, 0), boots().div_ceil(4));
 }

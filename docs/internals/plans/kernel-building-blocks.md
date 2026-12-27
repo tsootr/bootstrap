@@ -47,7 +47,7 @@ So the limit of 10 % isn't kept here. An entry should be looked up once and then
 
 ## 3. A value that exists once, and its lock
 
-The type is the name: a program has one `Once<ReadyQueue>`.
+The type is the name: a program has one `Once<ReadyQueue>`, and `impl Single for ReadyQueue {}` says so. The type is `Send`: an `Rc` that is copied out of it could be counted wrongly when a task is interrupted.
 
 ```tsootr fragment
 Once<ReadyQueue>.lend(fn(mut q) { q.tasks.add(task); });
@@ -57,8 +57,32 @@ Once<ReadyQueue>.lend(fn(mut q) { q.tasks.add(task); });
 - To use the same value inside its own `lend` is a panic, not a program that stands still.
 - `hold()` gives a `Held<T>` that owns the lock. It can be moved to another function, or stored until the next task runs. That is the way to keep a lock while tasks are switched. Its `drop` gives the lock back.
 - `start(value)` puts the first value in. Before that, `lend` panics.
+- Several locks can be held at the same time and given back in any order. Interrupts come back with the last one, if they were on before the first.
+- `Single` names the processor, so a test on Linux uses a pretended one that notes whether interrupts are on.
 
 A closure can't give away what it captured, because it could run twice. So a value moves into the lent one through an `Option` and `take()`. That is clumsy, and I want to count how often it happens.
+
+### The switch between tasks
+
+A `Flow<T>` is code with a stack of its own. It belongs to the value `T` that says who runs next.
+
+```tsootr fragment
+mut lock = Once<Tasks>.hold();
+val next = lock.lend(fn(mut t) => t.next());
+lock = next.switch(lock);
+```
+
+- `switch` takes the lock, and returns with it when something switches back. The flow that goes on has it meanwhile. So a switch without the lock doesn't compile, and nothing changes the tasks while nobody runs.
+- A new flow gets the lock as its argument. `finish(lock)` ends the running flow, and its place can be used again.
+- A new flow starts with interrupts as they were for the one who added it. Only a kernel knows when its table of interrupts is ready, so ordinary code never turns them on.
+- A flow that ended, that runs already, or a second lock that is held is a panic.
+- A program has flows of one value. With two, neither would know which stack runs, so `add` panics.
+- The timer uses the same function, so a task can be interrupted in the middle of a computation.
+- Each flow has a stack of 32 KiB. An overflow is found and reported.
+
+Two things stay with the author of a kernel. What a flow still owns when it calls `finish` isn't destroyed. And a `drop` or `defer` that runs because of a panic must not switch, because the runtime keeps one list of panics for the whole program.
+
+The package also has to write the two numbers at `sys.stack_limit()`. The reference describes only the first one. A function in `std/sys` that says which stack is used now would be better.
 
 ## 4. Registers
 
@@ -98,7 +122,7 @@ If a limit isn't kept, the report says so, and the review decides.
 
 1. `lend_at`, with its rule in the reference and `--sys-check` (small). Built.
 2. the table and the queue (small). Built.
-3. `Once`, `Held` and the switch between tasks (medium)
+3. `Once`, `Held` and the switch between tasks (medium). Built.
 4. registers and page tables (medium)
 5. the buffer, the program that boots, the measurements and the report (medium)
 

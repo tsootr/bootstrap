@@ -1,0 +1,89 @@
+== 0
+in turns:
+10
+20
+30
+11
+21
+31
+12
+22
+32
+places are used again:
+interrupted:
+0
+1
+often
+a flow that runs can't go on:
+--- panic
+panic: assertion failed: the flow can't go on
+  at kernel/src/flow/flow.tsr:191:13 in `flow.go.{closure 0}`
+  at kernel/src/flow/flow.tsr:190:20 in `flow.go`
+  at kernel/src/flow/flow.tsr:144:13 in `flow.Flow<T>.switch`
+  at src/main.tsr:238:19 in `main`
+exit status: 3
+== 1
+in turns:
+10
+20
+30
+11
+21
+31
+12
+22
+32
+places are used again:
+interrupted:
+0
+1
+often
+a flow uses its whole stack:
+--- fatal
+error: stack overflow
+  at src/main.tsr:133:51 in `deeper`
+exit status: 3
+== 2
+in turns:
+10
+20
+30
+11
+21
+31
+12
+22
+32
+places are used again:
+interrupted:
+0
+1
+often
+the first one does:
+--- fatal
+error: stack overflow
+  at src/main.tsr:133:51 in `deeper`
+exit status: 3
+== 3
+in turns:
+10
+20
+30
+11
+21
+31
+12
+22
+32
+places are used again:
+interrupted:
+0
+1
+often
+flows of another value can't be added:
+--- panic
+panic: assertion failed: there are flows of another value
+  at kernel/src/flow/flow.tsr:112:13 in `flow.Flow<T>.add`
+  at src/main.tsr:129:9 in `add_other`
+  at src/main.tsr:225:9 in `main`
+exit status: 3

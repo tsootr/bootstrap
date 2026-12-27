@@ -1,0 +1,31 @@
+error[E0604]: `Counted` doesn't implement `Send`
+  --> src/main.tsr:5:1
+   |
+ 5 | impl Single for Counted {}
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^
+   = help: write `impl Send for Counted { … }`
+   = note: `Single` requires `Send`
+
+error[E1202]: field `taken` of `Held` is private to module `kernel/once`
+  --> src/main.tsr:6:45
+   |
+ 6 | fn forged() -> Held<Queue> => Held<Queue> { taken: () };
+   |                                             ^^^^^
+   = help: add `pub` to the field `taken`, or `@open` to the struct `Held`
+
+2 errors
+error[E0301]: `h` was moved on line 4
+  --> src/main.tsr:4:67
+   |
+ 4 | fn twice(own h: Held<Queue>) -> (Held<Queue>, Held<Queue>) => (h, h);
+   |                                                                - moved here
+   |                                                                   ^ used here
+
+error[E0303]: cannot move out of `q`: it is borrowed
+  --> src/main.tsr:5:77
+   |
+ 5 | fn kept(mut all: List<Queue>) -> () { Once<Queue>.lend(fn(mut q) { all.push(q); }); }
+   |                                                                             ^
+   = help: give `q` a new value before the function ends
+
+2 errors
