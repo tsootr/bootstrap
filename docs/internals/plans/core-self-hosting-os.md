@@ -138,7 +138,7 @@ This stage comes before the freeze, because it decides rules of the language tha
   - Another one runs with a trap after every instruction, which overwrites the memory below the stack pointer.
   - A normal run boots a few times. A step of CI boots 1,000 times.
   - Left open: only QEMU was tried, no real computer. The loader is part of the tests, and a kernel brings its own.
-- [ ] **B8 Building blocks for a kernel.** Prototypes that hide system code behind ordinary functions, so that a kernel rarely needs marks: (L)
+- [ ] **B8 Building blocks for a kernel.** Prototypes that hide system code behind ordinary functions, so that a kernel rarely needs marks ([the design](kernel-building-blocks.md)): (L)
   - a table whose entries are named by checked numbers, for run queues and linked structures;
   - a lock that lends its value for the length of a call, and a way to hold it while tasks are switched, which such a lock alone can't do;
   - a value that exists once in the program or once for each processor, lent with interrupts off;

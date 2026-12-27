@@ -218,7 +218,7 @@ Several values can have the memory of a `Str`, a `Bytes`, an `Arc` or an impleme
 
 1. Each 8 bytes of memory have one byte of *notes*, at `2^44 + address / 8`. It is 0 when all 8 bytes may be used, 1 to 7 when only the first ones may, and another number when none may, which says why. The program reserves the addresses for all notes at its start, and the system provides a page of them when it is first used. So memory from elsewhere is allowed without any work.
 2. The compiler calls `checked_access` before `read_at`, `write_at`, `copy_bytes`, and the volatile and atomic operations. Functions whose names begin with `checked_` are left out: they are the check itself.
-3. Calls of `allocate` and `free` in the runtime, and of `with_ptr`, `mark_free` and `mark_used` in `std/sys`, go to functions of the same purpose in `check.tsr`. A block gets 48 bytes before it, for its size and address, and at least 32 behind it. `with_ptr` moves the value into a block of its own, and back at the end.
+3. Calls of `allocate` and `free` in the runtime, and of `lend_at`, `with_ptr`, `mark_free` and `mark_used` in `std/sys`, go to functions of the same purpose in `check.tsr`. A block gets 48 bytes before it, for its size and address, and at least 32 behind it. `with_ptr` moves the value into a block of its own, and back at the end.
 4. `static_of` gets 32 bytes behind its memory.
 5. A block that was given back goes to the end of a list. Blocks leave the list when those in it have more than 16 MB together.
 6. A program that allocates a lot takes about three times as long.

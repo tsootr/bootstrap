@@ -885,6 +885,39 @@ fn main() -> Never {
     assert_snapshot!("bare_wrong_interrupts", shown);
 }
 
+/// A value in static memory is lent where it is, also in an interrupt and
+/// without memory for the program. A panic leaves it there.
+#[test]
+fn lent_without_memory() {
+    let main = r#"
+import std/sys;
+
+struct Counters { all: [Int; 100], sum: Int }
+
+@no_alloc
+fn counters<R, E: Error>(f: fn(mut Counters) -> R fails E) -> R fails E {
+    // Safety: zeros are right, and nothing else runs meanwhile.
+    @system { try sys.lend_at(sys.PtrMut<Counters>.at(sys.static_of<Counters>(align: 8)), f) }
+}
+
+@interrupt
+fn on_tick(at: sys.Interrupted) -> () { counters(fn(mut c) { c.all[7] += Int(at.flags); }); }
+
+fn add(n: Int) -> () { counters(fn(mut c) { c.all[n] += n; c.sum += n; }); }
+
+fn main() -> Never {
+    if sys.interrupt_entry(on_tick) == 0 { show("no entry"); }
+    on_tick(sys.Interrupted.example());
+    for i in 0..5 { add(i * 20); }
+    defer show(if counters(fn(c) => c.sum == 200 && c.all[80] == 80) { "right" } else { "wrong" });
+    add(Int(sys.start_value()) + 99);
+    panic("the end")
+}
+"#;
+    let p = Package::new("lent", main, &[("src/screen.tsr", SCREEN)]);
+    assert_snapshot!("bare_lent_without_memory", p.runs(&[1]));
+}
+
 /// Function values in an interrupt: from elsewhere, and its own. Also a method
 /// that isn't known.
 #[test]

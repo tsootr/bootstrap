@@ -131,6 +131,7 @@ fn checked_name(db: &Db, func: &FnRef) -> Option<&'static str> {
     Some(match (&*i.name, is_sys) {
         ("mark_free", true) => "checked_mark_free",
         ("mark_used", true) => "checked_mark_used",
+        ("lend_at", true) => "checked_lend_at",
         ("with_ptr", true) => "checked_with_ptr",
         ("allocate" | "free", false) if in_runtime(db, i) => match &*i.name {
             "allocate" => "checked_allocate",

@@ -53,6 +53,12 @@ mut x = 4; val q = sys.with_ptr(&x, fn(a) => a); println(x); _ = q.read()
 sys.mark_free(p.offset(8), 8); p.write(1); _ = p.offset(8).read()
   error: system code read 1 byte of memory that is marked as free
     at src/main.tsr:11:62 in `use_it`
+sys.lend_at(p.offset(8).cast<[Int; 2]>(), fn(mut a) { a[0] = 1; })
+  error: system code lent 16 bytes, of which only 8 are in a block of 16 bytes
+    at src/main.tsr:11:15 in `use_it`
+sys.free(p, 16); sys.lend_at(p, fn(mut a) { a = 1; })
+  error: system code lent 1 byte in a block of 16 bytes that was given back
+    at src/main.tsr:11:32 in `use_it`
 val s = sys.static_of<[Byte; 12]>(); _ = sys.read_at<Byte>(s + 12)
   error: system code read 1 byte directly behind the memory of `static_of`
     at src/main.tsr:11:56 in `use_it`

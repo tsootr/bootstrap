@@ -59,6 +59,21 @@ fn accesses() {
     assert_snapshot!("memory_accesses", text(&plain));
 }
 
+/// A value that is lent where it is: it is changed in place, stays there after
+/// an error and a panic, and is never destroyed.
+#[test]
+fn lent_in_place() {
+    let main = file("lent.tsr");
+    let dir = package("lent", SYSTEM, &[("src/main.tsr", &main)]);
+    let [without, with] = [&["run"][..], &["run", "--sys-check"]].map(|args| {
+        let out = tsootr(&dir, args);
+        assert!(out.status.success(), "{}", text(&out));
+        text(&out)
+    });
+    assert_eq!(without, with);
+    assert_snapshot!("memory_lent_in_place", without);
+}
+
 /// A program with one statement of system code, in which `p` has 16 bytes.
 fn statement(name: &str, code: &str) -> Dir {
     let main = format!(
@@ -182,6 +197,8 @@ fn mistakes() {
         "sys.copy_bytes(p.addr() + 8, p.addr(), 9)",
         "mut x = 4; val q = sys.with_ptr(&x, fn(a) => a); println(x); _ = q.read()",
         "sys.mark_free(p.offset(8), 8); p.write(1); _ = p.offset(8).read()",
+        "sys.lend_at(p.offset(8).cast<[Int; 2]>(), fn(mut a) { a[0] = 1; })",
+        "sys.free(p, 16); sys.lend_at(p, fn(mut a) { a = 1; })",
         "val s = sys.static_of<[Byte; 12]>(); _ = sys.read_at<Byte>(s + 12)",
         "val l = [1, 2]; val b = sys.bits_of<List<Int>, UInt>(l); sys.free(sys.PtrMut<Byte>.at(b + 8), 8)",
     ];
@@ -207,6 +224,7 @@ fn no_mistakes() {
     let right = [
         "_ = p.offset(15).read(); _ = p.read()",
         "_ = p.offset(1).cast<Int>().read()",
+        "sys.lend_at(p.cast<[Int; 2]>(), fn(mut a) { a = [1, 2]; }); assert(p.offset(8).cast<Int>().read() == 2)",
         "_ = p.offset(12).cast<UInt32>().volatile_read()",
         "sys.copy_bytes(p.addr(), p.addr() + 8, 8)",
         "sys.mark_free(p, 16); sys.mark_used(p, 16); _ = p.read()",

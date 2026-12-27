@@ -1,0 +1,8 @@
+== 1
+right
+--- panic
+panic: index 100 is out of bounds for length 100
+  at src/main.tsr:14:57 in `add.{closure 0}`
+  at src/main.tsr:8:19 in `counters`
+  at src/main.tsr:14:24 in `add`
+  at src/main.tsr:21:5 in `main`
