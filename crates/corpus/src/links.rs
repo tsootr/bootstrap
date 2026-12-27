@@ -22,7 +22,7 @@ const FOLDERS: [(&str, &str); 6] = [
     ("examples", "examples"),
     ("tests", "tests"),
 ];
-const OTHERS: [&str; 3] = ["ages", "editors", "lang"];
+const OTHERS: [&str; 4] = ["ages", "editors", "lang", "tsootr"];
 
 /// What has no text of its own.
 const SKIPPED: [&str; 6] = [
