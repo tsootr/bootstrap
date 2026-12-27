@@ -497,6 +497,9 @@ pub struct Function {
     /// How many of `locals` are parameters. For a closure, what it captures
     /// comes first.
     pub params: u32,
+    /// A closure of a chain of iterators that is used up where it is
+    /// written: nothing keeps it longer.
+    pub chained: bool,
     /// How many of the parameters are captures. The closure keeps an `own`
     /// one: its body only borrows it.
     pub captures: u32,
@@ -885,5 +888,38 @@ impl Op {
             Op::Dead(_) => true,
             Op::Convert(_) | Op::Call(..) | Op::Project { .. } | Op::Violated(..) => true,
         }
+    }
+}
+
+/// The methods of `Iterator` that return an iterator, which keeps the
+/// closures and the iterators it was given.
+pub const ADAPTERS: &[&str] = &[
+    "map",
+    "filter",
+    "filter_map",
+    "flat_map",
+    "take",
+    "skip",
+    "take_while",
+    "skip_while",
+    "step_by",
+    "enumerate",
+    "zip",
+    "chain",
+    "chunks",
+    "inspect",
+    "peekable",
+    "rev",
+];
+
+/// The name of the method of the trait `Iterator` that `f` is.
+pub fn iterator_method(f: &FnRef) -> Option<&Rc<str>> {
+    match f {
+        FnRef::TraitMethod { trait_, name }
+            if trait_.pkg == resolve::Pkg::Std && &*trait_.name == "Iterator" =>
+        {
+            Some(name)
+        }
+        _ => None,
     }
 }

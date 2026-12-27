@@ -18,6 +18,7 @@
 
 mod assert;
 mod call;
+mod chain;
 mod closure;
 mod contract;
 mod expr;
@@ -269,6 +270,8 @@ struct Lowerer<'a, 't> {
     entries: Vec<Scoped<'t>>,
     loops: Vec<LoopCx>,
     handlers: Vec<Handler<'t>>,
+    /// The closures of chains that are used up in place.
+    chained: std::collections::HashSet<u32>,
     /// The scopes of tasks around the code being lowered.
     scopes: Vec<tasks::ScopeCx>,
     /// For names and accesses that are part of another variable: its
@@ -335,6 +338,7 @@ impl<'a, 't> Lowerer<'a, 't> {
             entries: Vec::new(),
             loops: Vec::new(),
             handlers: Vec::new(),
+            chained: Default::default(),
             scopes: Vec::new(),
             homes: HashMap::new(),
             given: Vec::new(),

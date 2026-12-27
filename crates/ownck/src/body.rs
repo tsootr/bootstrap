@@ -1,6 +1,7 @@
 //! One function on its way through the pass, and what its instructions do
 //! to the variables.
 
+use crate::carried::Carried;
 use crate::flow::{Effect, Step, Steps};
 use crate::kinds::{Kind, Kinds};
 use crate::paths::{self, Fixed, Owner, Paths, movable, owner, resolve, ty_of};
@@ -21,6 +22,8 @@ pub struct Body<'a> {
     pub steps: Steps,
     /// The values that are used anywhere.
     pub used: IndexVec<ValueId, bool>,
+    /// What holds the closures that borrow.
+    pub carried: Carried,
 }
 
 impl<'a> Body<'a> {
@@ -40,12 +43,14 @@ impl<'a> Body<'a> {
             }
         }
         let paths = paths::build(kinds, &f, names, moved);
+        let carried = Carried::new(&f);
         let mut body = Body {
             kinds,
             f,
             paths,
             steps: Steps::default(),
             used,
+            carried,
         };
         body.steps = body.scan();
         Ok(body)
@@ -211,11 +216,13 @@ impl<'a> Body<'a> {
         borrows: &HashMap<ValueId, Vec<Place>>,
         out: &mut Vec<Step>,
     ) {
-        op.each_use(&mut |v, _| {
+        let mut keep = |v: ValueId| {
             for p in borrows.get(&v).into_iter().flatten() {
                 self.touch(inst, p, Effect::Keep, out);
             }
-        });
+        };
+        op.each_use(&mut |v, _| keep(v));
+        self.carried.used(op, &mut keep);
     }
 
     /// The effect of looking at `p`: a read, or the need of a borrow.

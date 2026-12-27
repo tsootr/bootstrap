@@ -242,6 +242,7 @@ impl<'a> Writer<'a> {
         let mut out = Function {
             stage: Stage::Owned,
             blocks: IndexVec::new(),
+            chained: false,
             closures: Vec::new(),
             clauses: f.clauses.clone(),
             guards: Vec::new(),

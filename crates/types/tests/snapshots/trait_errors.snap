@@ -3299,7 +3299,11 @@ struct It<T> { t: T }
 impl<T> Iterator for It<T> {
     type Item = T;
     fn next(mut self) -> Option<T> => none;
-    fn max(own self) -> Option<T> where T: Ord => none;
+}
+trait Best { type Item; fn best(own self) -> Option<Self.Item> where Self.Item: Ord; }
+impl<T> Best for It<T> {
+    type Item = T;
+    fn best(own self) -> Option<T> where T: Ord => none;
 }
 -----
 =====

@@ -381,3 +381,23 @@ fn each(f: fn() -> ()) -> () { f(); }
         )
     );
 }
+
+#[test]
+fn every_adapter_is_known() {
+    // What a chain of iterators borrows ends with the first other method.
+    let file = concat!(env!("CARGO_MANIFEST_DIR"), "/../../std/prelude/traits.tsr");
+    let text = std::fs::read_to_string(file).unwrap();
+    let from = text.find("pub trait Iterator {").unwrap();
+    let body = &text[from..from + text[from..].find("\n}").unwrap()];
+    let mut found = Vec::new();
+    for part in body.split("\n    fn ").skip(1) {
+        let name = part.split(['<', '(']).next().unwrap();
+        let head = part.split(['{', ';']).next().unwrap();
+        let result = head.split(") -> ").last().unwrap();
+        let result = result.split(['<', ' ']).next().unwrap();
+        if result.ends_with("Iter") || result == "Peekable" {
+            found.push(name);
+        }
+    }
+    assert_eq!(found, sir::ADAPTERS);
+}

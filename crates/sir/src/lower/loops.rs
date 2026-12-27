@@ -521,6 +521,7 @@ impl<'t> Lowerer<'_, 't> {
         }
         match self.def(n) {
             Some(Def::Iterator) => {
+                self.in_chain(e);
                 let v = self.value(e);
                 let it = self.temp(v);
                 Some(Items::Iterator { it, ty })

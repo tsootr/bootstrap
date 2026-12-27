@@ -1125,6 +1125,16 @@ fn check_impl(db: &Db, index: &TraitIndex, here: &ImplRef, imp: &Impl, out: &mut
                         crate::signature::render_fn(db, m)
                     )));
                 }
+                // A chain of iterators borrows, because each of its calls is
+                // known to keep nothing.
+                Some(x) if !required && trait_.pkg == Pkg::Std && &*trait_.name == "Iterator" => {
+                    let msg = format!("`{}` can't replace `{}`", head(imp), x.name);
+                    out.push(
+                        Diagnostic::error(codes::E0605, x.name_span, msg)
+                            .note("an `impl` of `Iterator` defines only `Item` and `next`")
+                            .help("give the method another name, in an `impl` of the type"),
+                    );
+                }
                 Some(x)
                     if x.params.len() != m.params.len()
                         || x.receiver.is_some() != m.receiver.is_some() =>

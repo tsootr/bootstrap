@@ -98,6 +98,7 @@ impl<'a, 't> Lowerer<'a, 't> {
             names: Vec::new(),
             values: IndexVec::new(),
             blocks: IndexVec::new(),
+            chained: false,
             closures: Vec::new(),
             clauses: Vec::new(),
             guards: Vec::new(),
@@ -106,17 +107,19 @@ impl<'a, 't> Lowerer<'a, 't> {
     }
 
     /// The closure `n`. One passed `direct`ly to a function that only
-    /// borrows it borrows the variables it uses; any other takes them.
+    /// borrows it borrows the variables it uses, and so does one in a chain
+    /// that is used up in place, which can't change them. Any other takes them.
     pub(super) fn closure(&mut self, n: Node<'t>, direct: bool) -> ValueId {
         let ty = self.ty(n);
         self.at(n);
         let params = child(n, K::CLOSURE_PARAMS).into_iter();
         let params: Vec<Node> = params.flat_map(|p| p.child_nodes()).collect();
         let names = params.iter().map(|p| ident(*p).map(|t| t.text().into()));
-        let Some(f) = self.closure_fn(ty, names.collect()) else {
+        let Some(mut f) = self.closure_fn(ty, names.collect()) else {
             self.missing(n, "a closure whose type isn't known");
             return self.b.unit();
         };
+        f.chained = self.chained.contains(&n.id());
         // The entries of a capture list are evaluated here.
         let list = child(n, K::CAPTURE_LIST);
         let mut given = Vec::new();
@@ -202,12 +205,16 @@ impl<'a, 't> Lowerer<'a, 't> {
         ty: Ty,
     ) -> ValueId {
         let captured = std::mem::take(&mut l.captured);
+        let chained = l.b.function().chained;
         let mut args = Vec::new();
         let mut modes = Vec::new();
         for (i, c) in captured.iter().enumerate() {
             let (mode, arg) = if let Some(v) = given.get(i) {
                 (Convention::Own, Arg::Own(*v))
             } else {
+                // One in a chain can't change a variable: that is an error,
+                // as for a closure that takes the variable.
+                let direct = direct || chained && !c.mutable;
                 let mutable = direct && c.mutable;
                 let id = self.lookup(&c.name, mutable).expect("it was visible");
                 match (direct, mutable) {

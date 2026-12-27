@@ -89,7 +89,7 @@ With the sound, `play` still shows 59.8 pictures in a second, and 80 to 100 thou
 | 24 | unclear message | `Sdl.open(…)`, where two traits have `open`, gave a second error that there is no `open` | corrected: only the first one is left |
 | 25 | missing | `clamp` for `Float` and `Float32` is on the page, but wasn't in the library | corrected |
 | 26 | bug | `clamp` doesn't panic when the lower limit is above the upper one, although the page says so | corrected |
-| 27 | awkward | A closure given to a method of an iterator can't use a borrowed list: `(1..xs.len()).filter(fn(i) => xs[i] > 0)` needs `xs.copy()`. The iterator keeps the closure, so this follows from the rules. The same call on a list works | a loop helps; a question about the language, for the review after E5 |
+| 27 | awkward | A closure given to a method of an iterator can't use a borrowed list: `(1..xs.len()).filter(fn(i) => xs[i] > 0)` needs `xs.copy()`. The iterator keeps the closure, so this follows from the rules. The same call on a list works | corrected after the review: a chain that is used up in place borrows |
 
 ## E5: a game from start to end
 
@@ -127,6 +127,6 @@ The emulators, the package for windows and the first game found 28 points:
 - Messages. Almost half of the points are errors that were right, but didn't say what to do.
 
 **Decided at the review**, on 27 December 2026
-1. A closure in a chain of iterators that is used up in place may borrow (27). The rule is written first, and read by the user before it is built.
+1. A closure in a chain of iterators that is used up in place may borrow (27). The rule was written first, and is built.
 2. The optimised build waits for the compiler in Tsootr.
 3. Commands and flags that don't exist yet are marked *planned* in the reference, the book and the pages of the library.

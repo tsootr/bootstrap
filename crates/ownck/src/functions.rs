@@ -223,6 +223,8 @@ impl Flow<'_> {
                     Op::Load(_, place) | Op::BeginAccess { place, .. } => {
                         self.value(i.result, self.place(place));
                     }
+                    // Nothing keeps a closure of a chain.
+                    Op::MakeClosure(n, _) if self.f.closures[*n as usize].chained => {}
                     Op::MakeClosure(n, args) => {
                         self.value(i.result, self.captured(*n, args, i.span));
                     }

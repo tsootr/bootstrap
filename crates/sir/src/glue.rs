@@ -349,6 +349,7 @@ fn header(trait_: &ItemRef, name: &str, params: &[(&str, Convention, Ty)], resul
         names: Vec::new(),
         values: IndexVec::new(),
         blocks: IndexVec::new(),
+        chained: false,
         closures: Vec::new(),
         clauses: Vec::new(),
         guards: Vec::new(),

@@ -519,6 +519,7 @@ fn declare_found(db: &Db, func: &FnRef, mut found: Found) -> Option<Function> {
         names: Vec::new(),
         values: IndexVec::new(),
         blocks: IndexVec::new(),
+        chained: false,
         closures: Vec::new(),
         clauses: Vec::new(),
         guards: Vec::new(),

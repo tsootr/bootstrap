@@ -365,12 +365,18 @@ impl Report {
     pub fn outlives(&mut self, b: &Body, l: LocalId, at: Span) {
         let name = local_name(b, l);
         let here = self.written(b.kinds.db, &name, at);
-        let d = Diagnostic::error(
-            codes::E0305,
-            here.span,
-            format!("this closure outlives the call, so it can't change `{name}`"),
-        )
-        .help("return the value from the closure, or share it with `Rc<Cell<T>>`");
+        let (why, help) = match b.f.chained {
+            true => (
+                "the chain runs this closure later",
+                "write a `for` loop, or combine the values with `fold`",
+            ),
+            false => (
+                "this closure outlives the call",
+                "return the value from the closure, or share it with `Rc<Cell<T>>`",
+            ),
+        };
+        let message = format!("{why}, so it can't change `{name}`");
+        let d = Diagnostic::error(codes::E0305, here.span, message).help(help);
         self.add(d, "E0305");
     }
 

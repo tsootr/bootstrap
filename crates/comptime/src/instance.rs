@@ -821,6 +821,7 @@ impl Put<'_, '_> {
     /// A copy of `f` with the concrete types, without its closures.
     fn replaced(&mut self, f: &Function) -> Function {
         let mut out = Function {
+            chained: false,
             closures: Vec::new(),
             ..f.clone()
         };

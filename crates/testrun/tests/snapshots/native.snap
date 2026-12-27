@@ -1,4 +1,4 @@
-238 the same, 0 not supported
+240 the same, 0 not supported
 
 docs/book/01-getting-started.md, block 1
 docs/book/01-getting-started.md, block 2
@@ -36,6 +36,7 @@ docs/book/04-functions.md, block 11
 docs/book/04-functions.md, block 12
 docs/book/04-functions.md, block 13
 docs/book/04-functions.md, block 14
+docs/book/04-functions.md, block 15
 docs/book/05-structs-and-enums.md, block 1
 docs/book/05-structs-and-enums.md, block 2
 docs/book/05-structs-and-enums.md, block 3
@@ -127,6 +128,7 @@ docs/book/18-writing-libraries.md, block 1
 docs/book/18-writing-libraries.md, block 2
 docs/book/18-writing-libraries.md, block 3
 docs/reference/capabilities.md, block 1
+docs/reference/functions.md, block 1
 docs/reference/operators.md, block 1
 docs/reference/operators.md, block 2
 docs/reference/testing.md, block 1

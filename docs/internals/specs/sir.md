@@ -152,7 +152,7 @@ Lowering turns a checked body into raw SIR. It reads the types, called functions
 2. A `match` becomes a *decision tree*: a path tests each part of the matched value at most once. When a guard is false, the path goes on with the arms that can still match. Alternatives with the same body share its block.
 3. Every way out of a scope undoes it in reverse order of the source: it runs a `defer` action, or ends a local, whichever came last. The actions are copied to each way out. `errdefer` actions are copied only to the ways that leave with an error; going to a `catch` is one of them.
 4. While a scope has a `defer` action, an open access or a provided capability, its instructions that can panic name a cleanup block that takes care of it.
-5. A closure passed directly to a parameter that isn't `own` borrows what it uses: `read x`, or `&x` when it changes it. Any other closure captures values (`own v`).
+5. A closure passed directly to a parameter that isn't `own` borrows what it uses: `read x`, or `&x` when it changes it. So does a closure of a chain of iterators that is used up in place, with `read x` only. Any other closure captures values (`own v`).
 6. A `for` loop over a list or an array counts an index and keeps an access open until the loop ends. `for x in own xs` moves the list or map into an iterator that owns the items and gives them away from front to back; the items it still has are destroyed when the loop ends.
 7. A function used as a value becomes a closure that calls it.
 
@@ -203,7 +203,7 @@ It follows *paths*: a variable, and the fields of it that the function names on 
 1. **Last uses.** Going backwards, it finds which paths are used later. A `load.use` becomes `load.copy` for a plain type, and for `Str`, `Rc`, `Arc` and what is made of them, and `load.move` at the last use of a path that the function owns. Anything else is an error (`E0301`, `E0302`, `E0303`).
 2. **Names.** A `bind` disappears: every use of the name becomes a use of the place it stands for. The part is moved out where the program needs to own it.
 3. **Initialisation.** Going forwards, it finds which paths hold a value. A `store.any` becomes `store.init` or `store.replace`. A variable used without a value, or a `val` assigned twice, is an error (`E0304`).
-4. **Accesses.** It compares every read, change and move with the accesses that are open and with the other arguments of the same call (`E0310`, `E0311`).
+4. **Accesses.** It compares every read, change and move with the accesses that are open and with the other arguments of the same call (`E0310`, `E0311`). What a closure borrows goes with it: through the adapters of `Iterator` and into the variable of a `for` loop, until the chain is used up.
 5. **Drops.** It drops what a variable still holds before its `dead`, a parameter before `return`, and a value that nothing uses up. When only parts of a variable were moved out, it drops the other parts one by one.
 6. **Flags.** A variable, or a part, that holds a value on some paths only gets a flag: a `Bool` local that is set when the value arrives and cleared when it leaves. The drop is made only if the flag is set.
 7. **Lending.** A `subscript` runs one `yield` on every path to its `return` (`E0212`).

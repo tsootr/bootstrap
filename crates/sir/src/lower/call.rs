@@ -135,6 +135,7 @@ impl<'t> Lowerer<'_, 't> {
             self.missing(n, "a call whose function isn't known");
             return self.b.unit();
         };
+        self.used_up(n);
         // The implementation of a capability isn't passed.
         let passed = !matches!(&call.callee, Def::Fn(u) if u.cap);
         let recv = call.recv.and(first).filter(|_| passed).and_then(|f| {

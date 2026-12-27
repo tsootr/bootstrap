@@ -2,8 +2,9 @@
 //! is borrowed `mut`, nothing else uses it (`E0310`, `E0311`).
 //!
 //! A borrow lasts as long as its access is open (a `for` loop, a
-//! `subscript`, `using`), until the call a closure is given to, or, for a
-//! name that a pattern binds, until the last use of that name.
+//! `subscript`, `using`), until the call a closure is given to, until the
+//! chain of iterators that has the closure is used up, or, for a name that
+//! a pattern binds, until the last use of that name.
 
 use crate::body::{Body, overlap, places_at_once};
 use crate::flow;
@@ -103,7 +104,7 @@ pub fn check(b: &Body, bodies: &[Rc<Function>], report: &mut Report) -> Loans {
                 loans.check(b, &open, p, how, at, inst.span, report);
             });
             at_once(b, &loans, &inst.op, inst.span, report);
-            loans.close(&mut open, &inst.op);
+            loans.close(b, &mut open, &inst.op);
             loans.open(b, bodies, &mut open, inst);
         }
         let Some(term) = &block.term else { continue };
@@ -228,18 +229,14 @@ impl Loans {
     }
 
     /// Ends the borrows that `op` ends.
-    fn close(&self, open: &mut Vec<u32>, op: &Op) {
+    fn close(&self, b: &Body, open: &mut Vec<u32>, op: &Op) {
         if open.is_empty() {
             return;
         }
         let ended = |h: Holder| match (h, op) {
             (Holder::Access(v), Op::EndAccess(e)) => v == *e,
             (Holder::Name(l), Op::Dead(d)) => l == *d,
-            (Holder::Closure(v), op) => {
-                let mut used = false;
-                op.each_use(&mut |u, _| used |= u == v);
-                used
-            }
+            (Holder::Closure(v), op) => b.carried.ends(op, v),
             _ => false,
         };
         open.retain(|n| !ended(self.all[*n as usize].holder));
