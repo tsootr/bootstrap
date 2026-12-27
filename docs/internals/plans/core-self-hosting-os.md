@@ -57,7 +57,7 @@ The *core* is the grammar, types, memory, errors, traits and generics, capabilit
 - [x] **S5 Random programs for the checks.** Random programs test the back end, type checking and the ownership pass: no crash in an hour, and no accepted program that the later stages refuse. The unclear messages found by the [trial of the memory model](../specs/memory-model-trial.md#unclear-messages) are corrected. (M)
   - Done: `testrun/tests/fuzz.rs` changes the programs of the documentation and of the tests at random, and compares the interpreter with the compiled program. The last hour, about 300,000 programs, had no crash and no difference.
   - Done: each mistake that it found is corrected, with a test. The unclear messages of the trial are corrected too.
-- [x] **R Several repositories.** The compilers `bootstrap` and `tsootr` share the standard library, the examples, the tests and the documentation, each in a repository of its own, as git submodules. Links between repositories are full addresses, and a check looks them up. Nothing changes in how the compiler works. (M)
+- [x] **R Several repositories.** The compilers `bootstrap` and `lang` share the standard library, the examples, the tests and the documentation, each in a repository of its own, as git submodules. Links between repositories are full addresses, and a check looks them up. Nothing changes in how the compiler works. (M)
 - [x] **S6 Packages in a local directory.** Dependencies with a path work, for checking, running, building and testing. The C libraries, the embedded files and the tests of a dependency work too. Versions and downloads are later. (M)
 - [x] **S7 CI.** One recorded run on GitHub passes. (S)
   - Done: the first run of the repository `bootstrap`, on 26 December 2026, in 13 minutes.

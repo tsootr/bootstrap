@@ -22,7 +22,7 @@ const FOLDERS: [(&str, &str); 6] = [
     ("examples", "examples"),
     ("tests", "tests"),
 ];
-const OTHERS: [&str; 3] = ["ages", "editors", "tsootr"];
+const OTHERS: [&str; 3] = ["ages", "editors", "lang"];
 
 /// What has no text of its own.
 const SKIPPED: [&str; 6] = [
@@ -261,7 +261,7 @@ mod tests {
              [e](no.md)\n[f](other.md#no)\n[g](../../std/a.tsr)\n[h](../../../../x)\n\
              {HOST}std/blob/main/a.tsr, {HOST}std/tree/main/a.tsr\n{HOST}std/blob/main/b.tsr\n\
              {HOST}book/blob/main/other.md#there\n{HOST}nothing/blob/main/a\n{HOST}std/a.tsr\n\
-             {HOST}tsootr/blob/main/README.md and {HOST}std\n"
+             {HOST}lang/blob/main/README.md and {HOST}std\n"
         );
         for (name, text) in [
             ("docs/book/page.md", page.as_str()),

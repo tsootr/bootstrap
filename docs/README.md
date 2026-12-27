@@ -15,4 +15,4 @@ The name Tsootr comes from the Malagasy word *tsotra*, "simple" or "smooth". It 
 | see what is built next | [the plan for a stable core](internals/plans/core-self-hosting-os.md) |
 | write or edit these docs | [the style guide](STYLE.md) |
 
-The source code of the compiler and tools is in `crates/`, and that of the standard library in `std/`. The [README of the repository](../README.md) lists every folder, and the [front page of Tsootr](https://github.com/tsootr/tsootr/blob/main/README.md) every repository.
+The source code of the compiler and tools is in `crates/`, and that of the standard library in `std/`. The [README of the repository](../README.md) lists every folder, and the [front page of Tsootr](https://github.com/tsootr/lang/blob/main/README.md) every repository.

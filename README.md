@@ -1,6 +1,6 @@
 # The bootstrap compiler
 
-The Tsootr compiler and tools, written in Rust. This compiler builds the first compiler that is [written in Tsootr](https://github.com/tsootr/tsootr/blob/main/README.md), and is kept until two releases were built without it. The language is defined in the [language reference](https://github.com/tsootr/reference/blob/main/README.md), and the compiler's design is described in [docs/internals/specs/](docs/internals/specs/README.md), starting with the [compiler architecture](docs/internals/specs/compiler-architecture.md). The order of work is the [development plan](docs/internals/specs/development-plan.md).
+The Tsootr compiler and tools, written in Rust. This compiler builds the first compiler that is [written in Tsootr](https://github.com/tsootr/lang/blob/main/README.md), and is kept until two releases were built without it. The language is defined in the [language reference](https://github.com/tsootr/reference/blob/main/README.md), and the compiler's design is described in [docs/internals/specs/](docs/internals/specs/README.md), starting with the [compiler architecture](docs/internals/specs/compiler-architecture.md). The order of work is the [development plan](docs/internals/specs/development-plan.md).
 
 ## Building and testing
 
