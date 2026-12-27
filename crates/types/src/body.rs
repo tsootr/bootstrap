@@ -50,6 +50,21 @@ impl Query for BodyFacts {
     }
 }
 
+/// Query: whether the bodies of a file have no error. A body with one is
+/// lowered as well, for what can still be reported, but not always right.
+#[derive(Debug)]
+pub struct BodiesHold;
+impl Query for BodiesHold {
+    type Key = FileId;
+    type Value = bool;
+    const NAME: &'static str = "bodies_hold";
+
+    fn execute(db: &Db, file: &FileId) -> Self::Value {
+        let found = db.get::<CheckFile>(file);
+        !found.diagnostics.iter().any(Diagnostic::is_error)
+    }
+}
+
 /// The file whose bodies are checked.
 pub(crate) struct Ctx<'a> {
     pub(crate) db: &'a Db,
@@ -750,7 +765,9 @@ impl Query for ConstTy {
             pool.variables(ty, &mut open);
             open.is_empty().then_some(ty)
         });
-        found.flatten().unwrap_or(Ty::ERROR)
+        // Nothing here depends on type parameters, so every length has a value.
+        let found = crate::later::settle(db, found.flatten().unwrap_or(Ty::ERROR));
+        crate::ty::pool(db).map_later(found, &mut |t| crate::later::computed(db, t))
     }
 }
 

@@ -1,0 +1,23 @@
+# Mistakes of the compiler
+
+A corrected mistake gets a test. That test finds the same mistake again, but not the next one of its kind. So this page asks one more question about each mistake: **which check should have found it earlier?**
+
+A row is finished when its last column names a new check, a new kind of test, or the reason why neither is worth its cost. Before that, similar places in the compiler are tried as well.
+
+The page starts on 27 December 2026. Earlier mistakes are in the history of the repository, and those that the emulators showed are in [What the emulator showed](plans/emulator-findings.md).
+
+| | Mistake | Stage | Found by | Should have been found by | What changed |
+|---|---|---|---|---|---|
+| 1 | A function that fails with `A, B`, used as a `fn(…) fails Error, A`, passed on a wrong error value | lowering to SIR | random programs | the check of SIR, which recognised it but ran only in some tests | A debug build of the compiler always checks SIR and LIR. The check also refuses a set of errors inside a `dyn` |
+| 2 | `f(comptime comptime 6 - 2)` stopped the compiler when `f` uses the number as a length | types | random programs | a test with `comptime` inside `comptime` | A test of the rule. Lengths, defaults, lists and negative numbers were tried: all right |
+| 3 | `x is some((a, a))` was accepted outside a condition | types | random programs | the tests of the rule, which had `match`, `for` and closures but no `is` | One test goes through 19 forms that declare names. Only those with an `is` outside a condition were wrong |
+| 4 | In `p?.add([n(3)][0])`, the path for `none` destroyed a temporary value that only the other path makes | lowering to SIR | random programs | the check of SIR, as for 1 | As for 1, and a program with a temporary value in each form that may skip a part of itself. The other forms were right |
+| 5 | A failed `require` was a call that gives `()`, although it never returns. No test showed a wrong behaviour | lowering to SIR | the check of SIR, on the first day it always ran | the same check: no test ran it on code in a `test` | As for 1 |
+| 6 | The check of SIR refused `p.d + p.d` when `p.d` has an associated type that a bound says is `Int` | check of SIR | as for 5 | the same check, as for 5 | The check treats such a type here as everywhere else: it doesn't compare it |
+| 7 | The type of `val A = [0; comptime 3 - 1]` kept a length without a value. `{A:?}` showed an internal form, and the program couldn't be compiled | types | the search for places similar to 2 | the tests of lengths, which had `comptime` only inside functions | A test of the rule with constants of several types |
+| 8 | `return;` in a `subscript` that lends an `Option` returned `some(())` instead of `()`. No test showed a wrong behaviour | lowering to SIR | random programs, through the check that now always runs | the same check: no program had such a `return` | A program with it. `try` on an `Option` in a `subscript` was tried as well: right |
+
+## What the table shows
+
+- **Four of the eight were wrong SIR** (1, 4, 5, 8), and one was a mistake of the check itself (6). The check existed, but ran in too few places.
+- **Three were gaps in tests** (2, 3, 7) that had one form of a rule and not the others. When a rule holds for several forms, its test goes through all of them.

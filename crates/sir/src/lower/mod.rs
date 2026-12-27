@@ -412,15 +412,13 @@ impl<'a, 't> Lowerer<'a, 't> {
     fn fn_body(&mut self, node: Node<'t>) {
         let block = child(node, K::BLOCK);
         let expr = child(node, K::FN_BODY).and_then(|b| exprs(b).first().copied());
-        let ret = match node.kind() {
-            K::SUBSCRIPT_DECL => {
-                pat::lent_names(node, &mut self.lent);
-                Ty::UNIT
-            }
-            _ => self.ret,
-        };
+        if node.kind() == K::SUBSCRIPT_DECL {
+            pat::lent_names(node, &mut self.lent);
+            // It lends its result with `yield`, and returns nothing.
+            self.ret = Ty::UNIT;
+        }
         if let Some(e) = block.or(expr) {
-            let v = self.expr(e, ret);
+            let v = self.expr(e, self.ret);
             self.return_value(v);
         }
     }

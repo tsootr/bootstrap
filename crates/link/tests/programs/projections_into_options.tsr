@@ -92,8 +92,24 @@ fn copy_first(mut t: Table2) -> () {
 }
 struct Table2 { items: List<Option<Int>> }
 impl Table2 { subscript(self, i: Int) -> Option<Int> { val s = "s{i}"; yield self.items[i]; if s.is_empty() { panic("s"); } } }
+/// Leaves after it has lent an `Option`: it returns nothing, not `some(())`.
+struct Early { items: List<Option<Int>>, last: Option<Result<Int, Str>> }
+impl Early {
+    subscript(self, i: Int) -> Option<Int> {
+        yield self.items[i];
+        if i == 0 { return; }
+        if i > 5 { panic("late"); }
+    }
+    subscript(self, i: Int, j: Int) -> Option<Result<Int, Str>> { yield self.last; return; }
+}
 
 fn main() -> () {
+    mut early = Early { items: [some(1), none], last: some(ok(1)) };
+    early[0] = none;
+    early[1] = some(2);
+    early[0, 0] = some(err("x"));
+    println("{early.items} {early[0, 0]:?}");
+
     mut s = Slot { value: some("a"), count: some(5) };
     s[true, 0].push_str("bc");
     println(s[true, 0]);

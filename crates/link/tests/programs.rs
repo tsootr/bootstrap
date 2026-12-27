@@ -1567,10 +1567,12 @@ fn main() -> () {
     for i in 0..5000 { _ = m.remove(i * 2); }
     for i in 0..5000 { _ = m.remove(i); }
     println("{m.len()}");
-    println("{start.elapsed() < 5s}");
+    println("{start.elapsed() < LIMIT}");
 }
 "#;
-    let p = Loaded::new(text);
+    // With the checks of system code it takes longer, with copies too.
+    let limit = if sys_check() { "20s" } else { "5s" };
+    let p = Loaded::new(&text.replace("LIMIT", limit));
     p.compile().unwrap();
     let expected = "800000 800000 800000 800000\n2500\ntrue\n";
     assert_eq!(p.execute(|_| {}), (0, String::new(), expected.into()));

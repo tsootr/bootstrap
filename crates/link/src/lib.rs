@@ -35,7 +35,22 @@ pub enum Failed {
 /// The LIR of the program that starts with `main`.
 pub fn lir_of(m: &mut Machine<'_>, main: &FnRef) -> Result<lir::Program, Failed> {
     let p = mono::collect(m, main).map_err(Failed::Fault)?;
-    lir::lower(m, &p).map_err(Failed::Refused)
+    lower(m, &p)
+}
+
+fn lower(m: &mut Machine<'_>, p: &mono::Program) -> Result<lir::Program, Failed> {
+    let lir = lir::lower(m, p).map_err(Failed::Refused)?;
+    must_be_right(&lir);
+    Ok(lir)
+}
+
+/// Stops a debug build of the compiler when the stage before made wrong LIR.
+fn must_be_right(lir: &lir::Program) {
+    if cfg!(debug_assertions)
+        && let Some(e) = lir::verify(lir).first()
+    {
+        panic!("a mistake in the compiler: wrong LIR: {e}");
+    }
 }
 
 /// Whether a package may declare C functions.
@@ -83,7 +98,7 @@ pub fn lir_if_needed(m: &mut Machine<'_>, main: &FnRef) -> Option<Result<lir::Pr
     }
     match mono::collect(m, main) {
         Ok(p) if p.c_fns.is_empty() && !calls_system(m.db, &p) && !has_overlay(m.db, &p) => None,
-        Ok(p) => Some(lir::lower(m, &p).map_err(Failed::Refused)),
+        Ok(p) => Some(lower(m, &p)),
         Err(f) => Some(Err(Failed::Fault(f))),
     }
 }
@@ -116,5 +131,26 @@ pub fn file_of(m: &mut Machine<'_>, lir: lir::Program, emit: Emit, strip: bool) 
     match emit {
         Emit::Executable => with_debug(&code, &debug),
         Emit::Object => object(&code, &debug),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    #[cfg_attr(not(debug_assertions), ignore = "only debug builds check")]
+    #[should_panic(expected = "a mistake in the compiler: wrong LIR: ")]
+    fn wrong_lir() {
+        let mut p = lir::Program::default();
+        let mut f = lir::Func::default();
+        let v = f.vals.push(lir::Kind::I64);
+        f.blocks.push(lir::Block {
+            term: Some(lir::Term::Return(Some(v))),
+            ..Default::default()
+        });
+        f.result = Some(lir::Kind::I64);
+        p.funcs.push(f);
+        must_be_right(&p);
     }
 }

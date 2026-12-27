@@ -347,7 +347,7 @@ A program that doesn't panic pays for this only with the size of the table and o
 
 ## The checker
 
-`lir::verify` checks that each value is defined before it is used, on every path, that kinds fit, and that jumps give each block its parameters. What it reports is a mistake in the compiler. Tests run it on every function.
+`lir::verify` checks that each value is defined before it is used, on every path, that kinds fit, and that jumps give each block its parameters. What it reports is a mistake in the compiler. A debug build of the compiler runs it on every program before it makes machine code, and stops at the first mistake. A release build doesn't.
 
 ## Not represented yet
 

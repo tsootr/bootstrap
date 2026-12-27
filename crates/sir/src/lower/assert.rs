@@ -218,8 +218,14 @@ impl<'t> Lowerer<'_, 't> {
     /// Records that the assertion `n` doesn't hold.
     fn fails(&mut self, n: Node<'t>, stops: bool) {
         self.at(n);
-        let name = if stops { "check_stops" } else { "check_fails" };
-        self.prelude_call(name, &[], Vec::new(), Ty::UNIT);
+        let (name, result) = match stops {
+            true => ("check_stops", Ty::NEVER),
+            false => ("check_fails", Ty::UNIT),
+        };
+        self.prelude_call(name, &[], Vec::new(), result);
+        if stops {
+            self.b.end(Term::Unreachable);
+        }
     }
 
     /// `expect_err(e, p)` and `expect_match(e, p)`.

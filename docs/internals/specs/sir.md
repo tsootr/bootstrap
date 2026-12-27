@@ -228,9 +228,11 @@ The interpreter (the crate `comptime`) runs owned SIR. What an instruction means
 
 ## The checker
 
-`sir::verify` checks a function against these rules: everything a function names exists, types and conventions fit, instructions belong to the stage, and the rules for values and locals hold on every path. Every pass that makes or changes SIR is tested with it. What it reports is a mistake in the compiler, not in the program being compiled.
+`sir::verify` checks a function against these rules: everything a function names exists, types and conventions fit, instructions belong to the stage, and the rules for values and locals hold on every path. What it reports is a mistake in the compiler, not in the program being compiled.
 
 It is not the ownership check. In the owned stage it follows each local and the parts moved out of it, and accepts one that holds a value on some paths only, which the ownership pass handles with a flag. It doesn't look for overlapping accesses.
+
+A debug build of the compiler checks every body of a program twice, before and after the ownership pass, and stops at the first mistake: `a mistake in the compiler: wrong SIR of …`. A release build doesn't. Two kinds of bodies are left out: those with a type error, whose SIR is made only to find more errors, and those of the standard library, which tests check. [Mistakes of the compiler](../compiler-mistakes.md) says what this check found.
 
 ## Not represented yet
 

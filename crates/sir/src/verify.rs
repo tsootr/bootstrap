@@ -445,7 +445,7 @@ impl Verifier<'_> {
                     UnOp::Not => s == Some(Scalar::Bool),
                     UnOp::BitNot => s.is_some_and(Scalar::is_integer),
                 };
-                if !ok && ty != Ty::ERROR {
+                if !ok && !is_open(&self.pool, ty) {
                     let ty = self.show(ty);
                     self.err(format!("the operator doesn't apply to {ty}"));
                 }
@@ -475,7 +475,7 @@ impl Verifier<'_> {
                             || s == Scalar::Duration && matches!(o, BinOp::Add | BinOp::Sub)
                     })
                 };
-                if !ok && ta != Ty::ERROR {
+                if !ok && !is_open(&self.pool, ta) {
                     let ty = self.show(ta);
                     self.err(format!("the operator doesn't apply to {ty}"));
                 }
@@ -609,7 +609,11 @@ impl Verifier<'_> {
                     self.err(format!("{a} isn't part of the error set {b}"));
                 }
             }
-            Op::MakeDyn(_) => {
+            Op::MakeDyn(v) => {
+                // Each error of a set goes into a `dyn` on its own.
+                if let TyKind::ErrorSet(_) = self.pool.kind(self.vty(*v)) {
+                    self.err("a `dyn` can't hold a set of errors");
+                }
                 if !matches!(self.pool.kind(result), TyKind::Dyn(_) | TyKind::Error) {
                     let ty = self.show(result);
                     self.err(format!("{ty} isn't a `dyn` type"));

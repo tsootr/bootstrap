@@ -231,6 +231,41 @@ fn wrong(ys: List<Int>) -> () {
     "struct P {\n    x: Int,\n    y: Str,\n}\n\nimpl P {\n    fn new() -> Self => Self { x: \"1\", z: 2 }\n}\n",
 ];
 
+/// Every form that declares names refuses the same name twice.
+#[test]
+fn a_name_twice() {
+    let forms = [
+        "fn f(a: Int, a: Int) -> Int => a;",
+        "fn f(p: (Int, Int)) -> Int { val (a, a) = p; a }",
+        "fn f(p: (Int, Int)) -> Int => match p { (a, a) => a };",
+        "fn f(p: (Int, Int)) -> Int => match p { a @ (a, _) => 1 };",
+        "fn f(q: Q) -> Int { val Q { a: n, b: n } = q; n }",
+        "fn f(e: E) -> Int => match e { .A(n, n) => n, _ => 0 };",
+        "fn f() -> Int => g() catch { .X(n, n) => n };",
+        "fn f(ps: List<(Int, Int)>) -> () { for (a, a) in ps { } }",
+        "fn f() -> Int { val g = fn(a: Int, a: Int) => a; g(1, 2) }",
+        "fn f(ps: List<(Int, Int)>) -> List<Int> => ps.map(fn((a, a)) => a);",
+        "fn f(p: (Int, Int)) -> Int { if p is (a, a) { 1 } else { 2 } }",
+        "fn f(p: (Int, Int)) -> () { while p is (a, a) { } }",
+        "fn f(p: (Int, Int)) -> Int => match 1 { 1 if p is (a, a) => 1, _ => 2 };",
+        "fn f(p: (Int, Int)) -> Bool => p is (a, a);",
+        "fn f(p: (Int, Int)) -> Bool => !(p is (a, a));",
+        "fn f(p: (Int, Int)) -> Bool => p is (a, a) || true;",
+        "fn f(p: (Int, Int)) -> Bool => p is (a, _) && p is (a, _);",
+        "fn f(p: (Int, Int)) -> () { h(p is (a, a)); }",
+        "test \"t\" { assert((1, 2) is (a, a)); }",
+    ];
+    for form in forms {
+        let found = check(&format!(
+            "struct Q {{ a: Int, b: Int }}\nenum E {{ A(x: Int, y: Int), B }}\n\
+             @derive(Error, Debug) enum Bad {{ @{{ msg: \"x\" }} X(a: Int, b: Int) }}\n\
+             fn g() -> Int fails Bad => 1;\nfn h(b: Bool) -> () {{}}\n{form}\n"
+        ));
+        let errors = found.matches("error[").count();
+        assert!(errors == 1 && found.contains("E0123"), "{form}\n{found}");
+    }
+}
+
 #[test]
 fn body_errors() {
     let mut out = String::new();

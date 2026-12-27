@@ -58,7 +58,8 @@ pub mod uses;
 pub mod written;
 
 pub use body::{
-    BodyFacts, CheckDiagnostics, CheckFile, ConstTy, PackageCheck, check_length, check_one,
+    BodiesHold, BodyFacts, CheckDiagnostics, CheckFile, ConstTy, PackageCheck, check_length,
+    check_one,
 };
 pub use builtins::BuiltinChecks;
 pub use check::BodyResult;

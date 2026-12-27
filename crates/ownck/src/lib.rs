@@ -85,14 +85,26 @@ impl Query for OwnFile {
         let raw = sir::lower_file(db, *file);
         let mut found = Vec::new();
         cycles::check(db, &raw, &mut found);
-        let mut owned = own_bodies(db, *file, raw);
+        // Tests check the bodies of the standard library; doing it here again
+        // would only take time.
+        let owner = types::Lower::new(db, *file).scope.owner;
+        let right = cfg!(debug_assertions)
+            && !matches!(owner, Some(o) if o.pkg == Pkg::Std)
+            && db.get::<types::BodiesHold>(file);
+        let mut owned = own_all(db, *file, raw, right);
         owned.diagnostics.append(&mut found);
         Rc::new(owned)
     }
 }
 
-/// The ownership pass over raw bodies of a file.
+/// The ownership pass over raw bodies of a file. The type checker found no
+/// error in them.
 pub fn own_bodies(db: &Db, file: FileId, raw: Vec<(FnRef, Lowered)>) -> Owned {
+    own_all(db, file, raw, true)
+}
+
+/// With `right`, the bodies have no type error, so their SIR must be right.
+fn own_all(db: &Db, file: FileId, raw: Vec<(FnRef, Lowered)>, right: bool) -> Owned {
     let mut report = Report::new(file);
     // Most functions have no bounds, and share what is found out.
     let shared = Kinds::new(db, Vec::new());
@@ -108,6 +120,9 @@ pub fn own_bodies(db: &Db, file: FileId, raw: Vec<(FnRef, Lowered)>) -> Owned {
             sir::lints::check(db, f, p.parse.root(), &mut report.found);
         }
         let body = body.map(|mut f| {
+            if right {
+                must_be_right(db, &f, "before the ownership pass");
+            }
             // What checks a contract around a function isn't the function.
             if let Some(at) = f.tailrec.filter(|_| f.id == id && f.stage == Stage::Raw)
                 && !matches!(
@@ -125,12 +140,29 @@ pub fn own_bodies(db: &Db, file: FileId, raw: Vec<(FnRef, Lowered)>) -> Owned {
             true => own(&shared, f, &[], &mut report),
             false => own(&Kinds::new(db, f.bounds.clone()), f, &[], &mut report),
         });
+        if let Ok(f) = &body
+            && right
+            && f.stage == Stage::Owned
+        {
+            must_be_right(db, f, "after the ownership pass");
+        }
         (id, body.map(Rc::new))
     });
     let bodies = bodies.collect();
     Owned {
         bodies,
         diagnostics: report.found,
+    }
+}
+
+/// Stops a debug build of the compiler when the stage before made wrong SIR.
+/// Without this, the program would go wrong later, or only look right.
+fn must_be_right(db: &Db, f: &Function, when: &str) {
+    if cfg!(debug_assertions)
+        && let Some(e) = sir::verify(db, f).first()
+    {
+        let name = sir::print::fn_name(db, &f.id, Pkg::Local(0));
+        panic!("a mistake in the compiler: wrong SIR of `{name}` {when}: {e}");
     }
 }
 
@@ -148,7 +180,10 @@ pub fn own_generated(db: &Db, f: Function) -> Result<Function, String> {
     match (out, report.found.first()) {
         (_, Some(d)) => Err(d.message.clone()),
         (Err(u), _) => Err(u.what),
-        (Ok(f), None) => Ok(f),
+        (Ok(f), None) => {
+            must_be_right(db, &f, "after the ownership pass");
+            Ok(f)
+        }
     }
 }
 
@@ -230,4 +265,50 @@ pub fn std_errors(db: &Db) -> Vec<Diagnostic> {
         out.retain(Diagnostic::is_error);
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use base::source::SourceMap;
+
+    /// A function in both stages, and the package it is in.
+    fn sample() -> (Db, FileId, FnRef, Function, Function) {
+        let name = format!("tsootr-wrong-{}", std::process::id());
+        let dir = std::env::temp_dir().join(format!("{name}-{:?}", std::thread::current().id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("m.tsr");
+        std::fs::write(&path, "fn next(n: Int) -> Int => n + 1;\n").unwrap();
+        let std = base::folders::repo().join("std");
+        let std = resolve::loader::StdSource::Dir(&std);
+        let (mut db, mut sources) = (Db::new(), SourceMap::new());
+        resolve::loader::load_file(&mut db, &mut sources, &path, std, &dir).unwrap();
+        std::fs::remove_dir_all(&dir).unwrap();
+        let file = db.get::<Modules>(&Pkg::Local(0)).modules[0].files[0];
+        let (id, raw) = sir::lower_file(&db, file).remove(0);
+        let owned = db.get::<OwnFile>(&file).bodies[0].1.clone().unwrap();
+        (db, file, id, raw.unwrap(), Rc::unwrap_or_clone(owned))
+    }
+
+    /// Leaves out what the first block computes, but not its end.
+    fn broken(mut f: Function) -> Function {
+        f.blocks.iter_mut().next().unwrap().insts.clear();
+        f
+    }
+
+    #[test]
+    #[cfg_attr(not(debug_assertions), ignore = "only debug builds check")]
+    #[should_panic(expected = "wrong SIR of `~.next` before the ownership pass")]
+    fn wrong_before() {
+        let (db, file, id, raw, _) = sample();
+        own_bodies(&db, file, vec![(id, Ok(broken(raw)))]);
+    }
+
+    #[test]
+    #[cfg_attr(not(debug_assertions), ignore = "only debug builds check")]
+    #[should_panic(expected = "wrong SIR of `~.next` after the ownership pass")]
+    fn wrong_after() {
+        let (db, _, _, _, owned) = sample();
+        must_be_right(&db, &broken(owned), "after the ownership pass");
+    }
 }
