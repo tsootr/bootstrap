@@ -1,0 +1,59 @@
+error[E1302]: `read_control` can't use the register 1: it takes 0, 2, 3, 4 and 8
+  --> src/main.tsr:6:13
+   |
+ 6 |         _ = sys.read_control(1);
+   |             ^^^^^^^^^^^^^^^^^^^
+
+error[E1302]: `write_control` can't use the register 2: it takes 0, 3, 4 and 8
+  --> src/main.tsr:7:9
+   |
+ 7 |         sys.write_control(2, 0);
+   |         ^^^^^^^^^^^^^^^^^^^^^^^
+
+2 errors
+error[E1901]: `interrupts_on` is `@system`: only a `@system` block can use it
+  --> src/main.tsr:2:22
+   |
+ 2 | fn main() -> Never { sys.interrupts_on(); sys.halt() }
+   |                      ^^^^^^^^^^^^^^^^^
+   = help: write `@system { … }` around the call, below a comment that begins with `Safety:` and says why it is right
+
+1 error
+error[E0604]: `Bool` doesn't implement `PortValue`
+  --> src/main.tsr:4:15
+   |
+ 4 |     @system { sys.port_write<Bool>(1, sys.port_read<UInt>(1) == 0); }
+   |               ^^^^^^^^^^^^^^^^^^^^
+   = note: `port_write` requires `T: PortValue`
+
+error[E0604]: `UInt` doesn't implement `PortValue`
+  --> src/main.tsr:4:39
+   |
+ 4 |     @system { sys.port_write<Bool>(1, sys.port_read<UInt>(1) == 0); }
+   |                                       ^^^^^^^^^^^^^^^^^^^
+   = note: `port_read` requires `T: PortValue`
+
+2 errors
+true true
+error[E1906]: in a program with an operating system, no interrupt enters a function
+  --> src/main.tsr:10:9
+   |
+10 |     _ = sys.interrupt_entry(on_tick);
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   = help: build it with `--target none-x64`
+
+error[E1906]: a program with an operating system can't use this instruction of the processor
+  --> src/main.tsr:12:30
+   |
+12 |     if sys.cpuid(0).a == 0 { sys.halt(); }
+   |                              ^^^^^^^^^^
+   = help: build it with `--target none-x64`
+
+error[E1906]: a program with an operating system can't use this instruction of the processor
+  --> src/main.tsr:7:25
+   |
+ 7 | fn unused() -> () { _ = sys.interrupts_off(); }
+   |                         ^^^^^^^^^^^^^^^^^^^^
+   = help: build it with `--target none-x64`
+
+3 errors

@@ -61,6 +61,7 @@ fn symbol(p: &Program, s: Symbol) -> String {
         Symbol::CThread => "c_thread".into(),
         Symbol::Signal => "signal".into(),
         Symbol::Halt => "halt".into(),
+        Symbol::Interrupt(f, _) => format!("interrupt {}", p.funcs[f].name),
         Symbol::Names => "names".into(),
         Symbol::Import(n) => format!("import {}", p.imports[n as usize]),
     }
@@ -126,6 +127,10 @@ fn inst(p: &Program, f: &Func, i: &Inst) -> String {
             format!("compare.swap {}, {}, {}", addr(*at), addr(*a), addr(*b))
         }
         Inst::Fence => "fence".into(),
+        Inst::Special(what, _, args) => {
+            let what = format!("{what:?}").to_lowercase();
+            format!("special {what}({})", vals(args))
+        }
         Inst::Frame(_) => "frame".into(),
         Inst::Syscall(_, n, args) => format!("syscall {n}({})", vals(args)),
     };

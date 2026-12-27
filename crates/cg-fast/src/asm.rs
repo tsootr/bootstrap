@@ -397,6 +397,112 @@ impl Asm {
         self.code.extend([0xf3, 0xa4]);
     }
 
+    // ---- What a process can't do ------------------------------------------------
+
+    /// Reads `size` bytes into `rax` from the port in `dx`, or writes them.
+    pub fn port(&mut self, write: bool, size: u32) {
+        if size == 2 {
+            self.code.push(0x66);
+        }
+        self.code.push(0xec | (write as u8) << 1 | (size > 1) as u8);
+    }
+
+    /// Copies a control register to `rax`, or `rax` to it.
+    pub fn control(&mut self, write: bool, n: u8) {
+        let code = [0x0f, 0x20 | (write as u8) << 1];
+        self.op(None, 4, false, &code, n, Rm::Reg(RAX.0));
+    }
+
+    /// `rax` becomes the register whose number is in `ecx`.
+    pub fn read_msr(&mut self) {
+        // rdmsr; shl rdx, 32; or rax, rdx
+        self.code.extend([0x0f, 0x32, 0x48, 0xc1, 0xe2, 32]);
+        self.alu(Alu::Or, 8, RAX, RDX);
+    }
+
+    pub fn write_msr(&mut self) {
+        // shr rdx, 32; wrmsr
+        self.mov(RDX, RAX);
+        self.code.extend([0x48, 0xc1, 0xea, 32, 0x0f, 0x30]);
+    }
+
+    pub fn cpuid(&mut self) {
+        self.code.extend([0x0f, 0xa2]);
+    }
+
+    /// Loads the table of segments, or that of interrupts.
+    pub fn load_table(&mut self, interrupts: bool, from: Mem) {
+        let reg = 2 | interrupts as u8;
+        self.op(None, 4, false, &[0x0f, 0x01], reg, Rm::Mem(from));
+    }
+
+    /// `cs` becomes `code`; `ds`, `es` and `ss` become `data`. Changes `rax`.
+    pub fn load_segments(&mut self, code: Reg, data: Reg) {
+        for segment in [3, 0, 2] {
+            self.op(None, 4, false, &[0x8e], segment, Rm::Reg(data.0));
+        }
+        // Only a far return can change `cs`: it takes the address behind
+        // itself and the segment from the stack.
+        self.push(code);
+        let at = self.lea_far(RAX);
+        self.push(RAX);
+        self.code.extend([0x48, 0xcb]);
+        let distance = (self.code.len() - at - 4) as i32;
+        self.code[at..at + 4].copy_from_slice(&distance.to_le_bytes());
+    }
+
+    pub fn load_task(&mut self, r: Reg) {
+        self.op(None, 4, false, &[0x0f, 0x00], 3, Rm::Reg(r.0));
+    }
+
+    pub fn forget_page(&mut self, at: Mem) {
+        self.op(None, 4, false, &[0x0f, 0x01], 7, Rm::Mem(at));
+    }
+
+    /// `rax` becomes 1 if interrupts were on, or else 0.
+    pub fn interrupts_off(&mut self) {
+        // pushfq; pop rax; cli; shr eax, 9; and eax, 1
+        self.code
+            .extend([0x9c, 0x58, 0xfa, 0xc1, 0xe8, 9, 0x83, 0xe0, 1]);
+    }
+
+    pub fn interrupts_on(&mut self) {
+        self.code.push(0xfb);
+    }
+
+    /// Pushes eight bytes that are 0.
+    pub fn push_zero(&mut self) {
+        self.code.extend([0x6a, 0]);
+    }
+
+    /// Copies go upwards from here on, as compiled code expects.
+    pub fn copy_upwards(&mut self) {
+        self.code.push(0xfc);
+    }
+
+    /// Reads or writes a whole register for floats.
+    pub fn whole_float(&mut self, write: bool, r: Xmm, m: Mem) {
+        self.op(None, 4, false, &[0x0f, 0x10 | write as u8], r.0, Rm::Mem(m));
+    }
+
+    /// Reads or writes the register that says how floats are rounded.
+    pub fn float_rules(&mut self, write: bool, m: Mem) {
+        self.op(None, 4, false, &[0x0f, 0xae], 2 | write as u8, Rm::Mem(m));
+    }
+
+    /// Goes back from an interrupt, with `rbp` as at the start of the frame
+    /// and an error code above it.
+    pub fn end_interrupt(&mut self) {
+        self.code.push(0xc9);
+        self.add_imm(RSP, 8);
+        self.code.extend([0x48, 0xcf]);
+    }
+
+    /// Stops the processor until an interrupt comes.
+    pub fn halt(&mut self) {
+        self.code.push(0xf4);
+    }
+
     // ---- Floats ---------------------------------------------------------------
 
     fn scalar(size: u32) -> Option<u8> {

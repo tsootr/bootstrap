@@ -11,7 +11,7 @@ use base::idx::Idx;
 use base::source::Span;
 use comptime::Machine;
 use db::Db;
-use lir::{Callee, FuncId, Inst, Program, Symbol};
+use lir::{Callee, FuncId, Inst, Program, Special, Symbol};
 use resolve::manifest::Image;
 use resolve::{PackageManifest, Pkg};
 use sir::FnRef;
@@ -100,7 +100,9 @@ impl Reached {
                 while let Some(s) = symbols.pop() {
                     match s {
                         Symbol::Func(f) if is_list(p, id, f) => {}
-                        Symbol::Func(f) => work.push_back((f, Some((id, span)))),
+                        Symbol::Func(f) | Symbol::Interrupt(f, _) => {
+                            work.push_back((f, Some((id, span))));
+                        }
                         Symbol::Data(d) if !std::mem::replace(&mut seen[d.index()], true) => {
                             symbols.extend(p.data[d].refs.iter().map(|r| r.1));
                         }
@@ -290,6 +292,34 @@ pub fn check(m: &Machine<'_>, mono: &mono::Program, p: &Program) -> Vec<Diagnost
         }
         out.push(d);
     }
+    // Without memory, an allocation is an error everywhere.
+    let mut entered: Vec<FuncId> = Vec::new();
+    for id in all.all.iter().filter(|_| has_pages) {
+        for (i, _) in insts(&p.funcs[*id]) {
+            if let Inst::Symbol(_, Symbol::Interrupt(f, _)) = i
+                && !entered.contains(f)
+            {
+                entered.push(*f);
+            }
+        }
+    }
+    for f in entered {
+        let r = Reached::new(p, [f], shows);
+        let allocates = |f: &&FuncId| p.funcs[**f].name == "std/runtime.allocate";
+        let Some(found) = r.all.iter().find(allocates) else {
+            continue;
+        };
+        let (at, _, calls) = explain(&r, *found);
+        let msg = format!(
+            "`{}` can't allocate, because an interrupt enters it",
+            name(f)
+        );
+        let mut d = Diagnostic::error(codes::E1908, at, msg);
+        if let Some(calls) = calls {
+            d = d.note(calls);
+        }
+        out.push(d);
+    }
     out
 }
 
@@ -308,6 +338,36 @@ pub fn start_value(db: &Db, p: &mono::Program) -> Vec<Diagnostic> {
                 let msg = "only a program without an operating system has a start value";
                 let help = format!("build it with `--target {NONE_X64}`");
                 out.push(Diagnostic::error(codes::E1906, i.span, msg).help(help));
+            }
+        }
+    }
+    out
+}
+
+/// `E1906`: the instructions that a system refuses, in a program that has one.
+pub fn instructions(mono: &mono::Program, p: &Program) -> Vec<Diagnostic> {
+    let mut out = Vec::new();
+    let main = mono.funcs[mono.main].code.f.span;
+    for f in p.funcs.iter() {
+        for (i, at) in insts(f) {
+            let refused = match i {
+                Inst::Special(what, ..) => *what != Special::Cpuid,
+                Inst::Symbol(_, s) => matches!(s, Symbol::Halt | Symbol::Interrupt(..)),
+                _ => false,
+            };
+            if refused {
+                let msg = match i {
+                    Inst::Symbol(_, Symbol::Interrupt(..)) => {
+                        "in a program with an operating system, no interrupt enters a function"
+                    }
+                    _ => {
+                        "a program with an operating system can't use this instruction of the \
+                         processor"
+                    }
+                };
+                let help = format!("build it with `--target {NONE_X64}`");
+                let at = at.or(f.span).unwrap_or(main);
+                out.push(Diagnostic::error(codes::E1906, at, msg).help(help));
             }
         }
     }

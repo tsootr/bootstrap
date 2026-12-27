@@ -98,6 +98,11 @@ pub(crate) fn permission(
             out.extend(supplied_by(file, node).map(|(_, at)| refused(at)));
         }
     }
+    if !allowed && root.text().contains("interrupt") {
+        for node in root.all_nodes().filter(|n| n.kind() == K::FN_DECL) {
+            out.extend(crate::interrupts::marked(file, node).map(refused));
+        }
+    }
     if !root.text().contains("system") {
         return;
     }
@@ -238,6 +243,7 @@ impl Query for SystemChecks {
                 for node in parsed.parse.root().all_nodes() {
                     mark(file, node, &mut out);
                     crate::supplies::misplaced(file, node, &mut out);
+                    crate::interrupts::misplaced(file, node, &mut out);
                 }
                 for node in parsed.parse.root().child_nodes() {
                     if let Some(name) = item_name(node)
@@ -251,6 +257,9 @@ impl Query for SystemChecks {
                         match (node.kind(), &db.get::<ItemSignature>(&item).kind) {
                             (K::FN_DECL, SigKind::Fn(sig)) => {
                                 signature(db, in_sys, sig, &mut out);
+                                if crate::interrupts::marked(file, node).is_some() {
+                                    crate::interrupts::check(db, sig, &mut out);
+                                }
                                 if let Some((Some(what), _)) = supplied_by(file, node) {
                                     crate::supplies::check(db, what, sig, &mut out);
                                 }

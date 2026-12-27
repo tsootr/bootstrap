@@ -705,6 +705,36 @@ impl Checker<'_> {
         }
     }
 
+    /// `E1908`: `sys.interrupt_entry` without the name of a function that an
+    /// interrupt can enter.
+    fn check_entry(&mut self, from: &FnFrom, args: Option<Node>, span: Span) {
+        if !crate::interrupts::is_entry(self.db, &from.func) {
+            return;
+        }
+        let Some((_, given)) = self.arg_nodes(args).first().copied() else {
+            return;
+        };
+        let named = matches!(given.kind(), K::NAME_REF | K::FIELD_EXPR);
+        let errors = self.diags.len();
+        let fits = named
+            && match self.resolve(given, None) {
+                Res::Fn { from, .. } => crate::interrupts::has_mark(self.db, &from.func),
+                Res::Silent => true,
+                _ => false,
+            };
+        // They were found with the argument already.
+        self.diags.truncate(errors);
+        if !fits {
+            let at = if given.text().is_empty() {
+                span
+            } else {
+                self.span(given)
+            };
+            let msg = "`interrupt_entry` takes the name of a function with `@interrupt`";
+            self.err(codes::E1908, at, msg);
+        }
+    }
+
     /// The type and the field of `sys.offset_of<T>("field")`.
     fn check_offset(
         &mut self,
@@ -2675,6 +2705,7 @@ impl Checker<'_> {
                 self.capturing = outer;
                 self.comptime_args(&sig, &map, args, span);
                 self.check_offset(&from, &map, args, span);
+                self.check_entry(&from, args, span);
                 if capture {
                     // The failures of the arguments become the `Result`.
                     self.take_raised(mark);

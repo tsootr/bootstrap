@@ -48,7 +48,11 @@ fn lower(m: &mut Machine<'_>, p: &mono::Program) -> Result<lir::Program, Failed>
     must_be_right(&lir);
     let errors = match m.bare {
         Some(_) => bare::check(m, p, &lir),
-        None => bare::start_value(m.db, p),
+        None => {
+            let mut all = bare::start_value(m.db, p);
+            all.extend(bare::instructions(p, &lir));
+            all
+        }
     };
     match errors.is_empty() {
         true => Ok(lir),

@@ -238,6 +238,9 @@ A program for `none-x64` has the same LIR, with these differences:
 5. The lines of a backtrace begin with two spaces, as in a report, because nothing copies them.
 6. A long chain of values is destroyed with a list on the heap in the lower half of the stack, not in its last 256 KB. The functions with `@supplies` never use such a list.
 7. `link` looks at all functions that the program can reach from its start, and reports what the target lacks.
+8. An instruction that a process can't use, such as `rdmsr`, is the LIR instruction `special`. Its operands go to the registers that the processor expects.
+9. `sys.interrupt_entry(f)` is the address of the code `{interrupt f}`, which the code generator writes once for each such function. It pushes 0 if the processor gave no error code, and then begins like every function: `push rbp`, `mov rbp, rsp`. It saves the ten registers and eight float registers that compiled code uses, and the rules for floats. It sets the limit of the stack to 0, calls `f`, puts everything back, and ends with `iretq`.
+10. In its frame, the error code is where another frame has the address to return to, and what the processor saved is above it. So a walk through the frames has to know such a frame: the table of calls marks the call of `f` as guarded, but without a cleanup block. No other call has this. A panic that gets there is reported at once, and the report goes on with the interrupted code, whose frame `rbp` had.
 
 ## Files
 

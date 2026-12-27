@@ -328,11 +328,12 @@ fn frames(code: &Code) -> Debug {
         out.position(".debug_frame", 0);
         out.address(Place::Text(f.start));
         out.u64(f.size as u64);
-        if FIRST.contains(&&*f.name) {
+        let interrupt = f.name.starts_with("{interrupt ");
+        if interrupt || FIRST.contains(&&*f.name) {
             // Nothing called it.
             out.bytes.extend([0x07, 16]);
         }
-        if f.name != "_start" {
+        if f.name != "_start" && !interrupt {
             // After `push rbp`, and after `mov rbp, rsp`.
             out.bytes.extend([0x41, 0x0e, 16, 0x80 | 6, 2]);
             out.bytes.extend([0x43, 0x0d, 6]);

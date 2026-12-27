@@ -122,7 +122,11 @@ This stage comes before the freeze, because it decides rules of the language tha
   - `map.iter()` copies once instead of twice.
   - `assert`, `todo` and `unreachable` with a message work without memory.
   - Left open: `list.iter()`, `map.keys()` and a loop over a set copy the items once. An iterator that borrows the list needs a decision about the language. `println` and `json.encode` of a number make one text each.
-- [ ] **B5 Processor instructions.** Ports, control registers, `rdmsr` and `wrmsr`, `cpuid`, `lgdt` and `lidt`, `invlpg`, `hlt`, `cli` and `sti`. Functions that an interrupt enters, which save every register, the ones for floats included. They don't rely on the stack check of tasks. (M)
+- [x] **B5 Processor instructions.** Ports, control registers, `rdmsr` and `wrmsr`, `cpuid`, `lgdt` and `lidt`, `invlpg`, `hlt`, `cli` and `sti`. Functions that an interrupt enters, which save every register, the ones for floats included. They don't rely on the stack check of tasks. (M)
+  - The rules are in [the system layer](https://github.com/tsootr/reference/blob/main/system-layer.md#instructions-of-the-processor), also those for [interrupts](https://github.com/tsootr/reference/blob/main/system-layer.md#interrupts). `load_segments` and `load_task` were added: without them, a new table of segments has no effect, and interrupts have no stacks of their own.
+  - `@interrupt` functions can't allocate. The check follows the calls, as for `@supplies`. B6 makes it available to every function.
+  - The tests put interrupts into a process with `gdb`, at 120 single instructions. A trial in QEMU ran the same with all rights: 2,000 interrupts of the timer during a computation changed no result, and a page fault was reported and skipped. B7 makes a test of it.
+  - Left open: a text with `{…}` in `panic` allocates, so an interrupt function shows numbers itself. `swapgs`, `sysret`, `rdtsc` and `pause` don't exist yet.
 - [ ] **B6 No hidden allocation.** An attribute for functions that must not allocate. If such a function can reach an allocation, the error shows the path of calls to it. The crate `mono` already follows these calls. (M)
 - [ ] **B7 The boot test.** A program that boots in an emulator, writes to the serial port and exits. (M)
 - [ ] **B8 Building blocks for a kernel.** Prototypes that hide system code behind ordinary functions, so that a kernel rarely needs marks: (L)

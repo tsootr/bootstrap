@@ -92,6 +92,11 @@ impl Verifier<'_> {
                         }
                         Callee::Addr(v) => k(*v) == Kind::I64,
                     },
+                    Inst::Special(what, r, args) => {
+                        r.is_some() == what.has_result()
+                            && args.len() == what.args()
+                            && !r.iter().chain(args).any(|v| k(*v).is_float())
+                    }
                     Inst::Syscall(r, _, args) => {
                         k(*r) == Kind::I64
                             && args.len() <= 6

@@ -11,7 +11,7 @@ use base::hash::FastSet;
 use base::idx::{Idx, IndexVec};
 use lir::{
     Addr, Bin, BlockId, Callee, Checked, Cmp, Conv, DataId, Func, FuncId, Inst, Kind, Origin,
-    SlotId, StaticId, Symbol, Term, Val,
+    SlotId, Special, StaticId, Symbol, Term, Val,
 };
 
 /// The registers that hold values. `rax`, `rbx`, `rcx`, `rdx`, `xmm0` and
@@ -365,6 +365,75 @@ pub fn signal() -> (Vec<u8>, Vec<usize>) {
 pub fn halt() -> (Vec<u8>, Vec<usize>) {
     // cli; hlt; and back to `hlt`.
     (vec![0xfa, 0xf4, 0xeb, 0xfd], Vec::new())
+}
+
+/// The code that the processor enters for an interrupt.
+pub struct Entry {
+    pub code: Vec<u8>,
+    /// Where the distance to the function belongs. The call ends behind it.
+    pub call: usize,
+    /// Where the distances to the limit of the stack belong.
+    pub limits: [usize; 2],
+}
+
+/// The registers that compiled code uses, besides `rsp` and `rbp`. `rax`
+/// comes back last.
+const USED: [Reg; 10] = [RAX, RCX, RDX, RBX, RSI, RDI, R8, R9, R10, R11];
+const USED_FLOATS: i32 = 8;
+
+/// The code that saves the registers for an interrupt, calls a function, and
+/// goes back. Its frame starts like every other one, but the error code is
+/// where another one has the address to return to, or 0 when there is none.
+/// The processor has put `sys.Interrupted` above it.
+pub fn interrupt(has_code: bool) -> Entry {
+    let mut asm = Asm::default();
+    if !has_code {
+        asm.push_zero();
+    }
+    asm.push(RBP);
+    asm.mov(RBP, RSP);
+    // The processor starts with a multiple of 16 and pushes five numbers. With
+    // the code, `rbp` and this, a call finds a multiple of 16 again.
+    asm.add_imm(RSP, -232);
+    let int = |n: usize| Mem(RBP, -8 * (n as i32 + 1));
+    let float = |n: i32| Mem(RBP, -80 - 16 * (n + 1));
+    let (limit, rules, usual) = (Mem(RBP, -216), Mem(RBP, -220), Mem(RBP, -224));
+    for (n, r) in USED.into_iter().enumerate() {
+        asm.store(8, int(n), r);
+    }
+    for n in 0..USED_FLOATS {
+        asm.whole_float(true, Xmm(n as u8), float(n));
+    }
+    asm.copy_upwards();
+    asm.float_rules(true, rules);
+    asm.imm(RAX, 0x1f80);
+    asm.store(4, usual, RAX);
+    asm.float_rules(false, usual);
+    // This may be another stack, so there is no limit until the end.
+    let first = asm.lea_far(RAX);
+    asm.load(8, RCX, Mem(RAX, 0));
+    asm.store(8, limit, RCX);
+    asm.imm(RCX, 0);
+    asm.store(8, Mem(RAX, 0), RCX);
+    asm.lea(ARGS[0], Mem(RBP, 16));
+    asm.load(8, ARGS[1], Mem(RBP, 8));
+    let call = asm.call();
+    let second = asm.lea_far(RAX);
+    asm.load(8, RCX, limit);
+    asm.store(8, Mem(RAX, 0), RCX);
+    asm.float_rules(false, rules);
+    for n in 0..USED_FLOATS {
+        asm.whole_float(false, Xmm(n as u8), float(n));
+    }
+    for (n, r) in USED.into_iter().enumerate().rev() {
+        asm.load(8, r, int(n));
+    }
+    asm.end_interrupt();
+    Entry {
+        code: asm.code,
+        call,
+        limits: [first, second],
+    }
 }
 
 /// Makes the memory at the address in `r` that of the thread. The system can't
@@ -1128,6 +1197,16 @@ impl Gen<'_> {
                 self.used(i);
             }
             Inst::Fence => self.asm.fence(),
+            Inst::Special(what, v, args) => {
+                self.leave_regs();
+                let size = v.map_or(0, |v| self.kind(v).size());
+                self.special(*what, size, args);
+                self.used(i);
+                let Some(v) = v else { return };
+                let r = self.new_int(*v);
+                self.asm.mov(r, RAX);
+                self.defined(*v);
+            }
             Inst::Syscall(v, n, args) => {
                 self.leave_regs();
                 for (a, r) in args.iter().zip(SYSCALL_ARGS) {
@@ -1143,6 +1222,57 @@ impl Gen<'_> {
             }
         }
         self.held.clear();
+    }
+
+    /// An instruction with its operands, which are in their homes. A result of
+    /// `size` bytes is in `rax`.
+    fn special(&mut self, what: Special, size: u32, args: &[Val]) {
+        let to: &[Reg] = match what {
+            Special::PortRead => &[RDX],
+            Special::PortWrite => &[RDX, RAX],
+            Special::ReadMsr => &[RCX],
+            Special::WriteMsr => &[RCX, RAX],
+            Special::Cpuid => &[RAX, RCX, RSI],
+            _ => &[RAX, RDX],
+        };
+        for (a, r) in args.iter().zip(to) {
+            let m = self.home(*a);
+            self.asm.load(8, *r, m);
+        }
+        match what {
+            Special::PortRead => self.asm.port(false, size),
+            Special::PortWrite => {
+                let size = self.kind(args[1]).size();
+                self.asm.port(true, size);
+            }
+            Special::ReadControl(n) => self.asm.control(false, n),
+            Special::WriteControl(n) => self.asm.control(true, n),
+            Special::ReadMsr => self.asm.read_msr(),
+            Special::WriteMsr => self.asm.write_msr(),
+            Special::Cpuid => {
+                self.asm.cpuid();
+                for (n, r) in [RAX, RBX, RCX, RDX].into_iter().enumerate() {
+                    self.asm.store(4, Mem(RSI, n as i32 * 4), r);
+                }
+            }
+            Special::LoadGdt | Special::LoadIdt => {
+                // The processor reads the last byte of the table, in 16 bits,
+                // and then its address.
+                self.asm.push(RAX);
+                self.asm.push(RDX);
+                self.asm.load_table(what == Special::LoadIdt, Mem(RSP, 6));
+                self.asm.add_imm(RSP, 16);
+            }
+            Special::LoadSegments => self.asm.load_segments(RAX, RDX),
+            Special::LoadTask => self.asm.load_task(RAX),
+            Special::ForgetPage => self.asm.forget_page(Mem(RAX, 0)),
+            Special::InterruptsOff => self.asm.interrupts_off(),
+            Special::InterruptsOn => self.asm.interrupts_on(),
+            Special::Wait => {
+                self.asm.interrupts_on();
+                self.asm.halt();
+            }
+        }
     }
 
     /// With one thread, each instruction is one step anyway.

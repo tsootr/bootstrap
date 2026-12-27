@@ -1,0 +1,35 @@
+== 0
+the same result
+the same limit
+no limit inside
+60 ticks
+60 codes
+--- panic
+panic: the end
+  at src/main.tsr:84:5 in `main`
+== 1
+--- fatal
+panic: a fault
+in two lines
+  at src/main.tsr:42:20 in `deeper`
+  at src/main.tsr:51:19 in `on_code`
+interrupted at 0x…
+  at src/main.tsr:70:26 in `watched`
+  at src/main.tsr:76:16 in `main`
+== 2
+--- fatal
+panic: contract violated: requires `n > 0` of `positive`
+  caller:   src/main.tsr:43:25  <- blamed
+  callee:   src/main.tsr:35:4
+  at src/main.tsr:43:25 in `deeper`
+  at src/main.tsr:51:19 in `on_code`
+interrupted at 0x…
+  at src/main.tsr:70:26 in `watched`
+  at src/main.tsr:76:16 in `main`
+== 3
+--- fatal
+panic: index 11 is out of bounds for length 3
+  at src/main.tsr:47:41 in `item`
+  at src/main.tsr:44:25 in `deeper`
+  at src/main.tsr:51:19 in `on_code`
+interrupted at 0x…

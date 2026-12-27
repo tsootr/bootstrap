@@ -898,6 +898,25 @@ fn wrong_value(db: &Db, func: &FnRef, targs: &[Ty]) -> Option<String> {
             format!("`static_of` can't align memory to {n}: it takes a power of two up to 4096")
         });
     }
+    if let "read_control" | "write_control" = &*i.name
+        && is_sys(db, i.pkg, i.module)
+    {
+        return match (&*i.name, pool(db).kind(*targs.last()?)) {
+            ("read_control", TyKind::Value(ConstVal::Int(0 | 2 | 3 | 4 | 8)))
+            | ("write_control", TyKind::Value(ConstVal::Int(0 | 3 | 4 | 8))) => None,
+            (name, TyKind::Value(ConstVal::Int(n))) => {
+                let of = if name == "read_control" {
+                    "0, 2, 3, 4 and 8"
+                } else {
+                    "0, 3, 4 and 8"
+                };
+                Some(format!(
+                    "`{name}` can't use the register {n}: it takes {of}"
+                ))
+            }
+            _ => None,
+        };
+    }
     let wrong: &[&str] = match &*i.name {
         "atomic_load" => &["Release", "AcquireRelease"],
         "atomic_store" => &["Acquire", "AcquireRelease"],

@@ -155,7 +155,9 @@ fn leave_out(p: &mut Program) -> Vec<bool> {
     let mut work: Vec<Symbol> = roots.map(Symbol::Func).collect();
     while let Some(s) = work.pop() {
         match s {
-            Symbol::Func(f) if !std::mem::replace(&mut used[f.index()], true) => {
+            Symbol::Func(f) | Symbol::Interrupt(f, _)
+                if !std::mem::replace(&mut used[f.index()], true) =>
+            {
                 for i in p.funcs[f].blocks.iter().flat_map(|b| &b.insts) {
                     match i {
                         Inst::Symbol(_, s) => work.push(*s),

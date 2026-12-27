@@ -1,0 +1,102 @@
+error[E1908]: no interrupt can enter `no_parameter`: it has other parameters or another result
+  --> src/main.tsr:4:4
+   |
+ 4 | fn no_parameter() -> () {}
+   |    ^^^^^^^^^^^^
+   = help: write `@interrupt fn on_event(at: sys.Interrupted) -> ()`, with `code: UInt` as a second parameter when the processor gives an error code
+
+error[E1908]: no interrupt can enter `changes`: it has other parameters or another result
+  --> src/main.tsr:6:4
+   |
+ 6 | fn changes(mut at: sys.Interrupted) -> () { at.address += 1; }
+   |    ^^^^^^^
+   = help: write `@interrupt fn on_event(at: sys.Interrupted) -> ()`, with `code: UInt` as a second parameter when the processor gives an error code
+
+error[E1908]: no interrupt can enter `small_code`: it has other parameters or another result
+  --> src/main.tsr:8:4
+   |
+ 8 | fn small_code(at: sys.Interrupted, code: UInt32) -> () { _ = (at.flags, code); }
+   |    ^^^^^^^^^^
+   = help: write `@interrupt fn on_event(at: sys.Interrupted) -> ()`, with `code: UInt` as a second parameter when the processor gives an error code
+
+error[E1908]: no interrupt can enter `gives`: it has other parameters or another result
+  --> src/main.tsr:10:4
+   |
+10 | fn gives(at: sys.Interrupted) -> UInt => at.flags;
+   |    ^^^^^
+   = help: write `@interrupt fn on_event(at: sys.Interrupted) -> ()`, with `code: UInt` as a second parameter when the processor gives an error code
+
+error[E1908]: no interrupt can enter `generic`: it has type parameters
+  --> src/main.tsr:12:4
+   |
+12 | fn generic<T>(at: sys.Interrupted) -> () { _ = at.flags; }
+   |    ^^^^^^^
+   = help: write `@interrupt fn on_event(at: sys.Interrupted) -> ()`, with `code: UInt` as a second parameter when the processor gives an error code
+
+error[E1908]: no interrupt can enter `fails_`: it has a `fails` clause
+  --> src/main.tsr:14:4
+   |
+14 | fn fails_(at: sys.Interrupted) -> () fails Broken { _ = at.flags; }
+   |    ^^^^^^
+   = help: write `@interrupt fn on_event(at: sys.Interrupted) -> ()`, with `code: UInt` as a second parameter when the processor gives an error code
+
+error[E1908]: no interrupt can enter `prints`: it has a `with` clause
+  --> src/main.tsr:16:4
+   |
+16 | fn prints(at: sys.Interrupted) -> () with Stdio { _ = at.flags; }
+   |    ^^^^^^
+   = help: write `@interrupt fn on_event(at: sys.Interrupted) -> ()`, with `code: UInt` as a second parameter when the processor gives an error code
+
+error[E1908]: an interrupt can only enter a function of a module
+  --> src/main.tsr:24:5
+   |
+24 |     @interrupt
+   |     ^^^^^^^^^^
+   = help: declare it outside of other blocks
+
+error[E1901]: `go_on_with` is `@system`: only a `@system` block can use it
+  --> src/main.tsr:32:8
+   |
+32 |     at.go_on_with(sys.Interrupted.example());
+   |        ^^^^^^^^^^
+   = help: write `@system { … }` around the call, below a comment that begins with `Safety:` and says why it is right
+
+error[E1908]: `interrupt_entry` takes the name of a function with `@interrupt`
+  --> src/main.tsr:37:29
+   |
+37 |     _ = sys.interrupt_entry(plain);
+   |                             ^^^^^
+
+error[E1908]: `interrupt_entry` takes the name of a function with `@interrupt`
+  --> src/main.tsr:38:29
+   |
+38 |     _ = sys.interrupt_entry(fn(at: sys.Interrupted) -> () { _ = at.flags; });
+   |                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[E1908]: `interrupt_entry` takes the name of a function with `@interrupt`
+  --> src/main.tsr:40:29
+   |
+40 |     _ = sys.interrupt_entry(f);
+   |                             ^
+
+12 errors
+error[E1908]: `on_tick` can't allocate, because an interrupt enters it
+  --> src/main.tsr:3:33
+   |
+ 3 | fn note(n: UInt) -> Str => "at {n}";
+   |                                 ^
+   = note: the calls: `on_tick`, `note`
+
+error[E1908]: `on_fault` can't allocate, because an interrupt enters it
+  --> src/main.tsr:11:19
+   |
+11 |     panic("fault {code} at {at.address}")
+   |                   ^^^^
+
+2 errors
+error[E1901]: only a package with `[system] code = true` can contain system code
+  --> src/main.tsr:1:1
+   |
+ 1 | @interrupt
+   | ^^^^^^^^^^
+   = help: add it to `tsootr.toml`, or use a package that hides the system code

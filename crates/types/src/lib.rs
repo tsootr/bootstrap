@@ -40,6 +40,7 @@ pub mod fnref;
 pub mod format;
 pub mod infer;
 pub mod interop;
+mod interrupts;
 pub mod later;
 pub mod layout;
 mod lengths;

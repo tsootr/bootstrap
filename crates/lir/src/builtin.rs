@@ -85,6 +85,9 @@ impl Lower<'_, '_, '_> {
             self.cur = self.pad();
             return self.place_for(sir, r);
         }
+        if &*b.name == "interrupt_entry" {
+            return self.interrupt_entry(args);
+        }
         let mut given = Vec::new();
         for a in args {
             given.push(self.given(sir, a)?);
@@ -383,6 +386,13 @@ impl Lower<'_, '_, '_> {
                 Ok(Loc::None)
             }
             ("compiler_fence", _) => Ok(Loc::None),
+            (
+                "read_port" | "write_port" | "read_control" | "write_control" | "read_msr"
+                | "write_msr" | "cpuid_to" | "load_gdt_at" | "load_idt_at" | "load_segments"
+                | "load_task" | "forget_page" | "interrupts_off" | "interrupts_on"
+                | "wait_for_interrupt",
+                _,
+            ) => self.special(sir, b, &given, r),
             ("take_memory", [Loc::Val(size)]) => {
                 let at = self.val(Kind::I64);
                 self.helper("allocate", Some(at), vec![*size])?;
@@ -392,7 +402,7 @@ impl Lower<'_, '_, '_> {
                 self.helper("free", None, vec![*at, *size])?;
                 Ok(Loc::None)
             }
-            ("address_of", [Loc::Mem(at)]) => Ok(Loc::Val(self.address(*at))),
+            ("address_of" | "place_of", [Loc::Mem(at)]) => Ok(Loc::Val(self.address(*at))),
             // A value without bytes. No access uses the address.
             ("address_of", _) => Ok(Loc::Val(self.num(Kind::I64, 0))),
             ("syscall", [.., args]) => {
@@ -487,6 +497,79 @@ impl Lower<'_, '_, '_> {
             }
             _ => self.refuse(format!("the built-in function `{}`", b.name)),
         }
+    }
+
+    /// The entry of the function whose name is the argument, which the checker
+    /// has looked at. As a value, the name is a closure that only calls the
+    /// function.
+    fn interrupt_entry(&mut self, args: &[Arg]) -> Result<Loc, Stop> {
+        let funcs = &self.cx.p.funcs;
+        let func = |c: &mono::Called| match c {
+            mono::Called::Func(id) => Some(*id),
+            _ => None,
+        };
+        let value = match args {
+            [Arg::Lend(v) | Arg::Own(v)] => self.src.calls.get(v).and_then(func),
+            _ => None,
+        };
+        let Some(id) = value.and_then(|v| funcs[v].calls.values().find_map(func)) else {
+            return self.refuse("the entry of a function without a name");
+        };
+        let has_code = funcs[id].code.f.params == 2;
+        let entry = Symbol::Interrupt(func_id(id), has_code);
+        Ok(Loc::Val(self.symbol(entry)))
+    }
+
+    /// A function that is one instruction of the processor.
+    fn special(
+        &mut self,
+        sir: &sir::Function,
+        b: &Builtin,
+        given: &[Loc],
+        r: ValueId,
+    ) -> Result<Loc, Stop> {
+        let register = b
+            .targs
+            .last()
+            .and_then(|t| match pool(self.cx.m.db).kind(*t) {
+                TyKind::Value(ConstVal::Int(n)) => u8::try_from(n).ok(),
+                _ => None,
+            });
+        let what = match (&*b.name, register) {
+            ("read_port", _) => Special::PortRead,
+            ("write_port", _) => Special::PortWrite,
+            ("read_control", Some(n)) => Special::ReadControl(n),
+            ("write_control", Some(n)) => Special::WriteControl(n),
+            ("read_msr", _) => Special::ReadMsr,
+            ("write_msr", _) => Special::WriteMsr,
+            ("cpuid_to", _) => Special::Cpuid,
+            ("load_gdt_at", _) => Special::LoadGdt,
+            ("load_idt_at", _) => Special::LoadIdt,
+            ("load_segments", _) => Special::LoadSegments,
+            ("load_task", _) => Special::LoadTask,
+            ("forget_page", _) => Special::ForgetPage,
+            ("interrupts_off", _) => Special::InterruptsOff,
+            ("interrupts_on", _) => Special::InterruptsOn,
+            ("wait_for_interrupt", _) => Special::Wait,
+            _ => return self.refuse(format!("the built-in function `{}`", b.name)),
+        };
+        // The number of a register isn't a value here.
+        let args = given.iter().rev().take(what.args()).rev();
+        let args = args.filter_map(|a| match a {
+            Loc::Val(v) => Some(*v),
+            _ => None,
+        });
+        let args: Vec<Val> = args.collect();
+        let to = match what.has_result() {
+            true => {
+                let s = self.scalar_ty(sir.values[r].ty)?;
+                let k = self.kind(s)?;
+                Some(self.val(k))
+            }
+            false => None,
+        };
+        self.emit(Inst::Special(what, to, args));
+        Ok(to.map_or(Loc::None, Loc::Val))
     }
 
     /// Memory of the function for a value of 16 bytes that are 0.

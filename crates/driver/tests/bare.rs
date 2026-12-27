@@ -142,6 +142,14 @@ impl Package {
     /// The lines that the program writes until it stops the processor, when it
     /// starts with this number.
     fn run(&self, start: u64) -> String {
+        self.run_with(start, "")
+    }
+
+    /// The same, after these commands of `gdb`.
+    fn run_with(&self, start: u64, commands: &str) -> String {
+        let script = format!("script.{start}");
+        std::fs::write(self.0.join(&script), commands).unwrap();
+        let script = format!("source {script}");
         let segments = segments(&self.file());
         let all = segments.iter().find(|s| s.flags & 2 != 0).unwrap();
         let (from, to) = (all.address, all.address + all.size);
@@ -150,7 +158,7 @@ impl Package {
         let mut gdb = Command::new("gdb");
         gdb.args(["-nx", "-q", "-batch", "-iex", "set debuginfod enabled off"]);
         gdb.args(["-iex", "set auto-load off"]);
-        for c in ["starti", &value, "continue", "x/i $pc", &dump] {
+        for c in ["starti", &value, &script, "continue", "x/i $pc", &dump] {
             gdb.args(["-ex", c]);
         }
         gdb.arg(self.file()).current_dir(&self.0);
@@ -158,10 +166,15 @@ impl Package {
         let text = String::from_utf8_lossy(&out.stdout).to_string();
         let dump = std::fs::read(self.0.join(format!("memory.{start}")));
         let dump = dump.unwrap_or_else(|_| panic!("{text}"));
-        // The stack, which comes before, can have the mark too.
-        let at = dump.chunks(8).rposition(|w| w == MARK);
-        let at = at.unwrap_or_else(|| panic!("it wrote nothing: {text}")) * 8;
-        let len = u64::from_le_bytes(dump[at + 8..at + 16].try_into().unwrap());
+        // The stacks can have the mark too, without a length behind it.
+        let len_at = |at: usize| {
+            let len = dump.get(at + 8..at + 16)?.try_into().ok()?;
+            Some(u64::from_le_bytes(len)).filter(|n| (1..=60_000).contains(n))
+        };
+        let marks = dump.chunks(8).enumerate().filter(|(_, w)| *w == MARK);
+        let mut all = marks.filter_map(|(n, _)| Some((n * 8, len_at(n * 8)?)));
+        let found = all.next_back();
+        let (at, len) = found.unwrap_or_else(|| panic!("it wrote nothing: {text}"));
         let wrote = &dump[at + 16..at + 16 + len as usize];
         let wrote = String::from_utf8_lossy(wrote).to_string();
         assert!(text.contains("<{halt}>:\tcli"), "{text}\n{wrote}");
@@ -682,4 +695,378 @@ impl X {
     p.write("tsootr.toml", &MANIFEST.replace("code = true", ""));
     shown += &p.tsootr(&["check"]).1;
     assert_snapshot!("bare_forms", shown);
+}
+
+/// Every instruction of the processor that `std/sys` has.
+const INSTRUCTIONS: &str = r#"
+import std/sys;
+
+fn main() -> Never {
+    // Safety: nothing runs it.
+    @system {
+        sys.port_write<UInt8>(1, sys.port_read<UInt8>(2));
+        sys.port_write<UInt16>(3, sys.port_read<UInt16>(4));
+        sys.port_write<UInt32>(5, sys.port_read<UInt32>(6));
+        sys.write_control(0, sys.read_control(0));
+        sys.write_control(3, sys.read_control(2));
+        sys.write_control(4, sys.read_control(3));
+        sys.write_control(8, sys.read_control(4) + sys.read_control(8));
+        sys.write_msr(7, sys.read_msr(8));
+        sys.load_gdt(sys.Ptr.at(4096), 24);
+        sys.load_idt(sys.Ptr.at(8192), 4096);
+        sys.load_segments(8, 16);
+        sys.load_task(24);
+        sys.forget_page(4096);
+        if sys.interrupts_off() { sys.interrupts_on(); }
+        sys.wait_for_interrupt();
+        _ = sys.interrupts_off();
+        sys.halt()
+    }
+}
+"#;
+
+#[test]
+fn instructions_of_the_processor() {
+    let p = Package::new("instructions", INSTRUCTIONS, &[("src/screen.tsr", SCREEN)]);
+    p.build();
+    let mut gdb = Command::new("gdb");
+    gdb.args(["-nx", "-q", "-batch", "-iex", "set debuginfod enabled off"]);
+    for f in [
+        "std/sys.port_read<UInt8>",
+        "main",
+        "std/sys.load_gdt",
+        "std/sys.load_idt",
+        "{halt}",
+    ] {
+        gdb.args(["-ex", &format!("disassemble '{f}'")]);
+    }
+    let out = gdb.arg(p.file()).output().expect("these tests need `gdb`");
+    let text = String::from_utf8(out.stdout).unwrap();
+    // Without the instructions that every program has.
+    let usual = [
+        "mov", "lea", "add", "sub", "call", "jmp", "je", "jne", "jb", "test", "xor", "push",
+        "movzbl", "movzwl", "leave", "ret", "cmp", "ud2", "movabs", "jo",
+    ];
+    let mut shown = String::new();
+    for l in text.lines() {
+        let Some((_, code)) = l.split_once(":\t") else {
+            continue;
+        };
+        let word = code.split_whitespace().next().unwrap_or_default();
+        let special = ["%cr", ",%ds", ",%es", ",%ss"];
+        if !usual.contains(&word)
+            || special
+                .iter()
+                .any(|r| code.contains(r) && !code.contains(",%esi"))
+        {
+            shown.push_str(&code.split_whitespace().collect::<Vec<_>>().join(" "));
+            shown.push('\n');
+        }
+    }
+    assert_snapshot!("bare_instructions", shown);
+}
+
+#[test]
+fn wrong_instructions() {
+    let wrong = r#"
+import std/sys;
+
+fn main() -> Never {
+    // Safety: it isn't built.
+    @system {
+        _ = sys.read_control(1);
+        sys.write_control(2, 0);
+    }
+    sys.halt()
+}
+"#;
+    let p = Package::new("wrong-instructions", wrong, &[("src/screen.tsr", SCREEN)]);
+    let mut shown = p.tsootr(&["build"]).1;
+    let unmarked = "import std/sys;\nfn main() -> Never { sys.interrupts_on(); sys.halt() }\n";
+    p.write("src/main.tsr", unmarked);
+    shown.push_str(&p.tsootr(&["build"]).1);
+    let ports = "sys.port_write<Bool>(1, sys.port_read<UInt>(1) == 0)";
+    let ports = format!(
+        "import std/sys;\nfn main() -> Never {{\n    // Safety: none.\n    @system {{ {ports}; }}\n    \
+         sys.halt()\n}}\n"
+    );
+    p.write("src/main.tsr", &ports);
+    shown.push_str(&p.tsootr(&["build"]).1);
+    // With an operating system.
+    let here = r#"
+import std/sys;
+
+@interrupt
+fn on_tick(at: sys.Interrupted) -> () { _ = at; }
+
+/// Nothing uses it.
+fn unused() -> () { _ = sys.interrupts_off(); }
+
+fn main() -> () {
+    println("{sys.cpuid(0).a > 0} {sys.cpuid(0, part: 0) == sys.cpuid(0)}");
+}
+
+test "an ordinary call" { on_tick(sys.Interrupted.example()); }
+"#;
+    let manifest = MANIFEST.replace("[build]\ntargets = [\"none-x64\"]\n", "");
+    p.write("tsootr.toml", &manifest);
+    p.write("src/main.tsr", here);
+    shown.push_str(&p.tsootr(&["run"]).1);
+    let (ok, text) = p.tsootr(&["test"]);
+    assert!(ok, "{text}");
+    let used = here.replace(
+        "println(\"{",
+        "_ = sys.interrupt_entry(on_tick);\n    unused();\n    if sys.cpuid(0).a == 0 { sys.halt(); }\n    println(\"{",
+    );
+    p.write("src/main.tsr", &used);
+    shown.push_str(&p.tsootr(&["build"]).1);
+    assert_snapshot!("bare_wrong_instructions", shown);
+}
+
+#[test]
+fn wrong_interrupts() {
+    let forms = r#"
+import std/sys;
+
+@interrupt
+fn no_parameter() -> () {}
+@interrupt
+fn changes(mut at: sys.Interrupted) -> () { at.address += 1; }
+@interrupt
+fn small_code(at: sys.Interrupted, code: UInt32) -> () { _ = (at.flags, code); }
+@interrupt
+fn gives(at: sys.Interrupted) -> UInt => at.flags;
+@interrupt
+fn generic<T>(at: sys.Interrupted) -> () { _ = at.flags; }
+@interrupt
+fn fails_(at: sys.Interrupted) -> () fails Broken { _ = at.flags; }
+@interrupt
+fn prints(at: sys.Interrupted) -> () with Stdio { _ = at.flags; }
+
+@derive(Error, Debug)
+@msg("broken")
+struct Broken {}
+
+struct S {}
+impl S {
+    @interrupt
+    fn method(at: sys.Interrupted) -> () { _ = at.flags; }
+}
+
+fn plain(at: sys.Interrupted) -> () { _ = at.flags; }
+
+@interrupt
+fn right(at: sys.Interrupted, code: UInt) -> Never {
+    at.go_on_with(sys.Interrupted.example());
+    panic("the end")
+}
+
+fn main() -> Never {
+    _ = sys.interrupt_entry(plain);
+    _ = sys.interrupt_entry(fn(at: sys.Interrupted) -> () { _ = at.flags; });
+    val f = right;
+    _ = sys.interrupt_entry(f);
+    _ = sys.interrupt_entry(right);
+    sys.halt()
+}
+"#;
+    let files = [("src/screen.tsr", SCREEN), ("src/pages.tsr", PAGES)];
+    let p = Package::new("wrong-interrupts", forms, &files);
+    let mut shown = p.tsootr(&["build"]).1;
+    let allocates = r#"
+import std/sys;
+
+fn note(n: UInt) -> Str => "at {n}";
+
+@interrupt
+fn on_tick(at: sys.Interrupted) -> () { show(note(at.address)); }
+
+@interrupt
+fn on_fault(at: sys.Interrupted, code: UInt) -> () {
+    show("fault");
+    panic("fault {code} at {at.address}")
+}
+
+@interrupt
+fn fine(at: sys.Interrupted) -> () { assert(at.flags > 0, "no flags"); }
+
+fn main() -> Never {
+    show("{sys.interrupt_entry(on_tick) + sys.interrupt_entry(on_fault)}");
+    show("{sys.interrupt_entry(fine)}");
+    sys.halt()
+}
+"#;
+    p.write("src/main.tsr", allocates);
+    shown.push_str(&p.tsootr(&["build"]).1);
+    p.write("tsootr.toml", &MANIFEST.replace("code = true", ""));
+    p.write("src/main.tsr", "@interrupt\nfn f() -> () {}\n");
+    let (_, text) = p.tsootr(&["check"]);
+    let first = text.split("\n\n").find(|e| e.contains("main.tsr"));
+    shown.push_str(first.unwrap_or(&text));
+    assert_snapshot!("bare_wrong_interrupts", shown);
+}
+
+/// What the processor does for an interrupt, as a command of `gdb`: the
+/// arguments are the entry, whether there is an error code, the code, and how
+/// far the address is from the right one.
+const INTERRUPT: &str = r#"
+define inject
+  set $was = (long)$sp
+  set $to = (long)$pc
+  set $top = $was & ~15
+  set {long}($top - 8) = $ss
+  set {long}($top - 16) = $was
+  set {long}($top - 24) = (int)$eflags
+  set {long}($top - 32) = $segment
+  set {long}($top - 40) = $to + $arg3
+  if $arg1
+    set {long}($top - 48) = $arg2
+  end
+  set $sp = $top - 40 - 8 * $arg1
+  set $pc = $arg0
+end
+define check
+  set $before = $rax ^ $rbx * 3 ^ $rcx * 5 ^ $rdx * 7 ^ $rsi * 9 ^ $rdi * 11 ^ $r8 * 13
+  set $before = $before ^ $r9 * 15 ^ $r10 * 17 ^ $r11 * 19 ^ (long)$rbp * 21 ^ (int)$eflags * 23
+  set $rules = (int)$mxcsr
+  inject $arg0 $arg1 $arg2 $arg3
+  tbreak *$to if (long)$sp == $was
+  continue
+  set $after = $rax ^ $rbx * 3 ^ $rcx * 5 ^ $rdx * 7 ^ $rsi * 9 ^ $rdi * 11 ^ $r8 * 13
+  set $after = $after ^ $r9 * 15 ^ $r10 * 17 ^ $r11 * 19 ^ (long)$rbp * 21 ^ (int)$eflags * 23
+  if $before != $after || $rules != (int)$mxcsr || (long)$pc != $to
+    set $changed = $changed + 1
+  end
+end
+set $changed = 0
+set $segment = $cs
+"#;
+
+#[test]
+fn interrupts() {
+    let main = r#"
+import std/sys;
+
+struct Counts { ticks: UInt, codes: UInt, limits: UInt }
+
+fn counts() -> sys.PtrMut<Counts> {
+    // Safety: the memory exists once, and starts with zeros.
+    @system { sys.PtrMut.at(sys.static_of<Counts>()) }
+}
+
+fn limit() -> UInt {
+    // Safety: the number is there in every program.
+    @system { sys.Ptr<UInt>.at(sys.stack_limit()).read() }
+}
+
+/// Uses the registers that the interrupted code uses too.
+fn noise(n: UInt) -> Float {
+    mut x = 1.5;
+    for i in 0..4 { x = x * 1.25 + Float(i) / 3.0 + Float(Int(n % 7)); }
+    x
+}
+
+@interrupt
+fn on_tick(at: sys.Interrupted) -> () {
+    if noise(at.stack) < 0.0 { return; }
+    // Safety: only one interrupt comes at a time.
+    @system {
+        val now = counts().read();
+        counts().write(Counts { ticks: now.ticks + 1, limits: now.limits + limit(), ..now });
+    }
+}
+
+struct Noisy {}
+impl Drop for Noisy { fn drop(mut self) -> () { show("never dropped"); } }
+
+fn positive(n: Int) -> Int
+    requires n > 0
+{ n }
+
+fn deeper(code: UInt) -> () {
+    val n = Noisy {};
+    defer show("never deferred");
+    if code == 9 { panic("a fault\nin two lines"); }
+    if code == 10 { _ = positive(Int(code) - 10); }
+    if code == 11 { _ = item([1, 2, 3], Int(code)); }
+}
+
+fn item(xs: [Int; 3], i: Int) -> Int => xs[i];
+
+@interrupt
+fn on_code(at: sys.Interrupted, code: UInt) -> () {
+    if code > 8 { deeper(code); }
+    // Safety: as above. The address is one too large.
+    @system {
+        val now = counts().read();
+        counts().write(Counts { codes: now.codes + code, ..now });
+        at.go_on_with(sys.Interrupted { address: at.address - 1, ..at });
+    }
+}
+
+fn work(rounds: Int) -> Float {
+    mut x = 0.25;
+    mut n: UInt = 7;
+    for i in 0..rounds {
+        n = n.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        x = x * 0.5 + Float(Int(n >> 40)) / 3.0 + Float(i);
+    }
+    x + Float(Int(n >> 40))
+}
+
+fn watched() -> Float => work(12);
+
+fn main() -> Never {
+    val (tick, code) = (sys.interrupt_entry(on_tick), sys.interrupt_entry(on_code));
+    if tick == 0 || code == 0 || tick == code { show("no entry"); }
+    val (expected, before) = (work(12), limit());
+    val same = watched() == expected;
+    show(if same { "the same result" } else { "another result" });
+    show(if limit() == before && before > 0 { "the same limit" } else { "another limit" });
+    // Safety: no interrupt comes any more.
+    val now = @system { counts().read() };
+    show(if now.limits == 0 { "no limit inside" } else { "a limit inside" });
+    show(if now.ticks == 60 { "60 ticks" } else { "other ticks" });
+    show(if now.codes == 60 * 7 { "60 codes" } else { "other codes" });
+    panic("the end")
+}
+"#;
+    let p = Package::new("interrupts", main, &[("src/screen.tsr", SCREEN)]);
+    p.build();
+    let names =
+        "set $tick = (long)&'{interrupt on_tick}'\nset $code = (long)&'{interrupt on_code}'\n";
+    let begin = format!("{INTERRUPT}{names}break watched\ncontinue\ndelete\n");
+    // At 120 places, with different distances between them.
+    let many = format!(
+        "{begin}set $i = 0\nwhile $i < 60\n  stepi 1 + $i % 4\n  check $tick 0 0 0\n  \
+         stepi 1 + $i % 3\n  check $code 1 7 1\n  set $i = $i + 1\nend\n\
+         if $changed != 0\n  set $pc = 0\nend\n"
+    );
+    // The segment of code with all rights, which only the report looks at.
+    let once = |code: u32, segment: &str| {
+        format!("{begin}stepi 90\nset $segment = {segment}\ninject $code 1 {code} 0\n")
+    };
+    let runs = [many, once(9, "8"), once(10, "8"), once(11, "$cs")];
+    let shown: Vec<String> = std::thread::scope(|s| {
+        let p = &p;
+        let runs = runs.iter().enumerate();
+        let runs = runs.map(|(n, c)| s.spawn(move || p.run_with(n as u64, c)));
+        let runs: Vec<_> = runs.collect();
+        runs.into_iter().map(|r| r.join().unwrap()).collect()
+    });
+    let mut out = String::new();
+    for (n, text) in shown.iter().enumerate() {
+        out.push_str(&format!("== {n}\n"));
+        for l in text.lines() {
+            // The address is another one after every change of the compiler.
+            match l.split_once("interrupted at 0x") {
+                Some((_, at)) => {
+                    assert!(u64::from_str_radix(at, 16).unwrap() > 0x10_0000, "{l}");
+                    out.push_str("interrupted at 0x…\n");
+                }
+                None => out.push_str(&format!("{l}\n")),
+            }
+        }
+    }
+    assert_snapshot!("bare_interrupts", out);
 }

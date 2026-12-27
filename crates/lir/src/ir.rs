@@ -110,6 +110,9 @@ pub enum Symbol {
     Signal,
     /// The code that turns interrupts off and stops the processor.
     Halt,
+    /// The code that the processor enters for an interrupt. It calls this
+    /// function. `true` when the processor also gives an error code.
+    Interrupt(FuncId, bool),
     /// Where the address of a function of a C library is. An executable has
     /// them one after the other.
     Import(u32),
@@ -217,6 +220,67 @@ pub struct Call {
     pub line: Option<DataId>,
 }
 
+/// What only an instruction of the processor can do. All but `Cpuid` are
+/// refused in a process.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Special {
+    /// Reads as many bytes as the result has from a port.
+    PortRead,
+    /// Writes the second value to a port.
+    PortWrite,
+    /// The control register with this number.
+    ReadControl(u8),
+    WriteControl(u8),
+    ReadMsr,
+    WriteMsr,
+    /// Writes four numbers of 32 bits to the address in the last value.
+    Cpuid,
+    /// The table of segments: its address, and its last byte in the highest
+    /// 16 bits.
+    LoadGdt,
+    /// The same for the table of interrupts.
+    LoadIdt,
+    /// The segment for code, and the one for data.
+    LoadSegments,
+    LoadTask,
+    ForgetPage,
+    /// Whether interrupts were on.
+    InterruptsOff,
+    InterruptsOn,
+    /// Turns interrupts on and waits for one, with nothing between the two.
+    Wait,
+}
+
+impl Special {
+    /// How many values it reads.
+    pub fn args(self) -> usize {
+        match self {
+            Special::ReadControl(_)
+            | Special::InterruptsOff
+            | Special::InterruptsOn
+            | Special::Wait => 0,
+            Special::PortRead
+            | Special::WriteControl(_)
+            | Special::ReadMsr
+            | Special::LoadTask
+            | Special::ForgetPage => 1,
+            Special::PortWrite
+            | Special::WriteMsr
+            | Special::LoadGdt
+            | Special::LoadIdt
+            | Special::LoadSegments => 2,
+            Special::Cpuid => 3,
+        }
+    }
+
+    pub fn has_result(self) -> bool {
+        matches!(
+            self,
+            Special::PortRead | Special::ReadControl(_) | Special::ReadMsr | Special::InterruptsOff
+        )
+    }
+}
+
 #[derive(Clone, PartialEq, Debug)]
 pub enum Inst {
     /// The bits of a whole number or a float.
@@ -278,6 +342,8 @@ pub enum Inst {
     /// Every read and write before it is done before those after it, for all
     /// threads and devices.
     Fence,
+    /// The result, if there is one, and what it reads.
+    Special(Special, Option<Val>, Vec<Val>),
 }
 
 #[derive(Clone, PartialEq, Debug)]
@@ -482,6 +548,7 @@ impl Inst {
             | Inst::Compare { to: v, .. }
             | Inst::Syscall(v, ..) => Some(*v),
             Inst::Call(c) => c.result,
+            Inst::Special(_, v, _) => *v,
             Inst::Store(..)
             | Inst::Copy(..)
             | Inst::CompareWide(..)
@@ -537,7 +604,9 @@ impl Inst {
                 }
                 c.args.iter().for_each(|a| f(*a));
             }
-            Inst::Syscall(_, _, args) => args.iter().for_each(|a| f(*a)),
+            Inst::Syscall(_, _, args) | Inst::Special(_, _, args) => {
+                args.iter().for_each(|a| f(*a));
+            }
         }
     }
 
@@ -571,6 +640,7 @@ impl Inst {
             | Inst::Frame(_)
             | Inst::Syscall(..)
             | Inst::Fence
+            | Inst::Special(..)
             | Inst::Local(..) => {}
         }
     }

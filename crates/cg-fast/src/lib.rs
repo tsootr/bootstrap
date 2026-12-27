@@ -132,6 +132,40 @@ pub fn compile(p: &Program) -> Code {
         out.text.extend(done.code);
         out.places.push((out.text.len(), None));
     }
+    let mut interrupts: Vec<(Symbol, usize)> = Vec::new();
+    if let Some(b) = p.bare {
+        let entries: Vec<Symbol> = uses.iter().map(|u| u.1).collect();
+        for s in entries {
+            let Symbol::Interrupt(f, has_code) = s else {
+                continue;
+            };
+            if interrupts.iter().any(|i| i.0 == s) {
+                continue;
+            }
+            out.text.resize(out.text.len().next_multiple_of(16), 0xcc);
+            let start = out.text.len();
+            let e = func::interrupt(has_code);
+            interrupts.push((s, start));
+            calls.push((start + e.call, f));
+            uses.extend(e.limits.map(|n| (start + n, Symbol::Static(b.locals))));
+            // A guarded call without a cleanup block: a panic ends here
+            // (`std/runtime/bare.tsr`).
+            sites.push(func::Site {
+                after: start + e.call + 4,
+                unwind: None,
+                guarded: true,
+                catches: false,
+                line: None,
+            });
+            out.symbols.push(Function {
+                name: format!("{{interrupt {}}}", p.funcs[f].name),
+                start,
+                size: e.code.len(),
+                ..Function::default()
+            });
+            out.text.extend(e.code);
+        }
+    }
     out.data.resize(out.data.len().next_multiple_of(16), 0);
     let table = out.data.len();
     if uses.iter().any(|u| u.1 == Symbol::Calls) {
@@ -201,6 +235,10 @@ pub fn compile(p: &Program) -> Code {
         Symbol::CThread => Place::Text(c_thread),
         Symbol::Signal => Place::Text(signal),
         Symbol::Halt => Place::Text(halt),
+        Symbol::Interrupt(..) => {
+            let known = interrupts.iter().find(|i| i.0 == s);
+            Place::Text(known.map_or(0, |i| i.1))
+        }
         Symbol::Import(n) => Place::Import(n as usize),
     };
     out.text_uses = uses.into_iter().map(|(n, s)| (n, place(s))).collect();

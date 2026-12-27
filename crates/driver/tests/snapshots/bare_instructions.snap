@@ -1,0 +1,37 @@
+mov %cr0,%rax
+mov %rax,%cr0
+mov %cr2,%rax
+mov %rax,%cr3
+mov %cr3,%rax
+mov %rax,%cr4
+mov %cr4,%rax
+mov %cr8,%rax
+mov %rax,%cr8
+rdmsr
+shl $0x20,%rdx
+or %rdx,%rax
+shr $0x20,%rdx
+wrmsr
+mov %edx,%ds
+mov %edx,%es
+mov %edx,%ss
+lretq
+ltr %eax
+invlpg (%rax)
+pushf
+pop %rax
+cli
+shr $0x9,%eax
+and $0x1,%eax
+sti
+sti
+hlt
+pushf
+pop %rax
+cli
+shr $0x9,%eax
+and $0x1,%eax
+lgdt 0x6(%rsp)
+lidt 0x6(%rsp)
+cli
+hlt
