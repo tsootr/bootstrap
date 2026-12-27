@@ -1,0 +1,231 @@
+//! Programs without an operating system on a whole computer, which QEMU
+//! emulates. They write to the serial port and end the emulator.
+//!
+//! `boot/boot.S` starts them. `bare.rs` has the tests that need no computer.
+//! A normal run boots a few times. `TSOOTR_BOOTS=1000` does it more often.
+
+use base::assert_snapshot;
+use std::fs::File;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicU32, Ordering};
+use std::time::{Duration, Instant};
+
+mod image;
+
+struct Dir(PathBuf);
+
+impl Drop for Dir {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+const MANIFEST: &str = "[package]\nname = \"app\"\nversion = \"1.0.0\"\nedition = \"2026\"\n\
+                        [system]\ncode = true\n[build]\ntargets = [\"none-x64\"]\n";
+
+/// The highest 2 GiB, where a kernel often is.
+const HIGH: &str = "[image]\naddress = \"0xffffffff80200000\"\nload_address = \"0x200000\"\n";
+
+fn sources() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/boot")
+}
+
+/// Runs a tool that has to succeed.
+fn run(c: &mut Command) {
+    let name = c.get_program().to_string_lossy().to_string();
+    let out = c.output();
+    let out = out.unwrap_or_else(|e| panic!("this test needs `{name}`: {e}"));
+    let text = [out.stdout, out.stderr].concat();
+    assert!(
+        out.status.success(),
+        "{c:?}\n{}",
+        String::from_utf8_lossy(&text)
+    );
+}
+
+/// How the program starts.
+#[derive(Clone, Copy)]
+enum Start {
+    With(u32),
+    /// With a trap after every instruction.
+    Traps,
+}
+
+impl Dir {
+    /// Builds a program of `tests/boot`, with these lines in its manifest.
+    fn new(name: &str, program: &str, image: &str) -> Dir {
+        let id = std::process::id();
+        let dir = std::env::temp_dir().join(format!("tsootr-boot-{name}-{id}"));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("src")).unwrap();
+        let d = Dir(dir.canonicalize().unwrap());
+        std::fs::write(d.0.join("tsootr.toml"), format!("{MANIFEST}{image}")).unwrap();
+        for (from, to) in [(program, "main.tsr"), ("serial.tsr", "serial.tsr")] {
+            std::fs::copy(sources().join(from), d.0.join("src").join(to)).unwrap();
+        }
+        run(Command::new(env!("CARGO_BIN_EXE_tsootr"))
+            .arg("build")
+            .current_dir(&d.0));
+        d
+    }
+
+    /// The file for the emulator: the loader with the program in it.
+    fn loader(&self, start: Start) -> PathBuf {
+        let program = self.0.join("target/none-x64/debug/app");
+        let all = image::segments(&program);
+        let from = all.iter().map(|s| s.load_address).min().unwrap();
+        let end = all.iter().map(|s| s.load_address + s.size).max().unwrap();
+        let mut bytes = Vec::new();
+        for s in all.iter().filter(|s| !s.bytes.is_empty()) {
+            let at = (s.load_address - from) as usize;
+            bytes.resize(bytes.len().max(at + s.bytes.len()), 0);
+            bytes[at..at + s.bytes.len()].copy_from_slice(&s.bytes);
+        }
+        let (name, start, traps) = match start {
+            Start::With(n) => (format!("start-{n}"), n, 0),
+            Start::Traps => ("traps".to_string(), 0, 1),
+        };
+        let dir = self.0.join(name);
+        std::fs::create_dir(&dir).unwrap();
+        std::fs::write(dir.join("image.bin"), &bytes).unwrap();
+        let numbers = [
+            ("IMAGE_AT", from),
+            ("IMAGE_SIZE", bytes.len() as u64),
+            ("ZERO_SIZE", end - from - bytes.len() as u64),
+            ("ENTRY", image::entry(&program)),
+            ("START", u64::from(start)),
+            ("TRAPS", traps),
+        ];
+        let mut assembler = Command::new("as");
+        assembler.arg("--32").current_dir(&dir);
+        for (name, n) in numbers {
+            assembler.args(["--defsym", &format!("{name}={n:#x}")]);
+        }
+        run(assembler
+            .args(["-o", "boot.o"])
+            .arg(sources().join("boot.S")));
+        let mut linker = Command::new("ld");
+        linker.args([
+            "-m",
+            "elf_i386",
+            "-Ttext=0x4000000",
+            "-o",
+            "boot.elf",
+            "boot.o",
+        ]);
+        run(linker.current_dir(&dir));
+        dir.join("boot.elf")
+    }
+
+    /// Boots the program once, and gives what it wrote.
+    fn boot(&self, start: Start) -> String {
+        boot(&self.loader(start), 0)
+    }
+}
+
+/// Starts the emulator with a loader. `number` is another one for each that
+/// runs at the same time.
+fn boot(loader: &Path, number: u32) -> String {
+    const LONGEST: Duration = Duration::from_secs(120);
+    let to = loader.with_extension(number.to_string());
+    let mut c = Command::new("qemu-system-x86_64");
+    // The same on every computer: no hardware runs the instructions.
+    c.args([
+        "-accel",
+        "tcg",
+        "-nodefaults",
+        "-display",
+        "none",
+        "-no-reboot",
+    ]);
+    c.args(["-device", "isa-debug-exit,iobase=0xf4,iosize=4"]);
+    c.args(["-serial", "stdio", "-kernel"]).arg(loader);
+    c.stdin(Stdio::null()).stdout(File::create(&to).unwrap());
+    let started = Instant::now();
+    let mut emulator = c.spawn().unwrap_or_else(|e| {
+        panic!("this test needs `qemu-system-x86_64` (package `qemu-system-x86`): {e}")
+    });
+    let end = loop {
+        if let Some(status) = emulator.try_wait().unwrap() {
+            break status.to_string();
+        }
+        if started.elapsed() > LONGEST {
+            emulator.kill().unwrap();
+            emulator.wait().unwrap();
+            break "it doesn't end".to_string();
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    };
+    let text = String::from_utf8_lossy(&std::fs::read(&to).unwrap()).to_string();
+    format!("{text}{end}\n")
+}
+
+/// Without the address that was interrupted, which every change of the
+/// compiler moves.
+fn without_address(text: &str) -> String {
+    let lines = text
+        .lines()
+        .map(|l| match l.split_once("interrupted at 0x") {
+            Some((before, _)) => format!("{before}interrupted at 0x…\n"),
+            None => format!("{l}\n"),
+        });
+    lines.collect()
+}
+
+/// 2,000 interrupts of the timer during a computation, and a page fault that
+/// is reported or skipped, at both ends of the address space.
+#[test]
+fn interrupts() {
+    let [low, high] = [("low", ""), ("high", HIGH)].map(|(name, image)| {
+        let d = Dir::new(name, "interrupts.tsr", image);
+        std::thread::scope(|s| {
+            let runs = [0, 1, 2].map(|n| {
+                let d = &d;
+                s.spawn(move || format!("== {n}\n{}", d.boot(Start::With(n))))
+            });
+            runs.map(|r| r.join().unwrap()).concat()
+        })
+    });
+    assert!(low.contains("interrupted at 0x10"), "{low}");
+    assert!(high.contains("interrupted at 0xffffffff80"), "{high}");
+    let low = without_address(&low);
+    assert_eq!(low, without_address(&high));
+    assert_snapshot!("boot_interrupts", low);
+}
+
+/// An interrupt can come after every instruction: no code keeps something
+/// below the stack pointer.
+#[test]
+fn a_trap_after_every_instruction() {
+    let d = Dir::new("traps", "steps.tsr", "");
+    let (without, with) = (d.boot(Start::With(0)), d.boot(Start::Traps));
+    assert_eq!(without, with.replacen("trapped\n", "", 1));
+    assert_snapshot!("boot_traps", with);
+}
+
+/// Every boot writes the same: it handles a few interrupts of the timer, and
+/// ends.
+#[test]
+fn many_boots() {
+    let times = std::env::var("TSOOTR_BOOTS").map_or(12, |n| n.parse().expect("a number"));
+    let d = Dir::new("many", "interrupts.tsr", "");
+    let loader = d.loader(Start::With(3));
+    let expected = boot(&loader, 0);
+    assert_snapshot!("boot_short", expected);
+    let next = AtomicU32::new(1);
+    let workers = std::thread::available_parallelism().map_or(1, |n| n.get().min(4));
+    std::thread::scope(|s| {
+        for _ in 0..workers {
+            s.spawn(|| {
+                loop {
+                    let n = next.fetch_add(1, Ordering::Relaxed);
+                    if n >= times {
+                        break;
+                    }
+                    assert_eq!(boot(&loader, n), expected, "boot {n}");
+                }
+            });
+        }
+    });
+}

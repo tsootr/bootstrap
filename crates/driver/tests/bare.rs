@@ -7,8 +7,11 @@
 //! stops. `gdb` starts it, sees it stop, and copies its memory.
 
 use base::assert_snapshot;
-use std::path::{Path, PathBuf};
+use image::{Segment, segments};
+use std::path::PathBuf;
 use std::process::Command;
+
+mod image;
 
 /// A package in a directory of its own, for `none-x64`.
 struct Package(PathBuf);
@@ -180,30 +183,6 @@ impl Package {
         assert!(text.contains("<{halt}>:\tcli"), "{text}\n{wrote}");
         wrote
     }
-}
-
-/// A part of the file that is loaded.
-#[derive(Debug)]
-struct Segment {
-    flags: u32,
-    address: u64,
-    load_address: u64,
-    size: u64,
-}
-
-fn segments(file: &Path) -> Vec<Segment> {
-    let bytes = std::fs::read(file).unwrap();
-    let u32_at = |at: usize| u32::from_le_bytes(bytes[at..at + 4].try_into().unwrap());
-    let u64_at = |at: usize| u64::from_le_bytes(bytes[at..at + 8].try_into().unwrap());
-    let all = (0..usize::from(bytes[56])).map(|n| 64 + 56 * n);
-    all.filter(|at| u32_at(*at) == 1)
-        .map(|at| Segment {
-            flags: u32_at(at + 4),
-            address: u64_at(at + 16),
-            load_address: u64_at(at + 24),
-            size: u64_at(at + 40),
-        })
-        .collect()
 }
 
 #[test]

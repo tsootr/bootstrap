@@ -113,7 +113,7 @@ This stage comes before the freeze, because it decides rules of the language tha
 - [x] **B4 A target without a system.** `tsootr build --target none-x64` makes a program with its own entry point, no system calls, and the load addresses that it asks for. The program supplies pages and says how a panic is reported. (L)
   - The rules are in [the system layer](https://github.com/tsootr/reference/blob/main/system-layer.md#programs-without-an-operating-system). There are no three libraries: what a program can use follows from the functions it supplies.
   - `std/runtime/bare.tsr` has the functions of the runtime that are different here.
-  - The tests run these programs as Linux processes in `gdb`, up to the instruction that stops the processor. A trial in QEMU ran them at both ends of the address space, with a trap after each instruction that overwrites the memory below the stack pointer. It found a [mistake of the compiler](../compiler-mistakes.md). B7 makes a test of this trial.
+  - The tests run these programs as Linux processes in `gdb`, up to the instruction that stops the processor. A trial in QEMU ran them at both ends of the address space, with a trap after each instruction that overwrites the memory below the stack pointer. It found a [mistake of the compiler](../compiler-mistakes.md). B7 made a test of this trial.
 - [x] **B4a Unnecessary memory and copies in `std`.** Found by counting the calls of `allocate`, and fixed where it matters. (M)
   - Loops over bytes and characters, `char_indices` and `windows` made a list and copied it. They have iterators of their own now, which share the text and keep a position. For 4 MB: 190 instead of 690 ms (an index loop: 130), and no more memory. `loops_without_memory` in `crates/driver/tests/bare.rs` keeps it so: there, an allocation is an error of the build.
   - Allocations for 1000 calls: `write_byte`, `put_u16_le` and `Str.push` 6 or 7 instead of 1006, `put_u16_be` 7 instead of 3007, `u16_be` 0 instead of 999, `read_line` 0 instead of 2002. `to_upper` of 1000 characters: 1 instead of 1006. `eq_ignore_case` of ASCII texts: none instead of 26.
@@ -125,14 +125,19 @@ This stage comes before the freeze, because it decides rules of the language tha
 - [x] **B5 Processor instructions.** Ports, control registers, `rdmsr` and `wrmsr`, `cpuid`, `lgdt` and `lidt`, `invlpg`, `hlt`, `cli` and `sti`. Functions that an interrupt enters, which save every register, the ones for floats included. They don't rely on the stack check of tasks. (M)
   - The rules are in [the system layer](https://github.com/tsootr/reference/blob/main/system-layer.md#instructions-of-the-processor), also those for [interrupts](https://github.com/tsootr/reference/blob/main/system-layer.md#interrupts). `load_segments` and `load_task` were added: without them, a new table of segments has no effect, and interrupts have no stacks of their own.
   - `@interrupt` functions can't allocate. The check follows the calls, as for `@supplies`. B6 makes it available to every function.
-  - The tests put interrupts into a process with `gdb`, at 120 single instructions. A trial in QEMU ran the same with all rights: 2,000 interrupts of the timer during a computation changed no result, and a page fault was reported and skipped. B7 makes a test of it.
+  - The tests put interrupts into a process with `gdb`, at 120 single instructions. A trial in QEMU ran the same with all rights: 2,000 interrupts of the timer during a computation changed no result, and a page fault was reported and skipped. B7 made a test of it.
   - Left open: a text with `{…}` in `panic` allocates, so an interrupt function shows numbers itself. `swapgs`, `sysret`, `rdtsc` and `pause` don't exist yet.
 - [x] **B6 No hidden allocation.** An attribute for functions that must not allocate. If such a function can reach an allocation, the error shows the path of calls to it. (M)
   - The attribute is `@no_alloc`, for every package and every target. The rules are in [memory](https://github.com/tsootr/reference/blob/main/memory.md#functions-that-dont-allocate).
   - The check follows the calls in the LIR, because the compiler adds some of them. It leaves out the blocks that only a panic or the report of a contract gets to.
   - Interrupt functions have the same check. It removed two mistakes of B5: a contract was refused in a program with memory, and a stored function that allocates wasn't noticed.
   - Left open: `tsootr check` doesn't find the error, only a program or a test that reaches the function. A function value from elsewhere is trusted, except in an interrupt. Memory that an interrupt function gives back isn't noticed, although the interrupted code may be in the allocator.
-- [ ] **B7 The boot test.** A program that boots in an emulator, writes to the serial port and exits. (M)
+- [x] **B7 The boot test.** A program that boots in an emulator, writes to the serial port and exits. (M)
+  - `crates/driver/tests/boot.rs` starts the programs of `tests/boot` in QEMU. `boot.S`, a small loader for these tests, turns on 64-bit mode and copies the program to its address.
+  - One program computes while the timer interrupts it 2,000 times, and then makes a page fault, which is reported or skipped. It does the same below 2 GiB and in the highest 2 GiB.
+  - Another one runs with a trap after every instruction, which overwrites the memory below the stack pointer.
+  - A normal run boots a few times. A step of CI boots 1,000 times.
+  - Left open: only QEMU was tried, no real computer. The loader is part of the tests, and a kernel brings its own.
 - [ ] **B8 Building blocks for a kernel.** Prototypes that hide system code behind ordinary functions, so that a kernel rarely needs marks: (L)
   - a table whose entries are named by checked numbers, for run queues and linked structures;
   - a lock that lends its value for the length of a call, and a way to hold it while tasks are switched, which such a lock alone can't do;
@@ -144,8 +149,8 @@ This stage comes before the freeze, because it decides rules of the language tha
 - [ ] **B9 The rights of a program.** `main` can declare the capabilities it needs, and then holds no others. A `main` without a clause keeps every capability, as today. The compiler prints the capabilities of a whole program, and the packages that contain system code. A target can lack a capability, such as starting other programs; using it there is an error. (M)
 
 **Exit criteria:**
-- [ ] in CI, the program boots 1,000 times in a row in QEMU, without any C. Each time it prints, handles a timer interrupt and exits;
-- [ ] a fault made on purpose prints a readable report;
+- [x] in CI, the program boots 1,000 times in a row in QEMU, without any C. Each time it prints, handles a timer interrupt and exits;
+- [x] a fault made on purpose prints a readable report;
 - [ ] a program that uses a capability its `main` doesn't declare is refused, and so is one that the target lacks;
 - [ ] at most 15 % of the lines of the prototypes of B8 are system code, and they are at most 10 % slower than the same code with addresses;
 - [ ] the result of B8 is reviewed. If most of a kernel would have to be system code, the language is reviewed before the freeze.

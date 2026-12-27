@@ -31,12 +31,14 @@ jobs:
         run: cargo fmt --all --check
       - name: lint
         run: cargo clippy --all-targets -- -D warnings
-      - name: debugger for the tests
-        run: sudo apt-get update && sudo apt-get install -y gdb
+      - name: debugger and emulator for the tests
+        run: sudo apt-get update && sudo apt-get install -y gdb qemu-system-x86
       - name: test
         run: cargo test --all-targets
       - name: compiled programs with `--sys-check`
         run: TSOOTR_SYS_CHECK=1 cargo test -p link --test programs
+      - name: a program without an operating system boots 1,000 times
+        run: TSOOTR_BOOTS=1000 cargo test -p driver --test boot many_boots
       - name: examples in the documentation of the crates
         run: cargo test --workspace --doc
       - name: documentation corpus

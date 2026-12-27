@@ -25,7 +25,10 @@ $ cargo run --release -p bench -- db            # time the query engine
 $ TSOOTR_FUZZ_SECS=3600 cargo test --release -p syntax --test fuzz   # fuzz the parser for an hour
 $ TSOOTR_FUZZ_SECS=600 cargo test --release -p resolve --test fuzz   # fuzz the tsootr.toml reader
 $ TSOOTR_FUZZ_SECS=3600 cargo test -p testrun --test fuzz             # random programs, checked and run both ways
+$ TSOOTR_BOOTS=1000 cargo test -p driver --test boot                  # boot a program 1,000 times in an emulator
 ```
+
+The tests for debuggers and for programs without an operating system need `gdb` and `qemu-system-x86_64`.
 
 Snapshot tests store their expected output under `crates/*/tests/snapshots/`. After an intended change, run `UPDATE_SNAPSHOTS=1 cargo test` and review the difference.
 

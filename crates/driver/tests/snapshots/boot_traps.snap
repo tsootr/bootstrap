@@ -1,0 +1,11 @@
+144
+14.25
+a=2 after=2 and=1 every=2 instruction=1 stack=1 trap=2
+trapped
+deferred
+the value is dropped
+--- panic
+panic: index 7 is out of bounds for length 3
+  at src/main.tsr:44:5 in `third`
+  at src/main.tsr:66:12 in `main`
+exit status: 3
