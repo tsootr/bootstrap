@@ -4,6 +4,7 @@
 use crate::ir::Kind;
 use base::hash::FastMap;
 use comptime::Machine;
+use comptime::value::Value;
 use db::Db;
 use resolve::Pkg;
 use std::rc::Rc;
@@ -87,6 +88,22 @@ pub fn inner(db: &Db, ty: Ty) -> Ty {
             inner(db, args[0])
         }
         _ => ty,
+    }
+}
+
+/// The same for a constant: its value has the `ok(…)`, and memory doesn't.
+pub fn inner_value<'v>(db: &Db, mut v: &'v Value, mut ty: Ty) -> (&'v Value, Ty) {
+    loop {
+        let TyKind::Adt(item, args) = pool(db).kind(ty) else {
+            return (v, ty);
+        };
+        let is_result = item.pkg == Pkg::Std && &*item.name == "Result";
+        match v {
+            Value::Enum(0, vs) if is_result && args[1] == Ty::NEVER && vs.len() == 1 => {
+                (v, ty) = (&vs[0], args[0]);
+            }
+            _ => return (v, inner(db, ty)),
+        }
     }
 }
 

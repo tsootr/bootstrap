@@ -1,9 +1,9 @@
-==== // Safety: every type has a size.
-                @system { sys.size_of<Self>() }
+==== // Safety: 15 isn't the largest `Int`.
+                @system { sys.scalar_next<Int>(15, true) }
 16
 ---- the derive
 no errors
-==== @system { sys.size_of<Self>() }
+==== @system { sys.scalar_next<Int>(15, true) }
 error[E0204]: no method `size` on `Pair`
   --> src/main.tsr:4:47
    |
@@ -13,7 +13,7 @@ error[E0204]: no method `size` on `Pair`
 error[E1905]: this `@system` block has no `Safety:` comment
   --> ../zero/src/zero.tsr:7:17
    |
- 7 |                 @system { sys.size_of<Self>() }
+ 7 |                 @system { sys.scalar_next<Int>(15, true) }
    |                 ^^^^^^^
    = help: write `// Safety: …` before it, and say why nothing can go wrong here
 
@@ -22,21 +22,21 @@ error[E1905]: this `@system` block has no `Safety:` comment
 error[E1905]: this `@system` block has no `Safety:` comment
   --> src/zero.tsr:7:17
    |
- 7 |                 @system { sys.size_of<Self>() }
+ 7 |                 @system { sys.scalar_next<Int>(15, true) }
    |                 ^^^^^^^
    = help: write `// Safety: …` before it, and say why nothing can go wrong here
 
 1 error
-==== sys.size_of<Self>()
-error[E1901]: `size_of` is `@system`: only a `@system` block can use it
+==== sys.scalar_next<Int>(15, true)
+error[E1901]: `scalar_next` is `@system`: only a `@system` block can use it
   --> src/main.tsr:2:9
    |
  2 | @derive(SizeOf)
    |         ^^^^^^
   ::: ../zero/src/zero.tsr:7:17
    |
- 7 |                 sys.size_of<Self>()
-   |                 ----------- in the code generated here
+ 7 |                 sys.scalar_next<Int>(15, true)
+   |                 --------------- in the code generated here
    = help: write `@system { … }` around the call, below a comment that begins with `Safety:` and says why it is right
    = note: the derive `SizeOf` generated this code for `Pair`; `tsootr expand` prints it
 

@@ -152,11 +152,11 @@ error[E1901]: `good` is `@system`: only a `@system` block can use it
    |                          ^^^^
    = help: write `@system { … }` around the call, below a comment that begins with `Safety:` and says why it is right
 
-error[E1901]: `size_of` is `@system`: only a `@system` block can use it
-  --> src/main.tsr:75:27
+error[E1901]: `read_at` is `@system`: only a `@system` block can use it
+  --> src/main.tsr:75:48
    |
-75 | fn size_of_it() -> Int => sys.size_of<Int>();
-   |                           ^^^^^^^^^^^
+75 | fn size_of_it() -> Int => sys.size_of<Int>() + sys.read_at<Int>(8);
+   |                                                ^^^^^^^^^^^
    = help: write `@system { … }` around the call, below a comment that begins with `Safety:` and says why it is right
 
 error[E1901]: `main` can't be `@system`: nothing calls it that could make sure of something

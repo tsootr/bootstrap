@@ -639,7 +639,7 @@ fn low(n: Int, by: Int = 1) -> Int fails Low {
 
 fn high(p: Pair<Int>) -> Int fails High {
     val x = try low(by: 2, n: p[0]);
-    val y = low(x) catch { .Gone => 0, e => Pair.SIZE };
+    val y = low(x) catch { .Gone => 0, e => Pair<Int>.SIZE };
     match p.b {
         some(n @ 1) | some(n) if n > y => p.first(),
         _ => x,

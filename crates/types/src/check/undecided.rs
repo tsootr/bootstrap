@@ -2,6 +2,7 @@
 
 use super::Checker;
 use crate::infer::VarKind;
+use crate::signature::ItemSignature;
 use crate::ty::{Ty, TyKind, display};
 use base::diag::{Diagnostic, codes};
 use base::source::Span;
@@ -112,13 +113,31 @@ impl Checker<'_> {
     /// The type arguments of the function `of`, named at `span`, which
     /// `node` calls or names.
     pub(crate) fn open_args(&mut self, node: Node, span: Span, of: &str, map: &[(Rc<str>, Ty)]) {
-        let end = self.span(node).hi;
+        self.open_params(self.span(node).hi, span, of, map);
+    }
+
+    fn open_params(&mut self, end: u32, span: Span, of: &str, map: &[(Rc<str>, Ty)]) {
         for (param, ty) in map {
             let what = What::Argument {
                 of: of.into(),
                 param: param.clone(),
             };
             self.note_open(what, span, end, *ty);
+        }
+    }
+
+    /// The type arguments of `ty`, of which a trait's function or a constant is
+    /// named at `span`: `Page.count()`, where `Page` has a type parameter. The
+    /// expression ends at `end`.
+    pub(crate) fn open_self(&mut self, end: u32, span: Span, ty: Option<Ty>) {
+        let Some(ty) = ty.map(|t| self.infer.shallow(t)) else {
+            return;
+        };
+        if let TyKind::Adt(item, args) = self.kind(ty) {
+            let generics = self.db.get::<ItemSignature>(&item).generics.clone();
+            let names = generics.iter().map(|g| g.name.clone());
+            let map: Vec<_> = names.zip(args.iter().copied()).collect();
+            self.open_params(end, span, &item.name, &map);
         }
     }
 

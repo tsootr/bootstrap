@@ -49,7 +49,7 @@ n
     Int
 by
     Int
-{ val x = try low(by: 2, n: p[0]); val y = low(x) catch { .Gone => 0, e => Pair.SIZE }; match p.b { some(n @ 1) | some(n) if n > y => p.first(), _ => x, } }
+{ val x = try low(by: 2, n: p[0]); val y = low(x) catch { .Gone => 0, e => Pair<Int>.SIZE }; match p.b { some(n @ 1) | some(n) if n > y => p.first(), _ => x, } }
     Int
 x
     matches Int with x@_
@@ -72,7 +72,7 @@ p
     Int
 y
     matches Int with y@_
-low(x) catch { .Gone => 0, e => Pair.SIZE }
+low(x) catch { .Gone => 0, e => Pair<Int>.SIZE }
     Int
     catches Low
 low(x)
@@ -89,9 +89,11 @@ x
     Int
 e
     matches Low with e@_
-Pair.SIZE
+Pair<Int>.SIZE
     Int
-    is AssocConst { imp: ImplKey { pkg: Local(0), module: 0, index: 2 }, name: "SIZE" }[_]
+    is AssocConst { imp: ImplKey { pkg: Local(0), module: 0, index: 2 }, name: "SIZE" }[Int]
+Pair<Int>
+    is Struct
 Pair
     is Struct
 match p.b { some(n @ 1) | some(n) if n > y => p.first(), _ => x, }

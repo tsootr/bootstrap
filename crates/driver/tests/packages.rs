@@ -504,7 +504,7 @@ fn twoblocks(p: Ptr<Int>) -> Int {
     x + y + z + size_of_it() + s.len()
 }
 
-fn size_of_it() -> Int => sys.size_of<Int>();
+fn size_of_it() -> Int => sys.size_of<Int>() + sys.read_at<Int>(8);
 
 /// Safety: nothing.
 @system
@@ -826,9 +826,9 @@ pub derive SizeOf(ty: Type) -> Impl {
     };
     let mut all = String::new();
     for body in [
-        "// Safety: every type has a size.\n                @system { sys.size_of<Self>() }",
-        "@system { sys.size_of<Self>() }",
-        "sys.size_of<Self>()",
+        "// Safety: 15 isn't the largest `Int`.\n                @system { sys.scalar_next<Int>(15, true) }",
+        "@system { sys.scalar_next<Int>(15, true) }",
+        "sys.scalar_next<Int>(15, true)",
     ] {
         let dir = files(body);
         let (_, text) = tsootr(&dir.join("app"), &["run"]);

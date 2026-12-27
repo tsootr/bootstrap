@@ -5,7 +5,9 @@ use crate::context::Context;
 use crate::debug::{self, Alive, Types};
 use crate::ir::*;
 pub(crate) use crate::layout::inner;
-use crate::layout::{LIST_LEN, LIST_ROOM, Layout, Layouts, STR_LEN, STR_OWNER, is_wide, kind};
+use crate::layout::{
+    LIST_LEN, LIST_ROOM, Layout, Layouts, STR_LEN, STR_OWNER, inner_value, is_wide, kind,
+};
 use crate::projection::{self, Part, Rest, is_projection, split};
 use base::hash::FastMap;
 use base::idx::{Idx, IndexVec};
@@ -1153,7 +1155,7 @@ impl Lower<'_, '_, '_> {
     /// Writes a constant at `start` of `out`, the way that memory holds it.
     fn encode(&mut self, v: &Value, ty: Ty, out: &mut Data, start: u32) -> Result<(), Stop> {
         let db = self.cx.m.db;
-        let ty = inner(db, ty);
+        let (v, ty) = inner_value(db, v, ty);
         let layout = self.layout(ty)?;
         let shown = || format!("a constant of type `{}`", display(db, ty));
         let mut put = |at: u32, n: u64, size: u32| {
@@ -1274,7 +1276,7 @@ impl Lower<'_, '_, '_> {
     /// their own, which can be changed and given back.
     fn own_heap(&mut self, v: &Value, ty: Ty, at: Addr) -> Result<(), Stop> {
         let db = self.cx.m.db;
-        let ty = inner(db, ty);
+        let (v, ty) = inner_value(db, v, ty);
         let layout = self.layout(ty)?;
         match (v, pool(db).kind(ty)) {
             (Value::Enum(n, vs), _) => {

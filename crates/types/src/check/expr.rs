@@ -1367,11 +1367,13 @@ impl Checker<'_> {
         }
         if let Some((t, at, vis)) = self.assoc_const(ty, name) {
             self.check_member_visible(ty, name, "constant", (at, vis), span);
+            self.open_self(span.hi, span, Some(ty));
             return Res::Value(t);
         }
         let errors = self.diags.len();
         if let Some((t, used)) = self.trait_const(ty, name, span) {
             self.noted = Some(Def::Const(used));
+            self.open_self(span.hi, span, Some(ty));
             return Res::Value(t);
         }
         if self.diags.len() > errors {
@@ -2057,6 +2059,7 @@ impl Checker<'_> {
                 self.only_compiling(&sig, &name, self.span(node));
                 self.not_drop(&sig, &name, self.span(node));
                 self.open_args(node, self.span(node), &name, &map);
+                self.open_self(self.span(node).hi, self.span(node), from.self_ty);
                 // The value keeps them, as a closure that calls it would.
                 for cap in &sig.caps {
                     self.need_cap(cap, self.span(node), &name);
@@ -2590,6 +2593,7 @@ impl Checker<'_> {
                 self.note_call(node, def, recv, given, &params, ret);
                 self.note_fails(fails);
                 self.open_args(node, span, &name, &map);
+                self.open_self(self.span(node).hi, span, from.self_ty);
                 ret
             }
             Res::Variant {
