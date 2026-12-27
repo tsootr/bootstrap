@@ -1,0 +1,175 @@
+error[E0609]: `NoBound<T>` can't be `Send`: its field `at` contains `T`
+  --> src/main.tsr:12:1
+   |
+12 | @system
+   | ^^^^^^^
+   = help: add the bound `T: Send`
+
+error[E0609]: `Counted` can't be `Send`: its field `r` contains `Rc<Int>`
+  --> src/main.tsr:17:1
+   |
+17 | @system
+   | ^^^^^^^
+   = help: the promise is only about the addresses of the type: everything else has to be `Send`
+
+error[E0609]: `Nested` can't be `Send`: its field `p.at` contains `PtrMut<Int>`
+  --> src/main.tsr:22:1
+   |
+22 | @system
+   | ^^^^^^^
+   = help: the type that keeps this address needs a `@system impl Send` of its own
+
+error[E0609]: `@system impl Send` has to be for every `Only`
+  --> src/main.tsr:27:1
+   |
+27 | @system
+   | ^^^^^^^
+   = help: give it the type parameters of the type, with no other bound than `Send`
+
+error[E0609]: `@system impl Send` has to be for every `More`
+  --> src/main.tsr:32:1
+   |
+32 | @system
+   | ^^^^^^^
+   = help: give it the type parameters of the type, with no other bound than `Send`
+
+error[E1905]: this `@system impl` has no `Safety:` comment
+  --> src/main.tsr:36:1
+   |
+36 | @system
+   | ^^^^^^^
+   = help: write `// Safety: …` before it, and say why another task can use and destroy a value, and why several can read it at once
+
+error[E0609]: `Send` can't be implemented by hand
+  --> src/main.tsr:40:1
+   |
+40 | impl Send for Unmarked {}
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^
+   = help: write `@system` before it, below a comment that begins with `Safety:`
+
+error[E0605]: `more` isn't a method of `Send`
+  --> src/main.tsr:50:28
+   |
+50 | impl Send for Methods { fn more(self) -> Int => 1; }
+   |                            ^^^^
+
+error[E0607]: `impl Send for List<Ptr<Int>>` must be in the module of `Send` or of `List<Ptr<Int>>`
+  --> src/main.tsr:53:1
+   |
+53 | @system
+   | ^^^^^^^
+   = help: wrap the type in a struct of this module
+
+error[E0604]: `Ptr<Int>` doesn't implement `Send`
+  --> src/main.tsr:65:13
+   |
+65 |     discard(sent(p));
+   |             ^^^^
+   = note: `sent` requires `T: Send`
+
+error[E0604]: `List<Ptr<Int>>` doesn't implement `Send`
+  --> src/main.tsr:66:13
+   |
+66 |     discard(sent([p]));
+   |             ^^^^
+   = note: `sent` requires `T: Send`
+
+error[E0604]: `Shared<Rc<Int>>` doesn't implement `Send`
+  --> src/main.tsr:68:13
+   |
+68 |     discard(sent(s));
+   |             ^^^^
+   = note: `sent` requires `T: Send`
+
+error[E0604]: `ByNumber<Rc<Int>>` doesn't implement `Send`
+  --> src/main.tsr:70:13
+   |
+70 |     discard(sent(n));
+   |             ^^^^
+   = note: `sent` requires `T: Send`
+
+13 errors
+error[E0902]: `Ptr<Int>` can't be sent to another task
+  --> src/main.tsr:10:25
+   |
+10 |         spawn { println(p.is_null()); }
+   |                         ^
+   = help: keep the address in a type of its own, and promise with `@system impl Send` that another task can use it
+   = note: an address doesn't say who may use the memory behind it
+
+error[E0902]: `Outer` can't be sent to another task
+  --> src/main.tsr:11:25
+   |
+11 |         spawn { println(o.inner.at.is_null()); }
+   |                         ^
+   = help: keep the address in a type of its own, and promise with `@system impl Send` that another task can use it
+   = note: field `inner.at` has type `PtrMut<Int>`, which is not `Send`
+
+error[E0902]: `Bare` can't be returned from a task
+  --> src/main.tsr:13:32
+   |
+13 |     val made = scope { val t = spawn { Bare { at: PtrMut.null() } }; t.join() };
+   |                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   = help: keep the address in a type of its own, and promise with `@system impl Send` that another task can use it
+   = note: field `at` has type `PtrMut<Int>`, which is not `Send`
+
+error[E0902]: this closure can't be kept: it captured `p` of type `Ptr<Int>`
+  --> src/main.tsr:16:35
+   |
+16 |     val f: fn() -> Bool = fn() => p.is_null();
+   |                                   ^
+17 |     val fs = [f];
+   |              --- kept here
+   = help: keep the address in a type of its own, and promise with `@system impl Send` that another task can use it
+   = note: a function value can cross into another task
+   = note: an address doesn't say who may use the memory behind it
+
+warning[unread-variable]: nothing reads the variable `fs`
+  --> src/main.tsr:17:9
+   |
+17 |     val fs = [f];
+   |         ^^
+   = help: remove it, or call it `_fs` if it is there on purpose
+
+error[E0902]: `Ptr<Int>` can't be sent to another task
+  --> src/main.tsr:18:38
+   |
+18 |     parallel for i in 0..2 { println(p.offset(i).is_null()); }
+   |                                      ^
+   = help: keep the address in a type of its own, and promise with `@system impl Send` that another task can use it
+   = note: an address doesn't say who may use the memory behind it
+
+5 errors, 1 warning
+error[E0902]: `Sender<Ptr<Int>>` can't be sent to another task
+  --> src/main.tsr:10:21
+   |
+10 |         spawn { _ = tx.send(Ptr.null()) catch {}; }
+   |                     ^^
+   = help: keep the address in a type of its own, and promise with `@system impl Send` that another task can use it
+   = note: `Ptr<Int>` is not `Send`: an address doesn't say who may use the memory behind it
+
+error[E0902]: `Sender<Rc<Int>>` can't be sent to another task
+  --> src/main.tsr:11:21
+   |
+11 |         spawn { _ = tr.send(Rc.new(1)) catch {}; }
+   |                     ^^
+   = help: use `Arc<Int>` to share it between tasks
+   = note: `Rc<Int>` is not `Send`: `Rc` counts its owners without synchronisation
+
+error[E0902]: `Arc<Ptr<Int>>` can't be sent to another task
+  --> src/main.tsr:12:25
+   |
+12 |         spawn { println(shared.is_null()); }
+   |                         ^^^^^^
+   = help: keep the address in a type of its own, and promise with `@system impl Send` that another task can use it
+   = note: `Ptr<Int>` is not `Send`: an address doesn't say who may use the memory behind it
+
+error[E0902]: `Mutex<Ptr<Int>>` can't be sent to another task
+  --> src/main.tsr:13:25
+   |
+13 |         spawn { println(locked.lock(fn(p) => p.is_null())); }
+   |                         ^^^^^^
+   = help: keep the address in a type of its own, and promise with `@system impl Send` that another task can use it
+   = note: `Ptr<Int>` is not `Send`: an address doesn't say who may use the memory behind it
+
+4 errors

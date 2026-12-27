@@ -47,21 +47,21 @@ error[E1902]: the signature of the public function `find` has an address
    |                      ^^^^
    = help: hide the address in a type with private fields, or mark the function with `@system`
 
-error[E1901]: `@system` applies to a function or a block
+error[E1901]: `@system` applies to a function, a block or an `impl` of `Send`
   --> src/main.tsr:27:1
    |
 27 | @system
    | ^^^^^^^
    = help: mark the functions whose callers have to make sure of something
 
-error[E0609]: `Send` can't be implemented by hand
+error[E1905]: this `@system impl` has no `Safety:` comment
   --> src/main.tsr:30:1
    |
 30 | @system
    | ^^^^^^^
-   = help: the compiler finds out from the fields whether a type is `Send`
+   = help: write `// Safety: …` before it, and say why another task can use and destroy a value, and why several can read it at once
 
-error[E1901]: `@system` applies to a function or a block
+error[E1901]: `@system` applies to a function, a block or an `impl` of `Send`
   --> src/main.tsr:33:1
    |
 33 | @system

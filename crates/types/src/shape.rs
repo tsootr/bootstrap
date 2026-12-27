@@ -192,15 +192,23 @@ pub struct NotSend {
 /// (`https://github.com/tsootr/reference/blob/main/concurrency.md`, `Send`). `bounds` are the traits that
 /// type parameters implement.
 pub fn not_send(db: &Db, ty: Ty, bounds: &[(Ty, Ty)]) -> Option<NotSend> {
-    not_send_within(db, ty, bounds, &mut Vec::new())
+    not_send_within(db, ty, bounds, false, &mut Vec::new())
 }
 
-/// `seen` holds the types that were looked at, or are being looked at.
-fn not_send_within(db: &Db, ty: Ty, bounds: &[(Ty, Ty)], seen: &mut Vec<Ty>) -> Option<NotSend> {
+/// `promised` says that `@system impl Send` of the type around `ty` answers for
+/// its addresses. `seen` holds the types that were looked at, or are being
+/// looked at.
+fn not_send_within(
+    db: &Db,
+    ty: Ty,
+    bounds: &[(Ty, Ty)],
+    promised: bool,
+    seen: &mut Vec<(Ty, bool)>,
+) -> Option<NotSend> {
     let itself = || Some(NotSend { ty, field: None });
     let mut any = |tys: &[Ty]| {
         tys.iter()
-            .find_map(|t| not_send_within(db, *t, bounds, seen))
+            .find_map(|t| not_send_within(db, *t, bounds, promised, seen))
     };
     match pool(db).kind(ty) {
         TyKind::Error | TyKind::Never | TyKind::Scalar(_) => None,
@@ -211,24 +219,46 @@ fn not_send_within(db: &Db, ty: Ty, bounds: &[(Ty, Ty)], seen: &mut Vec<Ty>) -> 
             if std && matches!(&*item.name, "Rc" | "Weak" | "Cell") {
                 return itself();
             }
-            if seen.contains(&ty) {
+            if crate::system::is_address(db, &item) {
+                return if promised { any(&args) } else { itself() };
+            }
+            // What the author of the type promises is only about its own
+            // fields, and what these hold directly.
+            let promised = match std {
+                true => promised,
+                false => match crate::system::promise(db, &item) {
+                    Some(needed) => {
+                        // Those with the bound `T: Send`.
+                        let args = args.iter().zip(needed.iter());
+                        let mut args = args.filter(|(_, n)| **n);
+                        let why =
+                            args.find_map(|(t, _)| not_send_within(db, *t, bounds, false, seen));
+                        if why.is_some() {
+                            return why;
+                        }
+                        true
+                    }
+                    None => false,
+                },
+            };
+            if seen.contains(&(ty, promised)) {
                 return None;
             }
             // A generic type can hold itself with ever larger arguments.
             if seen.len() > 1000 {
                 return itself();
             }
-            seen.push(ty);
+            seen.push((ty, promised));
             let named = fields(db, ty).unwrap_or_default();
             let of_enum = variants(db, ty).unwrap_or_default();
             if named.is_empty() && of_enum.is_empty() {
                 // What the compiler implements holds its arguments.
                 return args
                     .iter()
-                    .find_map(|t| not_send_within(db, *t, bounds, seen));
+                    .find_map(|t| not_send_within(db, *t, bounds, promised, seen));
             }
             for (name, t) in named {
-                if let Some(mut why) = not_send_within(db, t, bounds, seen) {
+                if let Some(mut why) = not_send_within(db, t, bounds, promised, seen) {
                     // The fields of the standard library say nothing to a
                     // program.
                     if !std {
@@ -243,11 +273,11 @@ fn not_send_within(db: &Db, ty: Ty, bounds: &[(Ty, Ty)], seen: &mut Vec<Ty>) -> 
             let of_enum = of_enum.into_iter().flat_map(|(_, f)| f);
             of_enum
                 .into_iter()
-                .find_map(|t| not_send_within(db, t, bounds, seen))
+                .find_map(|t| not_send_within(db, t, bounds, promised, seen))
         }
         TyKind::Param(_) | TyKind::SelfTy | TyKind::Assoc(..) => {
             if let Some(t) = fixed(db, ty, bounds) {
-                return not_send_within(db, t, bounds, seen);
+                return not_send_within(db, t, bounds, promised, seen);
             }
             let known = crate::bounds::known(db, bounds, ty);
             let has = |t: &Ty| is_std(db, *t, "Send");

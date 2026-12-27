@@ -893,6 +893,8 @@ pub struct Impl {
     pub methods: Vec<FnSig>,
     /// The `subscript` declarations: projections `x[i, j]`.
     pub subscripts: Vec<FnSig>,
+    /// `@system impl`: the author promises what the compiler can't check.
+    pub system: bool,
     pub span: Span,
 }
 
@@ -908,6 +910,7 @@ stable_hash_fields!(Impl {
     consts,
     methods,
     subscripts,
+    system,
     span
 });
 
@@ -1018,6 +1021,7 @@ fn lower_impl(db: &Db, file: FileId, node: Node, out: &mut Impls) {
         consts,
         methods,
         subscripts,
+        system: has_attr(node, "system"),
         span: Span::new(file, lo, hi),
     });
     out.diagnostics.append(&mut l.diagnostics);

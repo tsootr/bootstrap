@@ -373,8 +373,7 @@ impl Slot {
     /// The first slot of the static memory.
     fn first() -> Slot {
         // Safety: an `Int` whose bytes are 0 is valid.
-        val at = @system { sys.static_of<Int>() };
-        Slot { at: sys.PtrMut.at(at) }
+        Slot { at: sys.PtrMut.at(@system { sys.static_of<Int>() }) }
     }
 
     fn get(self) -> Int {
@@ -546,6 +545,243 @@ fn marks_of_system_code() {
     assert!(!fine);
     std::fs::remove_dir_all(&dir).unwrap();
     assert_snapshot!("packages_marks", text);
+}
+
+/// Types whose authors promise that another task can use their addresses.
+const SEND: &str = r#"
+== tsootr.toml
+[package]
+name = "app"
+VERSION
+[system]
+code = true
+== src/main.tsr
+import std/sys;
+import std/sys.{Ptr, PtrMut};
+
+/// A number that one task writes and another one reads.
+struct Slot { at: PtrMut<Int> }
+
+// Safety: the memory exists as long as the process, and only a method with
+// `mut self` writes to it.
+@system
+impl Send for Slot {}
+
+impl Slot {
+    fn first() -> Slot {
+        // Safety: an `Int` whose bytes are 0 is valid.
+        Slot { at: PtrMut.at(@system { sys.static_of<Int>() }) }
+    }
+
+    fn get(self) -> Int {
+        // Safety: see `Send`.
+        @system { self.at.read() }
+    }
+
+    fn set(mut self, n: Int) -> () {
+        // Safety: see `Send`.
+        @system { self.at.write(n); }
+    }
+}
+
+/// Addresses in other types, and a type parameter.
+struct Shared<T> { all: List<Option<Ptr<T>>>, pair: (Ptr<T>, Int), slot: Slot }
+
+// Safety: nothing reads the addresses.
+@system
+impl<T: Send> Send for Shared<T> {}
+
+/// An enum.
+enum Place { Nowhere, At(Ptr<Int>) }
+
+// Safety: nothing reads the address.
+@system
+impl Send for Place {}
+
+fn sent<T: Send>(own x: T) -> T => scope {
+    val t = spawn { x };
+    t.join()
+};
+
+fn main() -> () {
+    mut s = Slot.first();
+    s.set(7);
+    val back = scope {
+        val t = spawn {
+            mut mine = s;
+            mine.set(mine.get() + 1);
+            mine
+        };
+        t.join()
+    };
+    println(back.get());
+    val shared: Shared<Int> = Shared { all: [none], pair: (Ptr.null(), 3), slot: back };
+    val other = sent(shared);
+    println("{other.pair.1} {other.slot.get()}");
+    println(sent(Place.At(Ptr.null())) is .At(p));
+    // A number is `Send`.
+    val number: Ptr<Int> = Ptr.at(5);
+    println(sent(number.addr()));
+}
+"#;
+
+/// Promises that can't be made, and types without the promise.
+const WRONG_SEND: &str = r#"
+== tsootr.toml
+[package]
+name = "app"
+VERSION
+[system]
+code = true
+== src/main.tsr
+import std/sys.{Ptr, PtrMut};
+
+struct Plain1 { at: PtrMut<Int> }
+struct Outer { inner: Plain1 }
+struct Shared<T> { at: Ptr<T> }
+// Safety: fine.
+@system
+impl<T: Send> Send for Shared<T> {}
+
+struct NoBound<T> { at: Ptr<T> }
+// Safety: fine.
+@system
+impl<T> Send for NoBound<T> {}
+
+struct Counted { at: Ptr<Int>, r: Rc<Int> }
+// Safety: fine.
+@system
+impl Send for Counted {}
+
+struct Nested { p: Plain1 }
+// Safety: fine.
+@system
+impl Send for Nested {}
+
+struct Only<T> { at: Ptr<T> }
+// Safety: fine.
+@system
+impl Send for Only<Int> {}
+
+struct More<T> { at: Ptr<T> }
+// Safety: fine.
+@system
+impl<T: Send + Show> Send for More<T> {}
+
+struct Silent { at: Ptr<Int> }
+@system
+impl Send for Silent {}
+
+struct Unmarked { at: Ptr<Int> }
+impl Send for Unmarked {}
+
+struct ByNumber<T> { at: UInt }
+// Safety: fine.
+@system
+impl<T: Send> Send for ByNumber<T> {}
+
+struct Methods { at: Ptr<Int> }
+// Safety: fine.
+@system
+impl Send for Methods { fn more(self) -> Int => 1; }
+
+// Safety: fine.
+@system
+impl Send for List<Ptr<Int>> {}
+
+fn sent<T: Send>(own x: T) -> T => x;
+
+fn main() -> () {
+    val p: Ptr<Int> = Ptr.null();
+    val o = Outer { inner: Plain1 { at: PtrMut.null() } };
+    scope {
+        spawn { println(p.is_null()); }
+        spawn { println(o.inner.at.is_null()); }
+    }
+    discard(sent(p));
+    discard(sent([p]));
+    val s: Shared<Rc<Int>> = Shared { at: Ptr.null() };
+    discard(sent(s));
+    val n: ByNumber<Rc<Int>> = ByNumber { at: 1 };
+    discard(sent(n));
+    scope { spawn { discard(n.at); } }
+}
+"#;
+
+/// Every way into another task.
+const ADDRESSES_TO_TASKS: &[&str] = &[
+    r#"
+== tsootr.toml
+[package]
+name = "app"
+VERSION
+[system]
+code = true
+== src/main.tsr
+import std/sys.{Ptr, PtrMut};
+
+struct Bare { at: PtrMut<Int> }
+struct Outer { inner: Bare }
+
+fn main() -> () {
+    val p: Ptr<Int> = Ptr.null();
+    val o = Outer { inner: Bare { at: PtrMut.null() } };
+    scope {
+        spawn { println(p.is_null()); }
+        spawn { println(o.inner.at.is_null()); }
+    }
+    val made = scope { val t = spawn { Bare { at: PtrMut.null() } }; t.join() };
+    println(made.at.is_null());
+    val (tx, rx) = channel<Ptr<Int>>(capacity: 1);
+    val f: fn() -> Bool = fn() => p.is_null();
+    val fs = [f];
+    parallel for i in 0..2 { println(p.offset(i).is_null()); }
+}
+"#,
+    r#"
+== tsootr.toml
+[package]
+name = "app"
+VERSION
+[system]
+code = true
+== src/main.tsr
+import std/sys.{Ptr};
+import std/sync.{Mutex};
+
+fn main() -> () {
+    val (tx, rx) = channel<Ptr<Int>>(capacity: 1);
+    val (tr, rr) = channel<Rc<Int>>(capacity: 1);
+    val shared = Arc.new(Ptr<Int>.null());
+    val locked = Mutex.new(Ptr<Int>.null());
+    scope {
+        spawn { _ = tx.send(Ptr.null()) catch {}; }
+        spawn { _ = tr.send(Rc.new(1)) catch {}; }
+        spawn { println(shared.is_null()); }
+        spawn { println(locked.lock(fn(p) => p.is_null())); }
+        println(rx.recv() is some(p));
+        println(rr.recv() is some(p));
+    }
+}
+"#,
+];
+
+/// An address stays in its task, unless its type has a `@system impl Send`.
+#[test]
+fn addresses_and_tasks() {
+    let dir = write("send", SEND);
+    let said = "8\n3 8\ntrue\n5\n";
+    assert_eq!(tsootr(&dir, &["run"]), (true, said.into()));
+    std::fs::remove_dir_all(&dir).unwrap();
+    let mut all = String::new();
+    for files in [WRONG_SEND].iter().chain(ADDRESSES_TO_TASKS) {
+        let dir = write("wrong-send", files);
+        let (fine, text) = tsootr(&dir, &["check"]);
+        assert!(!fine);
+        all.push_str(&text);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+    assert_snapshot!("packages_send", all);
 }
 
 /// The code that a derive writes needs the marks too, and the permission is

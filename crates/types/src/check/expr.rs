@@ -894,7 +894,21 @@ impl Checker<'_> {
                 }
                 Res::Trait(item, Some(given.into()))
             }
-            other => other,
+            Res::Value(_) => {
+                self.err(codes::E0201, span, "a value takes no type arguments");
+                Res::Silent
+            }
+            Res::Variant { enum_ty, name, .. } => {
+                let of = match self.kind(enum_ty) {
+                    TyKind::Adt(item, _) => item.name.to_string(),
+                    _ => self.show(enum_ty),
+                };
+                let msg = format!("the variant `{name}` takes no type arguments");
+                let d = Diagnostic::error(codes::E0201, span, msg);
+                self.push(d.help(format!("write them behind the enum: `{of}<…>.{name}`")));
+                Res::Silent
+            }
+            other @ (Res::Module(..) | Res::Silent) => other,
         }
     }
 

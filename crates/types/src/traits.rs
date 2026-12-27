@@ -1091,7 +1091,16 @@ fn check_impl(db: &Db, index: &TraitIndex, here: &ImplRef, imp: &Impl, out: &mut
         "Send" => Some("the compiler finds out from the fields whether a type is `Send`"),
         _ => None,
     };
-    if let Some(help) = by_compiler.filter(|_| trait_.pkg == Pkg::Std) {
+    if imp.system && trait_.pkg == Pkg::Std && &*trait_.name == "Send" {
+        crate::system::check_promise(db, imp, out);
+    } else if let Some(help) = by_compiler.filter(|_| trait_.pkg == Pkg::Std) {
+        let has_address = &*trait_.name == "Send"
+            && crate::shape::not_send(db, imp.self_ty, &[])
+                .is_some_and(|w| crate::system::has_address(db, w.ty));
+        let help = match has_address {
+            true => "write `@system` before it, below a comment that begins with `Safety:`",
+            false => help,
+        };
         let msg = format!("`{}` can't be implemented by hand", trait_.name);
         out.push(Diagnostic::error(codes::E0609, imp.span, msg).help(help));
     }

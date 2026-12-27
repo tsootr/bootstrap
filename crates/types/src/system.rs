@@ -5,9 +5,11 @@
 
 use crate::attrs::{attr_name, attr_nodes};
 use crate::builtins::{SYSTEM_MODULES, item_name};
-use crate::lower::Lower;
-use crate::signature::{FnSig, ItemSignature, ModuleImpls, SigKind, has_attr};
-use crate::ty::{ItemRef, Ty, TyKind, pool};
+use crate::check::Checker;
+use crate::lower::{Lower, prelude_item};
+use crate::signature::{FnSig, Impl, ItemSignature, ModuleImpls, SigKind, has_attr};
+use crate::traits::{TraitImpls, impl_at};
+use crate::ty::{ItemRef, Ty, TyKind, display, pool};
 use base::diag::{Diagnostic, codes};
 use base::source::{FileId, Span};
 use db::{Db, Query};
@@ -119,11 +121,23 @@ pub(crate) fn permission(
         let at = span((code[i].range().0, code[i + 1].range().1));
         if !allowed {
             out.push(refused(at));
-        } else if block {
+            continue;
+        }
+        let of_impl = code.get(i + 2).is_some_and(|t| t.kind() == K::IMPL_KW);
+        if block || of_impl {
             let end = all.partition_point(|t| t.range().0 < code[i].range().0);
             if !is_explained(&all[..end]) {
-                let msg = "this `@system` block has no `Safety:` comment";
-                let help = "write `// Safety: …` before it, and say why nothing can go wrong here";
+                let (msg, help) = match block {
+                    true => (
+                        "this `@system` block has no `Safety:` comment",
+                        "write `// Safety: …` before it, and say why nothing can go wrong here",
+                    ),
+                    false => (
+                        "this `@system impl` has no `Safety:` comment",
+                        "write `// Safety: …` before it, and say why another task can use and \
+                         destroy a value, and why several can read it at once",
+                    ),
+                };
                 out.push(Diagnostic::error(codes::E1905, at, msg).help(help));
             }
         }
@@ -135,11 +149,12 @@ pub(crate) fn permission(
 fn is_explained(before: &[Token]) -> bool {
     // Closed brackets between here and there, and an arrow outside them.
     let (mut depth, mut arrow) = (0, false);
-    for t in before.iter().rev() {
+    for (i, t) in before.iter().enumerate().rev() {
         match t.kind() {
             K::COMMENT if is_safety(t.text().trim_start_matches('/')) => return true,
             K::BLOCK_COMMENT if is_safety(t.text().trim_start_matches(['/', '*'])) => return true,
             K::SEMI if depth <= 0 => return false,
+            K::L_BRACE if opens_struct(&before[..i]) => {}
             K::L_BRACE | K::R_BRACE => return false,
             K::R_PAREN | K::R_BRACK => depth += 1,
             K::L_PAREN | K::L_BRACK => depth -= 1,
@@ -150,6 +165,37 @@ fn is_explained(before: &[Token]) -> bool {
         }
     }
     false
+}
+
+/// Whether a `{` after these tokens begins the fields of a struct value, as in
+/// `val s = Slot {`.
+fn opens_struct(before: &[Token]) -> bool {
+    let mut code = before.iter().rev().filter(|t| !t.kind().is_trivia());
+    let is_type = |t: &Token| t.text().starts_with(char::is_uppercase);
+    if !code.next().is_some_and(is_type) {
+        return false;
+    }
+    // The module before it: `slots.Slot {`.
+    let mut last = code.next();
+    while last.is_some_and(|t| t.kind() == K::DOT) {
+        code.next();
+        last = code.next();
+    }
+    last.is_none_or(|t| {
+        matches!(
+            t.kind(),
+            K::EQ
+                | K::FAT_ARROW
+                | K::L_PAREN
+                | K::L_BRACK
+                | K::L_BRACE
+                | K::R_BRACE
+                | K::COMMA
+                | K::COLON
+                | K::SEMI
+                | K::RETURN_KW
+        )
+    })
 }
 
 /// Whether a line of a comment is `Safety: ` with a text.
@@ -239,10 +285,9 @@ fn mark(file: FileId, node: Node, out: &mut Vec<Diagnostic>) {
     if node.kind() != K::FN_DECL {
         let of_send = |n: Node| n.kind() == K::PATH_TYPE && n.text().trim() == "Send";
         if node.kind() == K::IMPL_DECL && node.child_nodes().any(of_send) {
-            // `E0609` for every `impl` of `Send`, until this one is built.
             return;
         }
-        let msg = "`@system` applies to a function or a block";
+        let msg = "`@system` applies to a function, a block or an `impl` of `Send`";
         let help = "mark the functions whose callers have to make sure of something";
         out.push(Diagnostic::error(codes::E1901, at, msg).help(help));
         return;
@@ -276,6 +321,86 @@ fn is_documented(node: Node) -> bool {
     docs.any(|t| is_safety(t.text().trim_start_matches('/')))
 }
 
+/// Whether this is `Ptr` or `PtrMut` of `std/sys`.
+pub(crate) fn is_address(db: &Db, item: &ItemRef) -> bool {
+    matches!(&*item.name, "Ptr" | "PtrMut") && is_sys(db, item.pkg, item.module)
+}
+
+/// The `@system impl Send` of a type, if it has one: for each type parameter
+/// of the type, whether it has to be `Send` too.
+pub(crate) fn promise(db: &Db, ty: &ItemRef) -> Option<Vec<bool>> {
+    let send = prelude_item(db, "Send")?.0;
+    let index = db.get::<TraitImpls>(&());
+    for r in index.of(&send) {
+        let Some(imp) = impl_at(db, r).filter(|i| i.system) else {
+            continue;
+        };
+        if let TyKind::Adt(item, args) = pool(db).kind(imp.self_ty)
+            && item == *ty
+        {
+            let bounds = Checker::bounds_of(&imp.generics, &imp.wheres, &pool(db));
+            let is_send = |t: Ty| matches!(pool(db).kind(t), TyKind::Trait(i, _) if i == send);
+            let needed = |a: &Ty| bounds.iter().any(|(t, b)| t == a && is_send(*b));
+            return Some(args.iter().map(needed).collect());
+        }
+    }
+    None
+}
+
+/// `E0609`: a `@system impl Send` for a type with something else that isn't
+/// `Send`, or only for some of the types with this name.
+pub(crate) fn check_promise(db: &Db, imp: &Impl, out: &mut Vec<Diagnostic>) {
+    let pool = pool(db);
+    let TyKind::Adt(item, args) = pool.kind(imp.self_ty) else {
+        return;
+    };
+    // Not a type of this module (`E0607`).
+    if item.pkg == Pkg::Std {
+        return;
+    }
+    let mut error = |msg: String, help: String| {
+        out.push(Diagnostic::error(codes::E0609, imp.span, msg).help(help));
+    };
+    let shown = display(db, imp.self_ty);
+    let own = &db.get::<ItemSignature>(&item).generics;
+    // A use of the type looks only at the bounds `Send`.
+    let general = args.iter().enumerate().all(|(n, a)| {
+        matches!(pool.kind(*a), TyKind::Param(_) | TyKind::Value(_)) && !args[..n].contains(a)
+    });
+    let bounds = Checker::bounds_of(&imp.generics, &imp.wheres, &pool);
+    let is_known = |(t, b): &(Ty, Ty)| {
+        let at = args.iter().position(|a| a == t);
+        at.is_some_and(|n| own.get(n).is_some_and(|g| g.length || g.bounds.contains(b)))
+            || at.is_some()
+                && matches!(pool.kind(*b), TyKind::Trait(i, _) if i.pkg == Pkg::Std && &*i.name == "Send")
+    };
+    if !general || !bounds.iter().all(is_known) {
+        let name = &item.name;
+        error(
+            format!("`@system impl Send` has to be for every `{name}`"),
+            "give it the type parameters of the type, with no other bound than `Send`".into(),
+        );
+        return;
+    }
+    if let Some(why) = crate::shape::not_send(db, imp.self_ty, &bounds) {
+        let ty = display(db, why.ty);
+        let what = match &why.field {
+            Some(f) => format!("its field `{f}` contains `{ty}`"),
+            None => format!("it contains `{ty}`"),
+        };
+        let help = match pool.kind(why.ty) {
+            TyKind::Param(_) => format!("add the bound `{ty}: Send`"),
+            TyKind::Adt(i, _) if is_address(db, &i) => {
+                "the type that keeps this address needs a `@system impl Send` of its own".into()
+            }
+            _ => "the promise is only about the addresses of the type: everything else has to be \
+                  `Send`"
+                .into(),
+        };
+        error(format!("`{shown}` can't be `Send`: {what}"), help);
+    }
+}
+
 /// `E1902`: an address in the signature of a public function.
 fn signature(db: &Db, sig: &FnSig, out: &mut Vec<Diagnostic>) {
     if sig.vis != Vis::Pub || sig.system {
@@ -299,12 +424,10 @@ fn signature(db: &Db, sig: &FnSig, out: &mut Vec<Diagnostic>) {
 }
 
 /// Whether `ty` names an address, also as an argument of another type.
-fn has_address(db: &Db, ty: Ty) -> bool {
+pub(crate) fn has_address(db: &Db, ty: Ty) -> bool {
     let any = |tys: &[Ty]| tys.iter().any(|t| has_address(db, *t));
     match pool(db).kind(ty) {
-        TyKind::Adt(i, args) => {
-            matches!(&*i.name, "Ptr" | "PtrMut") && is_sys(db, i.pkg, i.module) || any(&args)
-        }
+        TyKind::Adt(i, args) => is_address(db, &i) || any(&args),
         TyKind::Tuple(ts) | TyKind::Trait(_, ts) | TyKind::Dyn(ts) | TyKind::ErrorSet(ts) => {
             any(&ts)
         }

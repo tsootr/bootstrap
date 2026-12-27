@@ -741,6 +741,10 @@ fn blocked(db: &Db, ty: Ty, why: &NotSend) -> (String, String) {
     } else {
         let shown = show(why.ty);
         match pool.kind(why.ty) {
+            _ if std(why.ty, "Ptr").or(std(why.ty, "PtrMut")).is_some() => {
+                let reason = "an address doesn't say who may use the memory behind it";
+                (reason.to_string(), None)
+            }
             TyKind::Dyn(_) => (format!("`{shown}` doesn't show what is inside"), None),
             _ => {
                 let help = format!("add the bound `{shown}: Send`");
@@ -753,6 +757,12 @@ fn blocked(db: &Db, ty: Ty, why: &NotSend) -> (String, String) {
         Some(_) => format!("change the field to `{i}`"),
         None => format!("use `{i}` to share it between tasks"),
     });
+    let is_address = std(why.ty, "Ptr").or(std(why.ty, "PtrMut")).is_some();
+    let help = help.or(is_address.then(|| {
+        "keep the address in a type of its own, and promise with `@system impl Send` that another \
+         task can use it"
+            .into()
+    }));
     let help =
         help.unwrap_or_else(|| "use a type that is `Send`, or create the value in the task".into());
     let note = match &why.field {
