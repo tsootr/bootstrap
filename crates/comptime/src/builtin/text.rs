@@ -197,6 +197,8 @@ pub const TABLE: &[(&str, Run)] = &[
         let c = chr(m, &a[1])?;
         change(m, &a[0], |s| s.push(c))
     }),
+    // Only compiled code has room that isn't used.
+    ("Str.reserve", |_, _, _| Ok(Value::Unit)),
     ("Str.push_str", |m, _, a| {
         let x = m.text_rc(&a[1])?;
         change(m, &a[0], |s| s.push_str(&x))

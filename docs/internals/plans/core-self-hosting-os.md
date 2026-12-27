@@ -114,12 +114,14 @@ This stage comes before the freeze, because it decides rules of the language tha
   - The rules are in [the system layer](https://github.com/tsootr/reference/blob/main/system-layer.md#programs-without-an-operating-system). There are no three libraries: what a program can use follows from the functions it supplies.
   - `std/runtime/bare.tsr` has the functions of the runtime that are different here.
   - The tests run these programs as Linux processes in `gdb`, up to the instruction that stops the processor. A trial in QEMU ran them at both ends of the address space, with a trap after each instruction that overwrites the memory below the stack pointer. It found a [mistake of the compiler](../compiler-mistakes.md). B7 makes a test of this trial.
-- [ ] **B4a Unnecessary memory and copies in `std`.** Found by measuring, and fixed where it matters. (M)
-  - Loops: `for b in bytes`, `s.bytes()`, `s.chars()`, `s.char_indices()` and `b.windows(n)` make a list and copy it. With 20 MB, such a loop took about 6 times as long as one over the index, and 39 MB more. They get iterators that keep the shared text and a position. The pages of the standard library change first, because the return types do.
-  - Small writes and reads: allocations for 1000 calls were 1000 for `write_byte`, `put_u16_le`, `Str.push`, `b.u16_be` and `"{n}"`, 3000 for `put_u16_be`, 2000 for `read_line`, and 1000 for `to_upper` of 1000 characters. `BytesBuilder.with_capacity` ignores its number.
-  - `read_line` copies all waiting bytes for each new block, so the time for a very long line may grow with its square. To be measured.
-  - `map.iter()` copies twice. `iter` of `List` and `Set` copies once: measure before changing them.
-  - A program for `none-x64` without memory uses the new loops, so an allocation there is an error of the build.
+- [x] **B4a Unnecessary memory and copies in `std`.** Found by counting the calls of `allocate`, and fixed where it matters. (M)
+  - Loops over bytes and characters, `char_indices` and `windows` made a list and copied it. They have iterators of their own now, which share the text and keep a position. For 4 MB: 190 instead of 690 ms (an index loop: 130), and no more memory. `loops_without_memory` in `crates/driver/tests/bare.rs` keeps it so: there, an allocation is an error of the build.
+  - Allocations for 1000 calls: `write_byte`, `put_u16_le` and `Str.push` 6 or 7 instead of 1006, `put_u16_be` 7 instead of 3007, `u16_be` 0 instead of 999, `read_line` 0 instead of 2002. `to_upper` of 1000 characters: 1 instead of 1006. `eq_ignore_case` of ASCII texts: none instead of 26.
+  - `BytesBuilder.with_capacity` and `StrBuilder.with_capacity` ignored their number.
+  - `read_line` copied all waiting bytes for each new block. A line of 16 MB takes 0.4 instead of 3 s, and the time grows with the line, no longer with its square.
+  - `map.iter()` copies once instead of twice.
+  - `assert`, `todo` and `unreachable` with a message work without memory.
+  - Left open: `list.iter()`, `map.keys()` and a loop over a set copy the items once. An iterator that borrows the list needs a decision about the language. `println` and `json.encode` of a number make one text each.
 - [ ] **B5 Processor instructions.** Ports, control registers, `rdmsr` and `wrmsr`, `cpuid`, `lgdt` and `lidt`, `invlpg`, `hlt`, `cli` and `sti`. Functions that an interrupt enters, which save every register, the ones for floats included. They don't rely on the stack check of tasks. (M)
 - [ ] **B6 No hidden allocation.** An attribute for functions that must not allocate. If such a function can reach an allocation, the error shows the path of calls to it. The crate `mono` already follows these calls. (M)
 - [ ] **B7 The boot test.** A program that boots in an emulator, writes to the serial port and exits. (M)

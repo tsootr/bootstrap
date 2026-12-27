@@ -138,7 +138,6 @@ pub const FUNCTIONS: &[&str] = &[
     "array_items",
     "array_of",
     "bytes_array",
-    "bytes_of",
     "case_ended",
     "check_cancel",
     "check_fails",

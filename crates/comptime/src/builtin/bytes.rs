@@ -41,6 +41,16 @@ fn hex(b: &[u8]) -> String {
     b.iter().map(|b| format!("{b:02x}")).collect()
 }
 
+/// Adds `more` at the end of the `Bytes` that `v` refers to.
+fn add(m: &mut Machine<'_>, v: &Value, more: &[u8]) -> Result<Value, Stop> {
+    let p = m.path_of(v)?;
+    if let Value::Bytes(b) = m.at_mut(&p)? {
+        b.append(more);
+        m.count_memory(more.len());
+    }
+    Ok(Value::Unit)
+}
+
 pub const TABLE: &[(&str, Run)] = &[
     ("Bytes.len", |m, _, a| {
         Ok(Value::Int(m.bytes(&a[0])?.len() as i128))
@@ -65,6 +75,11 @@ pub const TABLE: &[(&str, Run)] = &[
             part => b.windows(part.len()).position(|w| w == part),
         };
         Ok(Value::option(at.map(|i| Value::Int(i as i128))))
+    }),
+    ("Bytes.place_of", |m, _, a| {
+        let (b, x, start) = (m.bytes(&a[0])?, m.int(&a[1])?, m.int(&a[2])?.max(0));
+        let at = (start..b.len() as i128).find(|i| b[*i as usize] as i128 == x);
+        Ok(Value::option(at.map(Value::Int)))
     }),
     ("Bytes.to_hex", |m, _, a| {
         Ok(Value::str(hex(m.bytes(&a[0])?)))
@@ -95,30 +110,27 @@ pub const TABLE: &[(&str, Run)] = &[
             _ => Value::Int(bits as i128),
         })
     }),
-    ("bytes_of", |m, n, a| {
+    ("Bytes.put", |m, n, a| {
         let s = number(m, n);
-        let bits = match m.follow(&a[0])? {
+        let bits = match m.follow(&a[1])? {
             Value::Int(i) => *i as u128,
             Value::Float(x) if s == Scalar::Float32 => (round_to(*x, s) as f32).to_bits() as u128,
             Value::Float(x) => x.to_bits() as u128,
             v => return m.wrong(v, "a number"),
         };
         let mut b = bits.to_le_bytes()[..s.size() as usize].to_vec();
-        if is_true(m, &a[1])? {
+        if is_true(m, &a[2])? {
             b.reverse();
         }
-        Ok(Value::Bytes(b.into()))
+        add(m, &a[0], &b)
     }),
+    // Only compiled code has room that isn't used.
+    ("Bytes.reserve", |_, _, _| Ok(Value::Unit)),
     // A list and an array have the same form.
     ("bytes_array", |_, _, a| Ok(std::mem::take(&mut a[0]))),
     ("Bytes.append", |m, _, a| {
         let more = m.bytes(&a[1])?.clone();
-        let p = m.path_of(&a[0])?;
-        if let Value::Bytes(b) = m.at_mut(&p)? {
-            b.append(&more);
-            m.count_memory(more.len());
-        }
-        Ok(Value::Unit)
+        add(m, &a[0], &more)
     }),
     ("Bytes.wrong_utf8", |m, _, a| {
         let e = std::str::from_utf8(m.bytes(&a[0])?).err();

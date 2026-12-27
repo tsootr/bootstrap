@@ -214,7 +214,6 @@ fn assert(cond: Bool, msg: Str = …) -> ()
 @builtin fn bad_clamp_uint(lo: UInt, hi: UInt) -> Never
 fn bits_in(n: Int) -> UInt
 @builtin fn bytes_array<comptime N: Int>(own items: List<UInt8>) -> [UInt8; N]
-@builtin fn bytes_of<T: Fixed>(x: T, big: Bool) -> Bytes
 fn chain<E: Error>(own e: E) -> Str
 fn channel<T>(capacity: Int) -> (Sender<T>, Receiver<T>)
 @builtin fn check_cancel() -> ()
@@ -258,6 +257,7 @@ fn held<H>(h: H) -> Held
 fn items_of<T>(xs: List<T>) -> Items
 @builtin fn lines_of(text: Str) -> Str
 @builtin fn list_array<T, comptime N: Int>(own items: List<T>) -> [T; N]
+fn lower_letter(b: UInt8) -> UInt8
 fn max<T: Ord>(own a: T, own b: T) -> T
 fn merged_order<E>(n: Int, f: fn(Int, Int) -> Ordering fails E) -> List<Int> fails E
 fn min<T: Ord>(own a: T, own b: T) -> T
@@ -360,6 +360,9 @@ impl Bytes
     @builtin fn read<T: Fixed>(self, at: Int, big: Bool) -> T
     fn try_read<T: Fixed>(self, at: Int, size: Int, big: Bool) -> Option<T>
     @builtin fn append(mut self, b: Bytes) -> ()
+    @builtin fn reserve(mut self, more: Int) -> ()
+    @builtin fn put<T: Fixed>(mut self, x: T, big: Bool) -> ()
+    @builtin fn place_of(self, b: UInt8, start: Int) -> Option<Int>
     @builtin fn wrong_utf8(self) -> Int
     @builtin fn as_text(self) -> Str
 impl Fixed for UInt8
@@ -1484,6 +1487,7 @@ impl Str
     @builtin fn char_from(self, at: Int) -> Char
     @builtin fn repeat(self, n: Int) -> Str
     @builtin fn push(mut self, c: Char) -> ()
+    @builtin fn reserve(mut self, more: Int) -> ()
     @builtin fn push_str(mut self, s: Str) -> ()
     @builtin fn insert(mut self, s: Str, at: Int) -> ()
     @builtin fn truncate(mut self, len: Int) -> ()
