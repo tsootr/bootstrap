@@ -1458,3 +1458,22 @@ fn main() -> () { println(Plain {}.text() + 1.text() + [Plain {}].text() + [1].t
     let (db, sources) = load(&[("src/main.tsr", main)]);
     assert_snapshot!("bounds_and_overlap", errors(&db, &sources, Pkg::Local(0)));
 }
+
+/// A function that two traits have gives one error, not also one that says
+/// there is none.
+#[test]
+fn a_function_of_two_traits() {
+    let main = "\
+trait Screen { fn open(self, size: Int) -> Int; }
+trait Speaker { fn open(self, rate: Int) -> Int; }
+struct Sdl;
+impl Screen for Sdl { fn open(self, size: Int) -> Int => size; }
+impl Speaker for Sdl { fn open(self, rate: Int) -> Int => rate; }
+fn main() -> () { println(Sdl.open(1)); }
+";
+    let (db, sources) = load(&[("src/main.tsr", main)]);
+    assert_snapshot!(
+        "a_function_of_two_traits",
+        errors(&db, &sources, Pkg::Local(0))
+    );
+}

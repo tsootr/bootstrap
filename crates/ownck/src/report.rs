@@ -30,6 +30,8 @@ struct Written {
     span: Span,
     /// `T { name }`: a copy needs the name of the field.
     shorthand: bool,
+    /// Whether the span is that of the name.
+    found: bool,
 }
 
 impl Report {
@@ -75,6 +77,7 @@ impl Report {
             .unwrap_or(Written {
                 span,
                 shorthand: false,
+                found: false,
             })
     }
 
@@ -101,6 +104,7 @@ impl Report {
         best.map(|(lo, hi, shorthand)| Written {
             span: Span::new(self.file, lo, hi),
             shorthand,
+            found: true,
         })
     }
 
@@ -111,7 +115,8 @@ impl Report {
             false => format!("{name}.copy()"),
         };
         let d = d.help(format!("write `{text}`{more}"));
-        if name.contains(['[', ' ']) {
+        // Without the name in the source, the span is that of more code.
+        if name.contains(['[', ' ']) || !at.found {
             return d;
         }
         d.fix(format!("copy `{name}`"), at.span, text)
@@ -148,6 +153,25 @@ impl Report {
         types::shape::is_plain(db, *t, b.kinds.bounds()).then(|| format!("{name}.{field}"))
     }
 
+    /// The advice for a place that a pattern with `mut` takes apart, as in
+    /// `self.next is some(mut n)`: to lend it, so that the change is in the
+    /// place itself.
+    fn lend_to_pattern(&self, d: Diagnostic, b: &Body, p: &Place, at: Span) -> Option<Diagnostic> {
+        let Base::Local(l) = p.base else { return None };
+        let l = &b.f.locals[l];
+        if !l.mutable && l.param != Some(Convention::Mut) {
+            return None;
+        }
+        let name = show(b, p);
+        let parsed = b.kinds.db.get::<ParseFile>(&self.file);
+        let (lo, hi) = changed_by_pattern(parsed.parse.root(), &name, at)?;
+        let text = format!("&{name}");
+        Some(
+            d.help(format!("write `{text}` to change the value in its place"))
+                .fix(format!("lend `{name}`"), Span::new(self.file, lo, hi), text),
+        )
+    }
+
     // ---- Moves --------------------------------------------------------------
 
     /// `p` is given away at `at`, and used again at `later`.
@@ -178,6 +202,10 @@ impl Report {
                     .label("this use needs to own the value")
                     .secondary(next, "used here");
             }
+            let d = match self.lend_to_pattern(d.clone(), b, p, at) {
+                Some(d) => return self.add(d, "E0302"),
+                None => d,
+            };
             let more = " to keep an independent copy";
             let d = match self.read_before(b, (&name, ty), at) {
                 Some(advice) => d.help(advice),
@@ -201,6 +229,9 @@ impl Report {
             .label("used here")
             .secondary(here.span, "moved here")
         };
+        if let Some(d) = self.lend_to_pattern(d.clone(), b, p, at) {
+            return self.add(d, "E0301");
+        }
         let d = match self.read_before(b, (&name, ty), at) {
             Some(advice) => d.help(advice),
             None => d,
@@ -313,6 +344,9 @@ impl Report {
         let here = self.written(b.kinds.db, &name, at);
         let message = format!("cannot move out of `{root}`: it is borrowed");
         let mut d = Diagnostic::error(codes::E0303, here.span, message);
+        if let Some(d) = self.lend_to_pattern(d.clone(), b, p, at) {
+            return self.add(d, "E0303");
+        }
         d = match panics {
             Some(s) => d.secondary(s, "this may panic").help(format!(
                 "give `{name}` a new value before anything that can panic"
@@ -788,6 +822,40 @@ pub fn show(b: &Body, p: &Place) -> String {
         at.proj.push(*step);
     }
     out
+}
+
+/// Where `name` is written as the value that is matched at `at` with a
+/// pattern that has a `mut` name.
+fn changed_by_pattern(n: Node, name: &str, at: Span) -> Option<(u32, u32)> {
+    let touches = |n: &Node| n.range().0 < at.hi && at.lo < n.range().1;
+    if !touches(&n) {
+        return None;
+    }
+    if let Some(found) = n
+        .child_nodes()
+        .find_map(|c| changed_by_pattern(c, name, at))
+    {
+        return Some(found);
+    }
+    if !matches!(n.kind(), K::IS_EXPR | K::MATCH_EXPR) {
+        return None;
+    }
+    let value = n.child_nodes().next().filter(|v| v.text() == name)?;
+    let changes = match n.kind() {
+        K::IS_EXPR => n.child_nodes().skip(1).any(has_mut),
+        _ => n
+            .child_nodes()
+            .filter(|c| c.kind() == K::MATCH_ARMS)
+            .flat_map(|arms| arms.child_nodes())
+            .filter(|arm| touches(&value) || touches(arm))
+            .any(|arm| arm.child_nodes().next().is_some_and(has_mut)),
+    };
+    changes.then(|| value.range())
+}
+
+/// Whether the pattern `n` has a `mut` name.
+fn has_mut(n: Node) -> bool {
+    n.kind() == K::MUT_PAT || n.child_nodes().any(has_mut)
 }
 
 /// The closure written at `span`.

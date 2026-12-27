@@ -1304,17 +1304,21 @@ impl Checker<'_> {
             };
         }
         // `T.default()`, `Money.parse(s)`: a function of a trait.
-        if let Lookup::Found(m) = self.trait_method(ty, name, span) {
-            if self.needs_value(&m, ty, name, span) {
-                return Res::Silent;
+        match self.trait_method(ty, name, span) {
+            Lookup::Found(m) => {
+                if self.needs_value(&m, ty, name, span) {
+                    return Res::Silent;
+                }
+                return Res::Fn {
+                    sig: m.sig,
+                    map: m.map,
+                    name: name.to_string(),
+                    extra: m.extra,
+                    from: m.from,
+                };
             }
-            return Res::Fn {
-                sig: m.sig,
-                map: m.map,
-                name: name.to_string(),
-                extra: m.extra,
-                from: m.from,
-            };
+            Lookup::Ambiguous => return Res::Silent,
+            Lookup::NotFound => {}
         }
         if let Some(m) = private {
             self.private_method(ty, &m, span);

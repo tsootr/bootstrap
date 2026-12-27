@@ -827,4 +827,39 @@ fn moved(own b: Hard) -> Int {
     plus(1) + b.file.len() // E0301
 }
 "#;
+
+    changed_in_patterns, "errors_changed_in_patterns", r#"
+struct Hard { n: Int }
+struct M { hard: Option<Hard>, list: Option<List<Int>> }
+impl M {
+    fn test(mut self) -> () { if self.hard is some(mut c) { c.n = 1; } } // E0303
+    fn arm(mut self) -> () {
+        match self.list {
+            some(mut c) => c.push(2), // E0303
+            none => {}
+        }
+    }
+    fn guarded(mut self) -> () { guard self.list is some(mut c) else { return; } c.push(1); } // E0303
+    fn lent(mut self) -> () { if &self.list is some(mut c) { c.push(1); } }
+    fn only_read(self) -> () { if self.list is some(mut c) { c.push(1); } } // E0303
+    fn unchanged(mut self) -> () {
+        match self.list {
+            some(c) => discard(c), // E0303
+            none => {}
+        }
+    }
+}
+fn local(own o: Option<List<Int>>) -> Int {
+    mut p = o;
+    if p is some(mut c) { c.push(1); }
+    p = none;
+    if p is some(mut c) { c.push(1); } // E0302
+    if p is some(d) { d.len() } else { 0 }
+}
+fn hard(own o: Option<Hard>) -> Bool {
+    mut p = o;
+    if p is some(mut c) { c.n = 1; }
+    p.is_some() // E0301
+}
+"#;
 }

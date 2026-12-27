@@ -70,3 +70,23 @@ The first try ran at 22 pictures in a second instead of 60. The reason wasn't in
 | 22 | bug | A function that uses a constant couldn't run when it had already run inside `comptime`: "the value of `TWO` isn't loaded". Random programs found it after the change of 19 | corrected |
 
 Findings 17 to 19 weren't seen before because the interpreter doesn't have them, and no test measured how the time grows with the size. There is one now.
+
+## E4: sound and larger games
+
+Tsidy plays the four sound channels, runs the common cartridges and keeps saved games. The package `sdl` has sound, too, with a fake speaker for tests.
+
+| Test programs | Result |
+|---|---|
+| Blargg, `dmg_sound` | 12 of 12 |
+| Mooneye, `emulator-only`: the chips MBC1, MBC2 and MBC5 | 28 of 28 |
+| Mooneye, `acceptance` | 65 of 75, 63 before. Nine of the others are for other models |
+
+With the sound, `play` still shows 59.8 pictures in a second, and 80 to 100 thousandths of a second of sound wait for the speaker.
+
+| | Kind | Finding | Decision |
+|---|---|---|---|
+| 23 | unclear message | For `self.clock is some(mut c)`, the help said to write `self.clock.copy()`. Then only the copy changes. In a `match`, the proposed edit even replaced the whole arm | corrected: the help says to write `&self.clock`, and the edit does it |
+| 24 | unclear message | `Sdl.open(…)`, where two traits have `open`, gave a second error that there is no `open` | corrected: only the first one is left |
+| 25 | missing | `clamp` for `Float` and `Float32` is on the page, but wasn't in the library | corrected |
+| 26 | bug | `clamp` doesn't panic when the lower limit is above the upper one, although the page says so | corrected |
+| 27 | awkward | A closure given to a method of an iterator can't use a borrowed list: `(1..xs.len()).filter(fn(i) => xs[i] > 0)` needs `xs.copy()`. The iterator keeps the closure, so this follows from the rules. The same call on a list works | a loop helps; a question about the language, for the review after E5 |

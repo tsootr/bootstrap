@@ -1,0 +1,7 @@
+error[E0601]: `open` is ambiguous: `Screen.open` and `Speaker.open` both apply
+  --> src/main.tsr:6:31
+   |
+ 6 | fn main() -> () { println(Sdl.open(1)); }
+   |                               ^^^^
+   = help: call it through the trait: `Screen.open(…)`
+

@@ -1,0 +1,60 @@
+error[E0303]: cannot move out of `self`: it is borrowed
+  --> src/test.tsr:5:34
+   |
+ 5 |     fn test(mut self) -> () { if self.hard is some(mut c) { c.n = 1; } } // E0303
+   |                                  ^^^^^^^^^
+   = help: write `&self.hard` to change the value in its place
+   = fix: replace `self.hard` (5:34) with `&self.hard`
+
+error[E0303]: cannot move out of `self`: it is borrowed
+  --> src/test.tsr:8:13
+   |
+ 8 |             some(mut c) => c.push(2), // E0303
+   |             ^^^^^^^^^^^^^^^^^^^^^^^^
+   = help: write `&self.list` to change the value in its place
+   = fix: replace `self.list` (7:15) with `&self.list`
+
+error[E0303]: cannot move out of `self`: it is borrowed
+  --> src/test.tsr:12:40
+   |
+12 |     fn guarded(mut self) -> () { guard self.list is some(mut c) else { return; } c.push(1); } // E0303
+   |                                        ^^^^^^^^^
+   = help: write `&self.list` to change the value in its place
+   = fix: replace `self.list` (12:40) with `&self.list`
+
+error[E0303]: cannot move out of `self`: it is borrowed
+  --> src/test.tsr:14:35
+   |
+14 |     fn only_read(self) -> () { if self.list is some(mut c) { c.push(1); } } // E0303
+   |                                   ^^^^^^^^^
+   = help: write `self.list.copy()`, or declare the parameter as `own self`
+   = fix: replace `self.list` (14:35) with `self.list.copy()`
+
+error[E0303]: cannot move out of `c`: it is borrowed
+  --> src/test.tsr:17:32
+   |
+17 |             some(c) => discard(c), // E0303
+   |                                ^
+   = help: give `c` a new value before the function ends
+   = help: write `c.copy()`
+   = fix: replace `c` (17:32) with `c.copy()`
+
+error[E0302]: `p` is used later (line 27)
+  --> src/test.tsr:26:8
+   |
+26 |     if p is some(mut c) { c.push(1); } // E0302
+   |        ^ this use needs to own the value
+27 |     if p is some(d) { d.len() } else { 0 }
+   |        - used here
+   = help: write `&p` to change the value in its place
+   = fix: replace `p` (26:8) with `&p`
+
+error[E0301]: `p` was moved on line 31
+  --> src/test.tsr:32:5
+   |
+31 |     if p is some(mut c) { c.n = 1; }
+   |        - moved here
+32 |     p.is_some() // E0301
+   |     ^ used here
+   = help: write `&p` to change the value in its place
+   = fix: replace `p` (31:8) with `&p`

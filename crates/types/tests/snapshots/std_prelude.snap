@@ -1006,6 +1006,7 @@ impl Float
     fn is_infinite(self) -> Bool
     fn min(self, b: Float) -> Float
     fn max(self, b: Float) -> Float
+    fn clamp(self, lo: Float, hi: Float) -> Float
     fn total_cmp(self, b: Float) -> Ordering
     @builtin fn to_int(self) -> Option<Int>
     @builtin fn to_str(self) -> Str
@@ -1034,6 +1035,7 @@ impl Float32
     fn is_infinite(self) -> Bool
     fn min(self, b: Float32) -> Float32
     fn max(self, b: Float32) -> Float32
+    fn clamp(self, lo: Float32, hi: Float32) -> Float32
     fn total_cmp(self, b: Float32) -> Ordering
     @builtin fn to_int(self) -> Option<Int>
     @builtin fn to_str(self) -> Str
