@@ -8,6 +8,7 @@ mod check;
 mod dump;
 mod expand;
 mod native;
+mod new;
 mod programs;
 mod run;
 mod test;
@@ -43,6 +44,8 @@ commands:
   explain <code>   explain an error code, such as E0302
   fmt [paths]      format .tsr files (default: the current directory);
                    --check lists unformatted files and changes nothing
+  new <name>       create a package in a new directory; --lib makes a
+                   library instead of a program
   parse <file>     report syntax errors; --tree prints the syntax tree,
                    --doc parses a documentation example
   run [path] [-- args]
@@ -81,6 +84,7 @@ fn main() -> ExitCode {
         Some("check") => check::run(&args[1..]),
         Some("dump") => dump::run(&args[1..]),
         Some("expand") => expand::run(&args[1..]),
+        Some("new") => new::run(&args[1..]),
         Some("run") => run::run(&args[1..]),
         Some("test") => test::run(&args[1..]),
         Some("explain") => explain(args.get(1).map(String::as_str)),

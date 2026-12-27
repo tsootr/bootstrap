@@ -90,3 +90,43 @@ With the sound, `play` still shows 59.8 pictures in a second, and 80 to 100 thou
 | 25 | missing | `clamp` for `Float` and `Float32` is on the page, but wasn't in the library | corrected |
 | 26 | bug | `clamp` doesn't panic when the lower limit is above the upper one, although the page says so | corrected |
 | 27 | awkward | A closure given to a method of an iterator can't use a borrowed list: `(1..xs.len()).filter(fn(i) => xs[i] > 0)` needs `xs.copy()`. The iterator keeps the closure, so this follows from the rules. The same call on a list works | a loop helps; a question about the language, for the review after E5 |
+
+## E5: a game from start to end
+
+The game is [Tobu Tobu Girl](https://github.com/SimonLarsen/tobutobugirl) by Tangram Games: free, for the first Game Boy, with music, saved scores and an ending. Tsidy plays it from the first logo to the ending after its third level, in about three and a half minutes. A fourth level, a bonus that opens after the ending, wasn't won. The keys are in a recording, `tests/tobu` in [Tsidy](https://github.com/tsootr/tsidy), so that the game is a test, and anyone can watch it.
+
+A small program in Tsootr found the keys. It uses Tsidy as a package, copies the whole machine, tries random keys on 24 copies at a time in a `parallel for`, and goes on with the best. It kept about nine processor cores busy for almost half an hour, and nothing went wrong in the compiled program.
+
+For new users there is a first game, `examples/apples` in [sdl](https://github.com/tsootr/sdl): apples that fall, a basket, a window and three tests, in about 100 lines.
+
+| | Kind | Finding | Decision |
+|---|---|---|---|
+| 28 | missing | `tsootr new`, with which the book begins, didn't exist | corrected: it makes a program, or a library with `--lib`. `--service` comes later |
+
+## What Tsootr learned
+
+The emulators, the package for windows and the first game found 28 points:
+
+| Kind | Number | Corrected |
+|---|---|---|
+| bug | 3 | 3 |
+| missing | 5 | 5 |
+| slow | 5 | 4, and `json.decode` in part |
+| unclear message | 11 | 11 |
+| awkward | 4 | 3 |
+
+**What worked well**
+- The compiler generated no wrong code for Tsidy. The three bugs were a correct program that was refused (1), a constant that couldn't be found (22), and a check that the library didn't make (26).
+- Capabilities. The machine is plain computation, so the same keys always give the same game. Tests play whole games with a fake screen, a fake speaker and a fake clock.
+- Values. A copy of the whole machine is one word, `.copy()`, and no part of it is shared by mistake. That made the search for the keys possible.
+- C without C code. The package `sdl` calls 28 C functions and no line of C.
+
+**What was hard**
+- To change a value inside an `Option` or a list: `if &self.x is some(mut c)` is easy to forget (23).
+- Speed is only visible in compiled programs with much data. Three of the five slow points were in code whose tests all passed (17 to 19).
+- Messages. Almost half of the points are errors that were right, but didn't say what to do.
+
+**Open questions for the review**
+1. Closures in a chain of iterators can't use a borrowed list (27). Should a chain that is consumed in place be allowed to borrow?
+2. The optimised build, `--release`, comes with the compiler in Tsootr. Without it, Tsidy needs about 7 of the 16.7 ms of a picture. Is that enough until then?
+3. The pages show commands that don't exist yet, such as `tsootr watch`, `tsootr bench` and `tsootr new --service`. The reference marks many missing parts as *planned*, but not these. Should they be marked there, and in the book?

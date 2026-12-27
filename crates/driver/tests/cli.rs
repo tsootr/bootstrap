@@ -1033,3 +1033,48 @@ fn errors_of_the_standard_library() {
     assert!(err.contains("E0201"), "{err}");
     std::fs::remove_dir_all(&dir).unwrap();
 }
+
+/// What `tsootr new` creates is formatted, runs and passes its test, and
+/// nothing that exists is replaced.
+#[test]
+fn new_packages() {
+    let dir = std::env::temp_dir().join(format!("tsootr-new-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir(&dir).unwrap();
+    let run = |at: &str, args: &[&str]| {
+        let mut c = Command::new(env!("CARGO_BIN_EXE_tsootr"));
+        let out = c.args(args).current_dir(dir.join(at)).output().unwrap();
+        let text = String::from_utf8([out.stdout, out.stderr].concat()).unwrap();
+        (out.status.code().unwrap(), text)
+    };
+    let (code, text) = run("", &["new", "scores"]);
+    assert_eq!(code, 0, "{text}");
+    assert!(text.contains("cd scores, and then tsootr run"), "{text}");
+    assert_eq!(run("scores", &["run"]), (0, "Hello, world!\n".into()));
+    assert_eq!(run("scores", &["fmt", "--check"]), (0, String::new()));
+
+    assert_eq!(run("", &["new", "--lib", "github.com/acme/billing"]).0, 0);
+    let (code, text) = run("billing", &["test"]);
+    assert!(code == 0 && text.contains("1 passed"), "{text}");
+    assert_eq!(run("billing", &["fmt", "--check"]), (0, String::new()));
+
+    std::fs::write(dir.join("scores/src/main.tsr"), "mine").unwrap();
+    let (code, text) = run("", &["new", "scores"]);
+    assert_eq!((code, &*text), (1, "error: `scores` exists already\n"));
+    let kept = std::fs::read_to_string(dir.join("scores/src/main.tsr")).unwrap();
+    assert_eq!(kept, "mine");
+
+    for (args, message) in [
+        (&["new"][..], "needs one name"),
+        (&["new", "a", "b"], "needs one name"),
+        (&["new", "Scores"], "`Scores` isn't a valid package name"),
+        (&["new", "../up"], "`../up` isn't a valid package name"),
+        (&["new", "web", "--service"], "isn't built yet"),
+        (&["new", "web", "--fast"], "unknown flag `--fast`"),
+    ] {
+        let (code, text) = run("", args);
+        assert!(code == 2 && text.contains(message), "{text}");
+    }
+    assert!(!dir.join("web").exists());
+    std::fs::remove_dir_all(&dir).unwrap();
+}
