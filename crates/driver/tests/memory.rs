@@ -59,6 +59,41 @@ fn accesses() {
     assert_snapshot!("memory_accesses", text(&plain));
 }
 
+/// The thread that watches the workers looks at no task, because the task may
+/// end at any moment. It normally looks every 10 ms. Here it does so all the
+/// time: when it read the first timer, most runs of this program failed.
+#[test]
+fn the_watch_reads_no_task() {
+    let main = "fn main() -> () with Clock {\n    for n in 0..12000 {\n        scope {\n            \
+                for i in 0..6 { spawn { sleep(20us + (i * 7 + n % 5) * 1us); }; }\n        \
+                }\n    }\n    println(\"done\");\n}\n";
+    let dir = package("watch", "", &[("src/main.tsr", main)]);
+    let std = dir.0.join("std");
+    copy(&base::folders::repo().join("std"), &std);
+    let workers = std.join("runtime/workers.tsr");
+    let text_of = std::fs::read_to_string(&workers).unwrap();
+    let often = text_of.replace("SHORT + 1, 10000000)", "SHORT + 1, 1000)");
+    assert_ne!(text_of, often);
+    std::fs::write(&workers, often).unwrap();
+    let mut c = Command::new(env!("CARGO_BIN_EXE_tsootr"));
+    c.args(["run", "--sys-check"]).current_dir(&dir.0);
+    c.env("TSOOTR_STD", &std).env("TSOOTR_WORKERS", "12");
+    assert_eq!(text(&c.output().unwrap()), "done\n");
+}
+
+fn copy(from: &Path, to: &Path) {
+    std::fs::create_dir_all(to).unwrap();
+    for e in std::fs::read_dir(from).unwrap() {
+        let e = e.unwrap();
+        let to = to.join(e.file_name());
+        match e.file_type().unwrap().is_dir() {
+            true if e.file_name() == ".git" => {}
+            true => copy(&e.path(), &to),
+            false => drop(std::fs::copy(e.path(), to).unwrap()),
+        }
+    }
+}
+
 /// A value that is lent where it is: it is changed in place, stays there after
 /// an error and a panic, and is never destroyed.
 #[test]
