@@ -185,14 +185,14 @@ Homotopy type theory (HoTT) is a foundation for mathematics and proof assistants
 
 ## Research: formal verification (December 2026)
 
-*Formal verification* proves, before the program runs, that its contracts hold for every input. We sketched what a `tsootr verify` would look like; the full sketch is on its own page: [formal verification](formal-verification-research.md). This is research only, with no plan to add it.
+A tool can ask two questions about a program, beyond the tests that people write: "can this go wrong?" and "is this always right?". The second one is *formal verification*: it proves that the contracts hold for every input. We sketched what a tool for both would look like; the full sketch is on its own page: [formal verification](formal-verification-research.md). This is research only, with no plan to add it.
 
-**Conclusion:** it fits Tsootr unusually well. Exclusivity removes aliasing, which is the main difficulty for verifiers of other languages, and contracts already are a specification language with the right restrictions. If it were ever added, it would be a separate tool that proves existing contracts, not a change to the type system.
+**Conclusion:** it fits Tsootr unusually well. Exclusivity removes aliasing, which is the main difficulty for verifiers of other languages, and contracts already are a specification language with the right restrictions. But looking for failures comes first: it needs no annotations and no change to the language, and every finding is an input that shows the mistake. Proofs are for the places where a guarantee is worth its cost. Both would be separate tools that use the existing contracts, not a change to the type system.
 
 | Idea | Decision, if it were added |
 |---|---|
-| proving "no panics" and "contracts hold", one function at a time, with an SMT solver | adopted: the core |
-| bounded checking without annotations, as a stronger property test | adopted |
+| looking for panics and broken contracts up to a limit, first with random inputs, then with a solver | adopted, and first |
+| proving "no panics" and "contracts hold", one function at a time, with an SMT solver | adopted, as the second step |
 | loop invariants, `decreases`, ghost code, lemmas, `ensures err:` | adopted, as contextual words in specification positions |
 | dependent types, a proof assistant as the user's tool, refinement types in signatures | rejected |
 

@@ -1,10 +1,15 @@
 # Research: formal verification (December 2026)
 
-> **Status: research only.** This page explores what static proof of contracts would look like in Tsootr. Nothing here is part of the language, and there is no plan to add it. The syntax shown is a sketch and doesn't parse with [grammar](https://github.com/tsootr/reference/blob/main/grammar.md) version 0. Like the other [design notes](design-and-research.md), this page compares Tsootr with other languages.
+> **Status: research only.** This page explores how a tool could look for failures in Tsootr programs, and how it could prove contracts. Nothing here is part of the language, and there is no plan to add it. The syntax shown is a sketch and doesn't parse with [grammar](https://github.com/tsootr/reference/blob/main/grammar.md) version 0. Like the other [design notes](design-and-research.md), this page compares Tsootr with other languages.
 
 *Formal verification* means proving, before a program runs, that a property holds for every possible input: not for the inputs a test happens to try, but for all of them. The properties are usually written as contracts: "this function never panics", "the result is sorted", "money is neither created nor destroyed".
 
-Tsootr already has contracts ([16](https://github.com/tsootr/book/blob/main/16-contracts.md)). Today they are checked while the program runs, and the test tools use them as oracles. This page asks a narrower question: **if Tsootr wanted a `tsootr verify` that proves contracts instead of checking them, what would have to change, and what would have to be added?**
+Tsootr already has contracts ([16](https://github.com/tsootr/book/blob/main/16-contracts.md)). Today they are checked while the program runs, and the test tools use them as oracles. This page asks what a tool could find out about a program beyond the tests that people write. There are two ways to put that question:
+
+- **Can this go wrong?** A tool looks for an input that makes the program panic or break a contract.
+- **Is this always right?** A tool proves that no such input exists.
+
+The first question is easier, needs no change to the language, and is useful from the first day. So this page answers it first: [look for failures](#look-for-failures-first), and prove only where a guarantee is worth its cost. The larger part of the page is about the second question, because that is where the language would have to change.
 
 Two reasons make the question worth asking now:
 
@@ -23,6 +28,8 @@ Two reasons make the question worth asking now:
 | ghost code | code that exists only for the proof: variables and statements that the verifier reads and the compiler removes |
 | lemma | a proven fact, stated once and used in other proofs |
 | model | a mathematical description of a type for the verifier, such as "a `List<T>` is a finite sequence of `T`" |
+| path | one way through the code: which branches are taken, and how often each loop runs |
+| symbolic execution | running code with unknown values instead of real ones. Each path gives a formula, and a solver finds an input that takes the path |
 | modular verification | proving each function on its own, using only the contracts (not the bodies) of the functions it calls |
 
 ## What Tsootr already has
@@ -90,6 +97,50 @@ Not everything fits. In order of difficulty:
 | unbounded loops and recursion | each needs an invariant, and proving termination needs a measure |
 | the standard library | every type used in a specification needs a model, and every function a contract |
 
+## Look for failures first
+
+Both questions lead to the same machinery. To prove something, an SMT solver searches for a counterexample and finds none. What differs is what we demand when nothing is found. A proof must cover every input, so everything that the solver doesn't know has to be explained to it: what a loop keeps true, what a list is, what a called function promises. A search may stop at a limit and say so.
+
+| | Look for a failure | Prove that there is none |
+|---|---|---|
+| loops | run up to a limit | need an invariant |
+| called functions | their real bodies are run | need contracts that say enough |
+| the standard library | its real code; only system functions need a model | every type needs a model |
+| the solver answers "unknown" | this path isn't covered, and the report says so | the proof fails, and somebody has to act |
+| false alarms | none: every finding is run again | possible: a missing invariant looks like a mistake |
+| a finding | an input that shows the mistake | the same |
+| no finding | "no failure found up to this limit" | a guarantee |
+
+There is a theory for the first column, too. O'Hearn's *Incorrectness Logic* (2020) turns the usual logic around: it describes results that a program certainly can reach, not all those that it might reach. What is proven wrong in this way is wrong. Pulse-X (2022), a tool built on such a logic, found 15 new bugs in OpenSSL, which were confirmed and corrected.
+
+### What counts as a failure
+
+- **A panic** needs no contract. The [closed list of panics](#a-closed-list-of-panics) says what to look for in any function: an index out of bounds, an overflow, a division by zero.
+- **A broken contract**: a `requires` that a caller doesn't meet, an `ensures` or an invariant that doesn't hold.
+- **A wrong result** can only be found if something says what is right: a contract, a test, or a second version of the function. KLEE compared two versions of the same command line tools in this way, and `tsootr equiv` asks the same question.
+
+### How a search would work
+
+1. **Random inputs, guided by coverage.** An input that reaches new code is kept and changed further. This needs no solver.
+2. **Symbolic execution.** Random inputs rarely get past a test such as `if x == 10`: one 32-bit number in about four billion does. A solver reads the condition and finds the value at once. SAGE (2008) did this for programs that read files, and found more than 30 new bugs in large Windows applications.
+3. **Every finding is run again** on the interpreter. If the program doesn't fail there, the mistake is in the tool, and the finding isn't shown.
+4. **The input is made smaller** as long as the program still fails, and is then written as a test.
+
+Tsootr helps here for the same reasons as with proofs. Without aliasing, an unknown value has one name. Without a `with` clause, a function depends only on its arguments. For a function with one, the search chooses what the clock, the network or a random number gives, as a test does with a fake.
+
+### What it can't do
+
+- **It guarantees nothing beyond its limit.** A mistake that needs six rounds of a loop isn't found with a limit of five. The report says "no failure found up to 5 rounds", and never "verified". The exception is a function of which every path was covered within the limit: for that one, the search is a proof.
+- **The number of paths** grows with every branch. A search covers small functions well and large programs in parts.
+- **The order of tasks** is another unknown. A first version runs tasks in one order.
+- **Floating point and long texts** are hard for solvers here as well. Such a path is covered with random values only.
+
+### Evidence
+
+- **KLEE** (2008) ran 452 applications with symbolic execution and found 56 serious bugs. Three of those in the GNU Coreutils had been missed for more than 15 years, in programs with a large test suite.
+- **Kani**, a tool for Rust that explores every execution up to a limit, runs on the Rust standard library and on AWS projects. Its ASE 2026 paper reports bugs that testing and fuzzing had missed.
+- **This compiler.** The tests of the rules of the reference passed, and random programs still found mistakes. [Mistakes of the compiler](../compiler-mistakes.md) lists five that they found in one day. None of them needed a proof to be found; they needed an input that nobody had thought of.
+
 ## Levels of assurance
 
 Verification doesn't have to be all or nothing. An Ada subset with proof tools, SPARK, defines adoption levels that teams climb one at a time (AdaCore and Thales, *Implementation Guidance for the Adoption of SPARK*). The same ladder, mapped onto Tsootr:
@@ -97,24 +148,16 @@ Verification doesn't have to be all or nothing. An Ada subset with proof tools, 
 | Level | What is proven | What the programmer writes |
 |---|---|---|
 | **0, today** | nothing; contracts are checked while running and used by property tests | contracts |
+| **searched** | nothing; no failure was found up to a stated limit | nothing more. Contracts make more failures visible |
 | **1, no panics** | none of the panics in the closed list can happen | loop invariants for some loops; `requires` clauses that rule out bad inputs |
 | **2, contracts hold** | every `requires` is met at every call site, every `ensures` and every invariant holds. Their run-time checks can be removed | the same, plus invariants strong enough to imply the `ensures` |
 | **3, full correctness** | the specification describes the complete behaviour, and it is proven | ghost code, lemmas, models of the data |
 
-Level 1 is the realistic default target, as it is for SPARK users. It needs few annotations and catches real bugs (an off-by-one index, an overflow on a large input). Level 2 is where Tsootr's existing contracts pay off. Level 3 is for a few libraries where the cost is justified, such as parsers, money arithmetic or a rate limiter.
-
-### Bounded checking, the cheaper neighbour
-
-A *bounded model checker* takes another route: instead of proving a function for all inputs, it explores every execution up to a bound (loops unrolled a few times, collections up to a small size) and reports any counterexample it finds. It needs no loop invariants and no ghost code, and gives no guarantee beyond the bound. A Rust tool of this kind, Kani, runs on the Rust standard library and on AWS projects. Its ASE 2026 paper reports bugs that testing and fuzzing had missed.
-
-For Tsootr, the two approaches complement each other:
-
-- **bounded checking** (`tsootr verify --bounded`) on any function, with no annotations, as a stronger kind of property test;
-- **deductive proof** (`tsootr verify`), one function at a time, for levels 1 and 2 where the guarantee matters.
+A search is the default for all code. Level 1 is the realistic target where a guarantee matters, as it is for SPARK users. It needs few annotations and catches real bugs (an off-by-one index, an overflow on a large input). Level 2 is where Tsootr's existing contracts pay off. Level 3 is for a few libraries where the cost is justified, such as parsers, money arithmetic or a rate limiter.
 
 ## The sketch: what would change in the language
 
-The additions below are the smallest set that the levels above need. Each one is a contextual word in a specific position (like `requires` today), so every program accepted by grammar version 0 would still parse.
+A search for failures needs none of this. The additions below are the smallest set that the proofs of levels 1 to 3 need. Each one is a contextual word in a specific position (like `requires` today), so every program accepted by grammar version 0 would still parse.
 
 ### Loop invariants and termination
 
@@ -324,6 +367,8 @@ These numbers come from models available in 2025 and early 2026; newer ones may 
 
 ## Costs and risks
 
+The search shares some of these costs: it needs the solver, and floating point and text are hard for it. The concepts, the models of the library, the brittle proofs and the changes to the grammar belong to proofs only. A risk of its own is that a search is mistaken for a proof, which is why its report always names the limit.
+
 - **Concepts.** Tsootr's first principle is "as few concepts as possible" ([reference](https://github.com/tsootr/reference/blob/main/README.md)). The sketch adds `invariant` and `decreases` on loops, ghost code, lemmas and models. They are confined to specifications and invisible to code that doesn't use them, but they are still things to learn.
 - **The solver.** An SMT solver is a large external program, against the goal of one self-contained toolchain. Proofs can also be brittle: a change in an unrelated part of a function, or a new solver version, can make a proof fail. This is the most common complaint of verification users.
 - **The standard library.** Every type needs a model and every function a contract. For a library as large as Tsootr's ([std](https://github.com/tsootr/std-docs/blob/main/README.md)), this is years of work, and the models must stay in step with the code.
@@ -333,12 +378,12 @@ These numbers come from models available in 2025 and early 2026; newer ones may 
 
 ## Conclusion
 
-**Conclusion:** formal verification fits Tsootr unusually well, because the memory model removes aliasing, the main source of difficulty, and contracts already provide the specification language. If it were ever added, it should be a separate tool that proves existing contracts, not a change to the type system.
+**Conclusion:** formal verification fits Tsootr unusually well, because the memory model removes aliasing, the main source of difficulty, and contracts already provide the specification language. But a proof is the second step. A tool that looks for failures gives most of the benefit first, with no annotations and no change to the language. Both should be separate tools that use the existing contracts, not a change to the type system.
 
 | Idea | Decision, if it were added |
 |---|---|
-| `tsootr verify`: levels 1 (no panics) and 2 (contracts hold), modular, SMT-based | adopted: the core of the sketch |
-| bounded checking without annotations (`--bounded`) | adopted, as a stronger property test |
+| looking for failures up to a limit, without annotations (`tsootr verify --bounded`) | adopted, and first |
+| `tsootr verify`: proofs of levels 1 (no panics) and 2 (contracts hold), modular, SMT-based | adopted, as the second step |
 | loop `invariant`, `decreases`, `ghost`, `lemma`, `ensures err:` | adopted, as contextual words in specification positions |
 | logical meaning for `all`/`any` in contracts | adopted, instead of a `forall` syntax |
 | models of the standard library (`@model`, `@trusted`) | adopted, and the largest job |
@@ -352,10 +397,10 @@ These numbers come from models available in 2025 and early 2026; newer ones may 
 
 **A staged path, if it ever happens:**
 
-1. bounded checking on SIR, using the interpreter to replay counterexamples, with no language change;
-2. level 1 for integers and lists, with loop invariants;
-3. level 2, with models for the core collections and `ensures err:`;
-4. ghost code and lemmas, for libraries that want level 3.
+1. `tsootr fuzz`: random inputs guided by coverage, with panics and contracts as the failures to look for. No solver and no change to the language;
+2. symbolic execution on SIR with a limit for loops, and the interpreter to run each finding again. No change to the language;
+3. proofs of level 1, for integers and lists, with loop invariants;
+4. proofs of level 2, with models for the core collections and `ensures err:`, then ghost code and lemmas, for a few libraries where the guarantee is worth it.
 
 Each stage is useful without the next.
 
@@ -370,6 +415,8 @@ Each stage is useful without the next.
 | Aeneas | Rust | translation of safe Rust to pure functions in Lean | the same idea, simpler in Tsootr because borrows are second-class |
 | Prusti | Rust | permissions in the Viper verifier, hidden from users | confirmation that ownership can replace user-written permissions |
 | Kani | Rust | bounded model checking | `--bounded`: counterexamples with no annotations |
+| KLEE, SAGE | C, and x86 programs | symbolic execution | a solver finds the inputs that random ones miss |
+| Pulse-X | C | incorrectness logic | report only what certainly can fail |
 | Eiffel, Racket | their own | contracts checked while running, with blame | already in Tsootr |
 
 ## References
@@ -381,6 +428,10 @@ Each stage is useful without the next.
 - X. Denis, J.-H. Jourdan, C. Marché, *Creusot: a Foundry for the Deductive Verification of Rust Programs* (2022)
 - V. Astrauskas et al., *Prusti* and the Viper verification infrastructure: <https://www.pm.inf.ethz.ch/research/prusti.html>
 - *Kani: A Model Checker for Rust* (ASE 2026 Industry Showcase): <https://arxiv.org/abs/2607.01504>
+- P. W. O'Hearn, *Incorrectness Logic* (POPL 2020): <https://doi.org/10.1145/3371078>
+- *Pulse-X*, in *Finding Real Bugs in Big Programs with Incorrectness Logic* (OOPSLA 2022): <https://discovery.ucl.ac.uk/id/eprint/10146384/1/3527325.pdf>
+- *KLEE: Unassisted and Automatic Generation of High-Coverage Tests for Complex Systems Programs* (OSDI 2008): <https://www.usenix.org/legacy/event/osdi08/tech/full_papers/cadar/cadar_html/index.html>
+- P. Godefroid, M. Y. Levin, D. Molnar, *Automated Whitebox Fuzz Testing* (NDSS 2008), about SAGE: <https://www.ndss-symposium.org/wp-content/uploads/2017/09/Automated-Whitebox-Fuzz-Testing-paper-Patrice-Godefroid.pdf>
 - *A benchmark for vericoding: formally verified program synthesis* (2025): <https://arxiv.org/abs/2509.22908>
 - *AlgoVeri: An Aligned Benchmark for Verified Code Generation on Classical Algorithms* (2026): <https://arxiv.org/abs/2602.09464>
 - *Verified but Vacuous: Three Failure Surfaces of LLM-Driven Verified Code Generation* (2026): <https://arxiv.org/abs/2611.05590>
