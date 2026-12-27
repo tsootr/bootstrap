@@ -363,7 +363,7 @@ fn added_requires(file: FileId, imp: Node, m: Node, out: &mut BodyResult) {
     );
 }
 
-/// The start of a program gives nothing back, and takes nothing or the
+/// The start of a program gives nothing back or never ends, and takes nothing or the
 /// arguments of the command line.
 fn check_main(cx: &Ctx, sig: &FnSig, out: &mut BodyResult) {
     let is_text = |ty: &Ty| crate::derives::prelude_args(cx.db, *ty, "Str").is_some();
@@ -382,7 +382,7 @@ fn check_main(cx: &Ctx, sig: &FnSig, out: &mut BodyResult) {
         "`main` can't have type parameters"
     } else if !fits {
         "`main` takes nothing, or one `List<Str>`"
-    } else if sig.ret != Ty::UNIT && sig.ret != Ty::ERROR {
+    } else if ![Ty::UNIT, Ty::NEVER, Ty::ERROR].contains(&sig.ret) {
         "`main` can't return a value"
     } else {
         return;

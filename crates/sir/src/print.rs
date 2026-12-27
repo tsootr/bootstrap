@@ -520,6 +520,7 @@ fn constant(c: &Const) -> String {
         Const::Duration(n) => format!("{n}ns"),
         Const::Of(_) => "value".to_string(),
         Const::AllChecks => "all_checks".to_string(),
+        Const::ShowsValues => "shows_values".to_string(),
         Const::Place(_) => "place".to_string(),
     }
 }

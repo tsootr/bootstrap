@@ -206,6 +206,8 @@ fn array_hash<T: Hash, comptime N: Int>(a: [T; N], mut h: Hasher) -> ()
 @builtin fn array_items<T, comptime N: Int>(own items: [T; N]) -> OwnItems<T>
 fn array_show<T: Show, comptime N: Int>(a: [T; N]) -> Str
 fn assert(cond: Bool, msg: Str = …) -> ()
+@builtin fn bad_clamp(lo: Int, hi: Int) -> Never
+@builtin fn bad_clamp_uint(lo: UInt, hi: UInt) -> Never
 fn bits_in(n: Int) -> UInt
 @builtin fn bytes_array<comptime N: Int>(own items: List<UInt8>) -> [UInt8; N]
 @builtin fn bytes_of<T: Fixed>(x: T, big: Bool) -> Bytes

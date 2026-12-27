@@ -108,6 +108,8 @@ pub enum Symbol {
     CThread,
     /// The code that the system calls for a signal.
     Signal,
+    /// The code that turns interrupts off and stops the processor.
+    Halt,
     /// Where the address of a function of a C library is. An executable has
     /// them one after the other.
     Import(u32),
@@ -418,6 +420,17 @@ pub struct Program {
     pub at_limit: Option<FuncId>,
     /// It has tasks: loops look whether they have to give way.
     pub tasks: bool,
+    /// It runs without an operating system.
+    pub bare: Option<Bare>,
+}
+
+/// The memory that a program without an operating system brings itself.
+#[derive(Clone, Copy, Debug)]
+pub struct Bare {
+    /// The first stack.
+    pub stack: StaticId,
+    /// What other programs have for each thread.
+    pub locals: StaticId,
 }
 
 impl Block {

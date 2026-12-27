@@ -1,0 +1,109 @@
+== 0
+hello 2, 2.5
+3 some(3)
+[10, 20, 30]
+--- panic
+panic: the end
+  at src/main.tsr:90:5 in `main`
+== 1
+caught inside one
+index 5 is out of bounds for length 2
+at src/main.tsr:37:40 in `at`
+at src/main.tsr:49:66 in `isolated.{closure 0}`
+at src/main.tsr:49:11 in `isolated`
+at src/main.tsr:78:16 in `main`
+2
+--- panic
+panic: the end
+  at src/main.tsr:90:5 in `main`
+== 2
+2049150
+--- panic
+panic: the end
+  at src/main.tsr:90:5 in `main`
+== 3
+built
+--- panic
+panic: the end
+  at src/main.tsr:90:5 in `main`
+== 4
+--- fatal
+error: out of memory
+== 5
+caught inside two
+--- panic
+panic: outer 2
+  at src/main.tsr:84:13 in `main`
+== 6
+level
+level
+level
+level
+level
+level
+--- panic
+panic: nested
+  at src/main.tsr:32:5 in `nested`
+  at src/main.tsr:86:20 in `main`
+== 7
+level
+level
+level
+level
+level
+level
+level
+level
+--- fatal
+panic: nested
+  at src/main.tsr:32:5 in `nested`
+  at src/main.tsr:26:35 in `<Drop for Nested>.drop.{closure 0}`
+  at src/main.tsr:26:13 in `<Drop for Nested>.drop`
+  at src/main.tsr:31:5 in `nested`
+  at src/main.tsr:26:35 in `<Drop for Nested>.drop.{closure 0}`
+  at src/main.tsr:26:13 in `<Drop for Nested>.drop`
+  at src/main.tsr:31:5 in `nested`
+  at src/main.tsr:26:35 in `<Drop for Nested>.drop.{closure 0}`
+  at src/main.tsr:26:13 in `<Drop for Nested>.drop`
+  at src/main.tsr:31:5 in `nested`
+  at src/main.tsr:26:35 in `<Drop for Nested>.drop.{closure 0}`
+  at src/main.tsr:26:13 in `<Drop for Nested>.drop`
+  at src/main.tsr:31:5 in `nested`
+  at src/main.tsr:26:35 in `<Drop for Nested>.drop.{closure 0}`
+  at src/main.tsr:26:13 in `<Drop for Nested>.drop`
+  at src/main.tsr:31:5 in `nested`
+  at src/main.tsr:26:35 in `<Drop for Nested>.drop.{closure 0}`
+  at src/main.tsr:26:13 in `<Drop for Nested>.drop`
+  at src/main.tsr:31:5 in `nested`
+  at src/main.tsr:26:35 in `<Drop for Nested>.drop.{closure 0}`
+  at src/main.tsr:26:13 in `<Drop for Nested>.drop`
+  at src/main.tsr:31:5 in `nested`
+  at src/main.tsr:87:20 in `main`
+panic: nested
+  at src/main.tsr:32:5 in `nested`
+  at src/main.tsr:26:35 in `<Drop for Nested>.drop.{closure 0}`
+  at src/main.tsr:26:13 in `<Drop for Nested>.drop`
+  at src/main.tsr:31:5 in `nested`
+  at src/main.tsr:26:35 in `<Drop for Nested>.drop.{closure 0}`
+  at src/main.tsr:26:13 in `<Drop for Nested>.drop`
+  at src/main.tsr:31:5 in `nested`
+  at src/main.tsr:26:35 in `<Drop for Nested>.drop.{closure 0}`
+  at src/main.tsr:26:13 in `<Drop for Nested>.drop`
+  at src/main.tsr:31:5 in `nested`
+  at src/main.tsr:26:35 in `<Drop for Nested>.drop.{closure 0}`
+  at src/main.tsr:26:13 in `<Drop for Nested>.drop`
+  at src/main.tsr:31:5 in `nested`
+  at src/main.tsr:26:35 in `<Drop for Nested>.drop.{closure 0}`
+  at src/main.tsr:26:13 in `<Drop for Nested>.drop`
+  at src/main.tsr:31:5 in `nested`
+  at src/main.tsr:26:35 in `<Drop for Nested>.drop.{closure 0}`
+  at src/main.tsr:26:13 in `<Drop for Nested>.drop`
+  at src/main.tsr:31:5 in `nested`
+  at src/main.tsr:26:35 in `<Drop for Nested>.drop.{closure 0}`
+  at src/main.tsr:26:13 in `<Drop for Nested>.drop`
+  at src/main.tsr:31:5 in `nested`
+  at src/main.tsr:26:35 in `<Drop for Nested>.drop.{closure 0}`
+  at src/main.tsr:26:13 in `<Drop for Nested>.drop`
+  at src/main.tsr:31:5 in `nested`
+  at src/main.tsr:87:20 in `main`
+error: a panic while another panic was cleaning up

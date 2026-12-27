@@ -56,6 +56,11 @@ pub fn lower(m: &mut Machine<'_>, p: &mono::Program) -> Result<Program, Vec<Refu
     let mut refused = Vec::new();
     // The functions keep their numbers. The others come after them.
     let entry = FuncId::from_usize(p.funcs.len());
+    // Its own first stack, and what other programs have for each thread.
+    let bare = m.bare.as_ref().map(|b| {
+        let slot = |size| Slot { size, align: 4096 };
+        (slot(b.image.stack as u32), slot(LOCALS))
+    });
     let mut cx = Cx {
         m,
         p,
@@ -65,7 +70,10 @@ pub fn lower(m: &mut Machine<'_>, p: &mono::Program) -> Result<Program, Vec<Refu
         texts: FastMap::default(),
         tables: FastMap::default(),
         entry,
-        statics: Vec::new(),
+        statics: match &bare {
+            Some(b) => vec![(None, b.0), (None, b.1)],
+            None => Vec::new(),
+        },
         locals: Vec::new(),
         glue: Vec::new(),
         imports: Vec::new(),
@@ -126,6 +134,10 @@ pub fn lower(m: &mut Machine<'_>, p: &mono::Program) -> Result<Program, Vec<Refu
     out.imports = cx.imports;
     let shares = cx.shares;
     out.libs = p.libs.clone();
+    out.bare = bare.map(|_| Bare {
+        stack: StaticId::from_usize(0),
+        locals: StaticId::from_usize(1),
+    });
     out.entry = Some(entry);
     out.at_limit = p.helpers.get("at_limit").map(|id| func_id(*id));
     let used = leave_out(&mut out);
@@ -213,7 +225,8 @@ pub(crate) struct Cx<'m, 'a> {
     /// The tables of the types that become `dyn` values.
     pub tables: FastMap<Ty, DataId>,
     entry: FuncId,
-    statics: Vec<(Ty, Slot)>,
+    /// The memory that exists once, with its type if `static_of` made it.
+    statics: Vec<(Option<Ty>, Slot)>,
     /// The memory of each thread: the types, where each one starts, and where
     /// it ends.
     locals: Vec<(Ty, u32, u32)>,
@@ -285,14 +298,17 @@ pub(crate) struct Lower<'c, 'm, 'a> {
 }
 
 impl Cx<'_, '_> {
-    /// The memory for the one `ty` of the process.
+    /// The memory for the one `ty` of the process, with the largest alignment
+    /// that a call asks for.
     pub fn static_of(&mut self, ty: Ty, l: &Layout) -> StaticId {
-        let known = self.statics.iter().position(|s| s.0 == ty);
+        let known = self.statics.iter().position(|s| s.0 == Some(ty));
         let at = known.unwrap_or_else(|| {
             let (size, align) = (l.size, l.align);
-            self.statics.push((ty, Slot { size, align }));
+            self.statics.push((Some(ty), Slot { size, align }));
             self.statics.len() - 1
         });
+        let slot = &mut self.statics[at].1;
+        slot.align = slot.align.max(l.align);
         StaticId::from_usize(at)
     }
 
@@ -563,7 +579,11 @@ impl Lower<'_, '_, '_> {
             span: resolve::generated::origin(self.cx.m.db, self.span),
             name: self.src.code.name.clone(),
         };
-        let text = self.cx.m.line(&line);
+        let mut text = self.cx.m.line(&line);
+        if self.cx.m.bare.is_some() {
+            // As it is in a report, which nothing copies.
+            text.insert_str(0, "  ");
+        }
         let len = text.len() as u64 | (hidden as u64) << 63;
         let mut bytes = len.to_le_bytes().to_vec();
         bytes.extend(text.bytes());
@@ -876,7 +896,7 @@ impl Lower<'_, '_, '_> {
         self.cur = self.pad();
         let ty = inner(self.cx.m.db, main.f.result);
         let ret = inner(self.cx.m.db, main.f.ret);
-        if ret != Ty::UNIT {
+        if ret != Ty::UNIT && ret != Ty::NEVER {
             return self.refuse("a `main` with a result");
         }
         let frame = self.val(Kind::I64);
@@ -939,7 +959,11 @@ impl Lower<'_, '_, '_> {
         if self.cx.m.reports {
             self.helper("end_test", None, Vec::new())?;
         }
-        self.exit_program(0)?;
+        match self.cx.m.bare {
+            // `main` never comes back.
+            Some(_) => self.end(Term::Unreachable),
+            None => self.exit_program(0)?,
+        }
         self.f.name = "{entry}".into();
         self.f.checked = false;
         Ok(())
@@ -1697,6 +1721,7 @@ impl Lower<'_, '_, '_> {
                 return Ok(Loc::Mem(self.text_at(&text)));
             }
             Const::AllChecks => Value::Bool(self.cx.m.contracts == Contracts::All),
+            Const::ShowsValues => Value::Bool(self.cx.m.has_heap()),
             Const::Bool(b) => Value::Bool(*b),
             Const::Int(i) => Value::Int(*i),
             Const::BigInt(i) => Value::Int(*i as i128),

@@ -5,6 +5,7 @@
 use crate::dwarf::Debug;
 use crate::elf::{self, HEADER, Out, SEGMENT, Section};
 use cg_fast::{Code, Place};
+use resolve::manifest::Image;
 use std::ops::Range;
 
 /// The C library of the system.
@@ -13,6 +14,9 @@ const C_LIBRARY: &str = "libc.so.6";
 /// Where the file starts in memory.
 const BASE: u64 = 0x40_0000;
 const PAGE: u64 = 0x1000;
+/// The bits of an address below 2 GiB, or of its distance from the start of
+/// the highest 2 GiB.
+const SHORT: u32 = 0x7fff_ffff;
 /// The kind of a segment that is part of the memory.
 const LOAD: u32 = 1;
 /// The segments of every program, and what one with C has beside them.
@@ -21,13 +25,27 @@ const MORE: usize = 3;
 const INTERPRETER: u32 = 3;
 const DYNAMIC: u32 = 2;
 
-/// An entry in the table of segments.
-fn segment(out: &mut Out, kind: u32, flags: u32, offset: u64, addr: u64, size: u64, align: u64) {
+/// An entry in the table of segments. `moved` is added to the address for the
+/// place where a loader puts it.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "these are the fields of an entry"
+)]
+fn segment(
+    out: &mut Out,
+    kind: u32,
+    flags: u32,
+    offset: u64,
+    addr: u64,
+    size: u64,
+    align: u64,
+    moved: u64,
+) {
     out.u32(kind);
     out.u32(flags);
     out.u64(offset);
     out.u64(addr);
-    out.u64(addr);
+    out.u64(addr.wrapping_add(moved));
     // Memory that starts with zeros isn't in the file.
     let zeros = kind == LOAD && flags & 2 != 0 && offset == 0;
     out.u64(if zeros { 0 } else { size });
@@ -43,14 +61,31 @@ pub fn executable(code: &Code) -> Vec<u8> {
 /// The bytes of the executable file, with these sections for a debugger. The
 /// system doesn't load them.
 pub fn with_debug(code: &Code, debug: &[Debug]) -> Vec<u8> {
+    file(code, debug, BASE, 0)
+}
+
+/// The same for a program without an operating system.
+pub fn at_image(code: &Code, debug: &[Debug], image: &Image) -> Vec<u8> {
+    let moved = image.load_address.wrapping_sub(image.address);
+    file(code, debug, image.address, moved)
+}
+
+/// More than a program of this size takes up in memory, with its headers and
+/// the ends of its pages.
+pub fn size_in_memory(code: &Code) -> u64 {
+    (code.text.len() + code.data.len() + code.zeros) as u64 + 5 * PAGE
+}
+
+/// The file of a program that begins at `base` in memory.
+fn file(code: &Code, debug: &[Debug], base: u64, moved: u64) -> Vec<u8> {
     let with_c = !code.imports.is_empty();
     let segments = SEGMENTS + if with_c { MORE } else { 0 };
     let text = (HEADER + segments * SEGMENT).next_multiple_of(16);
     let data = (text + code.text.len()).next_multiple_of(16);
-    let text_addr = BASE + text as u64;
+    let text_addr = base + text as u64;
     // On a page of its own, because it can't be run. The system needs the
     // same position within the page in the file and in memory.
-    let data_addr = BASE + PAGE + data as u64;
+    let data_addr = base + PAGE + data as u64;
 
     let data_end = data_addr + code.data.len() as u64;
     // What the loader reads and writes has whole pages of its own.
@@ -76,9 +111,9 @@ pub fn with_debug(code: &Code, debug: &[Debug]) -> Vec<u8> {
     if let Some(l) = &loaded {
         // It has to be the first one.
         let (at, addr, size) = part(&l.interpreter);
-        segment(&mut out, INTERPRETER, 4, at, addr, size, 1);
+        segment(&mut out, INTERPRETER, 4, at, addr, size, 1, moved);
     }
-    segment(&mut out, LOAD, 5, 0, BASE, end, PAGE);
+    segment(&mut out, LOAD, 5, 0, base, end, PAGE, moved);
     segment(
         &mut out,
         LOAD,
@@ -87,19 +122,29 @@ pub fn with_debug(code: &Code, debug: &[Debug]) -> Vec<u8> {
         data_addr,
         code.data.len() as u64,
         PAGE,
+        moved,
     );
     if let Some(l) = &loaded {
         let (at, addr, size) = part(&(0..l.bytes.len()));
-        segment(&mut out, LOAD, 6, at, addr, size, PAGE);
+        segment(&mut out, LOAD, 6, at, addr, size, PAGE, moved);
     }
     let kind = if code.zeros > 0 { LOAD } else { 0 };
-    segment(&mut out, kind, 6, 0, zeros_addr, code.zeros as u64, PAGE);
+    segment(
+        &mut out,
+        kind,
+        6,
+        0,
+        zeros_addr,
+        code.zeros as u64,
+        PAGE,
+        moved,
+    );
     if let Some(l) = &loaded {
         let (at, addr, size) = part(&l.dynamic);
-        segment(&mut out, DYNAMIC, 6, at, addr, size, 8);
+        segment(&mut out, DYNAMIC, 6, at, addr, size, 8, moved);
     }
     // The stack can't be run.
-    segment(&mut out, 0x6474_e551, 6, 0, 0, 0, 16);
+    segment(&mut out, 0x6474_e551, 6, 0, 0, 0, 16, moved);
 
     out.0.resize(text, 0);
     out.0.extend(&code.text);
@@ -116,7 +161,10 @@ pub fn with_debug(code: &Code, debug: &[Debug]) -> Vec<u8> {
 
     for (at, to) in &code.short_uses {
         let bytes = &mut out.0[data + at..data + at + 4];
-        for (b, a) in bytes.iter_mut().zip((address(*to) as u32).to_le_bytes()) {
+        for (b, a) in bytes
+            .iter_mut()
+            .zip((address(*to) as u32 & SHORT).to_le_bytes())
+        {
             *b |= a;
         }
     }

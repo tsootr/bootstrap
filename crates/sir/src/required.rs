@@ -4,6 +4,7 @@
 use crate::declare::{declare, kept_caps};
 use crate::ir::{Callee, Function, Op, ValueId};
 use base::idx::Idx;
+use base::source::Span;
 use db::Db;
 use types::ItemRef;
 
@@ -11,7 +12,12 @@ use types::ItemRef;
 /// the order of the code: those of its calls, of the values it makes and of
 /// the closures in it, without those that a `using` in `f` provides.
 pub(crate) fn required(db: &Db, f: &Function) -> Vec<ItemRef> {
-    let mut out: Vec<ItemRef> = Vec::new();
+    required_at(db, f).into_iter().map(|r| r.0).collect()
+}
+
+/// The same, with the first place that needs each one.
+pub fn required_at(db: &Db, f: &Function) -> Vec<(ItemRef, Span)> {
+    let mut out: Vec<(ItemRef, Span)> = Vec::new();
     let Some(first) = f.blocks.indices().next() else {
         return out;
     };
@@ -37,8 +43,8 @@ pub(crate) fn required(db: &Db, f: &Function) -> Vec<ItemRef> {
                 _ => Vec::new(),
             };
             for c in needs {
-                if !out.contains(&c) && open.iter().all(|o| o.1 != c) {
-                    out.push(c);
+                if out.iter().all(|o| o.0 != c) && open.iter().all(|o| o.1 != c) {
+                    out.push((c, i.span));
                 }
             }
             match (i.op.inner(), i.result) {

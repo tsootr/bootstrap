@@ -110,8 +110,16 @@ This stage comes before the freeze, because it decides rules of the language tha
   - `sys.allocate`, `sys.free` and `sys.with_ptr` belong to this step: without them, a package has no blocks that can be checked.
   - First, a call may leave out a `comptime` parameter with a default. The rule allowed it, and the compiler refused it with `E0218`.
   - `full_list` in `std/runtime/memory.tsr` looked at the shared list once without the lock. This is now an atomic load.
-- [ ] **B4 A target without a system.** `tsootr build --target none-x64` makes a program with its own entry point, no system calls, and the load addresses that it asks for. The runtime gets three layers: a *core* that never allocates, an *alloc* layer for which the program supplies pages, and the *system* layer of today. The program says how a panic is reported. (L)
+- [x] **B4 A target without a system.** `tsootr build --target none-x64` makes a program with its own entry point, no system calls, and the load addresses that it asks for. The program supplies pages and says how a panic is reported. (L)
   - The rules are in [the system layer](https://github.com/tsootr/reference/blob/main/system-layer.md#programs-without-an-operating-system). There are no three libraries: what a program can use follows from the functions it supplies.
+  - `std/runtime/bare.tsr` has the functions of the runtime that are different here.
+  - The tests run these programs as Linux processes in `gdb`, up to the instruction that stops the processor. A trial in QEMU ran them at both ends of the address space, with a trap after each instruction that overwrites the memory below the stack pointer. It found a [mistake of the compiler](../compiler-mistakes.md). B7 makes a test of this trial.
+- [ ] **B4a Unnecessary memory and copies in `std`.** Found by measuring, and fixed where it matters. (M)
+  - Loops: `for b in bytes`, `s.bytes()`, `s.chars()`, `s.char_indices()` and `b.windows(n)` make a list and copy it. With 20 MB, such a loop took about 6 times as long as one over the index, and 39 MB more. They get iterators that keep the shared text and a position. The pages of the standard library change first, because the return types do.
+  - Small writes and reads: allocations for 1000 calls were 1000 for `write_byte`, `put_u16_le`, `Str.push`, `b.u16_be` and `"{n}"`, 3000 for `put_u16_be`, 2000 for `read_line`, and 1000 for `to_upper` of 1000 characters. `BytesBuilder.with_capacity` ignores its number.
+  - `read_line` copies all waiting bytes for each new block, so the time for a very long line may grow with its square. To be measured.
+  - `map.iter()` copies twice. `iter` of `List` and `Set` copies once: measure before changing them.
+  - A program for `none-x64` without memory uses the new loops, so an allocation there is an error of the build.
 - [ ] **B5 Processor instructions.** Ports, control registers, `rdmsr` and `wrmsr`, `cpuid`, `lgdt` and `lidt`, `invlpg`, `hlt`, `cli` and `sti`. Functions that an interrupt enters, which save every register, the ones for floats included. They don't rely on the stack check of tasks. (M)
 - [ ] **B6 No hidden allocation.** An attribute for functions that must not allocate. If such a function can reach an allocation, the error shows the path of calls to it. The crate `mono` already follows these calls. (M)
 - [ ] **B7 The boot test.** A program that boots in an emulator, writes to the serial port and exits. (M)

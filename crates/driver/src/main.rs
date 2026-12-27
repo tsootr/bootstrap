@@ -32,7 +32,9 @@ commands:
                    standard library, and --format json prints one JSON
                    object per line
   build [path]     check a package or a file, and write its executable to
-                   target/debug (Linux on x86-64); --emit=obj writes an
+                   target/debug (Linux on x86-64); --target none-x64
+                   makes a program that runs without an operating
+                   system, in target/none-x64/debug; --emit=obj writes an
                    object file for another linker, and --strip leaves out
                    what only a debugger needs; --bin NAME builds only
                    this binary of the package, and

@@ -118,7 +118,7 @@ pub fn compare(
         Err(Failed::Fault(Fault::Unsupported(what, _))) => {
             return Native::Refused([what.to_string()].into());
         }
-        Err(Failed::Fault(f)) => return Native::Differs(format!("the compiler stopped: {f:?}")),
+        Err(e) => return Native::Differs(format!("the compiler stopped: {e:?}")),
     };
     if let Some(wrong) = lir::verify(&lir).first() {
         return Native::Differs(format!("wrong LIR: {wrong}"));

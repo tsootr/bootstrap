@@ -49,9 +49,17 @@ pub fn compile(
         true => link::lir_of(&mut c, main),
         false => link::lir_if_needed(&mut c, main)?,
     };
-    Some(match lir {
-        Ok(lir) => Ok(link::file_of(&mut c, lir, Emit::Executable, true)),
+    let file = match lir {
+        Ok(lir) => link::file_of(&mut c, lir, Emit::Executable, true),
+        Err(e) => Err(e),
+    };
+    Some(match file {
+        Ok(file) => Ok(file),
         Err(Failed::Fault(f)) => Err(fault_text(&c, f).0),
+        Err(Failed::Errors(all)) => {
+            let all: Vec<String> = all.into_iter().map(|d| d.message).collect();
+            Err(all.join("\n"))
+        }
         Err(Failed::Refused(all)) => {
             let what = all.iter().map(|r| format!("\n  {}", r.what));
             let what: String = what.collect();

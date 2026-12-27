@@ -4,6 +4,7 @@
 use crate::ir::*;
 use crate::layout::{Layout, is_wide};
 use crate::lower::{Loc, Lower, Stop, func_id};
+use base::idx::Idx;
 use mono::Builtin;
 use sir::{Arg, BinOp, ValueId};
 use std::rc::Rc;
@@ -77,8 +78,9 @@ impl Lower<'_, '_, '_> {
         args: &[Arg],
         r: ValueId,
     ) -> Result<Loc, Stop> {
-        if b.self_ty == Ty::NEVER {
-            // There is no value to call it on, so nothing comes here.
+        if b.self_ty == Ty::NEVER || &*b.name == mono::NO_SYSTEM {
+            // There is no value to call it on, so nothing comes here. Or `link`
+            // refuses a program that could come here.
             self.end(Term::Unreachable);
             self.cur = self.pad();
             return self.place_for(sir, r);
@@ -290,11 +292,15 @@ impl Lower<'_, '_, '_> {
             }
             ("static_of", _) => {
                 let l = first(self)?;
+                let align = match b.targs.last().map(|t| pool(self.cx.m.db).kind(*t)) {
+                    Some(TyKind::Value(ConstVal::Int(n))) => l.align.max(n as u32),
+                    _ => l.align,
+                };
                 let checked = self.cx.m.sys_check;
                 let room = match checked {
                     // The bytes behind it belong to nobody.
-                    true => Layout::of(l.size.next_multiple_of(8) + 32, l.align.max(8)),
-                    false => Layout::of(l.size, l.align),
+                    true => Layout::of(l.size.next_multiple_of(8) + 32, align.max(8)),
+                    false => Layout::of(l.size, align),
                 };
                 let id = self.cx.static_of(b.targs[0], &room);
                 let v = self.val(Kind::I64);
@@ -419,6 +425,27 @@ impl Lower<'_, '_, '_> {
                 Ok(Loc::Val(self.num(Kind::I64, 0)))
             }
             ("c_thread", _) => Ok(Loc::Val(self.symbol(Symbol::CThread))),
+            ("halt", _) => {
+                let code = self.symbol(Symbol::Halt);
+                self.call(None, Callee::Addr(code), Vec::new());
+                self.end(Term::Unreachable);
+                self.cur = self.pad();
+                Ok(Loc::None)
+            }
+            ("code_start", _) => {
+                let n = self.cx.m.bare.as_ref().map_or(0, |b| b.code_start());
+                Ok(Loc::Val(self.num(Kind::I64, n)))
+            }
+            ("first_stack", _) if self.cx.m.bare.is_some() => Ok(Loc::Val(
+                self.symbol(Symbol::Static(StaticId::from_usize(0))),
+            )),
+            // Without a function that supplies them, `link` refuses a program
+            // that comes here.
+            ("more_pages", _) => {
+                self.end(Term::Unreachable);
+                self.cur = self.pad();
+                self.place_for(sir, r)
+            }
             ("on_signal", _) => Ok(Loc::Val(self.symbol(Symbol::Signal))),
             ("call_here", [Loc::Val(f), Loc::Val(a), Loc::Val(b)]) => {
                 let v = self.val(Kind::I64);

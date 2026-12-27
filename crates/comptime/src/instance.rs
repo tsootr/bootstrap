@@ -542,6 +542,13 @@ impl Machine<'_> {
             let block = &f.blocks[b];
             if let Some(Term::Branch(v, yes, no)) = &block.term {
                 let v = *v;
+                let is_it = |i: &sir::Inst| {
+                    i.result == Some(v) && matches!(i.op, Op::Const(sir::Const::ShowsValues))
+                };
+                if block.insts.iter().any(is_it) {
+                    work.push(if self.has_heap() { yes.block } else { no.block });
+                    continue;
+                }
                 let mut insts = block.insts.iter();
                 let by = insts.find_map(|i| match i.op {
                     Op::Comptime(n) if i.result == Some(v) => Some(n),

@@ -50,6 +50,7 @@ mod names;
 pub mod repr;
 pub mod shape;
 pub mod signature;
+pub mod supplies;
 pub mod system;
 pub mod tests;
 pub mod traits;

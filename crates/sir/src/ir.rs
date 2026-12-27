@@ -194,6 +194,9 @@ pub enum Const {
     /// Whether every clause of a contract is checked, and not only the
     /// `requires` clauses: a `Bool` that is known when the program is built.
     AllChecks,
+    /// Whether the report of a contract can show values, which needs a heap: a
+    /// `Bool` that is known when the program is built.
+    ShowsValues,
     /// The file and the line of a place in the source, as text.
     Place(Span),
 }

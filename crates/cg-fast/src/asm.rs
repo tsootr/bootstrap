@@ -194,6 +194,12 @@ impl Asm {
         }
     }
 
+    /// `rsp = rbp + n`, with four bytes for `n` at the end.
+    pub fn frame_end(&mut self, n: i32) {
+        self.code.extend([0x48, 0x8d, 0xa5]);
+        self.code.extend(n.to_le_bytes());
+    }
+
     /// `r += n`. Changes no register but `r`.
     pub fn add_imm(&mut self, r: Reg, n: i32) {
         self.op(None, 8, false, &[0x81], 0, Rm::Reg(r.0));
@@ -245,6 +251,14 @@ impl Asm {
     /// thread, to which `gs` points: `fs` belongs to the C library.
     pub fn compare_local(&mut self, r: Reg) {
         self.local(0x3b, r, 0);
+    }
+
+    /// Compares `r` with eight bytes at a distance still to be written; returns
+    /// where the four bytes are.
+    pub fn compare_far(&mut self, r: Reg) -> usize {
+        let rex = 0x48 | (r.0 >> 3) << 2;
+        self.code.extend([rex, 0x3b, (r.0 & 7) << 3 | 5]);
+        self.rel()
     }
 
     /// Reads eight bytes from the memory of the thread.

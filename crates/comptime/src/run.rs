@@ -292,6 +292,25 @@ pub struct Machine<'a> {
     /// A compiled program looks at each access of system code before it
     /// happens: `--sys-check`.
     pub sys_check: bool,
+    /// A compiled program runs without an operating system.
+    pub bare: Option<Rc<Bare>>,
+}
+
+/// What the compiler has to know about a program without an operating system.
+#[derive(Debug)]
+pub struct Bare {
+    pub image: resolve::manifest::Image,
+    pub supplied: types::supplies::Supplied,
+}
+
+impl Bare {
+    /// The start of the 2 GiB with the program: 0, or the highest ones.
+    pub fn code_start(&self) -> u64 {
+        match self.image.address >= resolve::manifest::Image::HIGH {
+            true => resolve::manifest::Image::HIGH,
+            false => 0,
+        }
+    }
 }
 
 impl std::fmt::Debug for Machine<'_> {
@@ -309,6 +328,13 @@ pub fn panic<T>(message: impl Into<String>) -> Result<T, Stop> {
 }
 
 impl<'a> Machine<'a> {
+    /// Whether the compiled program can allocate memory.
+    pub fn has_heap(&self) -> bool {
+        self.bare
+            .as_ref()
+            .is_none_or(|b| b.supplied.pages.is_some())
+    }
+
     pub fn new(
         db: &'a Db,
         sources: Option<&'a SourceMap>,
@@ -352,6 +378,7 @@ impl<'a> Machine<'a> {
             testing: Default::default(),
             reports: false,
             sys_check: false,
+            bare: None,
             ended: None,
         }
     }
@@ -1020,6 +1047,7 @@ impl<'a> Machine<'a> {
             Op::Const(Const::AllChecks | Const::Place(_)) | Op::Violated(..) => {
                 self.contract(&i.op)?
             }
+            Op::Const(Const::ShowsValues) => Value::Bool(self.has_heap()),
             Op::Const(c) => constant(c, i.result.and_then(|r| code.scalars[r.index()])),
             Op::Unary(op, a) => {
                 let v = &self.frame().regs[a.index()];
@@ -2023,7 +2051,7 @@ fn constant(c: &Const, s: Option<Scalar>) -> Value {
         Const::Bytes(b) => Value::Bytes(b.to_vec().into()),
         Const::Duration(n) => Value::Int(*n as i128),
         // Its value was put in with the types.
-        Const::Of(_) | Const::AllChecks | Const::Place(_) => Value::default(),
+        Const::Of(_) | Const::AllChecks | Const::ShowsValues | Const::Place(_) => Value::default(),
     }
 }
 

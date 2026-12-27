@@ -75,7 +75,7 @@ fn compiler_attr(name: &str) -> Option<&'static [Target]> {
         "repr" | "secret" => TYPE,
         "open" => &[Struct],
         "inline" | "cold" | "tailrec" | "must_use" | "kernel" | "tile_kernel" | "tune"
-        | "multiversion" | "extern" | "blocking" => FN,
+        | "multiversion" | "extern" | "blocking" | "supplies" => FN,
         "deprecated" | "internal" => ANY,
         "skip" | "only" | "slow" | "integration" | "timeout" | "deterministic" | "flaky"
         | "cases" => TEST,
@@ -106,6 +106,8 @@ fn wrong_value(name: &str, a: Node) -> Option<String> {
             return None;
         }
         "repr" => "`@repr(Int)`, `@repr(C)`, `@repr(packed)` or `@repr(C, overlay)`".into(),
+        "supplies" if word(&["pages", "panic"]) => return None,
+        "supplies" => "`@supplies(pages)` or `@supplies(panic)`".into(),
         "deprecated" => {
             let plain = value.is_some_and(|v| v.child_nodes().next().is_none());
             let quoted = text.starts_with('"') && text.len() > 2;
@@ -152,6 +154,7 @@ const COMPILER_ATTRS: &[&str] = &[
     "secret",
     "skip",
     "slow",
+    "supplies",
     "system",
     "tailrec",
     "tile_kernel",

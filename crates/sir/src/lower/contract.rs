@@ -192,6 +192,15 @@ impl<'t> Lowerer<'_, 't> {
         let yes = self.b.current();
         self.b.switch_to(no);
         self.again(|l| {
+            let shows = l.b.constant(Const::ShowsValues, Ty::BOOL);
+            let short = l.b.new_block();
+            l.go_if(shows, short);
+            let more = l.b.current();
+            l.b.switch_to(short);
+            let v = l.text(&text);
+            l.b.push(Op::Violated(blame, v));
+            l.b.end(Term::Unreachable);
+            l.b.switch_to(more);
             let mut pieces = vec![l.text(&text)];
             if let Some(why) = l.why_call(e) {
                 pieces.push(why);

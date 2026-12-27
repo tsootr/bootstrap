@@ -8,6 +8,7 @@ use crate::builtins::{SYSTEM_MODULES, item_name};
 use crate::check::Checker;
 use crate::lower::prelude_item;
 use crate::signature::{FnSig, Impl, ItemSignature, ModuleImpls, SigKind};
+use crate::supplies::supplied_by;
 use crate::traits::{TraitImpls, impl_at};
 use crate::ty::{ItemRef, Ty, TyKind, display, pool};
 use base::diag::{Diagnostic, codes};
@@ -90,6 +91,11 @@ pub(crate) fn permission(
             out.push(Diagnostic::error(codes::E1901, at, msg));
         } else if !allowed {
             out.push(refused(at));
+        }
+    }
+    if !allowed && root.text().contains("supplies") {
+        for node in root.all_nodes().filter(|n| n.kind() == K::FN_DECL) {
+            out.extend(supplied_by(file, node).map(|(_, at)| refused(at)));
         }
     }
     if !root.text().contains("system") {
@@ -231,6 +237,7 @@ impl Query for SystemChecks {
                 let parsed = db.get::<ParseFile>(&file);
                 for node in parsed.parse.root().all_nodes() {
                     mark(file, node, &mut out);
+                    crate::supplies::misplaced(file, node, &mut out);
                 }
                 for node in parsed.parse.root().child_nodes() {
                     if let Some(name) = item_name(node)
@@ -242,7 +249,12 @@ impl Query for SystemChecks {
                             name: name.text().into(),
                         };
                         match (node.kind(), &db.get::<ItemSignature>(&item).kind) {
-                            (K::FN_DECL, SigKind::Fn(sig)) => signature(db, in_sys, sig, &mut out),
+                            (K::FN_DECL, SigKind::Fn(sig)) => {
+                                signature(db, in_sys, sig, &mut out);
+                                if let Some((Some(what), _)) = supplied_by(file, node) {
+                                    crate::supplies::check(db, what, sig, &mut out);
+                                }
+                            }
                             _ => {
                                 let methods = crate::traits::trait_items(db, &item);
                                 let public = has_pub(node);

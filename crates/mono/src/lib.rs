@@ -5,6 +5,8 @@
 //! The interpreter says which body a call runs, so compiled and interpreted
 //! programs can't disagree about it.
 
+mod bare;
+
 use base::define_idx;
 use base::hash::{FastMap, FastSet};
 use base::idx::{Idx, IndexVec};
@@ -113,6 +115,10 @@ const HELPERS: &[&str] = &[
     "wide_sum",
     "wide_to_float",
 ];
+
+/// A call of a capability that no system provides. `link` refuses programs
+/// that could reach it without a `using`.
+pub const NO_SYSTEM: &str = "no system";
 
 /// How the names of the functions for `--sys-check` begin.
 pub const CHECKED: &str = "std/runtime.checked_";
@@ -828,6 +834,7 @@ impl Collector<'_, '_> {
         let of = match name {
             "allocate" if self.m.sys_check => "checked_allocate",
             "free" if self.m.sys_check => "checked_free",
+            _ if self.m.bare.is_some() => bare::replaced(name).unwrap_or(name),
             _ => name,
         };
         let id = self.runtime(of, &[])?;
@@ -912,6 +919,29 @@ impl Collector<'_, '_> {
     /// What a call calls. `own` says that it is in the functions that check
     /// others.
     fn called(&mut self, callee: &Callee, own: bool) -> Result<Called, Fault> {
+        if let Some(bare) = self.m.bare.clone()
+            && let Callee::Fn { func, targs, .. } = callee
+            && let FnRef::Item(i) = func
+        {
+            if in_runtime(self.m.db, i)
+                && let Some(name) = bare::replaced(&i.name)
+            {
+                return Ok(Called::Func(self.runtime(name, targs)?));
+            }
+            if types::system::is_sys(self.m.db, i.pkg, i.module) {
+                let supplied = match &*i.name {
+                    "more_pages" => bare.supplied.pages.as_ref(),
+                    "show_panic" => Some(&bare.supplied.panic),
+                    _ => None,
+                };
+                if let Some(f) = supplied {
+                    let Target::Code(code) = self.m.target(f, None, &[]).map_err(fault)? else {
+                        return Err(Fault::Internal("a supplied function has no body".into()));
+                    };
+                    return Ok(Called::Func(self.add(code)?));
+                }
+            }
+        }
         if let Callee::Fn { func, targs, .. } = callee
             && self.m.sys_check
             && !own
@@ -927,6 +957,13 @@ impl Collector<'_, '_> {
             } => self.m.target(func, *self_ty, targs),
             // The implementation has no fields, so nothing is passed for it.
             // `find_current` looks for others.
+            Callee::Cap { .. } if self.m.bare.is_some() => {
+                return Ok(Called::Builtin(Builtin {
+                    name: NO_SYSTEM.into(),
+                    self_ty: Ty::ERROR,
+                    targs: Vec::new(),
+                }));
+            }
             Callee::Cap { cap, name } => match self.m.system_target(cap, name) {
                 Ok(Some(t)) => Ok(t),
                 Ok(None) => {

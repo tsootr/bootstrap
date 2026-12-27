@@ -179,7 +179,7 @@ fn in_module(db: &Db, loaded: &Loaded, file: &Path) -> bool {
 }
 
 /// `no errors`, `1 error`, `3 errors, 1 warning`.
-fn summary(errors: usize, warnings: usize) -> String {
+pub fn summary(errors: usize, warnings: usize) -> String {
     let count = |n: usize, what: &str| format!("{n} {what}{}", if n == 1 { "" } else { "s" });
     match (errors, warnings) {
         (0, 0) => "no errors".to_string(),

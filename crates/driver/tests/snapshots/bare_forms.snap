@@ -1,0 +1,95 @@
+error[E1907]: `without_mark` can't supply `pages`: it isn't a `@system` function
+  --> src/forms.tsr:9:4
+   |
+ 9 | fn without_mark(size: Int) -> Option<sys.PtrMut<Byte>> => none;
+   |    ^^^^^^^^^^^^
+   = help: write `@system @supplies(pages) fn more_pages(size: Int) -> Option<sys.PtrMut<Byte>>`
+   = note: it promises that nothing else uses the memory
+
+error[E1907]: `with_type` can't supply `pages`: it has type parameters
+  --> src/forms.tsr:12:4
+   |
+12 | fn with_type<T>(size: Int) -> Option<sys.PtrMut<Byte>> => none;
+   |    ^^^^^^^^^
+   = help: write `@system @supplies(pages) fn more_pages(size: Int) -> Option<sys.PtrMut<Byte>>`
+
+error[E1907]: `other_parameter` can't supply `panic`: it has other parameters or another result
+  --> src/forms.tsr:15:4
+   |
+15 | fn other_parameter(size: Int) -> Never { loop {} }
+   |    ^^^^^^^^^^^^^^^
+   = help: write `@supplies(panic) fn show_panic(report: sys.PanicReport) -> Never`
+
+error[E1301]: `@supplies` is written `@supplies(pages)` or `@supplies(panic)`
+  --> src/forms.tsr:17:2
+   |
+17 | @supplies(other)
+   |  ^^^^^^^^
+
+error[E1907]: only a function of a module can supply something
+  --> src/forms.tsr:22:5
+   |
+22 |     @supplies(panic)
+   |     ^^^^^^^^^^^^^^^^
+   = help: declare it outside of other blocks: the runtime calls it without a value
+
+5 errors
+error[E1907]: the program has two functions that supply `pages`
+  --> src/forms.tsr:28:4
+   |
+ 8 | fn more_pages(size: Int) -> Option<sys.PtrMut<Byte>> {
+   |    ---------- the other one is here
+28 | fn others(size: Int) -> Option<sys.PtrMut<Byte>> {
+   |    ^^^^^^
+
+1 error
+error[E1901]: only a package with `[system] code = true` can contain system code
+  --> src/forms.tsr:1:8
+   |
+ 1 | import std/sys;
+   |        ^^^^^^^
+   = help: add it to `tsootr.toml`, or use a package that hides the system code
+
+error[E1901]: only a package with `[system] code = true` can contain system code
+  --> src/forms.tsr:7:1
+   |
+ 7 | @system
+   | ^^^^^^^
+   = help: add it to `tsootr.toml`, or use a package that hides the system code
+
+error[E1901]: only a package with `[system] code = true` can contain system code
+  --> src/forms.tsr:8:1
+   |
+ 8 | @supplies(pages)
+   | ^^^^^^^^^^^^^^^^
+   = help: add it to `tsootr.toml`, or use a package that hides the system code
+
+error[E1901]: only a package with `[system] code = true` can contain system code
+  --> src/forms.tsr:11:5
+   |
+11 |     @system {
+   |     ^^^^^^^
+   = help: add it to `tsootr.toml`, or use a package that hides the system code
+
+error[E1901]: only a package with `[system] code = true` can contain system code
+  --> src/screen.tsr:1:8
+   |
+ 1 | import std/sys;
+   |        ^^^^^^^
+   = help: add it to `tsootr.toml`, or use a package that hides the system code
+
+error[E1901]: only a package with `[system] code = true` can contain system code
+  --> src/screen.tsr:7:5
+   |
+ 7 |     @system {
+   |     ^^^^^^^
+   = help: add it to `tsootr.toml`, or use a package that hides the system code
+
+error[E1901]: only a package with `[system] code = true` can contain system code
+  --> src/screen.tsr:22:1
+   |
+22 | @supplies(panic)
+   | ^^^^^^^^^^^^^^^^
+   = help: add it to `tsootr.toml`, or use a package that hides the system code
+
+7 errors

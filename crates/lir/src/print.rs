@@ -60,6 +60,7 @@ fn symbol(p: &Program, s: Symbol) -> String {
         Symbol::CallHere => "call_here".into(),
         Symbol::CThread => "c_thread".into(),
         Symbol::Signal => "signal".into(),
+        Symbol::Halt => "halt".into(),
         Symbol::Names => "names".into(),
         Symbol::Import(n) => format!("import {}", p.imports[n as usize]),
     }

@@ -11,7 +11,7 @@ use base::hash::FastSet;
 use base::idx::{Idx, IndexVec};
 use lir::{
     Addr, Bin, BlockId, Callee, Checked, Cmp, Conv, DataId, Func, FuncId, Inst, Kind, Origin,
-    SlotId, Symbol, Term, Val,
+    SlotId, StaticId, Symbol, Term, Val,
 };
 
 /// The registers that hold values. `rax`, `rbx`, `rcx`, `rdx`, `xmm0` and
@@ -112,13 +112,17 @@ struct Gen<'f> {
     loops: Vec<bool>,
     /// The program has several threads.
     threads: bool,
+    /// What takes the place of the memory of a thread.
+    thread_memory: Option<StaticId>,
     /// Checks of the limit: where the distance to the rare path belongs, and
     /// where that one comes back to.
     checks: Vec<(usize, usize)>,
 }
 
 /// Compiles a function. With `tasks`, its loops look at the limit too.
-pub fn compile(f: &Func, tasks: bool) -> Done {
+/// `locals` is the memory that takes the place of that of a thread, in a
+/// program without an operating system.
+pub fn compile(f: &Func, tasks: bool, locals: Option<StaticId>) -> Done {
     let mut g = Gen {
         f,
         asm: Asm::default(),
@@ -143,6 +147,7 @@ pub fn compile(f: &Func, tasks: bool) -> Done {
         sizes: Vec::new(),
         loops: vec![false; f.blocks.len()],
         threads: tasks,
+        thread_memory: locals,
         checks: Vec::new(),
     };
     for i in f.blocks.iter().flat_map(|b| &b.insts) {
@@ -356,6 +361,12 @@ pub fn signal() -> (Vec<u8>, Vec<usize>) {
     (asm.code, asm.leaves)
 }
 
+/// The code that turns interrupts off and stops the processor for ever.
+pub fn halt() -> (Vec<u8>, Vec<usize>) {
+    // cli; hlt; and back to `hlt`.
+    (vec![0xfa, 0xf4, 0xeb, 0xfd], Vec::new())
+}
+
 /// Makes the memory at the address in `r` that of the thread. The system can't
 /// refuse an address of the program.
 fn set_locals(asm: &mut Asm, r: Reg) {
@@ -412,7 +423,13 @@ impl Gen<'_> {
     /// Goes to the rare path when `r` is below the limit, and then back to
     /// `start`.
     fn compare_limit(&mut self, r: Reg, start: usize) {
-        self.asm.compare_local(r);
+        match self.thread_memory {
+            Some(s) => {
+                let at = self.asm.compare_far(r);
+                self.out.symbols.push((at, Symbol::Static(s)));
+            }
+            None => self.asm.compare_local(r),
+        }
         let jump = self.asm.jump_if(Cond::Below);
         self.checks.push((jump, start));
     }
@@ -729,9 +746,9 @@ impl Gen<'_> {
         self.blocks[id.index()] = Some(self.asm.code.len());
         self.mark(self.f.blocks[id].places.first().map(|p| &p.1));
         if self.lands[id.index()] {
-            // A panic only sets `rbp`.
-            self.asm.mov(RSP, RBP);
-            self.asm.add_imm(RSP, 0);
+            // A panic only sets `rbp`. This is one instruction: with two, an
+            // interrupt between them would overwrite the frame.
+            self.asm.frame_end(0);
             self.sizes.push(self.asm.code.len() - 4);
         }
         if self.loops[id.index()] {
@@ -1054,7 +1071,13 @@ impl Gen<'_> {
             }
             Inst::Local(v, n) => {
                 let r = self.new_int(*v);
-                self.asm.load_local(r, 8);
+                match self.thread_memory {
+                    Some(s) => {
+                        let at = self.asm.lea_far(r);
+                        self.out.symbols.push((at, Symbol::Static(s)));
+                    }
+                    None => self.asm.load_local(r, 8),
+                }
                 if *n > 0 {
                     self.asm.lea(r, Mem(r, *n as i32));
                 }

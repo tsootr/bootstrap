@@ -270,6 +270,9 @@ fn field_types() {
         ("[build]", "std_features", "[\"http3\"]", "[3]"),
         ("[build]", "release.lto", "true", "1"),
         ("[build]", "comptime_steps", "5", "\"5\""),
+        ("[image]", "address", "\"0x200000\"", "2097152"),
+        ("[image]", "load_address", "\"0x200000\"", "true"),
+        ("[image]", "stack", "16384", "\"16384\""),
         ("[gpu]", "targets", "[\"cuda\"]", "1"),
         ("[interop]", "c", "true", "\"yes\""),
         ("[system]", "code", "true", "\"yes\""),
@@ -286,6 +289,46 @@ fn field_types() {
         assert_eq!(with(bad).len(), 1, "{section} {field}");
         let unknown = with(&format!("{good}\nwrong = \"warn\""));
         assert_eq!(unknown.len(), 1, "{section}: {unknown:?}");
+    }
+}
+
+/// Where a program without an operating system is in memory.
+#[test]
+fn image_values() {
+    let errors = |line: &str| errors_with(true, &format!("[image]\n{line}\n"));
+    for good in [
+        "address = \"0x0\"",
+        "address = \"0x7ffff000\"",
+        "address = \"0xffffffff80000000\"",
+        "load_address = \"0x100000000\"",
+        "stack = 1048576",
+    ] {
+        assert_eq!(errors(good), [""; 0]);
+    }
+    let two = "the program has to be below 2 GiB or in the highest 2 GiB";
+    let page = "must be a multiple of 4096 (`0x1000`)";
+    let stack = "`stack` must be a multiple of 4096, and at least 16384, not";
+    for (bad, expected) in [
+        ("address = \"0x80000000\"", two.to_string()),
+        ("address = \"0xffffffff7ffff000\"", two.to_string()),
+        ("address = \"0x100010\"", format!("`address` {page}")),
+        ("load_address = \"0x1\"", format!("`load_address` {page}")),
+        ("stack = 20000", format!("{stack} 20000")),
+        ("stack = 4096", format!("{stack} 4096")),
+        ("stack = -4096", format!("{stack} -4096")),
+    ] {
+        assert_eq!(errors(bad), [expected]);
+    }
+    for bad in [
+        "",
+        "0x",
+        "100000",
+        "0x+1000",
+        "0x1_000",
+        "0x10000000000000000",
+    ] {
+        let expected = format!("`{bad}` isn't an address such as `0x100000`");
+        assert_eq!(errors(&format!("address = \"{bad}\"")), [expected]);
     }
 }
 

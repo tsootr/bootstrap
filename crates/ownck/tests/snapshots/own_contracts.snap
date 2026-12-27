@@ -44,85 +44,106 @@ fn checked ~.swap(own f: File, mut g: File, n: Int) -> File fails Utf8Error [own
     val old 136: Str
     val result: File
 bb0:
-    v0 = call ~.ok_name(read f) : Bool cleanup bb11
+    v0 = call ~.ok_name(read f) : Bool cleanup bb17
     branch v0 ? bb2 : bb1
 bb1:
-    v1 = const "requires `ok_name(f)` of `swap`" : Str
-    v2 = call why ~.ok_name(read f) : Str cleanup bb12
-    v3 = concat (v1, v2) : Str
-    violated.requires v3 cleanup bb11
-    unreachable
+    v1 = const shows_values : Bool
+    branch v1 ? bb4 : bb3
 bb2:
-    v4 = load.copy n : Int
-    v5 = const 0 : Int
-    v6 = gt v4, v5 : Bool
-    branch v6 ? bb4 : bb3
+    v6 = load.copy n : Int
+    v7 = const 0 : Int
+    v8 = gt v6, v7 : Bool
+    branch v8 ? bb6 : bb5
 bb3:
-    v7 = const "requires `n > 0` of `swap`" : Str
-    v8 = const "\n  message:  " : Str
-    v9 = call std/prelude.Show.show for Int(read n) : Str cleanup bb13
-    v10 = const "\n  values:   n = " : Str
-    v11 = call std/prelude.Debug.debug for Int(read n) : Str cleanup bb14
-    v12 = concat (v7, v8, v9, v10, v11) : Str
-    violated.requires v12 cleanup bb11
+    v2 = const "requires `ok_name(f)` of `swap`" : Str
+    violated.requires v2 cleanup bb17
     unreachable
 bb4:
-    v13 = const all_checks : Bool
-    branch v13 ? bb6 : bb5
+    v3 = const "requires `ok_name(f)` of `swap`" : Str
+    v4 = call why ~.ok_name(read f) : Str cleanup bb18
+    v5 = concat (v3, v4) : Str
+    violated.requires v5 cleanup bb17
+    unreachable
 bb5:
-    v14 = load.move f : File
-    v15 = call direct ~.swap(own v14, &g, read n) : Result<File, Utf8Error>
-    return v15
+    v9 = const shows_values : Bool
+    branch v9 ? bb8 : bb7
 bb6:
-    v16 = call std/prelude.Copy.copy for Str(read g.name) : Str cleanup bb11
+    v17 = const all_checks : Bool
+    branch v17 ? bb10 : bb9
+bb7:
+    v10 = const "requires `n > 0` of `swap`" : Str
+    violated.requires v10 cleanup bb17
+    unreachable
+bb8:
+    v11 = const "requires `n > 0` of `swap`" : Str
+    v12 = const "\n  message:  " : Str
+    v13 = call std/prelude.Show.show for Int(read n) : Str cleanup bb19
+    v14 = const "\n  values:   n = " : Str
+    v15 = call std/prelude.Debug.debug for Int(read n) : Str cleanup bb20
+    v16 = concat (v11, v12, v13, v14, v15) : Str
+    violated.requires v16 cleanup bb17
+    unreachable
+bb9:
+    v18 = load.move f : File
+    v19 = call direct ~.swap(own v18, &g, read n) : Result<File, Utf8Error>
+    return v19
+bb10:
+    v20 = call std/prelude.Copy.copy for Str(read g.name) : Str cleanup bb17
     live old 136
-    store.init old 136, v16
-    v17 = load.move f : File
-    v18 = call direct ~.swap(own v17, &g, read n) : Result<File, Utf8Error> cleanup bb15
-    switch variant v18 { (ok) => bb7, (err) => bb8 }
-bb7(v19: File):
+    store.init old 136, v20
+    v21 = load.move f : File
+    v22 = call direct ~.swap(own v21, &g, read n) : Result<File, Utf8Error> cleanup bb21
+    switch variant v22 { (ok) => bb11, (err) => bb12 }
+bb11(v23: File):
     live result
-    store.init result, v19
-    v21 = call std/prelude.Eq.eq for Str(read result.name, read old 136) : Bool cleanup bb16
-    branch v21 ? bb10 : bb9
-bb8(v20: Utf8Error):
+    store.init result, v23
+    v25 = call std/prelude.Eq.eq for Str(read result.name, read old 136) : Bool cleanup bb22
+    branch v25 ? bb14 : bb13
+bb12(v24: Utf8Error):
     drop old 136
     dead old 136
-    v25 = make (err) (v20) : Result<File, Utf8Error>
-    return v25
-bb9:
-    v22 = const "ensures `result.name == old(g.name.copy())` of `swap`" : Str
-    violated.ensures v22 cleanup bb16
-    unreachable
-bb10:
-    v23 = load.move result : File
+    v31 = make (err) (v24) : Result<File, Utf8Error>
+    return v31
+bb13:
+    v26 = const shows_values : Bool
+    branch v26 ? bb16 : bb15
+bb14:
+    v29 = load.move result : File
     dead result
     drop old 136
     dead old 136
-    v24 = make (ok) (v23) : Result<File, Utf8Error>
-    return v24
-bb11: cleanup
+    v30 = make (ok) (v29) : Result<File, Utf8Error>
+    return v30
+bb15:
+    v27 = const "ensures `result.name == old(g.name.copy())` of `swap`" : Str
+    violated.ensures v27 cleanup bb22
+    unreachable
+bb16:
+    v28 = const "ensures `result.name == old(g.name.copy())` of `swap`" : Str
+    violated.ensures v28 cleanup bb22
+    unreachable
+bb17: cleanup
     drop f
     resume
-bb12: cleanup
-    drop v1
-    goto bb11
-bb13: cleanup
-    drop v8
-    drop v7
-    goto bb11
-bb14: cleanup
-    drop v10
-    drop v9
-    drop v8
-    drop v7
-    goto bb11
-bb15: cleanup
+bb18: cleanup
+    drop v3
+    goto bb17
+bb19: cleanup
+    drop v12
+    drop v11
+    goto bb17
+bb20: cleanup
+    drop v14
+    drop v13
+    drop v12
+    drop v11
+    goto bb17
+bb21: cleanup
     drop old 136
     resume
-bb16: cleanup
+bb22: cleanup
     drop result
-    goto bb15
+    goto bb21
 }
 
 fn invariant ~.Two(self: Two) -> () [owned] {
@@ -136,28 +157,35 @@ bb0:
     v2 = lt v0, v1 : Bool
     branch v2 ? bb2 : bb1
 bb1:
-    v3 = const "invariant `a < b` of `Two`" : Str
-    v4 = const "\n  values:   a = " : Str
-    v5 = call std/prelude.Debug.debug for Int(read self.a) : Str cleanup bb3
-    v6 = const ", b = " : Str
-    v7 = call std/prelude.Debug.debug for Int(read self.b) : Str cleanup bb4
-    v8 = concat (v3, v4, v5, v6, v7) : Str
-    violated.invariant v8
-    unreachable
+    v3 = const shows_values : Bool
+    branch v3 ? bb4 : bb3
 bb2:
-    v9 = const () : ()
+    v11 = const () : ()
     dead b
     dead a
-    return v9
-bb3: cleanup
-    drop v4
-    drop v3
-    resume
-bb4: cleanup
+    return v11
+bb3:
+    v4 = const "invariant `a < b` of `Two`" : Str
+    violated.invariant v4
+    unreachable
+bb4:
+    v5 = const "invariant `a < b` of `Two`" : Str
+    v6 = const "\n  values:   a = " : Str
+    v7 = call std/prelude.Debug.debug for Int(read self.a) : Str cleanup bb5
+    v8 = const ", b = " : Str
+    v9 = call std/prelude.Debug.debug for Int(read self.b) : Str cleanup bb6
+    v10 = concat (v5, v6, v7, v8, v9) : Str
+    violated.invariant v10
+    unreachable
+bb5: cleanup
     drop v6
     drop v5
-    drop v4
-    drop v3
+    resume
+bb6: cleanup
+    drop v8
+    drop v7
+    drop v6
+    drop v5
     resume
 }
 
@@ -206,19 +234,26 @@ bb2:
     v5 = ge v3, v4 : Bool
     branch v5 ? bb4 : bb3
 bb3:
-    v6 = const "ensures `result >= 0` of `Shape.area`" : Str
-    v7 = const "\n  values:   result = " : Str
-    v8 = call std/prelude.Debug.debug for Int(read result) : Str cleanup bb5
-    v9 = concat (v6, v7, v8) : Str
-    violated.ensures v9
-    unreachable
+    v6 = const shows_values : Bool
+    branch v6 ? bb6 : bb5
 bb4:
-    v10 = load.copy result : Int
+    v12 = load.copy result : Int
     dead result
-    return v10
-bb5: cleanup
-    drop v7
-    drop v6
+    return v12
+bb5:
+    v7 = const "ensures `result >= 0` of `Shape.area`" : Str
+    violated.ensures v7
+    unreachable
+bb6:
+    v8 = const "ensures `result >= 0` of `Shape.area`" : Str
+    v9 = const "\n  values:   result = " : Str
+    v10 = call std/prelude.Debug.debug for Int(read result) : Str cleanup bb7
+    v11 = concat (v8, v9, v10) : Str
+    violated.ensures v11
+    unreachable
+bb7: cleanup
+    drop v9
+    drop v8
     resume
 }
 

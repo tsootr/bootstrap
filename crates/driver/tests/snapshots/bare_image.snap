@@ -1,0 +1,4 @@
+error[E1204]: the program doesn't fit between its address and the end of the 2 GiB
+   = help: choose a lower `address` in the section `[image]` of `tsootr.toml`
+
+1 error

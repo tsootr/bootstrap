@@ -91,8 +91,21 @@ fn name(db: &Db, path: &Path) -> String {
 
 /// Takes `--bin name` or `--bin=name` out of the arguments before `--`.
 pub fn take_bin(args: &mut Vec<String>) -> Result<Option<String>, String> {
+    take_option(args, "--bin", "the name of a binary")
+}
+
+/// Takes an option with a value, such as `--target name` or `--target=name`,
+/// out of the arguments before `--`. `what` is what the value has to be.
+pub fn take_option(
+    args: &mut Vec<String>,
+    option: &str,
+    what: &str,
+) -> Result<Option<String>, String> {
     let end = args.iter().position(|a| a == "--").unwrap_or(args.len());
-    let is_flag = |a: &String| a == "--bin" || a.starts_with("--bin=");
+    let is_flag = |a: &String| {
+        a.strip_prefix(option)
+            .is_some_and(|r| r.is_empty() || r.starts_with('='))
+    };
     let Some(at) = args[..end].iter().position(is_flag) else {
         return Ok(None);
     };
@@ -102,6 +115,6 @@ pub fn take_bin(args: &mut Vec<String>) -> Result<Option<String>, String> {
     }
     match args.get(at) {
         Some(_) if at + 1 < end => Ok(Some(args.remove(at))),
-        _ => Err("write `--bin` with the name of a binary".into()),
+        _ => Err(format!("write `{option}` with {what}")),
     }
 }

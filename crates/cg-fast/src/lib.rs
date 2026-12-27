@@ -108,7 +108,7 @@ pub fn compile(p: &Program) -> Code {
         out.text.resize(out.text.len().next_multiple_of(16), 0xcc);
         let start = out.text.len();
         starts.push(start);
-        let done = func::compile(f, p.tasks);
+        let done = func::compile(f, p.tasks, p.bare.map(|b| b.locals));
         calls.extend(done.calls.iter().map(|(n, to)| (start + n, *to)));
         limits.extend(done.limits.iter().map(|n| start + n));
         let site = |s: &func::Site| func::Site {
@@ -187,6 +187,7 @@ pub fn compile(p: &Program) -> Code {
     let call_here = fixed(Symbol::CallHere, "{call_here}", func::call_here());
     let c_thread = fixed(Symbol::CThread, "{c_thread}", func::c_thread());
     let signal = fixed(Symbol::Signal, "{signal}", func::signal());
+    let halt = fixed(Symbol::Halt, "{halt}", func::halt());
     let place = |s: Symbol| match s {
         Symbol::Data(d) => Place::Data(at[d]),
         Symbol::Static(s) => Place::Zeros(zeros[s]),
@@ -199,6 +200,7 @@ pub fn compile(p: &Program) -> Code {
         Symbol::CallHere => Place::Text(call_here),
         Symbol::CThread => Place::Text(c_thread),
         Symbol::Signal => Place::Text(signal),
+        Symbol::Halt => Place::Text(halt),
         Symbol::Import(n) => Place::Import(n as usize),
     };
     out.text_uses = uses.into_iter().map(|(n, s)| (n, place(s))).collect();
@@ -212,12 +214,21 @@ pub fn compile(p: &Program) -> Code {
     if let Some(entry) = p.entry {
         // The system jumps here with a stack that is a multiple of 16.
         out.entry = out.text.len();
-        // The system leaves a function for the end in `rdx`, or 0.
-        out.text.extend([0x31, 0xed]); // xor ebp, ebp
-        out.text.extend([0x48, 0x89, 0xd7, 0xe8]); // mov rdi, rdx; call
+        if let Some(b) = p.bare {
+            // The loader leaves a number in `rdi`. The stack is the program's.
+            out.text.extend([0x48, 0x8d, 0x25]); // lea rsp, [rip + …]
+            let end = zeros[b.stack] + p.statics[b.stack].size as usize;
+            out.text_uses.push((out.text.len(), Place::Zeros(end)));
+            out.text.extend([0, 0, 0, 0, 0x31, 0xed, 0xe8]); // xor ebp, ebp; call
+        } else {
+            // The system leaves a function for the end in `rdx`, or 0.
+            out.text.extend([0x31, 0xed]); // xor ebp, ebp
+            out.text.extend([0x48, 0x89, 0xd7, 0xe8]); // mov rdi, rdx; call
+        }
         calls.push((out.text.len(), entry));
         out.text.extend([0, 0, 0, 0, 0x0f, 0x0b]); // ud2
-        let start = made("_start", out.entry, 12, Vec::new());
+        let size = out.text.len() - out.entry;
+        let start = made("_start", out.entry, size, Vec::new());
         out.symbols.push(start);
     }
     if let Some(f) = p.at_limit {

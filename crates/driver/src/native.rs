@@ -7,7 +7,7 @@ use crate::programs::{self, Program};
 use base::source::SourceMap;
 use comptime::Machine;
 use comptime::ending::fault_text;
-use comptime::run::Contracts;
+use comptime::run::{Bare, Contracts};
 use comptime::tasks::Clock;
 use db::Db;
 use link::{Emit, Failed};
@@ -16,6 +16,7 @@ use std::os::unix::fs::PermissionsExt;
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+use std::rc::Rc;
 
 struct Nowhere;
 
@@ -29,13 +30,20 @@ impl comptime::Output for Nowhere {
     }
 }
 
-/// `tsootr build [--bin name] [--emit=exe|obj] [--strip]
+/// The target with an operating system.
+const LINUX_X64: &str = "linux-x64";
+
+/// `tsootr build [--bin name] [--target name] [--emit=exe|obj] [--strip]
 /// [--contracts=all|pub|none] [path]`.
 pub fn run(args: &[String]) -> ExitCode {
     let mut args = args.to_vec();
-    let bin = programs::take_bin(&mut args);
-    let parsed = bin.and_then(|bin| parse(&args).map(|o| (bin, o)));
-    let (bin, options) = match parsed {
+    let taken = programs::take_bin(&mut args)
+        .and_then(|bin| programs::take_option(&mut args, "--target", "a target").map(|t| (bin, t)));
+    let parsed = taken.and_then(|(bin, target)| {
+        let target = target.map(|t| is_bare(&t)).transpose()?;
+        parse(&args).map(|o| (bin, target, o))
+    });
+    let (bin, target, options) = match parsed {
         Ok(parsed) => parsed,
         Err(e) => {
             eprintln!("error: {e}");
@@ -51,8 +59,25 @@ pub fn run(args: &[String]) -> ExitCode {
     let find = |db: &Db| programs::find(db, Path::new(path), bin.as_deref());
     with_programs(path, Names::OfPackage, find, |m, Program { name, main }| {
         m.contracts = contracts;
+        let bare = target.unwrap_or_else(|| only_bare(m.db));
+        if bare {
+            if emit == Emit::Object {
+                eprintln!(
+                    "error: `--emit=obj` can't be used with `{}`",
+                    link::bare::NONE_X64
+                );
+                return Ok(ExitCode::from(2));
+            }
+            let (image, supplied) = link::bare::program(m.db, main).map_err(Failed::Errors)?;
+            m.bare = Some(Rc::new(Bare { image, supplied }));
+        }
         let file = link::build(m, main, emit, strip)?;
-        let mut to = output(Path::new(path), name);
+        let dir = if bare {
+            "target/none-x64/debug"
+        } else {
+            "target/debug"
+        };
+        let mut to = output(Path::new(path), dir, name);
         if emit == Emit::Object {
             to.as_mut_os_string().push(".o");
         }
@@ -67,6 +92,25 @@ pub fn run(args: &[String]) -> ExitCode {
             }
         })
     })
+}
+
+/// Whether the target with this name has no operating system.
+fn is_bare(target: &str) -> Result<bool, String> {
+    let names = [LINUX_X64, link::bare::NONE_X64];
+    match names.iter().position(|n| *n == target) {
+        Some(n) => Ok(n == 1),
+        None => Err(format!(
+            "`tsootr build` can't build for `{target}`\n  help: it knows `{}` and `{}`",
+            names[0], names[1]
+        )),
+    }
+}
+
+/// Whether the package names only the target without an operating system.
+pub fn only_bare(db: &Db) -> bool {
+    let manifest = db.get::<resolve::PackageManifest>(&0);
+    let targets = &manifest.manifest.build.targets;
+    !targets.is_empty() && targets.iter().all(|t| t == link::bare::NONE_X64)
 }
 
 struct Options<'a> {
@@ -205,6 +249,13 @@ fn with_programs(
 pub fn explain(db: &Db, sources: &SourceMap, m: &Machine<'_>, why: Failed) {
     match why {
         Failed::Fault(f) => eprint!("{}", fault_text(m, f).0),
+        Failed::Errors(all) => {
+            let number = check::summary(all.len(), 0);
+            for d in all {
+                eprintln!("{}", generated::place(db, d).render(sources));
+            }
+            eprintln!("{number}");
+        }
         Failed::Refused(all) => {
             for r in all {
                 let at = generated::origin(db, r.span);
@@ -228,9 +279,13 @@ pub fn run_now(
     name: &str,
     args: Vec<String>,
 ) -> ExitCode {
+    let to = output(Path::new(path), "target/debug", name);
     let file = link::file_of(m, lir, Emit::Executable, false);
-    let to = output(Path::new(path), name);
-    let failed = match write(&to, &file, Emit::Executable) {
+    let written = match file {
+        Ok(file) => write(&to, &file, Emit::Executable),
+        Err(e) => Err(std::io::Error::other(format!("{e:?}"))),
+    };
+    let failed = match written {
         Ok(()) => std::process::Command::new(&to).args(args).exec(),
         Err(e) => e,
     };
@@ -238,12 +293,12 @@ pub fn run_now(
     ExitCode::FAILURE
 }
 
-/// `target/debug/<name>` in the package, or in the current directory for a
-/// single file.
-fn output(path: &Path, name: &str) -> PathBuf {
+/// `<dir>/<name>` in the package, or in the current directory for a single
+/// file.
+fn output(path: &Path, dir: &str, name: &str) -> PathBuf {
     let full = path.canonicalize().unwrap_or_else(|_| path.into());
     let root = loader::find_package_root(&full).unwrap_or_default();
-    root.join("target/debug").join(name)
+    root.join(dir).join(name)
 }
 
 fn write(to: &Path, file: &[u8], emit: Emit) -> std::io::Result<()> {

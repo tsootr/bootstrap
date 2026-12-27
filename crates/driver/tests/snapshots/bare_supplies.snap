@@ -1,0 +1,54 @@
+== pages
+error[E1907]: `more_pages` supplies the memory, so it can't allocate any
+  --> src/pages.tsr:10:31
+   |
+10 | fn log(size: Int) -> Str => "{size}";
+   |                               ^^^^
+   = note: the calls: `more_pages`, `log`
+
+1 error
+== panic
+error[E1907]: `show` reports panics, so it can't allocate memory: there may be none left
+  --> src/panics.tsr:5:30
+   |
+ 5 |     report.lines(fn(l) { s = "{s}{l}"; });
+   |                              ^^^^^^^^
+   = note: the calls: `show`, `show.{closure 0}`
+
+1 error
+== none
+error[E1907]: the program has no function that reports a panic
+  --> src/main.tsr:1:4
+   |
+ 1 | fn main() -> Never { panic("end") }
+   |    ^^^^
+   = help: write `@supplies(panic) fn show_panic(report: sys.PanicReport) -> Never`
+
+1 error
+== unit
+error[E0125]: the `main` of a program for `none-x64` takes nothing and never ends
+  --> src/main.tsr:1:4
+   |
+ 1 | fn main() -> () {}
+   |    ^^^^
+   = help: write `fn main() -> Never`
+
+1 error
+== arguments
+error[E0125]: the `main` of a program for `none-x64` takes nothing and never ends
+  --> src/main.tsr:1:4
+   |
+ 1 | fn main(args: List<Str>) -> Never { panic("end") }
+   |    ^^^^
+   = help: write `fn main() -> Never`
+
+1 error
+== linux
+error[E1906]: only a program without an operating system has a start value
+  --> src/main.tsr:2:23
+   |
+ 2 | fn main() -> () { _ = sys.start_value(); }
+   |                       ^^^^^^^^^^^^^^^^^
+   = help: build it with `--target none-x64`
+
+1 error

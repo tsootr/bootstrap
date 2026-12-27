@@ -885,9 +885,19 @@ impl InCopy {
 }
 
 /// What is wrong with the `sys.Order` of a call: a load can't write, a store
-/// can't read, and a fence without an order is nothing.
-fn wrong_order(db: &Db, func: &FnRef, targs: &[Ty]) -> Option<String> {
+/// can't read, and a fence without an order is nothing. Or with the alignment
+/// for `sys.static_of`.
+fn wrong_value(db: &Db, func: &FnRef, targs: &[Ty]) -> Option<String> {
     let FnRef::Item(i) = func else { return None };
+    if &*i.name == "static_of" {
+        let TyKind::Value(ConstVal::Int(n)) = pool(db).kind(*targs.last()?) else {
+            return None;
+        };
+        let fits = (1..=4096).contains(&n) && n & (n - 1) == 0;
+        return (!fits && is_sys(db, i.pkg, i.module)).then(|| {
+            format!("`static_of` can't align memory to {n}: it takes a power of two up to 4096")
+        });
+    }
     let wrong: &[&str] = match &*i.name {
         "atomic_load" => &["Release", "AcquireRelease"],
         "atomic_store" => &["Acquire", "AcquireRelease"],
@@ -1001,7 +1011,7 @@ impl Walk {
                 of: None,
             }];
         }
-        if let Some(msg) = wrong_order(m.db, func, targs) {
+        if let Some(msg) = wrong_value(m.db, func, targs) {
             return vec![InCopy {
                 error: Box::new(Diagnostic::error(codes::E1302, span, msg)),
                 call: None,

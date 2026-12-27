@@ -162,6 +162,14 @@ pub fn run(args: &[String]) -> ExitCode {
             return ExitCode::from(2);
         }
     };
+    if crate::native::only_bare(&db) {
+        eprintln!(
+            "error: this package is for `{}`, where no operating system starts it\n  \
+             help: build it with `tsootr build`, and start it in an emulator or on a computer",
+            link::bare::NONE_X64
+        );
+        return ExitCode::from(2);
+    }
     let mut streams = Streams {
         out: std::io::BufWriter::new(std::io::stdout()),
     };

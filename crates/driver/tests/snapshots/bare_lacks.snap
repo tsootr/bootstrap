@@ -1,0 +1,87 @@
+== memory
+error[E1906]: this allocates memory, and the program supplies none
+  --> src/help.tsr:9:31
+   |
+ 9 | fn deeper(n: Int) -> Str => "{n}";
+   |                               ^
+   = help: supply pages with a function that has `@supplies(pages)`
+   = note: the calls: `main`, `deep`, `deeper`
+
+1 error
+== list
+error[E1906]: this allocates memory, and the program supplies none
+  --> src/main.tsr:2:9
+   |
+ 2 |     _ = [1, 2];
+   |         ^^^^^^
+   = help: supply pages with a function that has `@supplies(pages)`
+
+1 error
+== tasks
+error[E1906]: `none-x64` has no tasks
+  --> src/main.tsr:2:5
+   |
+ 2 |     scope { spawn show("x"); }
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+1 error
+== mutex
+error[E1906]: `Mutex<T>.lock` needs an operating system, and `none-x64` has none
+  --> src/help.tsr:16:23
+   |
+16 | fn locked() -> Int => Mutex.new(1).lock(fn(mut n) => n + 1);
+   |                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   = note: the calls: `main`, `locked`
+
+error[E1906]: `Mutex<T>.new` needs an operating system, and `none-x64` has none
+  --> src/help.tsr:16:23
+   |
+16 | fn locked() -> Int => Mutex.new(1).lock(fn(mut n) => n + 1);
+   |                       ^^^^^^^^^^^^
+   = note: the calls: `main`, `locked`
+
+2 errors
+== syscall
+error[E1906]: `none-x64` has no system calls
+  --> src/help.tsr:12:33
+   |
+12 | fn number() -> Int => @system { sys.syscall(39, []) };
+   |                                 ^^^^^^^^^^^^^^^^^^^
+   = note: the calls: `main`, `number`
+
+1 error
+== c
+error[E1906]: `none-x64` has no C functions
+  --> src/help.tsr:14:35
+   |
+14 | fn from_c() -> Int32 => @system { getpid() };
+   |                                   ^^^^^^^^
+   = note: the calls: `main`, `from_c`
+
+1 error
+== capability
+error[E1001]: nothing provides `Stdio` here: `none-x64` has no system
+  --> src/main.tsr:2:5
+   |
+ 2 |     println("x");
+   |     ^^^^^^^^^^^^
+   = help: call it inside a `using Stdio = …` with an implementation of the program
+
+1 error
+== sleep
+error[E1001]: nothing provides `Clock` here: `none-x64` has no system
+  --> src/main.tsr:2:5
+   |
+ 2 |     sleep(1s);
+   |     ^^^^^^^^^
+   = help: call it inside a `using Clock = …` with an implementation of the program
+
+error[E1906]: `sleep` needs an operating system, and `none-x64` has none
+  --> src/main.tsr:2:5
+   |
+ 2 |     sleep(1s);
+   |     ^^^^^^^^^
+
+2 errors
+== fine
+built target/none-x64/debug/app

@@ -739,7 +739,7 @@ impl Verifier<'_> {
             Const::Bytes(_) => Some(ty) == types::shape::prelude_ty(self.db, "Bytes", &[]),
             Const::Duration(_) => s == Some(Scalar::Duration),
             Const::Of(_) => true,
-            Const::AllChecks => ty == Ty::BOOL,
+            Const::AllChecks | Const::ShowsValues => ty == Ty::BOOL,
             Const::Place(_) => {
                 ty == types::shape::prelude_ty(self.db, "Str", &[]).unwrap_or(Ty::ERROR)
             }

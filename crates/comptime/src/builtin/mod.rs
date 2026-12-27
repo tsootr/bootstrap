@@ -272,10 +272,22 @@ const TABLE: &[(&str, Run)] = &[
         Ok(Value::Unit)
     }),
     ("panic", |m, _, a| panic(m.text(&a[0])?.to_string())),
+    ("bad_clamp", |_, _, a| bad_clamp(a)),
+    ("bad_clamp_uint", |_, _, a| bad_clamp(a)),
     ("type_name", |m, n, _| {
         Ok(Value::str(type_name(m.db, n.targs[0])))
     }),
 ];
+
+/// The panic of `clamp` with these limits.
+fn bad_clamp(limits: &[Value]) -> Result<Value, Stop> {
+    match limits {
+        [Value::Int(lo), Value::Int(hi)] => panic(format!("clamp from {lo} to {hi}")),
+        _ => Err(Stop::Fault(Fault::Internal(
+            "limits that aren't integers".into(),
+        ))),
+    }
+}
 
 /// The name of a struct or an enum without its arguments.
 fn type_name(db: &Db, ty: Ty) -> String {

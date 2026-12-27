@@ -227,6 +227,18 @@ Several values can have the memory of a `Str`, a `Bytes`, an `Arc` or an impleme
 2. The first function of the program is `{entry}`. It gives the address of its frame to the runtime, which finds the arguments behind it and remembers where they are. A program that never looks at them pays only for this.
 3. Then `{entry}` calls `main`, with the list of arguments if `main` has a parameter. When `main` returns an error, it writes the report. It ends the program with the [exit code](https://github.com/tsootr/reference/blob/main/runtime.md#exit-codes).
 
+### Programs without an operating system
+
+A program for `none-x64` has the same LIR, with these differences:
+
+1. `mono` replaces some functions of `std/runtime` by those of `std/runtime/bare.tsr`, whose names begin with `bare_`. `sys.more_pages` and `sys.show_panic` become the functions of the program with `@supplies`.
+2. The program starts with `lea rsp, [rip + …]` and goes to its own stack, which is static memory. `rdi` keeps the number of the loader.
+3. There are no threads, so the memory of the thread is static memory too, and no code uses `gs`.
+4. The table of calls has 32-bit addresses. In the highest 2 GiB, they are distances from the start of these 2 GiB.
+5. The lines of a backtrace begin with two spaces, as in a report, because nothing copies them.
+6. A long chain of values is destroyed with a list on the heap in the lower half of the stack, not in its last 256 KB. The functions with `@supplies` never use such a list.
+7. `link` looks at all functions that the program can reach from its start, and reports what the target lacks.
+
 ## Files
 
 `std/runtime/files.tsr` has the system calls for files, and `SystemFs` and `SystemFile` of `std/fs` turn their results into `Metadata` and `FsError`. A call for a file can take long, and the thread that makes it stops until it ends. `std/runtime/calls.tsr` sees to it that only the task waits.

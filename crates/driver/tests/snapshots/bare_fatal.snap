@@ -1,0 +1,37 @@
+== 0
+--- fatal
+panic: first
+  at src/main.tsr:12:13 in `main`
+panic: in drop
+  at src/main.tsr:4:47 in `<Drop for Bad>.drop`
+  at src/main.tsr:11:13 in `main`
+error: a panic while another panic was cleaning up
+== 1
+--- fatal
+error: stack overflow
+  at src/main.tsr:6:49 in `down`
+  at src/main.tsr:6:49 in `down`
+  at src/main.tsr:6:49 in `down`
+  at src/main.tsr:6:49 in `down`
+  at src/main.tsr:6:49 in `down`
+  at src/main.tsr:6:49 in `down`
+  at src/main.tsr:6:49 in `down`
+  at src/main.tsr:6:49 in `down`
+  at src/main.tsr:6:49 in `down`
+  at src/main.tsr:6:49 in `down`
+  at src/main.tsr:6:49 in `down`
+  at src/main.tsr:6:49 in `down`
+  at src/main.tsr:6:49 in `down`
+  at src/main.tsr:6:49 in `down`
+  at src/main.tsr:6:49 in `down`
+  at src/main.tsr:6:49 in `down`
+  at src/main.tsr:6:49 in `down`
+  at src/main.tsr:6:49 in `down`
+  at src/main.tsr:6:49 in `down`
+  at src/main.tsr:6:49 in `down`
+  … and 492 more
+== 2
+--- panic
+panic: a ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé
+end
+  at src/main.tsr:17:5 in `main`

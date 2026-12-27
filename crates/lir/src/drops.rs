@@ -276,12 +276,24 @@ impl Lower<'_, '_, '_> {
         &mut self,
         f: impl FnOnce(&mut Self) -> Result<(), Stop>,
     ) -> Result<(), Stop> {
+        let bare = self.cx.m.bare.is_some();
+        if !self.cx.m.has_heap() {
+            // Without a heap, no value contains others without a limit.
+            return Ok(());
+        }
         let [frame, limit] = [(); 2].map(|()| self.val(Kind::I64));
         self.emit(Inst::Frame(frame));
         self.emit(Inst::Local(limit, 0));
         let now = self.val(Kind::I64);
         self.emit(Inst::Load(now, Addr::Val(limit, 0)));
-        let rest = self.address(Addr::Val(frame, -LOW));
+        let rest = if bare {
+            // `low_part` in `std/runtime/bare.tsr`.
+            let part = self.val(Kind::I64);
+            self.emit(Inst::Load(part, Addr::Val(limit, 8)));
+            self.bin(Bin::Sub, Kind::I64, frame, part)
+        } else {
+            self.address(Addr::Val(frame, -LOW))
+        };
         let low = self.cmp(Cmp::Lt, false, rest, now);
         let (yes, no) = (self.pad(), self.pad());
         self.end(Term::Branch(low, yes, no));

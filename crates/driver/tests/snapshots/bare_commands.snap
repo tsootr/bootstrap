@@ -1,0 +1,40 @@
+$ tsootr build
+built target/none-x64/debug/app
+[true]
+$ tsootr build --target=none-x64
+built target/none-x64/debug/app
+[true]
+$ tsootr build --target linux-x64
+built target/debug/app
+[true]
+$ tsootr build --target arm
+error: `tsootr build` can't build for `arm`
+  help: it knows `linux-x64` and `none-x64`
+[false]
+$ tsootr build --target
+error: write `--target` with a target
+[false]
+$ tsootr build --emit=obj
+error: `--emit=obj` can't be used with `none-x64`
+[false]
+$ tsootr run
+error: this package is for `none-x64`, where no operating system starts it
+  help: build it with `tsootr build`, and start it in an emulator or on a computer
+[false]
+$ tsootr build
+built target/debug/app
+[true]
+$ tsootr run
+panic: end
+  at src/main.tsr:1:22 in `main`
+[false]
+$ tsootr build
+error[E1901]: a program for `none-x64` needs a package with system code
+  --> src/main.tsr:1:4
+   |
+ 1 | fn main() -> Never { panic("end") }
+   |    ^^^^
+   = help: add `code = true` to the section `[system]` of `tsootr.toml`
+
+1 error
+[false]

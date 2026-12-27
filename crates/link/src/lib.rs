@@ -1,11 +1,13 @@
 //! Writes a program as an ELF file for Linux on x86-64: an executable, or an
 //! object file for another linker.
 
+pub mod bare;
 mod dwarf;
 mod elf;
 mod executable;
 mod object;
 
+use base::diag::{DiagId, Diagnostic, Severity, codes};
 use comptime::Machine;
 use comptime::run::Fault;
 use db::Db;
@@ -13,6 +15,7 @@ pub use dwarf::{Debug, sections as debug_sections};
 pub use executable::{executable, with_debug};
 use lir::Refused;
 pub use object::object;
+use resolve::manifest::Image;
 use resolve::{PackageManifest, WorkspaceInput};
 use sir::FnRef;
 
@@ -28,6 +31,8 @@ pub enum Emit {
 pub enum Failed {
     /// Compiled code doesn't support these parts of the program yet.
     Refused(Vec<Refused>),
+    /// The program doesn't fit the target.
+    Errors(Vec<Diagnostic>),
     /// The compilation of its constants, or of the whole program, stopped.
     Fault(Fault),
 }
@@ -41,7 +46,14 @@ pub fn lir_of(m: &mut Machine<'_>, main: &FnRef) -> Result<lir::Program, Failed>
 fn lower(m: &mut Machine<'_>, p: &mono::Program) -> Result<lir::Program, Failed> {
     let lir = lir::lower(m, p).map_err(Failed::Refused)?;
     must_be_right(&lir);
-    Ok(lir)
+    let errors = match m.bare {
+        Some(_) => bare::check(m, p, &lir),
+        None => bare::start_value(m.db, p),
+    };
+    match errors.is_empty() {
+        true => Ok(lir),
+        false => Err(Failed::Errors(errors)),
+    }
 }
 
 /// Stops a debug build of the compiler when the stage before made wrong LIR.
@@ -112,14 +124,29 @@ pub fn build(
     strip: bool,
 ) -> Result<Vec<u8>, Failed> {
     let lir = lir_of(m, main)?;
-    Ok(file_of(m, lir, emit, strip))
+    file_of(m, lir, emit, strip)
 }
 
 /// The file for a program.
-pub fn file_of(m: &mut Machine<'_>, lir: lir::Program, emit: Emit, strip: bool) -> Vec<u8> {
+pub fn file_of(
+    m: &mut Machine<'_>,
+    lir: lir::Program,
+    emit: Emit,
+    strip: bool,
+) -> Result<Vec<u8>, Failed> {
     m.forget_bodies();
     let mut code = cg_fast::compile(&lir);
     drop(lir);
+    if let Some(b) = &m.bare {
+        let start = b.image.address - b.code_start();
+        if start + executable::size_in_memory(&code) > Image::LOW_END {
+            let msg = "the program doesn't fit between its address and the end of the 2 GiB";
+            let help = "choose a lower `address` in the section `[image]` of `tsootr.toml`";
+            let id = Some(DiagId::Code(codes::E1204));
+            let d = Diagnostic::new(Severity::Error, id, None, msg).help(help);
+            return Err(Failed::Errors(vec![d]));
+        }
+    }
     let debug = match strip {
         true => {
             // Another linker needs this one.
@@ -128,10 +155,13 @@ pub fn file_of(m: &mut Machine<'_>, lir: lir::Program, emit: Emit, strip: bool) 
         }
         false => debug_sections(m, &code),
     };
-    match emit {
-        Emit::Executable => with_debug(&code, &debug),
+    Ok(match emit {
+        Emit::Executable => match &m.bare {
+            Some(b) => executable::at_image(&code, &debug, &b.image),
+            None => with_debug(&code, &debug),
+        },
         Emit::Object => object(&code, &debug),
-    }
+    })
 }
 
 #[cfg(test)]

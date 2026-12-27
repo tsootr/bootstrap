@@ -19,6 +19,7 @@ pub struct Manifest {
     pub dependencies: Vec<Dependency>,
     pub bins: Vec<Bin>,
     pub build: Build,
+    pub image: Image,
     pub gpu_targets: Vec<String>,
     /// `[interop] c = true`.
     pub interop_c: bool,
@@ -81,6 +82,38 @@ pub struct Build {
     pub comptime_steps: Option<u64>,
 }
 
+/// `[image]`: where a program without an operating system is in memory.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Image {
+    /// Where it runs.
+    pub address: u64,
+    /// Where the loader puts it.
+    pub load_address: u64,
+    /// The size of its first stack.
+    pub stack: u64,
+}
+
+impl Default for Image {
+    fn default() -> Image {
+        Image {
+            address: 0x10_0000,
+            load_address: 0x10_0000,
+            stack: 0x1_0000,
+        }
+    }
+}
+
+impl Image {
+    /// The start of the highest 2 GiB.
+    pub const HIGH: u64 = 0xffff_ffff_8000_0000;
+    /// The end of the lowest 2 GiB.
+    pub const LOW_END: u64 = 0x8000_0000;
+    /// The size of a page.
+    pub const PAGE: u64 = 4096;
+    /// The smallest stack: the runtime keeps a part of it for itself.
+    pub const LEAST_STACK: u64 = 16384;
+}
+
 /// Whether the system can look for a library with this name: a file name,
 /// without a directory.
 fn is_library(name: &str) -> bool {
@@ -101,6 +134,7 @@ stable_hash_fields!(Manifest {
     dependencies,
     bins,
     build,
+    image,
     gpu_targets,
     interop_c,
     interop_libs,
@@ -134,6 +168,12 @@ stable_hash_fields!(Build {
     std_features,
     release_lto,
     comptime_steps
+});
+
+stable_hash_fields!(Image {
+    address,
+    load_address,
+    stack
 });
 
 impl db::StableHash for LintLevel {
@@ -174,6 +214,7 @@ const SECTIONS: &[&str] = &[
     "dev-dependencies",
     "bin",
     "build",
+    "image",
     "gpu",
     "interop",
     "system",
@@ -279,6 +320,11 @@ impl Checker {
                 "build" => {
                     if let Some(t) = self.table(e, "build") {
                         m.build = self.build(t);
+                    }
+                }
+                "image" => {
+                    if let Some(t) = self.table(e, "image") {
+                        m.image = self.image(t);
                     }
                 }
                 "gpu" => {
@@ -580,6 +626,70 @@ impl Checker {
                 });
             }
         }
+    }
+
+    fn image(&mut self, t: &Table) -> Image {
+        let mut image = Image::default();
+        let (mut address, mut load_address) = (None, None);
+        for f in &t.entries {
+            match f.key.as_str() {
+                "address" => {
+                    address = self.address(&f.item, "address");
+                    if let Some(n) = address
+                        && (Image::LOW_END..Image::HIGH).contains(&n)
+                    {
+                        let msg = "the program has to be below 2 GiB or in the highest 2 GiB";
+                        self.error(f.item.lo, f.item.hi, msg.into())
+                            .help
+                            .push("the highest 2 GiB begin at `0xffffffff80000000`".into());
+                    }
+                }
+                "load_address" => load_address = self.address(&f.item, "load_address"),
+                "stack" => match f.item.value {
+                    Value::Int(n)
+                        if n >= Image::LEAST_STACK as i64
+                            && (n as u64).is_multiple_of(Image::PAGE) =>
+                    {
+                        image.stack = n as u64;
+                    }
+                    Value::Int(n) => {
+                        let least = Image::LEAST_STACK;
+                        let msg = format!(
+                            "`stack` must be a multiple of 4096, and at least {least}, not {n}"
+                        );
+                        self.error(f.item.lo, f.item.hi, msg);
+                    }
+                    _ => self.wrong_type(&f.item, "a positive integer", "stack"),
+                },
+                _ => self.unknown(f, &["address", "load_address", "stack"], "`[image]`"),
+            }
+        }
+        image.address = address.unwrap_or(image.address);
+        image.load_address = load_address.unwrap_or(image.address);
+        image
+    }
+
+    /// An address as a text such as `"0x100000"`. TOML has no whole numbers
+    /// above 2^63.
+    fn address(&mut self, item: &Item, field: &str) -> Option<u64> {
+        let text = self.string(item, field)?;
+        let digits = text.strip_prefix("0x").unwrap_or_default();
+        let only_digits = digits.bytes().all(|b| b.is_ascii_hexdigit());
+        let found = match only_digits {
+            true => u64::from_str_radix(digits, 16).ok(),
+            false => None,
+        };
+        let Some(n) = found else {
+            let msg = format!("`{text}` isn't an address such as `0x100000`");
+            self.error(item.lo, item.hi, msg);
+            return None;
+        };
+        if n % Image::PAGE != 0 {
+            let msg = format!("`{field}` must be a multiple of 4096 (`0x1000`)");
+            self.error(item.lo, item.hi, msg);
+            return None;
+        }
+        Some(n)
     }
 
     fn build(&mut self, t: &Table) -> Build {
