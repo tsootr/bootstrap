@@ -75,7 +75,7 @@ impl Dir {
         std::fs::create_dir_all(dir.join("src")).unwrap();
         let d = Dir(dir.canonicalize().unwrap());
         let mut manifest = MANIFEST.to_string();
-        if ["flows.tsr", "pages.tsr"].contains(&program) {
+        if ["flows.tsr", "pages.tsr", "whole.tsr"].contains(&program) {
             copy(
                 &base::folders::repo().join("examples/projects/kernel"),
                 &d.0.join("kernel"),
@@ -270,6 +270,19 @@ fn devices_and_pages() {
         runs.map(|r| r.join().unwrap()).concat()
     });
     assert_snapshot!("boot_pages", ends);
+}
+
+/// A small kernel with every part of the package `kernel`, several times: the
+/// timer interrupts it anywhere.
+#[test]
+fn a_whole_kernel() {
+    let loader = Dir::new("whole", "whole.tsr", HIGH).loaded(Start::With(0));
+    let expected = boot(&loader.1, 0);
+    let mut lines: Vec<&str> = expected.lines().collect();
+    // The tasks end in any order.
+    lines.sort();
+    assert_snapshot!("boot_whole", lines.join("\n") + "\n");
+    many(&loader.1, &expected, boots().div_ceil(4));
 }
 
 /// Boots a loader so often. It has to write `expected` each time.

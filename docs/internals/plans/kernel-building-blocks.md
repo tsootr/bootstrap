@@ -102,7 +102,14 @@ Reading can change a device, so `get` needs a `mut` register too. A struct with 
 
 ## 6. A buffer that belongs to an operation
 
-`device.start(buffer)` takes the buffer and gives a `Transfer`. Only `finish`, after the device has confirmed the end, gives it back. When a `Transfer` is destroyed too early, its buffer goes to a list in the driver, and stays there until the device has confirmed. The files over io_uring follow the same rule.
+`Transfer.start(page, tell)` takes a page and gives a `Transfer`. `tell` gets the physical address and a number, and starts the device. Only `finish`, after the device has confirmed the end, gives the page back. Before that, it gives the `Transfer` back.
+
+- `start` and `confirm` are `@system`: their callers answer for what the device does. Waiting, finishing and leaving are ordinary code.
+- When a `Transfer` is destroyed too early, its page stays in the table of the device until `confirm`, and is free then.
+- An interrupt can call `confirm`. A second one for the same number changes nothing, because the number is that of a table entry with an age.
+- The files over io_uring follow the same rule.
+
+This table has 32 entries that own a page. It showed that an array of more than 16 values with something to destroy needed the heap. Such an array is now destroyed in a loop, for every program. That is also three times as fast: 1.3 instead of 4.2 µs for an array of 40.
 
 ## Where it lives, and how it is tested
 
@@ -117,6 +124,34 @@ Reading can change a device, so `get` needs a `mut` register too. A struct with 
 
 If a limit isn't kept, the report says so, and the review decides.
 
+## The report
+
+**Neither limit is kept.** 171 of the 699 lines are system code, 24 % instead of 15 %. `tsootr audit --system` counts them. The table has none. Most of it is in the switch of flows, the page tables and the lock, which are small and don't grow with a kernel. The small kernel that boots with all parts isn't in this number.
+
+All parts but the table with much work are more than 10 % slower. This is before stage O, so every small function is a call:
+
+| Part | Block | Addresses |
+|---|---|---|
+| table, a turn without work | 74 ns | 21 ns |
+| table, a turn with 200 additions | 463 ns | 417 ns |
+| the one value, without work | 109 ns | 28 ns |
+| the one value, with 200 additions | 500 ns | 444 ns |
+| 100 reads and 100 writes of registers | 2,240 ns | 1,120 ns |
+| a new page, mapped, unmapped, given back | 1,680 ns | 1,050 ns |
+| a page to a device and back | 1,980 ns | 1,000 ns |
+| to another flow and back | 360 ns | 40 ns |
+
+The last line is from the bare machine, with the processor's own help for emulators. The others are from Linux, with a pretended processor for both versions. The version with addresses checks nothing, and its flows don't choose who is next.
+
+What the work showed about the language:
+
+1. **Ordinary code was enough** for tables, queues, tasks, the driver of the pretended disk, and everything that uses these parts. The `@system` lines of the small kernel start the machine, end an interrupt, and play the disk.
+2. A value moves into a lent one through an `Option` and `take()`, because a closure can't give away what it captured. This happened once in the package.
+3. A function in `std/sys` should set the stack in use. The switch writes a second number at `sys.stack_limit()` that the reference doesn't describe.
+4. A panic during a switch isn't safe: the runtime has one list of panics for the whole program.
+5. A struct with `@repr(C)` can't have type parameters. So there are 12 types of registers that differ only in size and rights.
+6. The help for a value that isn't `Send` says to write `impl Send`, which ordinary code can't.
+
 ## What is left out
 
 - **Several processors.** The target has one. The locks use an atomic number from the start, but only a second processor would test them.
@@ -129,6 +164,6 @@ If a limit isn't kept, the report says so, and the review decides.
 2. the table and the queue (small). Built.
 3. `Once`, `Held` and the switch between tasks (medium). Built.
 4. registers and page tables (medium). Built.
-5. the buffer, the program that boots, the measurements and the report (medium)
+5. the buffer, the program that boots, the measurements and the report (medium). Built. The review of the report is open.
 
 Each step ends with tests and a commit.

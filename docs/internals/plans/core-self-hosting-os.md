@@ -145,6 +145,8 @@ This stage comes before the freeze, because it decides rules of the language tha
   - typed registers of devices, and page tables;
   - a buffer that belongs to an operation until the device has confirmed the end.
 
+  All of them are built, in the package `kernel` of the examples, and a small kernel that boots uses every part. Neither limit below is kept: 24 % is system code, and most parts take about twice as long before stage O. The [report](kernel-building-blocks.md#the-report) waits for its review.
+
   A trial with the timers of the runtime worked: written with such a table, they need no marks, and agree with a simple model for 6,000 random steps. It also showed two rough edges, which S2 removed: a `subscript` couldn't lend what is inside an `Option`, and `guard x[i] is some(n)` kept `x` borrowed even when `n` was only a number.
 - [ ] **B9 The rights of a program.** `main` can declare the capabilities it needs, and then holds no others. A `main` without a clause keeps every capability, as today. The compiler prints the capabilities of a whole program, and the packages that contain system code. A target can lack a capability, such as starting other programs; using it there is an error. (M)
 
