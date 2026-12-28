@@ -175,13 +175,16 @@ Compiled programs keep every variable in memory today, and call every small func
 
 - [x] **O1** Variables in registers. (L)
 - [x] **O2** Small functions become part of their callers. (M)
-- [ ] Review of the data structures, of compiled programs and of the compiler: measured first, then proposed in `research/data-structures.md`, and nothing is changed before that page was read. What is decided goes into the [notes](../self-hosting-notes.md), so that H1 starts with it. (M)
-- [ ] **O3** Checks of bounds and overflow that can't fail are removed, first those that the [reference](https://github.com/tsootr/reference/blob/main/expressions.md#indexing-and-bounds-checks) lists. (M)
+- [x] Review of the data structures, of compiled programs and of the compiler: measured first, then proposed in `research/data-structures.md`, and nothing is changed before that page was read. What is decided goes into the [notes](../self-hosting-notes.md), so that H1 starts with it. (M)
+- [x] **O3** Checks of bounds and overflow that can't fail are removed, first those that the [reference](https://github.com/tsootr/reference/blob/main/expressions.md#indexing-and-bounds-checks) lists. Built for whole numbers whose limits follow from the function itself. (M)
+
+**Moved to stage H** on 28 December 2026: the optimiser is good enough for now, and registers don't keep their values across calls. What is left is built when the compiler in Tsootr shows what it needs:
+
 - [ ] **O4** Copies, and changes of reference counts, that cancel out are removed. (M)
-- [ ] **O5** Code without an effect is removed. (S)
+- [ ] **O5** Code without an effect is removed. Values, reads and blocks that nothing uses go away already. (S)
 
 **Exit criterion:**
-- [ ] `logstat` and a lexer written in Tsootr take at most twice the time of the same program in Rust, or the measured difference is accepted in a review.
+- [ ] `logstat` and a lexer written in Tsootr take at most twice the time of the same program in Rust, or the measured difference is accepted in a review. The lexer takes about twice as long. `logstat` takes 4 times as long as in Rust with the same steps, and 9 times as long as with `serde_json` ([measured](optimiser.md#against-rust)). That isn't accepted yet.
 
 ## Stage H: the compiler in Tsootr
 

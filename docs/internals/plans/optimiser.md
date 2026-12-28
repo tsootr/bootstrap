@@ -347,6 +347,8 @@ What is left in the loop of the lexer is mostly the comparison of each letter, a
 
 ### After that: registers across calls
 
+**Decided on 28 December 2026:** not now. The optimiser is good enough until stage H.
+
 It is decided with a new profile. It needs an entry in the tables for panics for each such register, and care with tasks, threads and interrupts. `logstat` and `chip8` would gain the most from it.
 
 ### What can go wrong
@@ -409,6 +411,20 @@ The first three programs are in `crates/bench/programs`.
 **Part 2 alone was slower than a debug build.** The parameters of a block went through memory twice at every jump. This was missed at first, because only the lexer was measured, and only a few times. From now on, each part is measured with several programs and against the part before.
 
 The loops read and write no memory any more. The rest of their time goes to the checks (O3), and to the choice of instructions: a comparison writes 0 or 1 to a register and the branch reads it, and each constant takes a register. No step of the stage covers this second part yet.
+
+### Against Rust
+
+Measured on 28 December 2026, after "Shorter loops". The time of the processor in seconds, best of 15 and of 8, in turns. All versions print the same, and both in Rust check for overflow.
+
+| Program | Tsootr | Rust, the same steps | Rust with `serde_json` |
+|---|---|---|---|
+| `lexer`, 25 MB | 0.10 to 0.11 | 0.05 | |
+| `logstat summary`, 6 MB | 0.204 | 0.049 | 0.023 |
+| `logstat summary`, 50 MB | 1.737 | 0.390 | 0.178 |
+
+[`logstat.rs`](../../../crates/bench/programs/logstat.rs) reads its input in blocks, decodes JSON key by key and sorts for each percentile, like the standard library of Tsootr. So the factor of 4 isn't explained by the design of the decoder. The rest is the machine code and smaller differences in the library, such as how it sorts. How much each of them takes wasn't measured. The version with `serde_json` is what a program in Rust would usually do. It isn't in this repository, because it needs a library.
+
+The time of `logstat` is spread over many functions, and none takes more than 9 %. No single change would bring most of it.
 
 ## The order
 
