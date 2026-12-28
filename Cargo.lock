@@ -99,6 +99,7 @@ dependencies = [
  "db",
  "lir",
  "mono",
+ "opt",
  "ownck",
  "resolve",
  "sir",
@@ -128,6 +129,13 @@ dependencies = [
  "resolve",
  "sir",
  "types",
+]
+
+[[package]]
+name = "opt"
+version = "0.0.1"
+dependencies = [
+ "lir",
 ]
 
 [[package]]

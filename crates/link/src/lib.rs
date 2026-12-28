@@ -125,28 +125,82 @@ pub fn lir_if_needed(m: &mut Machine<'_>, main: &FnRef) -> Option<Result<lir::Pr
     }
 }
 
-/// The file for the program that starts with `main`. With `strip`, nothing in
-/// it is for a debugger.
+/// How to build a program.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Options {
+    pub emit: Emit,
+    /// Nothing in the file is for a debugger.
+    pub strip: bool,
+    /// The optimiser runs.
+    pub release: bool,
+}
+
+/// The file for the program that starts with `main`, and warnings about what a
+/// release shouldn't have.
 pub fn build(
     m: &mut Machine<'_>,
     main: &FnRef,
-    emit: Emit,
-    strip: bool,
-) -> Result<Vec<u8>, Failed> {
-    let lir = lir_of(m, main)?;
-    file_of(m, lir, emit, strip)
+    options: Options,
+) -> Result<(Vec<u8>, Vec<Diagnostic>), Failed> {
+    let p = mono::collect(m, main).map_err(Failed::Fault)?;
+    let lir = lower(m, &p)?;
+    let warnings = match options.release {
+        true => unfinished(m.db, &p),
+        false => Vec::new(),
+    };
+    drop(p);
+    Ok((file_of(m, lir, options)?, warnings))
+}
+
+/// A warning for each `todo()` that the program can reach.
+fn unfinished(db: &Db, p: &mono::Program) -> Vec<Diagnostic> {
+    let todo = types::lower::prelude_item(db, "todo").map(|t| FnRef::Item(t.0));
+    let mut places = Vec::new();
+    for f in p.funcs.iter().filter(|f| !f.code.std) {
+        let blocks = f.code.f.blocks.iter().zip(&f.live);
+        for i in blocks.filter(|b| *b.1).flat_map(|b| &b.0.insts) {
+            if let Some(mono::Called::Func(id)) = i.result.and_then(|r| f.calls.get(&r))
+                && Some(&p.funcs[*id].code.f.id) == todo.as_ref()
+            {
+                places.push(i.span);
+            }
+        }
+    }
+    places.sort_by_key(|s| (s.file, s.lo));
+    // Each list of types has a copy of its function.
+    places.dedup();
+    let msg = "the program can reach this unfinished code";
+    let warning = |at| Diagnostic::new(Severity::Warning, None, Some(at), msg);
+    places.into_iter().map(warning).collect()
+}
+
+/// What a release build does with a program that was checked.
+pub fn optimise(lir: &mut lir::Program) {
+    opt::optimise(lir);
+    must_be_right(lir);
+}
+
+/// The machine code of a program. With `release`, the optimiser runs first.
+pub fn compile(mut lir: lir::Program, release: bool) -> cg_fast::Code {
+    if release {
+        optimise(&mut lir);
+    }
+    cg_fast::compile(&lir)
 }
 
 /// The file for a program.
 pub fn file_of(
     m: &mut Machine<'_>,
     lir: lir::Program,
-    emit: Emit,
-    strip: bool,
+    options: Options,
 ) -> Result<Vec<u8>, Failed> {
+    let Options {
+        emit,
+        strip,
+        release,
+    } = options;
     m.forget_bodies();
-    let mut code = cg_fast::compile(&lir);
-    drop(lir);
+    let mut code = compile(lir, release);
     if let Some(b) = &m.bare {
         let start = b.image.address - b.code_start();
         if start + executable::size_in_memory(&code) > Image::LOW_END {

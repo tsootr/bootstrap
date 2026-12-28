@@ -10,7 +10,7 @@ use comptime::ending::fault_text;
 use comptime::run::{Bare, Contracts};
 use comptime::tasks::Clock;
 use db::Db;
-use link::{Emit, Failed};
+use link::{Emit, Failed, Options};
 use resolve::{Pkg, generated, loader};
 use std::os::unix::fs::PermissionsExt;
 use std::os::unix::process::CommandExt;
@@ -34,7 +34,7 @@ impl comptime::Output for Nowhere {
 pub const LINUX_X64: &str = "linux-x64";
 
 /// `tsootr build [--bin name] [--target name] [--emit=exe|obj] [--strip]
-/// [--contracts=all|pub|none] [path]`.
+/// [--contracts=all|pub|none] [--release] [path]`.
 pub fn run(args: &[String]) -> ExitCode {
     let mut args = args.to_vec();
     let taken = programs::take_bin(&mut args)
@@ -50,18 +50,18 @@ pub fn run(args: &[String]) -> ExitCode {
             return ExitCode::from(2);
         }
     };
-    let Options {
+    let Asked {
         path,
-        emit,
-        strip,
         contracts,
+        options,
     } = options;
+    let emit = options.emit;
     let find = |db: &Db| programs::find(db, Path::new(path), bin.as_deref());
     with_programs(
         path,
         Names::OfPackage,
         find,
-        |m, _, Program { name, main }| {
+        |m, sources, Program { name, main }| {
             m.contracts = contracts;
             let bare = target.unwrap_or_else(|| only_bare(m.db));
             if bare {
@@ -75,11 +75,19 @@ pub fn run(args: &[String]) -> ExitCode {
                 let (image, supplied) = link::bare::program(m.db, main).map_err(Failed::Errors)?;
                 m.bare = Some(Rc::new(Bare { image, supplied }));
             }
-            let file = link::build(m, main, emit, strip)?;
-            let dir = if bare {
-                "target/none-x64/debug"
-            } else {
-                "target/debug"
+            let (file, warnings) = link::build(m, main, options)?;
+            if !warnings.is_empty() {
+                let number = check::summary(0, warnings.len());
+                for d in warnings {
+                    eprintln!("{}", generated::place(m.db, d).render(sources));
+                }
+                eprintln!("{number}");
+            }
+            let dir = match (bare, options.release) {
+                (false, false) => "target/debug",
+                (false, true) => "target/release",
+                (true, false) => "target/none-x64/debug",
+                (true, true) => "target/none-x64/release",
             };
             let mut to = output(Path::new(path), dir, name);
             if emit == Emit::Object {
@@ -118,23 +126,27 @@ pub fn only_bare(db: &Db) -> bool {
     !targets.is_empty() && targets.iter().all(|t| t == link::bare::NONE_X64)
 }
 
-struct Options<'a> {
+/// What the arguments say.
+struct Asked<'a> {
     path: &'a str,
-    emit: Emit,
-    strip: bool,
     contracts: Contracts,
+    options: Options,
 }
 
-fn parse(args: &[String]) -> Result<Options<'_>, String> {
+fn parse(args: &[String]) -> Result<Asked<'_>, String> {
     let (mut path, mut emit, mut strip) = (None, Emit::Executable, false);
-    let mut contracts = Contracts::default();
+    let (mut contracts, mut release) = (None, false);
     for a in args {
         if a == "--strip" {
             strip = true;
             continue;
         }
+        if a == "--release" {
+            release = true;
+            continue;
+        }
         if a.starts_with("--contracts=") {
-            contracts = crate::run::contracts(a)?;
+            contracts = Some(crate::run::contracts(a)?);
             continue;
         }
         match a.strip_prefix("--emit=") {
@@ -148,19 +160,38 @@ fn parse(args: &[String]) -> Result<Options<'_>, String> {
             None => path = Some(a.as_str()),
         }
     }
-    Ok(Options {
+    if release && contracts.is_some() {
+        return Err("`--release` can't be used with `--contracts`: \
+                    a release build checks no contract"
+            .into());
+    }
+    let usual = match release {
+        true => Contracts::None,
+        false => Contracts::default(),
+    };
+    Ok(Asked {
         path: path.unwrap_or("."),
-        emit,
-        strip,
-        contracts,
+        contracts: contracts.unwrap_or(usual),
+        options: Options {
+            emit,
+            strip,
+            release,
+        },
     })
 }
 
-/// `tsootr dump lir [--bin name] [path]`.
-pub fn dump(path: &str, bin: Option<&str>) -> ExitCode {
+/// `tsootr dump lir [--release] [--bin name] [path]`.
+pub fn dump(path: &str, bin: Option<&str>, release: bool) -> ExitCode {
     let find = |db: &Db| programs::one(db, Path::new(path), bin).map(|p| vec![p]);
     with_programs(path, Names::FromHere, find, |m, _, p| {
-        print!("{}", lir::print(&link::lir_of(m, &p.main)?));
+        if release {
+            m.contracts = Contracts::None;
+        }
+        let mut lir = link::lir_of(m, &p.main)?;
+        if release {
+            link::optimise(&mut lir);
+        }
+        print!("{}", lir::print(&lir));
         Ok(ExitCode::SUCCESS)
     })
 }
@@ -285,7 +316,12 @@ pub fn run_now(
     args: Vec<String>,
 ) -> ExitCode {
     let to = output(Path::new(path), "target/debug", name);
-    let file = link::file_of(m, lir, Emit::Executable, false);
+    let options = Options {
+        emit: Emit::Executable,
+        strip: false,
+        release: false,
+    };
+    let file = link::file_of(m, lir, options);
     let written = match file {
         Ok(file) => write(&to, &file, Emit::Executable),
         Err(e) => Err(std::io::Error::other(format!("{e:?}"))),

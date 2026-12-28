@@ -47,6 +47,10 @@ fn passed(said: &str) -> String {
 fn project(from: &Path, dir: &Path) -> String {
     copy(from, dir);
     tsootr(dir, &["check"]);
+    // A library has no program.
+    if dir.join("src/main.tsr").exists() {
+        tsootr(dir, &["build", "--release"]);
+    }
     passed(&tsootr(dir, &["test", "--integration"]))
 }
 
@@ -81,6 +85,15 @@ fn single(file: &Path, dir: &Path) -> String {
     let said: Vec<&str> = said.lines().map(str::trim_end).collect();
     let text = std::fs::read_to_string(file).unwrap();
     assert_eq!(said, shown(&text), "{}", file.display());
+    // The same as a release build. It is a program of its own, so the system
+    // gives it a time and a seed.
+    tsootr(dir, &["build", "--release"]);
+    let out = Command::new(dir.join("target/release/app"))
+        .output()
+        .unwrap();
+    let said = String::from_utf8(out.stdout).unwrap();
+    let said: Vec<&str> = said.lines().map(str::trim_end).collect();
+    assert_eq!(said, shown(&text), "release build of {}", file.display());
     passed(&tsootr(dir, &["test", "--integration"]))
 }
 

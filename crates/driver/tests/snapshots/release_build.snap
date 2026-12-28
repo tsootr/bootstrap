@@ -1,0 +1,15 @@
+warning: the program can reach this unfinished code
+  --> src/main.tsr:2:54
+   |
+ 2 | fn first<T>(xs: List<T>) -> Int { if xs.is_empty() { todo("no items") } else { 1 } }
+   |                                                      ^^^^^^^^^^^^^^^^
+
+1 warning
+built /target/release/app
+
+-2
+2
+panic: not written yet: no items
+  at src/main.tsr:2:54 in `first`
+  at src/main.tsr:8:13 in `main`
+Some(101)

@@ -85,7 +85,8 @@ pub struct Given<'a> {
     pub any_order: bool,
 }
 
-/// Compiles and runs what starts with `start`. `expected` is how it ended on
+/// Compiles and runs what starts with `start`, without the optimiser and with
+/// it. Both keep the contracts that `contracts` says. `expected` is how it ended on
 /// the interpreter.
 pub fn compare(
     db: &Db,
@@ -123,11 +124,27 @@ pub fn compare(
     if let Some(wrong) = lir::verify(&lir).first() {
         return Native::Differs(format!("wrong LIR: {wrong}"));
     }
-    match execute(&link::executable(&cg_fast::compile(&lir)), given) {
+    let mut fast = lir.clone();
+    link::optimise(&mut fast);
+    if let Some(wrong) = lir::verify(&fast).first() {
+        return Native::Differs(format!("wrong LIR of the optimiser: {wrong}"));
+    }
+    let file = |lir, release| link::executable(&link::compile(lir, release));
+    let (debug, release) = (file(lir, false), file(fast, true));
+    let judge = |file: &[u8]| match execute(file, given) {
         Ok(found) if found == *expected => Native::Same,
         Ok(found) if given.any_order && found.in_order() == expected.in_order() => Native::Same,
         Ok(found) => Native::Differs(format!("expected {expected:?}, found {found:?}")),
         Err(e) => Native::Differs(e),
+    };
+    match judge(&debug) {
+        // The same file does the same.
+        Native::Same if release != debug => match judge(&release) {
+            // The text begins with how it ended, as for the other program.
+            Native::Differs(how) => Native::Differs(format!("{how} (a release build)")),
+            same => same,
+        },
+        found => found,
     }
 }
 

@@ -37,6 +37,8 @@ jobs:
         run: cargo test --all-targets
       - name: compiled programs with `--sys-check`
         run: TSOOTR_SYS_CHECK=1 cargo test -p link --test programs
+      - name: compiled programs with the optimiser
+        run: TSOOTR_RELEASE=1 cargo test -p link --test programs
       - name: a program without an operating system boots 1,000 times
         run: TSOOTR_BOOTS=1000 cargo test -p driver --test boot many_boots
       - name: examples in the documentation of the crates

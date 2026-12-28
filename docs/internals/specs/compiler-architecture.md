@@ -42,8 +42,8 @@ source files
   → build SIR
   → ownership and exclusivity, drops, captures and Send, capabilities, contracts
   → collect the whole program: what is reachable, which generic copies are needed
-  → optimise SIR: inlining, merging identical functions, removing dead code
   → LIR: layouts and calling conventions fixed
+  → optimise LIR (release): variables in registers, inlining, merging identical functions, removing dead code
   → fast back end (debug) | LLVM (release) | GPU and NPU back ends
   → object files → linker → binary
 ```
@@ -219,8 +219,9 @@ The compiler is a Rust workspace. Each part is a crate (a Rust library) with one
 | `sir` | SIR: definition, builder, checker, printer |
 | `ownck` | ownership, exclusivity, drops, captures, `Send`, capabilities, contract insertion |
 | `comptime` | the SIR interpreter, reflection, derives, template literals |
-| `mono`, `opt` | whole-program collection, generic copies, inlining, merging, dead code removal |
+| `mono` | whole-program collection, generic copies |
 | `lir` | layouts, calling conventions, lowering from SIR |
+| `opt` | the [optimiser](../plans/optimiser.md) of release builds, from LIR to LIR: variables in registers, inlining, merging, dead code removal |
 | `cg-fast` | the fast back end for x86-64 and arm64 |
 | `cg-llvm` | the LLVM back end |
 | `cg-gpu` | KIR and the GPU and NPU emitters |

@@ -13,7 +13,8 @@ use std::time::{Duration, Instant};
 
 mod image;
 
-struct Dir(PathBuf);
+/// A package, and which of its programs boots: `debug` or `release`.
+struct Dir(PathBuf, &'static str);
 
 impl Drop for Dir {
     fn drop(&mut self) {
@@ -69,11 +70,15 @@ enum Start {
 impl Dir {
     /// Builds a program of `tests/boot`, with these lines in its manifest.
     fn new(name: &str, program: &str, image: &str) -> Dir {
+        Dir::build(name, program, image, "debug")
+    }
+
+    fn build(name: &str, program: &str, image: &str, mode: &'static str) -> Dir {
         let id = std::process::id();
         let dir = std::env::temp_dir().join(format!("tsootr-boot-{name}-{id}"));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("src")).unwrap();
-        let d = Dir(dir.canonicalize().unwrap());
+        let d = Dir(dir.canonicalize().unwrap(), mode);
         let mut manifest = MANIFEST.to_string();
         if ["flows.tsr", "pages.tsr", "whole.tsr"].contains(&program) {
             copy(
@@ -89,13 +94,14 @@ impl Dir {
         }
         run(Command::new(env!("CARGO_BIN_EXE_tsootr"))
             .arg("build")
+            .args((mode == "release").then_some("--release"))
             .current_dir(&d.0));
         d
     }
 
     /// The file for the emulator: the loader with the program in it.
     fn loader(&self, start: Start) -> PathBuf {
-        let program = self.0.join("target/none-x64/debug/app");
+        let program = self.0.join(format!("target/none-x64/{}/app", self.1));
         let all = image::segments(&program);
         let from = all.iter().map(|s| s.load_address).min().unwrap();
         let end = all.iter().map(|s| s.load_address + s.size).max().unwrap();
@@ -250,6 +256,34 @@ fn flows() {
     let mut lines: Vec<&str> = ends.lines().filter(|l| !l.contains("… and")).collect();
     lines.dedup();
     assert_snapshot!("boot_flows", lines.join("\n") + "\n");
+}
+
+/// A release build does the same: with every part of the package, with flows
+/// and with interrupts.
+#[test]
+fn release_builds() {
+    let ends = |program: &str, mode| {
+        let d = Dir::build(&format!("both-{mode}-{program}"), program, HIGH, mode);
+        let runs = |n: &u32| *n == 0 || program != "whole.tsr";
+        let ends = (0..3).filter(runs).map(|n| d.boot(Start::With(n)));
+        let text = without_address(&ends.collect::<String>());
+        // How often a function fits on a stack depends on the compiler.
+        let mut lines: Vec<String> = text.lines().map(String::from).collect();
+        lines.retain(|l| !l.contains("… and"));
+        lines.dedup();
+        lines
+    };
+    std::thread::scope(|s| {
+        for program in ["whole.tsr", "flows.tsr", "interrupts.tsr", "pages.tsr"] {
+            s.spawn(move || {
+                assert_eq!(
+                    ends(program, "debug"),
+                    ends(program, "release"),
+                    "{program}"
+                );
+            });
+        }
+    });
 }
 
 /// How often to boot the same program.

@@ -13,7 +13,7 @@ use comptime::run::Fault;
 use comptime::tasks::Clock;
 use comptime::testing::End;
 use db::Db;
-use link::{Emit, Failed};
+use link::{Emit, Failed, Options};
 use resolve::ParseFile;
 use sir::FnRef;
 use std::fs::{File, Permissions};
@@ -50,7 +50,14 @@ pub fn compile(
         false => link::lir_if_needed(&mut c, main)?,
     };
     let file = match lir {
-        Ok(lir) => link::file_of(&mut c, lir, Emit::Executable, true),
+        Ok(lir) => {
+            let options = Options {
+                emit: Emit::Executable,
+                strip: true,
+                release: false,
+            };
+            link::file_of(&mut c, lir, options)
+        }
         Err(e) => Err(e),
     };
     Some(match file {

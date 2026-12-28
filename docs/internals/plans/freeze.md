@@ -38,7 +38,7 @@ They are in the reference, on the page [Versions and stability](https://github.c
   - The names of the capabilities belong to the core, and their methods don't, except for `Clock`. `Log` and `Metrics` have no methods yet, and stage H needs `Command` in `Process`.
   - The compiler accepted `bench` and `fuzz` blocks without checking them. The lint `unchecked-block` says so now.
   - Seven rules, and some entries of the tables of built-in types, described what doesn't exist yet. They are marked *planned*.
-- [ ] **F5** The tag, after a yes. (S)
+- [x] **F5** The tag, after a yes. (S) `v0.0.1` was set in all seven repositories on 28 December 2026, after CI had passed.
 
 ## Decided
 

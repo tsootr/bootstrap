@@ -44,12 +44,14 @@ commands:
                    what only a debugger needs; --bin NAME builds only
                    this binary of the package, and
                    --contracts=all|pub|none says which contract clauses
-                   the program checks (default: all)
+                   the program checks (default: all); --release makes a
+                   program that checks no contract, in target/release
   check [path]     report every error of a package without building it (default:
                    the package of the current directory); --format json
                    prints one JSON object per error
   dump lir [path]  print the low-level code of a program, for working on
-                   the compiler
+                   the compiler; --release prints what the optimiser
+                   makes of it
   dump sir [path]  print the intermediate code of a package, for working on
                    the compiler
   expand <file>    print the code that derives generate for the types of a

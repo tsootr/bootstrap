@@ -60,6 +60,7 @@ A change often touches several repositories. `tools/repos.sh` works on all of th
 | `ownck` | the ownership pass: moves, copies, drops, initialisation and exclusivity ([spec](docs/internals/specs/sir.md#the-ownership-pass)) |
 | `mono` | collects the functions and constants that a program uses, one for each list of type arguments |
 | `lir` | LIR, the low-level intermediate code: layouts, lowering, text form and checker ([spec](docs/internals/specs/lir.md)) |
+| `opt` | the optimiser of release builds ([design](docs/internals/plans/optimiser.md)) |
 | `cg-fast` | the fast code generator for x86-64: instruction encoder and registers |
 | `link` | writes a static ELF executable |
 | `driver` | the `tsootr` binary, which carries the sources of the standard library |

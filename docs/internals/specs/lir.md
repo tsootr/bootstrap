@@ -2,7 +2,7 @@
 
 LIR is the *low-level intermediate code* of the compiler: the form a program has when every decision about the machine is taken, and before machine code is written. It knows sizes, addresses and calling conventions, and it no longer knows structs, enums or ownership. Every code generator reads it. This page describes the layout of values, the calling convention, the instructions and the tables for panics. Where LIR fits is in the [architecture](compiler-architecture.md#lir-the-low-level-form); the code is in the crate `lir`.
 
-`tsootr dump lir [path]` prints the LIR of a program. The text is for people and for tests; no tool reads it back.
+`tsootr dump lir [path]` prints the LIR of a program, and with `--release` what the [optimiser](../plans/optimiser.md) makes of it. The text is for people and for tests; no tool reads it back.
 
 > **Status.** Every program that the interpreter runs also runs natively, and prints the same. Capabilities that don't exist yet, such as the network, are missing in both. Sections marked *planned* describe a design that has no code yet.
 

@@ -19,6 +19,7 @@ sir = { path = "crates/sir" }
 link = { path = "crates/link" }
 lir = { path = "crates/lir" }
 mono = { path = "crates/mono" }
+opt = { path = "crates/opt" }
 resolve = { path = "crates/resolve" }
 types = { path = "crates/types" }
 fmt = { path = "crates/fmt" }

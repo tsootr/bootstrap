@@ -43,10 +43,12 @@ fn unknown_command() {
 fn version() {
     let (code, out, _) = tsootr(&["--version"]);
     assert_eq!(code, 0);
-    // The newest version in the change log.
+    // The newest version in the change log. What isn't published yet comes
+    // before it.
     let log = base::folders::repo().join("docs/reference/CHANGELOG.md");
     let log = std::fs::read_to_string(log).unwrap();
-    let newest = log.lines().find_map(|l| l.strip_prefix("## ")).unwrap();
+    let mut versions = log.lines().filter_map(|l| l.strip_prefix("## "));
+    let newest = versions.find(|v| *v != "Next version").unwrap();
     assert_eq!(out, format!("tsootr {newest}\n"));
 }
 
@@ -998,6 +1000,57 @@ fn build_writes_a_program() {
     let (code, _, err) = tsootr_in(&dir, &["build", "--emit=asm"]);
     assert_eq!(code, 2);
     assert_eq!(err, "error: `--emit` is `exe` or `obj`, not `asm`\n");
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// What `--release` changes: the place of the program, its contracts, and the
+/// warnings about unfinished code that it can reach.
+#[test]
+fn release_builds() {
+    let text = "fn half(n: Int) -> Int requires n > 0 { n / 2 }\n\
+        fn first<T>(xs: List<T>) -> Int { if xs.is_empty() { todo(\"no items\") } else { 1 } }\n\
+        fn unused() -> Int { todo() }\n\
+        fn main() -> () {\n    \
+        println(half(-4));\n    \
+        println(first([1]) + first([\"a\"]));\n    \
+        val xs: List<Int> = [];\n    \
+        println(first(xs));\n}\n";
+    let files = [("tsootr.toml", MANIFEST), ("src/main.tsr", text)];
+    let dir = temp_files("release", &files);
+    let (code, out, err) = tsootr_in(&dir, &["build", "--release"]);
+    assert_eq!((code, &*out), (0, ""), "{err}");
+    let program = dir.join("target/release/app");
+    let err = err.replace(&*dir.canonicalize().unwrap().to_string_lossy(), "");
+    let err = err.replace(&*dir.to_string_lossy(), "");
+    let done = Command::new(&program).output().unwrap();
+    let text = |b: &[u8]| String::from_utf8_lossy(b).into_owned();
+    let code = done.status.code();
+    let ended = format!("{}{}{code:?}\n", text(&done.stdout), text(&done.stderr));
+    base::assert_snapshot!("release_build", format!("{err}\n{ended}"));
+    assert!(!dir.join("target/debug").exists());
+    // A build without the flag has the contracts, and says nothing.
+    let (_, _, err) = tsootr_in(&dir, &["build"]);
+    assert_eq!(err.lines().count(), 1, "{err}");
+    let done = Command::new(dir.join("target/debug/app")).output().unwrap();
+    assert!(text(&done.stderr).contains("contract violated"));
+    // With the other flags.
+    let file = |name: &str| std::fs::read(dir.join("target/release").join(name)).unwrap();
+    let whole = file("app");
+    assert_eq!(tsootr_in(&dir, &["build", "--release"]).0, 0);
+    assert!(
+        file("app") == whole,
+        "the same source gives another program"
+    );
+    assert_eq!(tsootr_in(&dir, &["build", "--release", "--strip"]).0, 0);
+    assert!(file("app").len() < whole.len());
+    assert_eq!(tsootr_in(&dir, &["build", "--release", "--emit=obj"]).0, 0);
+    assert_eq!(file("app.o")[..4], *b"\x7fELF");
+    assert_eq!(tsootr_in(&dir, &["dump", "lir", "--release"]).0, 0);
+    for contracts in ["--contracts=none", "--contracts=all"] {
+        let (code, _, err) = tsootr_in(&dir, &["build", contracts, "--release"]);
+        assert_eq!(code, 2);
+        assert!(err.contains("a release build checks no contract"), "{err}");
+    }
     std::fs::remove_dir_all(&dir).unwrap();
 }
 

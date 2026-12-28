@@ -168,6 +168,11 @@ fn sys_check() -> bool {
     std::env::var_os("TSOOTR_SYS_CHECK").is_some()
 }
 
+/// Whether every program of the suite goes through the optimiser.
+fn release() -> bool {
+    std::env::var_os("TSOOTR_RELEASE").is_some()
+}
+
 /// A checked program in a directory of its own.
 struct Loaded {
     dir: PathBuf,
@@ -262,12 +267,29 @@ impl Loaded {
         };
         assert_eq!(lir::verify(&lir), Vec::<String>::new());
         let program = self.program();
-        let code = cg_fast::compile(&lir);
+        let optimised = link::compile(lir.clone(), true);
+        std::fs::write(self.optimised(), link::executable(&optimised)).unwrap();
+        let code = link::compile(lir, release());
         std::fs::write(&program, link::executable(&code)).unwrap();
         std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
         let debug = link::debug_sections(&m, &code);
         std::fs::write(self.object(), link::object(&code, &debug)).unwrap();
         Ok(())
+    }
+
+    /// The program that the optimiser makes, as a file that can't run yet.
+    fn optimised(&self) -> PathBuf {
+        self.dir.join("optimised")
+    }
+
+    /// Replaces the compiled program by the one of the optimiser. Says whether
+    /// it is another one.
+    fn use_optimised(&self) -> bool {
+        let new = std::fs::read(self.optimised()).unwrap();
+        let is_new = new != std::fs::read(self.program()).unwrap();
+        // The file keeps the right to run.
+        std::fs::write(self.program(), new).unwrap();
+        is_new
     }
 
     fn object(&self) -> PathBuf {
@@ -328,12 +350,16 @@ impl Loaded {
 }
 
 /// Runs `text` in both ways. The second one is what compiled code doesn't
-/// support, if that is the case. What `ld` links must do the same.
+/// support, if that is the case. What the optimiser makes of it, and what `ld`
+/// links, must do the same.
 fn both(text: &str) -> (End, Result<End, Vec<String>>) {
     let p = Loaded::new(text);
     let expected = p.interpret();
     let found = p.compile().map(|()| {
         let found = p.execute(|_| {});
+        if p.use_optimised() {
+            assert_eq!(p.execute(|_| {}), found, "a release build of {text}");
+        }
         p.link();
         assert_eq!(p.execute(|_| {}), found, "{text}");
         found

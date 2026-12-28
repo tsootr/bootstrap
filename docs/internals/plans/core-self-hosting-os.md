@@ -171,7 +171,7 @@ The reference of the core becomes version 0.0.1 for the edition 2026 ([rules and
 
 ## Stage O: an optimiser
 
-Compiled programs keep every variable in memory today, and call every small function. A compiler written in Tsootr would be slow. `tsootr build --release` turns the optimiser on, and debug builds stay as fast as they are. Each step is measured, and the random programs compare its result with the interpreter.
+Compiled programs keep every variable in memory today, and call every small function. A compiler written in Tsootr would be slow. `tsootr build --release` turns the optimiser on, and debug builds stay as fast as they are. Each step is measured, and the random programs compare its result with the interpreter. The [design](optimiser.md) has the rules and the parts of O1.
 
 - [ ] **O1** Variables in registers. (L)
 - [ ] **O2** Small functions become part of their callers. (M)

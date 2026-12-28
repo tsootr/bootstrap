@@ -14,14 +14,16 @@ pub fn run(args: &[String]) -> ExitCode {
         && what == "lir"
     {
         let mut rest = rest.to_vec();
+        let release = rest.iter().position(|a| a == "--release");
+        let release = release.map(|n| rest.remove(n)).is_some();
         match (programs::take_bin(&mut rest), &rest[..]) {
             (Err(e), _) => {
                 eprintln!("error: {e}");
                 return ExitCode::from(2);
             }
-            (Ok(bin), []) => return crate::native::dump(".", bin.as_deref()),
+            (Ok(bin), []) => return crate::native::dump(".", bin.as_deref(), release),
             (Ok(bin), [path]) if !path.starts_with('-') => {
-                return crate::native::dump(path, bin.as_deref());
+                return crate::native::dump(path, bin.as_deref(), release);
             }
             _ => {}
         }
@@ -34,7 +36,7 @@ pub fn run(args: &[String]) -> ExitCode {
         _ => {
             eprintln!(
                 "error: expected `tsootr dump sir [--raw] [path]` or \
-                       `tsootr dump lir [--bin name] [path]`"
+                       `tsootr dump lir [--release] [--bin name] [path]`"
             );
             return ExitCode::from(2);
         }
