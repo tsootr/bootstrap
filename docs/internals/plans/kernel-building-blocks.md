@@ -124,7 +124,7 @@ This table has 32 entries that own a page. It showed that an array of more than 
 
 If a limit isn't kept, the report says so, and the review decides.
 
-## The report
+## The report before stage O
 
 **Neither limit is kept.** 171 of the 699 lines are system code, 24 % instead of 15 %. `tsootr audit --system` counts them. The table has none. Most of it is in the switch of flows, the page tables and the lock, which are small and don't grow with a kernel. The small kernel that boots with all parts isn't in this number.
 
@@ -143,7 +143,34 @@ All parts but the table with much work are more than 10 % slower. This is before
 
 The last line is from the bare machine, with the processor's own help for emulators. The others are from Linux, with a pretended processor for both versions. The version with addresses checks nothing, and its flows don't choose who is next.
 
-What the work showed about the language:
+### Measured again, after stage O
+
+On 28 December 2026, with release builds, which have no checks of contracts. The best of five rounds, in nanoseconds. Debug builds of the same day still give the numbers above for the blocks, up to 20 %.
+
+| Part | Block before | Block now | Addresses now | Block against addresses |
+|---|---|---|---|---|
+| table, a turn without work, one lookup | 74 | 19 | 5 | 4.1 times |
+| table, a turn with 20 additions, one lookup | 112 | 44 | 29 | 1.5 times |
+| table, a turn with 200 additions, one lookup | 463 | 253 | 248 | the same |
+| table, 200 additions, a lookup for each | 2,606 | 1,074 | 248 | 4.3 times |
+| the one value, without work | 109 | 26 | 4 | 6.3 times |
+| the one value, with 20 additions | | 39 | 30 | 1.3 times |
+| the one value, with 200 additions | 500 | 245 | 280 | the same |
+| 100 reads and 100 writes of registers | 2,240 | 149 | 98 | 1.5 times |
+| a new page, mapped, unmapped, given back | 1,680 | 647 | 354 | 1.8 times |
+| a page to a device and back | 1,980 | 744 | 342 | 2.2 times |
+| to another flow and back | 360 | 191 | 33 | 5.7 times |
+
+1. **Every block takes at most 55 % of its time before**, and the registers 7 %.
+2. **The limit of 10 % is kept only where a value is lent once for much work**, as with 200 additions. The work itself costs nothing more than with addresses: for the one value, both loops are the same 14 instructions, and only their place in memory makes the difference in the table.
+3. **It isn't kept for the blocks alone.** They check what the version with addresses doesn't: the age of a number, the state of a lock, and whether a flow can go on. The table costs about 15 ns for each turn, the one value 22 ns for each `lend`, and a switch and back about 160 ns.
+4. **The share of system code** is the same, because the package hasn't changed.
+
+**Accepted on 28 December 2026:** the speed stays as it is. The costs are fixed and small, and the checks are the reason for these blocks. A kernel can still use addresses where it needs more.
+
+The loop of the table with addresses calculated an address again for each addition. That was unfair, also in the first report, and is corrected here. The programs are kept now: [`crates/bench/programs/kernel`](../../../crates/bench/programs/kernel) for all parts but the last, and the test `speed_of_a_switch` in `crates/driver/tests/boot.rs`, which only runs on request.
+
+### What the work showed about the language
 
 1. **Ordinary code was enough** for tables, queues, tasks, the driver of the pretended disk, and everything that uses these parts. The `@system` lines of the small kernel start the machine, end an interrupt, and play the disk.
 2. A value moves into a lent one through an `Option` and `take()`, because a closure can't give away what it captured. This happened once in the package.
@@ -164,6 +191,6 @@ What the work showed about the language:
 2. the table and the queue (small). Built.
 3. `Once`, `Held` and the switch between tasks (medium). Built.
 4. registers and page tables (medium). Built.
-5. the buffer, the program that boots, the measurements and the report (medium). Built. The report was accepted for now on 28 December 2026. The speed is measured again after stage O.
+5. the buffer, the program that boots, the measurements and the report (medium). Built. The report was accepted for now on 28 December 2026. The speed was [measured again](#measured-again-after-stage-o) after stage O, on the same day.
 
 Each step ends with tests and a commit.

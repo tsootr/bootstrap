@@ -1,0 +1,219 @@
+// The parts of the package `kernel`, against the same work with addresses and
+// without checks. The results are in
+// `docs/internals/plans/kernel-building-blocks.md`.
+
+import std/sys;
+
+import kernel/device.{Device, Register32};
+import kernel/once.{Cpu, Once, Single};
+import kernel/pages.{add_frames, Frame, Machine, PAGE, Rights, Space, start_frames};
+import kernel/table.{Id};
+import kernel/transfer.{confirm, Dma, Transfer, Transfers, Work};
+
+/// A processor whose interrupts are a number in memory, for both versions.
+struct P {}
+struct Flag { on: UInt }
+fn flag() -> UInt {
+    // Safety: only the address is computed.
+    @system { sys.static_of<Flag>(align: 8) }
+}
+impl Cpu for P {
+    fn interrupts_off() -> Bool {
+        // Safety: a number.
+        @system {
+            val was = sys.PtrMut<UInt>.at(flag()).volatile_read();
+            sys.PtrMut<UInt>.at(flag()).volatile_write(1);
+            was == 0
+        }
+    }
+    fn interrupts_on() -> () {
+        // Safety: a number.
+        @system { sys.PtrMut<UInt>.at(flag()).volatile_write(0); }
+    }
+}
+impl Machine for P {
+    fn forget_page(at: UInt) -> () {
+        _ = at;
+    }
+    fn root() -> UInt {
+        // Safety: only the address is computed.
+        @system { sys.static_of<Kernel>(align: 4096) }
+    }
+    /// Safety: as in the trait.
+    @system
+    fn use_root(at: UInt) -> () {
+        _ = at;
+    }
+}
+struct Kernel { all: [UInt; 512] }
+struct Disk {}
+impl Dma for Disk {
+    type Of = P;
+}
+
+struct Count { n: Int, m: Int }
+impl Single for Count {
+    type On = P;
+}
+
+@repr(C)
+struct Dev { a: Register32, b: Register32 }
+
+struct Room { all: [[Byte; 4096]; 64] }
+struct Bare { first: UInt, free: Int, root: UInt }
+
+/// Safety: a trial.
+@system
+fn new_at(b: sys.PtrMut<Bare>) -> UInt {
+    // Safety: a trial.
+    @system {
+        val on = P.interrupts_off();
+        val x = b.read();
+        b.write(Bare { first: sys.read_at<UInt>(x.first), free: x.free - 1, root: x.root });
+        if on { P.interrupts_on(); }
+        sys.write_at<[UInt; 512]>(x.first, [0; 512]);
+        x.first
+    }
+}
+/// Safety: a trial.
+@system
+fn free_at(b: sys.PtrMut<Bare>, at: UInt) -> () {
+    // Safety: a trial.
+    @system {
+        val on = P.interrupts_off();
+        val x = b.read();
+        sys.write_at<UInt>(at, x.first);
+        b.write(Bare { first: at, free: x.free + 1, root: x.root });
+        if on { P.interrupts_on(); }
+    }
+}
+/// The entry for an address, with new tables when some are missing.
+///
+/// Safety: a trial.
+@system
+fn entry_at(b: sys.PtrMut<Bare>, at: UInt) -> UInt {
+    // Safety: a trial.
+    @system {
+        mut table = b.read().root;
+        for up in 0..3 {
+            val e = table + (at >> ((3 - up) * 9 + 12)) % 512 * 8;
+            if sys.read_at<UInt>(e) == 0 { sys.write_at<UInt>(e, new_at(b) + 7); }
+            table = sys.read_at<UInt>(e) & 0x000F_FFFF_FFFF_F000;
+        }
+        table + (at >> 12) % 512 * 8
+    }
+}
+
+fn once(name: Str, rounds: Int, f: fn() -> ()) -> Float with Clock {
+    _ = name;
+    val start = Clock.now();
+    for _ in 0..rounds { f(); }
+    Float((Clock.now() - start).as_nanos()) / Float(rounds)
+}
+
+fn both(name: Str, rounds: Int, a: fn() -> (), b: fn() -> ()) -> () with Clock, Stdio {
+    mut (x, y) = (1e18, 1e18);
+    for _ in 0..15 {
+        x = x.min(once(name, rounds, a));
+        y = y.min(once(name, rounds, b));
+    }
+    println("{name}: {x:.1} ns, with addresses {y:.1} ns");
+}
+
+fn main() -> () {
+    val at: UInt = 0x1234_5678_9000;
+    // Safety: a trial. All memory is only for this.
+    val (dev, room, bare) = @system {
+        val room = sys.static_of<Room>(align: 4096);
+        start_frames<P>(0);
+        add_frames<P>(room, 32);
+        val bare = sys.PtrMut<Bare>.at(sys.static_of<Bare>());
+        bare.write(Bare { first: 0, free: 0, root: 0 });
+        for i in 32..64 { free_at(bare, room + UInt(i) * PAGE); }
+        val r = new_at(bare);
+        bare.write(Bare { root: r, ..bare.read() });
+        (sys.static_of<Dev>(align: 8), room, bare)
+    };
+    _ = room;
+    // Safety: a trial.
+    mut d = @system { Device<Dev>.at(dev) };
+    both("a register, 100 times in one lend", 20_000, fn() {
+        d.lend(fn(mut r) {
+            for _ in 0..100 {
+                val x = r.a.get();
+                r.b.set(x + 1);
+            }
+        });
+    }, fn() {
+        // Safety: a trial.
+        @system {
+            for _ in 0..100 {
+                val x = sys.PtrMut<UInt32>.at(dev).volatile_read();
+                sys.PtrMut<UInt32>.at(dev + 4).volatile_write(x + 1);
+            }
+        }
+    });
+    Once<Count>.start(Count { n: 0, m: 0 });
+    for work in [0, 20, 200] {
+        both("the one value, work {work}", 100_000, fn() {
+            Once<Count>.lend(fn(mut c) {
+                c.n += 1;
+                for i in 0..work { c.m += i; }
+            });
+        }, fn() {
+            // Safety: a trial.
+            @system {
+                val on = P.interrupts_off();
+                val p = flag() + 64;
+                val c = dev;
+                _ = p;
+                sys.write_at<Int>(c, sys.read_at<Int>(c) + 1);
+                for i in 0..work { sys.write_at<Int>(c, sys.read_at<Int>(c) + i); }
+                if on { P.interrupts_on(); }
+            }
+        });
+    }
+    mut space = Space<P>.new() ?? panic("no page");
+    both("a new page, mapped, unmapped, given back", 20_000, fn() {
+        val page = Frame<P>.new() ?? panic("no page");
+        space.map(at, page, Rights { write: true, run: false }) catch panic("not mapped");
+        _ = space.unmap(at);
+    }, fn() {
+        // Safety: a trial.
+        @system {
+            val page = new_at(bare);
+            sys.write_at<UInt>(entry_at(bare, at), page + 7);
+            val e = entry_at(bare, at);
+            val old = sys.read_at<UInt>(e) & 0x000F_FFFF_FFFF_F000;
+            sys.write_at<UInt>(e, 0);
+            P.forget_page(at);
+            free_at(bare, old);
+        }
+    });
+    Once<Transfers<Disk>>.start(Transfers<Disk>.new());
+    both("a page to a device and back", 20_000, fn() {
+        val page = Frame<P>.new() ?? panic("no page");
+        mut told: Option<Id<Work<Disk>>> = none;
+        // Safety: a trial.
+        val t = @system { Transfer<Disk>.start(page, fn(_, id) { told = some(id); }) };
+        // Safety: a trial.
+        @system { confirm<Disk>(told ?? panic("not told")); }
+        _ = t.finish();
+    }, fn() {
+        // Safety: a trial.
+        @system {
+            // Its number says whether the device has it.
+            val page = new_at(bare);
+            val on = P.interrupts_off();
+            sys.write_at<UInt>(dev, page);
+            if on { P.interrupts_on(); }
+            val on2 = P.interrupts_off();
+            sys.write_at<UInt>(dev + 8, 1);
+            if on2 { P.interrupts_on(); }
+            if sys.PtrMut<UInt>.at(dev + 8).volatile_read() == 1 {
+                free_at(bare, sys.read_at<UInt>(dev));
+            }
+        }
+    });
+    tables();
+}

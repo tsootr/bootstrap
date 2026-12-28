@@ -1,0 +1,11 @@
+[package]
+name = "kernel-speed"
+version = "0.1.0"
+edition = "2026"
+
+[system]
+code = true
+allow = ["kernel"]
+
+[dependencies]
+kernel = { path = "../../../../examples/projects/kernel" }

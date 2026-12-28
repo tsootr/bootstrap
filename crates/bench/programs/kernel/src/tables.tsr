@@ -1,0 +1,89 @@
+// The table and the queue: tasks take turns.
+
+import std/sys;
+
+import kernel/table.{Queue, Table};
+
+@derive(Plain)
+struct Task { runs: Int, sum: Int, pad: [Int; 4] }
+
+struct Ready { tasks: Table<Task, 64>, queue: Queue<Task, 64> }
+
+/// One turn: the first task works and goes to the end.
+fn turn(mut r: Ready, work: Int) -> Int {
+    val id = r.queue.take() ?? panic("empty");
+    r.tasks[id].runs += 1;
+    for i in 0..work { r.tasks[id].sum += i; }
+    r.queue.add(id);
+    1
+}
+
+fn step(mut t: Task, work: Int) -> () {
+    t.runs += 1;
+    for i in 0..work { t.sum += i; }
+}
+
+fn turn_once(mut r: Ready, work: Int) -> Int {
+    val id = r.queue.take() ?? panic("empty");
+    step(&r.tasks[id], work);
+    r.queue.add(id);
+    1
+}
+
+/// The same with addresses: `next` and `before` in front of the task.
+@derive(Plain)
+struct Node { next: UInt, before: UInt, task: Task }
+@derive(Plain)
+struct Ends { first: UInt, last: UInt }
+
+fn turn_at(ends: sys.PtrMut<Ends>, work: Int) -> Int {
+    // Safety: a trial with a right list.
+    @system {
+        val e = ends.read();
+        val next = sys.read_at<UInt>(e.first);
+        sys.write_at<UInt>(next + 8, 0);
+        val runs = e.first + 16;
+        sys.write_at<Int>(runs, sys.read_at<Int>(runs) + 1);
+        val sum = runs + 8;
+        for i in 0..work { sys.write_at<Int>(sum, sys.read_at<Int>(sum) + i); }
+        sys.write_at<UInt>(e.first, 0);
+        sys.write_at<UInt>(e.first + 8, e.last);
+        sys.write_at<UInt>(e.last, e.first);
+        ends.write(Ends { first: next, last: e.first });
+        1
+    }
+}
+
+fn time(name: Str, rounds: Int, f: fn() -> Int) -> () with Clock, Stdio {
+    mut best = 1e18;
+    for _ in 0..7 {
+        val start = Clock.now();
+        for _ in 0..rounds { _ = f(); }
+        best = best.min(Float((Clock.now() - start).as_nanos()) / Float(rounds));
+    }
+    println("{name}: {best:.1} ns");
+}
+
+pub fn tables() -> () with Clock, Stdio {
+    mut r = Ready { tasks: Table<Task, 64>.new(), queue: Queue<Task, 64>.new() };
+    for _ in 0..64 { r.queue.add(r.tasks.add(Task { runs: 0, sum: 0, pad: [0; 4] })); }
+    val size = sys.size_of<Node>();
+    val at = sys.allocate(size * 64 + 16);
+    // Safety: a trial.
+    @system {
+        val node = fn(i: Int) => at.offset(16 + i * size).addr();
+        for i in 0..64 {
+            sys.PtrMut<Node>.at(node(i)).write(Node {
+                next: if i < 63 { node(i + 1) } else { 0 },
+                before: if i > 0 { node(i - 1) } else { 0 },
+                task: Task { runs: 0, sum: 0, pad: [0; 4] },
+            });
+        }
+        at.cast<Ends>().write(Ends { first: node(0), last: node(63) });
+    }
+    for work in [0, 20, 200] {
+        time("table, work {work}", 200_000, fn() => turn(&r, work));
+        time("one lookup, work {work}", 200_000, fn() => turn_once(&r, work));
+        time("addresses, work {work}", 200_000, fn() => turn_at(at.cast<Ends>(), work));
+    }
+}

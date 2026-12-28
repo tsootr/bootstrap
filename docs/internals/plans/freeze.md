@@ -22,7 +22,7 @@ They are in the reference, on the page [Versions and stability](https://github.c
 |---|---|
 | a guard on a name in `catch`, for errors of several types: `catch { e if … => … }` | the check refuses it (`E0003`). It is the last form without a representation. Building it later is an addition, so it doesn't hold up the freeze |
 | two builds in different folders give the same program | done in S8 and tested, but the exit criterion of stage S isn't ticked |
-| the limits of B8 | accepted for now, measured again after stage O |
+| the limits of B8 | accepted for now. [Measured again](kernel-building-blocks.md#measured-again-after-stage-o) after stage O, and the speed accepted |
 | "draft 0.1" in the README of the reference, "version 0" in the grammar | both become 0.0.1 |
 | "stable API" in the README of the standard library | contradicted the rules, and is corrected |
 | "no operating-system kernels" under the non-goals of the reference | was true before stage B, and is corrected |

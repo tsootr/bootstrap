@@ -80,7 +80,7 @@ impl Dir {
         std::fs::create_dir_all(dir.join("src")).unwrap();
         let d = Dir(dir.canonicalize().unwrap(), mode);
         let mut manifest = MANIFEST.to_string();
-        if ["flows.tsr", "pages.tsr", "whole.tsr"].contains(&program) {
+        if ["flows.tsr", "pages.tsr", "whole.tsr", "speed.tsr"].contains(&program) {
             copy(
                 &base::folders::repo().join("examples/projects/kernel"),
                 &d.0.join("kernel"),
@@ -162,18 +162,16 @@ impl Dir {
 /// Starts the emulator with a loader. `number` is another one for each that
 /// runs at the same time.
 fn boot(loader: &Path, number: u32) -> String {
+    // The same on every computer: no hardware runs the instructions.
+    boot_with(&["-accel", "tcg"], loader, number)
+}
+
+fn boot_with(how: &[&str], loader: &Path, number: u32) -> String {
     const LONGEST: Duration = Duration::from_secs(120);
     let to = loader.with_extension(number.to_string());
     let mut c = Command::new("qemu-system-x86_64");
-    // The same on every computer: no hardware runs the instructions.
-    c.args([
-        "-accel",
-        "tcg",
-        "-nodefaults",
-        "-display",
-        "none",
-        "-no-reboot",
-    ]);
+    c.args(how)
+        .args(["-nodefaults", "-display", "none", "-no-reboot"]);
     c.args(["-device", "isa-debug-exit,iobase=0xf4,iosize=4"]);
     c.args(["-serial", "stdio", "-kernel"]).arg(loader);
     c.stdin(Stdio::null()).stdout(File::create(&to).unwrap());
@@ -284,6 +282,28 @@ fn release_builds() {
             });
         }
     });
+}
+
+/// How long it takes to switch to another flow and back, in ticks of the clock
+/// of the processor. It needs `/dev/kvm`, where the processor itself runs the
+/// instructions:
+///
+/// `cargo test -p driver --test boot -- --ignored --no-capture speed`
+#[test]
+#[ignore = "a measurement"]
+fn speed_of_a_switch() {
+    let how = ["-accel", "kvm", "-cpu", "host"];
+    let builds = ["debug", "release"].map(|mode| {
+        let d = Dir::build(&format!("speed-{mode}"), "speed.tsr", HIGH, mode);
+        (mode, d.loaded(Start::With(0)))
+    });
+    for round in 0..3 {
+        for (mode, (_, loader)) in &builds {
+            let says = boot_with(&how, loader, round);
+            let ticks: Vec<&str> = says.lines().collect();
+            println!("{mode}: package {}, addresses {}", ticks[0], ticks[1]);
+        }
+    }
 }
 
 /// How often to boot the same program.

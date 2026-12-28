@@ -145,7 +145,7 @@ This stage comes before the freeze, because it decides rules of the language tha
   - typed registers of devices, and page tables;
   - a buffer that belongs to an operation until the device has confirmed the end.
 
-  All of them are built, in the package `kernel` of the examples, and a small kernel that boots uses every part. Neither limit below is kept: 24 % is system code, and most parts take about twice as long before stage O. The [report](kernel-building-blocks.md#the-report) was reviewed on 28 December 2026 and accepted for now: the speed is measured again after stage O.
+  All of them are built, in the package `kernel` of the examples, and a small kernel that boots uses every part. Neither limit below is kept: 24 % is system code, and most parts take about twice as long before stage O. The [report](kernel-building-blocks.md#the-report-before-stage-o) was reviewed on 28 December 2026 and accepted for now. The speed was measured again after stage O.
 
   A trial with the timers of the runtime worked: written with such a table, they need no marks, and agree with a simple model for 6,000 random steps. It also showed two rough edges, which S2 removed: a `subscript` couldn't lend what is inside an `Option`, and `guard x[i] is some(n)` kept `x` borrowed even when `n` was only a number.
 - [x] **B9 The rights of a program.** `main` can declare the capabilities it needs, and then holds no others. A `main` without a clause keeps every capability, as today. The compiler prints the capabilities of a whole program, and the packages that contain system code. A target can lack a capability, such as starting other programs; using it there is an error. (M)
@@ -158,7 +158,7 @@ This stage comes before the freeze, because it decides rules of the language tha
 - [x] in CI, the program boots 1,000 times in a row in QEMU, without any C. Each time it prints, handles a timer interrupt and exits;
 - [x] a fault made on purpose prints a readable report;
 - [x] a program that uses a capability its `main` doesn't declare is refused, and so is one that the target lacks;
-- [ ] at most 15 % of the lines of the prototypes of B8 are system code, and they are at most 10 % slower than the same code with addresses. Missed, and accepted for now: 24 %, and most parts are slower. Measured again after stage O;
+- [ ] at most 15 % of the lines of the prototypes of B8 are system code, and they are at most 10 % slower than the same code with addresses. Missed, and accepted for now: 24 %, and most parts are slower. [Measured again](kernel-building-blocks.md#measured-again-after-stage-o) after stage O: the 10 % are only kept with much work on a value that is lent once, and the blocks alone take 1.5 to 6 times as long. This speed was accepted;
 - [x] the result of B8 is reviewed. If most of a kernel would have to be system code, the language is reviewed before the freeze.
 
 ## Stage F: the freeze
