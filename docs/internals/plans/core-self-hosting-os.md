@@ -199,7 +199,23 @@ The compiler has about 75,000 lines of Rust, without the test tools for the docu
 | files that can be executed | permissions in [std/fs](https://github.com/tsootr/std-docs/blob/main/fs.md), which don't exist yet |
 | deep recursion | a larger stack for one task, or loops |
 
-Each part starts by reading its section of the [notes for the compiler in Tsootr](../self-hosting-notes.md), which has what was easy to get wrong in this one. Each part is compared with the one in Rust on the whole documentation and all examples, through what `tsootr parse --tree` and `tsootr dump` print.
+The new compiler is designed again and not translated. It has to be easy to extend, and documented so well that a newcomer can learn from its source. Decided on 28 December 2026:
+
+1. **The rules** of the language get numbers, one claim for each (`R0326`), in a registry that is the only place that states them. The reference explains them.
+2. **`lang` owns the documents**: the reference, the rules and the errors, in `lang/docs`. `bootstrap` stays on the versions that its submodules name. The [mapping](rule-mapping.md) says where each old paragraph went.
+3. **A skeleton comes first**: a very small language goes through every stage to a program. It is reviewed before anything else is built.
+4. **What a user sees is compared**, and not `tsootr dump`: accepted or refused, code and position of each error, formatted text, output and exit codes. Equal intermediate code would force the old design on the new compiler.
+
+Each part starts with a short design, which is reviewed, and by reading its section of the [notes for the compiler in Tsootr](../self-hosting-notes.md), which has what was easy to get wrong in this one.
+
+What this compiler taught about structure:
+
+| Here | In Tsootr |
+|---|---|
+| `Checker` has 72 fields, many of them flags for what surrounds an expression | one value, passed down, says what surrounds it. Results are returned |
+| lowering reads the syntax tree again, beside a table of facts | the checker returns a typed tree, and lowering sees nothing else |
+| `_ =>` hides forms of the language that nobody handled | a `match` on a form has no `_` |
+| types of the library are recognised by name in about 160 places | one table of known names |
 
 The compiler won't be able to do everything for a long time. The shared repositories say what is right, and contain no mark for a compiler. What the compiler in Tsootr can't do yet is in its own file `not-yet.txt`:
 
@@ -209,18 +225,22 @@ tests/rules/concurrency.md#5   select isn't checked yet
 examples/wire/                 needs derives
 ```
 
-1. The first line says how far the compiler has come: `parse`, `format`, `resolve`, `check`, `lower`, `run` or `build`. Every program is tested up to this stage, and the result is compared with that of the Rust compiler.
+1. The first line says how far the compiler has come: `parse`, `format`, `resolve`, `check`, `lower`, `run` or `build`. Every program is tested up to this stage, and what a user sees is compared with the Rust compiler.
 2. The other lines name what fails within that stage, with a reason.
 3. A failure that isn't listed fails the tests. So does a listed test that passes, or that no longer exists.
 4. Each compiler uses the versions of the shared repositories that its submodules name. A new test there changes nothing until the submodule moves.
 
-- [ ] **H1** `base` and `syntax`, about 6,300 lines. This is the trial: it measures speed and memory, and records where the language gets in the way. It is reviewed before H2. (L)
+- [ ] **H0.1** The registry for one concern, memory. The form is reviewed before the rest follows. (S)
+- [ ] **H0.2** The registry for every concern, and a program that checks numbers, tests and links. (L)
+- [ ] **H0.3** `Command`, and permissions of files, in `std`. (M)
+- [ ] **H0.4** The skeleton, and its review. (L)
+- [ ] **H1** `base`, `diag` and `syntax`: the whole grammar. (L)
 - [ ] **H2** `fmt`. (S)
-- [ ] **H3** `db` and `resolve`. (L)
-- [ ] **H4** `types`, the largest part with 21,300 lines. (XL)
-- [ ] **H5** `sir` and `ownck`. (L)
-- [ ] **H6** `mono`, `lir`, `cg-fast` and `link`. (L)
-- [ ] **H7** `comptime`, `testrun` and `driver`. (L)
+- [ ] **H3** `package`, `names` and `query`. (L)
+- [ ] **H4** `types`, `check` and `rules`, concern by concern. (XL)
+- [ ] **H5** `lower` and `own`. (L)
+- [ ] **H6** `collect`, `lir`, `opt`, `x64` and `link`. O4 and O5 are decided here. (L)
+- [ ] **H7** `interpret`, `testrun` and the commands. (L)
 
 **Exit criteria:**
 - [ ] the Rust compiler builds compiler A, A builds B, and B builds C. B and C are the same, byte for byte;
@@ -253,7 +273,7 @@ The kernel, its system calls and its services are a project of their own, in ano
 ## Order
 
 ```text
-S1 ─ S2 to S5 ─ R ─ S6 ─ E3 to E5 (review) ─ B1 to B9 ─ F ─ O1 to O3 ─ H1 (review) ─ O4, O5 ─ H2 to H7
+S1 ─ S2 to S5 ─ R ─ S6 ─ E3 to E5 (review) ─ B1 to B9 ─ F ─ O1 to O3 ─ H0 (review) ─ H1 to H7
                     │ └─ S7, S8                         └─ a kernel can begin here
                     └─ E0 to E2
 ```
@@ -269,7 +289,7 @@ Until the freeze, the standard library gets corrections, `Command` and file perm
 | Risk | Answer |
 |---|---|
 | S1 finds many more gaps than expected | its list is reviewed before S2 begins |
-| the compiler or a kernel needs stored borrows after all | B8 and H1 try it early, B8 before the freeze |
+| the compiler or a kernel needs stored borrows after all | B8 and the skeleton of H0 try it early, B8 before the freeze |
 | two compilers have to be kept alike during stage H | the language gets no new features between the freeze and H7 |
 | the emulator takes time from the compiler | the review of E5, and findings count more than features of the emulator |
 | the standard library stands still for long | a program that needs a module is a reason to review this order |
