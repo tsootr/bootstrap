@@ -99,7 +99,7 @@ impl Reached {
                 };
                 while let Some(s) = symbols.pop() {
                     match s {
-                        Symbol::Func(f) if is_list(p, id, f) => {}
+                        Symbol::Func(f) if is_list(p, f) => {}
                         Symbol::Func(f) | Symbol::Interrupt(f, _) => {
                             work.push_back((f, Some((id, span))));
                         }
@@ -130,14 +130,10 @@ impl Reached {
 
 /// Whether `f` is called for a list of values to destroy
 /// (`std/runtime/steps.tsr`), which is on the heap. The functions that the
-/// program supplies never use one, and a program without a heap neither: only
-/// a long array always has one.
-pub(crate) fn is_list(p: &Program, caller: FuncId, f: FuncId) -> bool {
-    match p.funcs[f].name.as_str() {
-        "std/runtime.push_step" => true,
-        "std/runtime.destroy_from" => !p.funcs[caller].name.starts_with("{drop ["),
-        _ => false,
-    }
+/// program supplies never use one, and a program without a heap neither.
+pub(crate) fn is_list(p: &Program, f: FuncId) -> bool {
+    let name = p.funcs[f].name.as_str();
+    name == "std/runtime.push_step" || name == "std/runtime.destroy_from"
 }
 
 /// The instructions of a function, each with its place in the source.

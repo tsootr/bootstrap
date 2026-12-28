@@ -193,7 +193,7 @@ A task that runs for more than 10 to 20 ms gives way to the others.
 ## Destroying values
 
 1. Collection finds what destroying a value of each type runs: nothing, a function of `std/runtime`, or the `drop` of the type and then its parts in the order of their declaration.
-2. A type of the last kind gets a function `{drop T}`, whose parameter is the address of the value. When a `drop` in it panics, its cleanup blocks destroy the parts that are left.
+2. A type of the last kind gets a function `{drop T}`, whose parameter is the address of the value. When a `drop` in it panics, its cleanup blocks destroy the parts that are left. The items of an array with more than 16 are destroyed in a loop, and when one panics, a second loop destroys those after it.
 3. A store over an old value writes the new one first, and then destroys the old one.
 4. A type is *deep* when a value of it can have another one inside, at any depth: a node with a box for the next one, a value of a trait type, or a closure. Its `{drop T}` first compares the frame with the end of the stack. With more than 256 KiB left, it goes on as above, so an ordinary value costs one comparison more.
 5. With less, a list on the heap says what is left to do, and a loop does it (`std/runtime/steps.tsr`). A step destroys a value, gives back memory, or ends a hold on a shared value or an implementation. The step for a deep type runs the `drop` of the type and adds a step for each part, so the order is the same and the stack stays short. When a `drop` panics, the cleanup block of the loop does the other steps.

@@ -186,7 +186,7 @@ impl<'a> Check<'a> {
             };
             out.push((to, at));
         }
-        out.retain(|(f, _)| !self.ends(*f) && !self.only_checks(*f) && !is_list(p, id, *f));
+        out.retain(|(f, _)| !self.ends(*f) && !self.only_checks(*f) && !is_list(p, *f));
         self.edges.insert(id, out.clone());
         out
     }

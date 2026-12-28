@@ -409,6 +409,53 @@ impl Lower<'_, '_, '_> {
         Ok(())
     }
 
+    /// Destroys `count` values with a loop, the first of them at `start`. A
+    /// panic in one goes on after the others are destroyed, in a second loop.
+    fn drop_items(&mut self, item: Ty, count: u64, start: Val) -> Result<(), Stop> {
+        let Some(f) = self.drop_id(item)? else {
+            return Ok(());
+        };
+        let size = self.layout(item)?.size as u64;
+        let (one, size) = (self.num(Kind::I64, 1), self.num(Kind::I64, size));
+        let (zero, count) = (self.num(Kind::I64, 0), self.num(Kind::I64, count));
+        let [head, done, pad, again, rest, end] = [(); 6].map(|()| self.pad());
+        // How many are left, with the one at the address.
+        let item_of = |l: &mut Self, at: BlockId| {
+            let [left, this] = [(); 2].map(|()| l.val(Kind::I64));
+            l.f.blocks[at].params.extend([left, this]);
+            l.cur = at;
+            (left, this)
+        };
+        self.end(Term::Goto(head, vec![count, start]));
+        let (left, this) = item_of(self, head);
+        self.unwind = Some(pad);
+        self.call(None, Callee::Func(f), vec![this]);
+        self.unwind = None;
+        let fewer = self.bin(Bin::Sub, Kind::I64, left, one);
+        let next = self.bin(Bin::Add, Kind::I64, this, size);
+        let more = self.cmp(Cmp::Ne, false, fewer, zero);
+        let on = self.pad();
+        self.end(Term::Branch(more, on, done));
+        self.cur = on;
+        self.end(Term::Goto(head, vec![fewer, next]));
+        self.cur = pad;
+        let fewer = self.bin(Bin::Sub, Kind::I64, left, one);
+        let next = self.bin(Bin::Add, Kind::I64, this, size);
+        self.end(Term::Goto(again, vec![fewer, next]));
+        let (left, this) = item_of(self, again);
+        let more = self.cmp(Cmp::Ne, false, left, zero);
+        self.end(Term::Branch(more, rest, end));
+        self.cur = rest;
+        self.call(None, Callee::Func(f), vec![this]);
+        let fewer = self.bin(Bin::Sub, Kind::I64, left, one);
+        let next = self.bin(Bin::Add, Kind::I64, this, size);
+        self.end(Term::Goto(again, vec![fewer, next]));
+        self.cur = end;
+        self.resume()?;
+        self.cur = done;
+        Ok(())
+    }
+
     fn drop_parts(&mut self, ty: Ty, user: Option<mono::FuncId>, this: Val) -> Result<(), Stop> {
         let (layout, at) = (self.layout(ty)?, Addr::Val(this, 0));
         // Nothing is passed for a value without bytes.
@@ -418,7 +465,7 @@ impl Lower<'_, '_, '_> {
         if let TyKind::Array(item, n) = pool(db).kind(ty) {
             let count = pool(db).length(n).unwrap_or(0);
             if count > MAX_ITEMS {
-                return self.destroy_from(Glue::Spread(ty, true), this);
+                return self.drop_items(item, count, this);
             }
             let size = self.layout(item)?.size;
             for i in 0..count {
