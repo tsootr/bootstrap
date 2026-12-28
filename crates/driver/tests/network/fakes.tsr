@@ -55,8 +55,8 @@ fn main() -> () {
             };
             sleep(1ms);
             c.advance(2h);
-            println("advanced");
             t.join();
+            println("advanced");
         }
     }
     val (x, y) = (
