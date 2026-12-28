@@ -92,3 +92,4 @@
 4. The same instructions at another address took up to 35 % longer. A smaller difference in one program says nothing.
 5. Read the machine code of a loop before explaining a number, and after a step that should have changed it. After O2 a call was left in the hottest loop of the lexer, and the numbers looked good anyway.
 6. A test with a limit of time fails when the computer has too much to do. `cancelled_calls` of `link` did so while three suites ran at once. Compare with the version before, in turns, under the same load.
+7. `profile.py` follows 700 instructions from each of 40 places, so one long loop there counts far too much: it gave the allocator 41 % of `logstat`, and a copy 20 % of `chip8`. Use it only for the kinds of instructions. Several hundred single samples over many runs gave 3 % for both.

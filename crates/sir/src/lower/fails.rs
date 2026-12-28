@@ -317,15 +317,30 @@ impl<'t> Lowerer<'_, 't> {
             return (e, *m);
         }
         let error = dyn_error(self.db);
-        let done = self.join(error);
+        (self.members_as_dyn(e, members, error), error)
+    }
+
+    /// `v`, of type `from`, as a value of the trait type `want`.
+    pub(super) fn as_dyn(&mut self, v: ValueId, from: Ty, want: Ty) -> ValueId {
+        if let TyKind::ErrorSet(_) = self.pool.kind(from) {
+            let members = self.pool.members(from);
+            return self.members_as_dyn(v, &members, want);
+        }
+        self.b.push_value(Op::MakeDyn(v), want)
+    }
+
+    /// `e`, a set of errors, as a `want`. Each type of the set has its own way,
+    /// because the trait type names the methods of only one.
+    fn members_as_dyn(&mut self, e: ValueId, members: &[Ty], want: Ty) -> ValueId {
+        let done = self.join(want);
         self.each_member(e, members, |l, v, m| {
-            let v = match m == error {
+            let v = match m == want {
                 true => v,
-                false => l.b.push_value(Op::MakeDyn(v), error),
+                false => l.b.push_value(Op::MakeDyn(v), want),
             };
             l.give(done, v);
         });
-        (self.land(done), error)
+        self.land(done)
     }
 
     fn catch_arms(

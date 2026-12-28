@@ -1,5 +1,7 @@
 # Where a program is, and what its instructions do, without `perf`. It stops the
 # program at many moments, and follows it for 700 instructions each time.
+# That is good for the kinds of instructions. The share of a function can be
+# far too high, if a long loop starts at one of these moments.
 #
 #   NAME=lexer ARGS="" gdb -q -batch -x profile.py target/release/lexer
 import gdb, collections, subprocess, os

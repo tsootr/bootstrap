@@ -67,7 +67,7 @@ impl<'t> Lowerer<'_, 't> {
             return self.b.push_value(Op::MakeVariant(some, vec![v]), want);
         }
         match self.pool.kind(want) {
-            TyKind::Dyn(_) => self.b.push_value(Op::MakeDyn(v), want),
+            TyKind::Dyn(_) => self.as_dyn(v, from, want),
             TyKind::ErrorSet(_) => self.b.push_value(Op::Widen(v), want),
             _ if self.adapts(from, want) => self.adapt(Arg::Own(v), from, want),
             _ => v,

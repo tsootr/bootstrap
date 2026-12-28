@@ -17,8 +17,9 @@ The page starts on 27 December 2026. Earlier mistakes are in the history of the 
 | 7 | The type of `val A = [0; comptime 3 - 1]` kept a length without a value. `{A:?}` showed an internal form, and the program couldn't be compiled | types | the search for places similar to 2 | the tests of lengths, which had `comptime` only inside functions | A test of the rule with constants of several types |
 | 8 | `return;` in a `subscript` that lends an `Option` returned `some(())` instead of `()`. No test showed a wrong behaviour | lowering to SIR | random programs, through the check that now always runs | the same check: no program had such a `return` | A program with it. `try` on an `Option` in a `subscript` was tried as well: right |
 | 9 | Where a panic enters a cleanup block, the code set `rsp` to `rbp`, and then below the variables with a second instruction. A signal or an interrupt between the two overwrote the variables of the function | code generator | a trial in QEMU with a trap after every instruction | no test had a signal at a chosen instruction | One instruction does both. A test looks for the two in the code of a program. A scan of a whole program found no other place that uses memory below `rsp` |
+| 10 | A value that can be one of several errors became an `Error` in one step, as in `val o: Error = e;`. SIR doesn't allow that: each type of the set needs its own way. Release compilers don't check it, and their programs were right | lowering to SIR | random programs, through the check of SIR | the same check: tests had such sets only in `catch e` and lent to a function | Both ways share their code. A program with sets as arguments, results, variables and items |
 
 ## What the table shows
 
-- **Four of the nine were wrong SIR** (1, 4, 5, 8), and one was a mistake of the check itself (6). The check existed, but ran in too few places.
-- **Three were gaps in tests** (2, 3, 7) that had one form of a rule and not the others. When a rule holds for several forms, its test goes through all of them.
+- **Five of the ten were wrong SIR** (1, 4, 5, 8, 10), and one was a mistake of the check itself (6). The check existed, but ran in too few places.
+- **Four were gaps in tests** (2, 3, 7, 10) that had one form of a rule and not the others. When a rule holds for several forms, its test goes through all of them.
