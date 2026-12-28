@@ -1236,9 +1236,15 @@ impl Gen<'_> {
                     Bin::Mul => Sse::Mul,
                     _ => Sse::Div,
                 };
-                self.asm.movf(Xmm(0), ra);
-                self.asm.sse(op, size, Xmm(0), rb);
-                self.asm.movf(r, Xmm(0));
+                // In its own register, unless that still holds the other side.
+                let work = if self.plan.is_some() && r != rb {
+                    r
+                } else {
+                    Xmm(0)
+                };
+                self.asm.movf(work, ra);
+                self.asm.sse(op, size, work, rb);
+                self.asm.movf(r, work);
                 self.defined(*v);
             }
             Inst::Bin(op, v, a, b) if self.with_part(*op, *v, *a, *b).is_some() => {

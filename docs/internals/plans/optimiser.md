@@ -331,6 +331,10 @@ If the answer isn't known, the question moves to the end of the way, next to its
 
 An operator computes in the register of its result, instead of in `rax` with a move afterwards. A value whose last use is a parameter of the next block gets the register of that parameter, if it is free.
 
+**Built: only for floats.** `+`, `-`, `*` and `/` compute in the register of their result, unless that still holds the right side. `waves` takes 0.34 s instead of 0.54, the others stay the same. Before, every result went through `xmm0`.
+
+**Tried, and left out:** the same for whole numbers with a check, which made nothing faster and `sums` slower (0.67 s instead of 0.59), and the register of the parameter, which made nothing faster. A move between two registers for whole numbers costs almost nothing.
+
 ### 4. Checks that can't fail (M)
 
 This is a part of O3. A `Byte` turned into an `Int` is never below 0 nor above 255. An index that starts at 0 and only grows, with a check for overflow, is never below 0. Inside `while at < text.len()`, the upper limit holds too, once part 2 knows that both lengths are the same value.

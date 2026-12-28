@@ -62,6 +62,8 @@
 | Before a call, only what is needed later is written to the frame. A value that the call uses twice counts twice | compare the uses that are left with those of the call | program `arguments_in_a_circle` of `link` |
 | A division by a constant becomes a product, and a few quotients are wrong | the constant is a little too large, and there is a limit for how much. Test the multiples of each divisor and the numbers next to them, up to the largest one | test `quotients` of `cg-fast`, and `divisions_by_constants` of `link` |
 | A division rounds towards 0, and a shift rounds down | add something to a number below 0 first, or 1 to the result | test `divisions_by_constants` of `link` |
+| All results of floats go through one register, and a loop over them is a third slower | compute in the register of the result, unless it still holds the right side: `x - y` can get the register of `y` | measuring `waves`; test program `floats_in_place` |
+| Fewer instructions aren't always faster: whole numbers with a check, computed in place, made `sums` 14 % slower | measure each change alone, with several programs in turns | measuring; no test |
 
 ## Runtime and library
 
