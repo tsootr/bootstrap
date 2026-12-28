@@ -511,8 +511,16 @@ impl Checker<'_> {
                 self.note_number(t, self.span(node), ty);
                 ty
             }
-            K::FLOAT => self.infer.fresh(VarKind::Float),
-            K::DURATION => Ty::scalar(Scalar::Duration),
+            K::FLOAT => {
+                let ty = self.infer.fresh(VarKind::Float);
+                self.note_fraction(t, self.span(node), ty);
+                ty
+            }
+            K::DURATION => {
+                let ty = Ty::scalar(Scalar::Duration);
+                self.note_fraction(t, self.span(node), ty);
+                ty
+            }
             K::CHAR => Ty::scalar(Scalar::Char),
             K::BYTE => Ty::scalar(Scalar::UInt8),
             K::TRUE_KW | K::FALSE_KW => Ty::scalar(Scalar::Bool),

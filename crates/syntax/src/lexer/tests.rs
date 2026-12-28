@@ -178,6 +178,8 @@ fn errors() {
         toks(r#"b"\xE9" b'\xff'"#),
         r#"BYTES(b"\xE9") BYTE(b'\xff')"#
     );
+    assert_eq!(toks("\u{feff}val x"), "val IDENT(x)");
+    assert!(!lex("val \u{feff}x").errors.is_empty());
     assert!(toks("/* open").contains("never closed"));
     assert!(toks("\"{x").contains("never closed"));
     assert!(toks("café").contains("ASCII"));

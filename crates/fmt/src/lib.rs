@@ -28,6 +28,8 @@ fn layout(text: &str, parse: Parse) -> Result<String, Vec<ParseError>> {
         return Err(parse.errors);
     }
     let doc = layout::Layout::new(text).node(parse.root(), SyntaxKind::SOURCE_FILE);
-    let out = doc::print(&doc);
+    // Comments and texts are kept as written, except for the line ends of
+    // Windows, which mean the same.
+    let out = doc::print(&doc).replace("\r\n", "\n");
     Ok(if out == "\n" { String::new() } else { out })
 }

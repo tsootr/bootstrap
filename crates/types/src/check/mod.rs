@@ -248,6 +248,8 @@ pub struct Checker<'a> {
     pub(crate) idle: Vec<std::ops::Range<usize>>,
     /// The whole number literals.
     pub(crate) numbers: Vec<numbers::Number>,
+    /// Numbers with a fraction, and durations, for the same check.
+    pub(crate) fractions: Vec<numbers::Fraction>,
     /// Operands of the operators on bits.
     pub(crate) wholes: Vec<numbers::Whole>,
     /// What the last lookup found, for `resolve` to record.
@@ -361,6 +363,7 @@ impl<'a> Checker<'a> {
             open: Vec::new(),
             idle: Vec::new(),
             numbers: Vec::new(),
+            fractions: Vec::new(),
             wholes: Vec::new(),
             noted: None,
             constants: Vec::new(),

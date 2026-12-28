@@ -62,3 +62,8 @@
 !! 111..112: expected the value of the arm, found `}`
 !! 129..130: expected a value or a block after `catch`, found `;`
 
+== val a = 0x_F;
+(LET_STMT val (IDENT_PAT a) = (LITERAL 0x_F) ;)
+!! 8..10: number prefix with no digits
+!! 10..12: unknown number suffix `_F`: the units of a duration are `ns`, `us`, `ms`, `s`, `m`, `h`, `d`
+

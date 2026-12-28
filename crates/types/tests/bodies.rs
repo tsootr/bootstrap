@@ -1315,6 +1315,15 @@ fn wrong() -> () {
     if a > 300 {}
     match a { 200 => {}, -129..=5 => {}, _ => {} }
     val h = fn(x: UInt8) => x + 256;
+    val large = 1e400;
+    val small: Float32 = -1e60;
+    val long = -106752d;
+    if small is 0.0..=1e60 {}
+}
+fn fractions() -> () {
+    val a: Float32 = 3.4e38;
+    val b = 1.7976931348623157e308;
+    val c = -106751d;
 }
 "#;
     assert_snapshot!("numbers_that_do_not_fit", check(source));

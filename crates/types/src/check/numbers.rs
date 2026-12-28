@@ -1,4 +1,4 @@
-//! `E0219`: a whole number literal that doesn't fit its type, which is known
+//! `E0219`: a literal that doesn't fit its type, which is known
 //! only at the end of the body. And the operators on bits, whose operands are
 //! whole numbers (`https://github.com/tsootr/reference/blob/main/operators.md`, bitwise operators).
 
@@ -17,6 +17,16 @@ pub(crate) struct Number {
     /// `None` for one that has more than 128 bits.
     value: Option<u128>,
     negative: bool,
+    ty: Ty,
+}
+
+/// A number with a fraction, or a duration. Its sign doesn't matter: the types
+/// reach as far on both sides.
+#[derive(Clone, Debug)]
+pub(crate) struct Fraction {
+    span: Span,
+    /// Infinite for a duration of too many nanoseconds.
+    value: f64,
     ty: Ty,
 }
 
@@ -134,6 +144,16 @@ impl Checker<'_> {
         });
     }
 
+    /// A literal of the kind `FLOAT` or `DURATION`.
+    pub(crate) fn note_fraction(&mut self, t: Token, span: Span, ty: Ty) {
+        let value = match t.kind() {
+            K::DURATION if literal::duration(t.text()).is_none() => f64::INFINITY,
+            K::FLOAT => literal::float(t.text()).unwrap_or(0.0),
+            _ => 0.0,
+        };
+        self.fractions.push(Fraction { span, value, ty });
+    }
+
     /// `node` is a minus sign in front of `of`: a literal and its sign are
     /// one number.
     pub(crate) fn negate_number(&mut self, node: Node, of: Node) {
@@ -160,6 +180,10 @@ impl Checker<'_> {
                         .any(|m| m.kind() == K::MINUS && m.range().1 == lo),
                     ty,
                 }),
+                K::FLOAT | K::DURATION => {
+                    let span = Span::new(self.lower.file, minus.take().unwrap_or(lo), hi);
+                    self.note_fraction(*t, span, ty);
+                }
                 _ => {}
             }
         }
@@ -186,6 +210,26 @@ impl Checker<'_> {
             self.push(match range(s) {
                 Some((lo, hi)) => d.help(format!("`{}` holds {lo} to {hi}", s.name())),
                 None => d,
+            });
+        }
+        for f in std::mem::take(&mut self.fractions) {
+            let ty = self.infer.resolve(f.ty);
+            let TyKind::Scalar(s) = self.kind(ty) else {
+                continue;
+            };
+            let large = match s {
+                Scalar::Float32 => (f.value as f32).is_infinite(),
+                _ => f.value.is_infinite(),
+            };
+            if !large || seen.contains(&f.span) {
+                continue;
+            }
+            seen.push(f.span);
+            let what = format!("the number doesn't fit `{}`", s.name());
+            let d = Diagnostic::error(codes::E0219, f.span, what);
+            self.push(match s {
+                Scalar::Duration => d.help("a `Duration` is at most 106751 days"),
+                _ => d,
             });
         }
     }

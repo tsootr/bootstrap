@@ -95,3 +95,28 @@ error[E0219]: 256 doesn't fit `UInt8`
    |                                 ^^^
    = help: `UInt8` holds 0 to 255
 
+error[E0219]: the number doesn't fit `Float`
+  --> src/main.tsr:29:17
+   |
+29 |     val large = 1e400;
+   |                 ^^^^^
+
+error[E0219]: the number doesn't fit `Float32`
+  --> src/main.tsr:30:27
+   |
+30 |     val small: Float32 = -1e60;
+   |                           ^^^^
+
+error[E0219]: the number doesn't fit `Duration`
+  --> src/main.tsr:31:17
+   |
+31 |     val long = -106752d;
+   |                 ^^^^^^^
+   = help: a `Duration` is at most 106751 days
+
+error[E0219]: the number doesn't fit `Float32`
+  --> src/main.tsr:32:23
+   |
+32 |     if small is 0.0..=1e60 {}
+   |                       ^^^^
+

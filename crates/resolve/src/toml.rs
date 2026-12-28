@@ -93,7 +93,8 @@ pub fn parse(text: &str) -> Result<Table, Error> {
     let mut p = Reader {
         s: text.as_bytes(),
         text,
-        pos: 0,
+        // Some editors begin a file with this mark.
+        pos: if text.starts_with('\u{feff}') { 3 } else { 0 },
     };
     let mut root = Table::default();
     // The path of the table that `key = value` lines go into.
@@ -868,6 +869,7 @@ build.steps = Int(1000000)
             "error 4..6: a decimal integer can't start with `0`"
         );
         assert_eq!(flat("= 1"), "error 0..1: expected a key");
+        assert_eq!(flat("\u{feff}a = 1\r\nb = 2\r\n"), flat("a = 1\nb = 2\n"));
         assert_eq!(flat("a = [1,\r2]"), "error 7..8: expected a value");
         assert_eq!(
             flat("a = \"\\é\""),

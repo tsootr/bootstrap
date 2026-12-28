@@ -819,6 +819,137 @@ The rules of the language move to the [rule registry](https://github.com/tsootr/
 | Running and testing, 2 | R2532 |
 | Running and testing, 3 | R2533 |
 | Running and testing, 4 | R2534 |
+
+## grammar.md
+
+| Old place | New rules |
+|---|---|
+| Changes since version 0, 1 | R2740 |
+| Changes since version 0, 2 | R2311, R2312 |
+| Changes since version 0, 3 | R0119 |
+| Changes since version 0, 4 | R1020 |
+| Changes since version 0, 5 | R2304 |
+| Changes since version 0, 6 | R2732 |
+| Changes since version 0, 7 | R0649 |
+| Changes since version 0, 8 | R0606 |
+| Changes since version 0, 9 | R0638, R0639 |
+| Changes since version 0, 10 | R2415 |
+| Changes since version 0, 11 | R2144, R2147, R2737, R2738 |
+| Changes since version 0, 12 | R2725 |
+| Changes since version 0, 13 | R0358 |
+| Changes since version 0, 14 | R2721 |
+| Lexical, Items, Types, Statements, Expressions, Patterns | the [grammar](https://github.com/tsootr/lang/blob/main/docs/reference/grammar.md) |
+| Lexical, the notes | R2701, R2703, R2704, R2705, R2706, R2707, R2708, R2709, R2710, R2711, R2712, R2713, R2714, R2715, R2716, R2717, R2718, R2719, R2720, R2721 |
+| Statement terminators | R0103, R0104, R0106, R0108, R0109, R0110, R2702 |
+| Ambiguity notes | R2142, R2143, R2722, R2723, R2724, R2725, R2726, R2727, R2728, R2729, R2730, R2731, R2732, R2734, R2140, R2138 |
+| fn_decl, the order of the clauses | R2733 |
+| keywords.md: Reserved keywords | R0118, R0119, R2735 |
+| keywords.md: Contextual keywords | R2736 |
+| keywords.md: Reserved method names | R0625, R0626 |
+| keywords.md: Words of other languages | R2737, R2738 |
+
+## runtime.md
+
+| Old place | New rules |
+|---|---|
+| Drop order (normative), 1 | R2003, R2004, R2059 |
+| Drop order (normative), 2 | R2002 |
+| Drop order (normative), 3 | R2005 |
+| Drop order (normative), 4 | R2060 |
+| Drop order (normative), 5 | R2006, R2061 |
+| Drop order (normative), 6 | R2007, R2008 |
+| Compilation pipeline | the stages are explained in the source of the compiler |
+| Scheduler | R2801, R2802, R2803, R2804 |
+| I/O | R2803, R2805 |
+| Allocator | R2809 |
+| Panics | R0758, R0760, R0761, R2009, R2012, R2808, R2809, R0762, R2807 |
+| Exit codes | R2806 |
+| Signals and shutdown | R2810 |
+| Interop | R2502 |
+| Observability | R2811 |
+| kernels.md | R1364 |
+
+## versions.md
+
+| Old place | New rules |
+|---|---|
+| Versions, 1 | R3001 |
+| Versions, 2 | R3002 |
+| Versions, 3 | R3003 |
+| Versions, 4 | R3004 |
+| The core, 1 | R3005 |
+| The core, 2 | R3005 |
+| The core, 3 | R3006 |
+| Changes of the core, 1 | R3007 |
+| Changes of the core, 2 | R3008 |
+| Changes of the core, 3 | R3009 |
+| Changes of the core, 4 | R3010 |
+| Changes of the core, 5 | R3011 |
+
+## cli.md
+
+| Old place | New rules |
+|---|---|
+| `tsootr.toml`, 1 | R2903, R1239 |
+| `tsootr.toml`, 2 | R2902 |
+| `tsootr.toml`, 3 | R2901 |
+| `tsootr.toml`, 4 | R2905, R2906, R1201 |
+| Release builds, 1 | R2914 |
+| Release builds, 2 | R2912 |
+| Release builds, 3 | R2913 |
+| Release builds, 4 | R2915 |
+| Release builds, 5 | R2916 |
+| Debugging, 1 | R2916 |
+| Debugging, 2 | R2916 |
+| Debugging, 3 | R2916 |
+| Debugging, 4 | R2917 |
+| Debugging, 5 | R2916 |
+| Debugging, 6 | R2916 |
+| `tsootr check`, 1 | R2918 |
+| `tsootr check`, 2 | R2918 |
+| `tsootr check`, 3 | R2919 |
+| `tsootr check`, 4 | R2920 |
+| `tsootr check`, 5 | R2921 |
+| `tsootr check`, 6 | R2922 |
+| `tsootr audit --system`, 1 | R2918, R2931 |
+| `tsootr audit --system`, 2 | R2932 |
+| `tsootr audit --system`, 3 | R2932 |
+| `tsootr audit --system`, 4 | R2931 |
+| `tsootr audit --system`, 5 | R2931 |
+| `tsootr audit --system`, 6 | R2934 |
+| `tsootr audit --system`, 7 | R2933 |
+| `tsootr audit --system`, 8 | R2934 |
+| `tsootr audit --system`, 9 | R2939 |
+| `tsootr audit --system`, 10 | R2936 |
+| `tsootr audit --system`, 11 | R2935, R2922 |
+| `tsootr audit --caps`, 1 | R2937 |
+| `tsootr audit --caps`, 2 | R2937 |
+| `tsootr audit --caps`, 3 | R2937 |
+| `tsootr audit --caps`, 4 | R2938 |
+| `tsootr audit --caps`, 5 | R2939 |
+| `tsootr audit --caps`, 6 | R2940, R2922 |
+| `tsootr audit --caps`, 7 | R2941 |
+| Lints, 1 | R2942, R2943 |
+| Lints, 2 | R2945 |
+| Lints, 3 | R2948, R1243 |
+| Lints, 4 | R2946 |
+| Lints, 5 | R2947 |
+| Lints, 6 | R0258 |
+| Lints, 7 | R0312 |
+| Lints, 8 | R2438 |
+| Lints, 9 | R0420 |
+| Lints, 10 | R0753 |
+| Lints, 11 | R0731 |
+| Lints, 12 | R2739 |
+| The table of commands | the [reference](https://github.com/tsootr/lang/blob/main/docs/reference/tool.md) |
+| Commands that are planned | R2930 |
+| `tsootr.toml`, the table | R2901, R2904 |
+| `tsootr build` | R2907, R2908, R2909, R2910, R2911 |
+| Lints, the table of the book | R2944 |
+| `tsootr test` flags | R2925, R2926, R2927 |
+| `tsootr run` | R2923, R2924, R2925 |
+| `tsootr fmt` | R2928 |
+| Environment variables | R2801, R2805, R2929 |
 | no old place: what the compiler does with a call of a function value | R0463 |
 | no old place: what the compiler and std-docs say about a derive in general | R2222 |
 | no old place: what the compiler does with the arms of a `select` | R0977, R0978 |

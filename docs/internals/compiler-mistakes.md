@@ -26,8 +26,12 @@ The page starts on 27 December 2026. Earlier mistakes are in the history of the 
 | 16 | A documentation test failed with "values are still alive" after the panic for a borrowed implementation that something keeps, which leaves a value behind on purpose | test runner | writing the registry of rules | a documentation test of this panic outside a `test` | The runner counts such values as the fuzzer does. The tests of R1018 have one |
 | 17 | `@extern_callback(c)` was accepted without effect, although the compiler can't build it yet | types | writing the registry of rules | the test of attributes that aren't built, which had only `@secret` | It is in the list of these attributes. The test has it |
 | 18 | The second of two `default` arms in a `select`, a second `chunk` or `workers`, and a derive listed twice were accepted without a word | types | writing the registry of rules | no rule described these cases | Each is an error (`E0904`, `E0203`, `E1301`) and has a test |
+| 19 | `0x_F` was accepted, although a `_` stands only between two digits | syntax | writing the registry of rules | no test had a `_` directly after a prefix | It is an error (`E0002`) and has a test |
+| 20 | A duration that is too long for its type, such as `106752d`, passed the check, and the program was refused later with a message about the compiler | types | writing the registry of rules | the test of numbers that don't fit had only whole numbers | It is an error (`E0219`), as for whole numbers. The test has durations |
+| 21 | A number with a fraction that is too large for its type, such as `1e400`, became infinite without a word | types | writing the registry of rules | the same | It is an error (`E0219`). The test has both float types, also in patterns |
+| 22 | A text in `"""` kept the line ends of its file, so a program did something else when it was saved with those of Windows. And a file with the mark U+FEFF at its start was refused | syntax, resolve | writing the registry of rules | no rule described these cases | A line break in a text is `\n`, and the mark is ignored, also in `tsootr.toml`. Every program of the test of the formatter is read with both |
 
 ## What the table shows
 
-- **Five of the eighteen were wrong SIR** (1, 4, 5, 8, 10), and one was a mistake of the check itself (6). The check existed, but ran in too few places.
-- **Ten were gaps in tests** (2, 3, 7, 10, 11, 12, 13, 14, 15, 17) that had one form of a rule and not the others. When a rule holds for several forms, its test goes through all of them.
+- **Five of the twenty-two were wrong SIR** (1, 4, 5, 8, 10), and one was a mistake of the check itself (6). The check existed, but ran in too few places.
+- **Thirteen were gaps in tests** (2, 3, 7, 10, 11, 12, 13, 14, 15, 17, 19, 20, 21) that had one form of a rule and not the others. When a rule holds for several forms, its test goes through all of them.

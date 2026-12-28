@@ -341,6 +341,8 @@ val s = a < b < c;
 ---
 fn h() -> () { if P { a: 1 }.a == 1 {} while x { outer: for i in y {} } }
 fn j() -> () { match 1 { 1 => , _ => } val z = 1 catch ; }
+---
+val a = 0x_F;
 "#
         )
     );

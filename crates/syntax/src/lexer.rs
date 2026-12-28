@@ -188,6 +188,11 @@ impl Lexer<'_> {
 
     /// Lexes one token starting at `self.pos` and returns its kind.
     fn token(&mut self) -> SyntaxKind {
+        // Some editors begin a file with this mark.
+        if self.pos == 0 && self.at("\u{feff}") {
+            self.pos += '\u{feff}'.len_utf8();
+            return WHITESPACE;
+        }
         let c = self.peek(0);
         match c {
             b' ' | b'\t' | b'\n' | b'\r' => {
@@ -385,7 +390,8 @@ impl Lexer<'_> {
         let mut kind = INT;
         if let Some((_, ok)) = radix {
             self.pos += 2;
-            if self.digits(ok) == 0 {
+            // A `_` stands between two digits, so not after the prefix.
+            if !ok(self.peek(0)) || self.digits(ok) == 0 {
                 self.error(start, self.pos, "number prefix with no digits");
             }
         } else {

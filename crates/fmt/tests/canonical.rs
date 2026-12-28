@@ -93,6 +93,10 @@ fn layout_of_the_input_does_not_matter() {
             }
         };
         let expected = format(&text).unwrap();
+        let windows = format!("\u{feff}{}", text.replace('\n', "\r\n"));
+        if format(&windows).as_ref() != Ok(&expected) {
+            failures.push(format!("{name}: differs with the line ends of Windows"));
+        }
         for _ in 0..3 {
             let moved = relayout(&text, &mut rng);
             match format(&moved) {

@@ -151,7 +151,10 @@ fn decode(mut raw: bool, mut parts: Vec<(&str, u32)>) -> Vec<Vec<Placed>> {
             None => (*p, *lo),
         };
         let p = p.strip_suffix(close).unwrap_or(p);
-        let placed = p.char_indices().map(|(at, c)| (c, lo + at as u32));
+        // A line break is `\n`, also in a file with the line ends of Windows.
+        let inside = |at: usize| !p[at..].starts_with("\r\n");
+        let placed = p.char_indices().filter(|(at, _)| inside(*at));
+        let placed = placed.map(|(at, c)| (c, lo + at as u32));
         texts.push(placed.collect::<Vec<Placed>>());
     }
     if triple {
@@ -175,9 +178,6 @@ fn is_blank(c: &Placed) -> bool {
 /// several lines.
 fn unindent(texts: &mut [Vec<Placed>]) {
     let first = &mut texts[0];
-    if starts_with(first, "\r\n") {
-        first.remove(0);
-    }
     if !starts_with(first, "\n") {
         return;
     }
@@ -189,8 +189,7 @@ fn unindent(texts: &mut [Vec<Placed>]) {
             let ends_text = j + 1 == lines.len();
             // A blank line has no indentation of its own. The line of the
             // closing quotes, and one that goes on with a value, do.
-            let rest = line[indent..].iter();
-            if !ends_text && rest.clone().all(|c| c.0 == '\r') {
+            if !ends_text && indent == line.len() {
                 continue;
             }
             common = common.min(indent);
@@ -298,6 +297,9 @@ mod tests {
         assert_eq!(parsed(r#""""#), [""]);
         assert_eq!(parsed(r#""{1} and {2}!""#), ["", " and ", "!"]);
         assert_eq!(parsed(r#"r"a\d{3}""#), [r"a\d{3}"]);
+        let windows = "\"\"\"\r\n  a\\r\r\n\r\n    b {1}\r\n  c\r\n  \"\"\"";
+        assert_eq!(parsed(windows), ["a\r\n\n  b ", "\nc\n"]);
+        assert_eq!(parsed("r\"\"\"a\r\nb\"\"\""), ["a\nb"]);
         assert_eq!(parsed("\"\"\"one \"line\" \"\"\""), ["one \"line\" "]);
         assert_eq!(
             parsed("\"\"\"\n    a\n      b\n\n    {1} c\n    \"\"\""),
