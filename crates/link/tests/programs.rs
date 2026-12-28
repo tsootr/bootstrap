@@ -1535,8 +1535,9 @@ lock: 16000
     }
 }
 
-/// Runs a program whose input stays open. `later` comes after 300 ms.
-fn with_open_input(p: &Loaded, workers: &str, later: &[u8]) -> (Option<i32>, String) {
+/// Runs a program whose input stays open. `later` comes when the output has
+/// `mark`, however long the program takes to get there.
+fn with_open_input(p: &Loaded, workers: &str, mark: &str, later: &[u8]) -> (Option<i32>, String) {
     use std::io::{Read, Write};
     let mut command = Command::new("timeout");
     command.args(["-s", "KILL", "20"]).arg(p.program());
@@ -1544,17 +1545,20 @@ fn with_open_input(p: &Loaded, workers: &str, later: &[u8]) -> (Option<i32>, Str
     let (input, output) = (std::process::Stdio::piped(), std::process::Stdio::piped());
     let mut child = command.stdin(input).stdout(output).spawn().unwrap();
     let mut input = child.stdin.take().unwrap();
-    std::thread::sleep(Duration::from_millis(300));
+    let mut output = child.stdout.take().unwrap();
+    let mut out = Vec::new();
+    let mut part = [0; 256];
+    while !String::from_utf8_lossy(&out).contains(mark) {
+        match output.read(&mut part).unwrap() {
+            0 => break,
+            n => out.extend(&part[..n]),
+        }
+    }
     // The program may have ended.
     _ = input.write_all(later);
-    let mut out = String::new();
-    child
-        .stdout
-        .take()
-        .unwrap()
-        .read_to_string(&mut out)
-        .unwrap();
+    output.read_to_end(&mut out).unwrap();
     drop(input);
+    let out = String::from_utf8(out).unwrap();
     (child.wait().unwrap().code(), out)
 }
 
@@ -1600,7 +1604,7 @@ b\"later\"
 b\"\"
 ";
     for workers in ["1", "4"] {
-        let found = with_open_input(&p, workers, b"later");
+        let found = with_open_input(&p, workers, "tick 5\n", b"later");
         assert_eq!(found, (Some(0), expected.into()), "{workers} workers");
     }
 }
@@ -1650,7 +1654,7 @@ fn cancelled_calls() {
     p.many_stacks = true;
     let expected = "blocked: 0 true\ngiven up: 0\nfiles: 0\nall files: 0\n";
     for workers in ["1", "3", "12"] {
-        let found = with_open_input(&p, workers, b"");
+        let found = with_open_input(&p, workers, "", b"");
         assert_eq!(found, (Some(0), expected.into()), "{workers} workers");
     }
 }
