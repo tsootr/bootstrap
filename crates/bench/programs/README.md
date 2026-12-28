@@ -7,6 +7,7 @@ Each one computes something without reading a file, and takes between half a sec
 | `lexer.tsr` | counts the words in 25 MB of text, with many small calls. `lexer.rs` is the same in Rust |
 | `sums.tsr` | a loop that adds and compares |
 | `waves.tsr` | a loop with floats |
+| `operations.tsr` | common operations of lists, maps and texts, with the time of each. `operations.rs` is the same in Rust. The results are in [the review of the data structures](../../../docs/internals/research/data-structures.md) |
 
 ```console
 $ tsootr build --release lexer.tsr

@@ -1,0 +1,138 @@
+struct Tok { kind: Int, start: Int, len: Int }
+
+fn timed(name: Str, n: Int, f: fn() -> Int) -> () with Stdio, Clock {
+    mut best = 1.0e18;
+    mut out = 0;
+    for _ in 0..5 {
+        val start = Instant.now();
+        out = f();
+        val t = Float(start.elapsed().as_nanos());
+        if t < best { best = t; }
+    }
+    println("{name:<28} {best / Float(n):>8.2} ns   {out}");
+}
+
+fn main() -> () with Stdio, Clock {
+    val n = 1_000_000;
+    timed("push a number", n, fn() => {
+        mut xs: List<Int> = [];
+        for i in 0..n { xs.push(i); }
+        xs.len()
+    });
+    val xs = List.from_fn(n, fn(i) => (i * 7919) % 1_000_003);
+    timed("sum a list", n, fn() => {
+        mut s = 0;
+        for x in xs { s += x; }
+        s
+    });
+    timed("sum by index", n, fn() => {
+        mut s = 0;
+        for i in 0..xs.len() { s += xs[i]; }
+        s
+    });
+    timed("push a struct of 24 bytes", n, fn() => {
+        mut t: List<Tok> = [];
+        for i in 0..n { t.push(Tok { kind: i, start: i, len: 1 }); }
+        t.len()
+    });
+    timed("push, room is there", n, fn() => {
+        mut ys: List<Int> = List.with_capacity(n);
+        for i in 0..n { ys.push(i); }
+        ys.len()
+    });
+    timed("push 100, 10,000 times", n, fn() => {
+        mut s = 0;
+        for _ in 0..10_000 {
+            mut zs: List<Int> = [];
+            for i in 0..100 { zs.push(i); }
+            s += zs.len();
+        }
+        s
+    });
+    timed("a list of 2 numbers", n, fn() => {
+        mut s = 0;
+        for i in 0..n {
+            val a = [i, i + 1];
+            s += a[i & 1];
+        }
+        s
+    });
+    timed("push to an empty list", n, fn() => {
+        mut s = 0;
+        for i in 0..n {
+            mut a: List<Int> = [];
+            a.push(i);
+            s += a.len();
+        }
+        s
+    });
+    timed("a box", n, fn() => {
+        mut s = 0;
+        for i in 0..n {
+            val b = Box.new(i);
+            s += b.copy();
+        }
+        s
+    });
+    mut nums: Map<Int, Int> = [:];
+    for i in 0..100_000 { nums[i * 17] = i; }
+    timed("map: insert a number", 100_000, fn() => {
+        mut m: Map<Int, Int> = [:];
+        for i in 0..100_000 { m[i * 17] = i; }
+        m.len()
+    });
+    timed("map: find a number", n, fn() => {
+        mut s = 0;
+        for i in 0..n { s += nums.get((i % 100_000) * 17) ?? 0; }
+        s
+    });
+    val names = List.from_fn(10_000, fn(i) => "name_{i}");
+    mut ids: Map<Str, Int> = [:];
+    for i in 0..names.len() { ids[names[i].copy()] = i; }
+    timed("map: find a name", n, fn() => {
+        mut s = 0;
+        for i in 0..n { s += ids.get(names[i % 10_000]) ?? 0; }
+        s
+    });
+    timed("text of a number", n, fn() => {
+        mut s = 0;
+        for i in 0..n { s += "{i}".len(); }
+        s
+    });
+    timed("copy a text", n, fn() => {
+        mut s = 0;
+        for i in 0..n {
+            val t = names[i % 10_000].copy();
+            s += t.len();
+        }
+        s
+    });
+    timed("compare two names", n, fn() => {
+        mut s = 0;
+        for i in 0..n { if names[i % 10_000] == names[(i * 7) % 10_000] { s += 1; } }
+        s
+    });
+    val line = "alpha beta gamma delta epsilon zeta eta theta".repeat(1);
+    timed("split a line in 8", 100_000, fn() => {
+        mut s = 0;
+        for _ in 0..100_000 { s += line.split(" ").len(); }
+        s
+    });
+
+    timed("divide by 10, 6 times", n, fn() => {
+        mut s = 0;
+        for i in 0..n {
+            mut left = i;
+            for _ in 0..6 {
+                s += left % 10;
+                left = left / 10;
+            }
+        }
+        s
+    });
+    timed("remainder by 10,000", n, fn() => {
+        mut s = 0;
+        for i in 0..n { s += i % 10_000; }
+        s
+    });
+}
