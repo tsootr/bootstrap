@@ -424,7 +424,7 @@ Measured on 28 December 2026, after "Shorter loops". The time of the processor i
 
 [`logstat.rs`](../../../crates/bench/programs/logstat.rs) reads its input in blocks, decodes JSON key by key and sorts for each percentile, like the standard library of Tsootr. So the factor of 4 isn't explained by the design of the decoder. The rest is the machine code and smaller differences in the library, such as how it sorts. How much each of them takes wasn't measured. The version with `serde_json` is what a program in Rust would usually do. It isn't in this repository, because it needs a library.
 
-The time of `logstat` is spread over many functions, and none takes more than 9 %. No single change would bring most of it.
+The time of `logstat` is spread over many functions, and none takes more than 9 %. No single change would bring most of it. The difference was accepted for now on 28 December 2026.
 
 ## The order
 

@@ -184,7 +184,7 @@ Compiled programs keep every variable in memory today, and call every small func
 - [ ] **O5** Code without an effect is removed. Values, reads and blocks that nothing uses go away already. (S)
 
 **Exit criterion:**
-- [ ] `logstat` and a lexer written in Tsootr take at most twice the time of the same program in Rust, or the measured difference is accepted in a review. The lexer takes about twice as long. `logstat` takes 4 times as long as in Rust with the same steps, and 9 times as long as with `serde_json` ([measured](optimiser.md#against-rust)). That isn't accepted yet.
+- [x] `logstat` and a lexer written in Tsootr take at most twice the time of the same program in Rust, or the measured difference is accepted in a review. The lexer takes about twice as long. `logstat` takes 4 times as long as in Rust with the same steps, and 9 times as long as with `serde_json` ([measured](optimiser.md#against-rust)). Accepted for now on 28 December 2026, which closes stage O.
 
 ## Stage H: the compiler in Tsootr
 
