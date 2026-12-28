@@ -41,7 +41,7 @@ fn build(dir: &Path) -> Result<(Vec<u8>, Times), String> {
     drop(p);
     m.forget_bodies();
     done("lir");
-    let code = cg_fast::compile(&lir);
+    let code = cg_fast::compile(&lir, false);
     drop(lir);
     done("machine code");
     let debug = link::debug_sections(&m, &code);

@@ -4,9 +4,11 @@
 //!
 //! - [`asm`]: the encoding of instructions.
 //! - `func`: one function, with its registers.
+//! - `regs`: the registers for a whole function, in a release build.
 
 pub mod asm;
 mod func;
+mod regs;
 
 use base::idx::{Idx, IndexVec};
 use base::source::Span;
@@ -72,8 +74,9 @@ pub enum Place {
     Import(usize),
 }
 
-/// Compiles every function.
-pub fn compile(p: &Program) -> Code {
+/// Compiles every function. With `release`, it looks at each one as a whole
+/// first, to keep values in registers.
+pub fn compile(p: &Program, release: bool) -> Code {
     let mut out = Code {
         types: p.types.clone(),
         imports: p.imports.clone(),
@@ -108,7 +111,7 @@ pub fn compile(p: &Program) -> Code {
         out.text.resize(out.text.len().next_multiple_of(16), 0xcc);
         let start = out.text.len();
         starts.push(start);
-        let done = func::compile(f, p.tasks, p.bare.map(|b| b.locals));
+        let done = func::compile(f, p.tasks, p.bare.map(|b| b.locals), release);
         calls.extend(done.calls.iter().map(|(n, to)| (start + n, *to)));
         limits.extend(done.limits.iter().map(|n| start + n));
         let site = |s: &func::Site| func::Site {
@@ -144,7 +147,7 @@ pub fn compile(p: &Program) -> Code {
             }
             out.text.resize(out.text.len().next_multiple_of(16), 0xcc);
             let start = out.text.len();
-            let e = func::interrupt(has_code);
+            let e = func::interrupt(has_code, release);
             interrupts.push((s, start));
             calls.push((start + e.call, f));
             uses.extend(e.limits.map(|n| (start + n, Symbol::Static(b.locals))));
@@ -326,7 +329,7 @@ mod tests {
 
     #[test]
     fn places_of_the_code() {
-        let code = compile(&program(true));
+        let code = compile(&program(true), false);
         let known = code.places.iter().filter_map(|p| p.1.as_ref());
         let known: Vec<_> = known.map(|p| p.span).collect();
         assert_eq!(known, [0, 10, 20, 30].map(span));
@@ -337,6 +340,9 @@ mod tests {
 
     #[test]
     fn places_change_no_code() {
-        assert_eq!(compile(&program(true)).text, compile(&program(false)).text);
+        for release in [false, true] {
+            let text = |places| compile(&program(places), release).text;
+            assert_eq!(text(true), text(false));
+        }
     }
 }

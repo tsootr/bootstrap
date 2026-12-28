@@ -16,6 +16,10 @@ pub const R8: Reg = Reg(8);
 pub const R9: Reg = Reg(9);
 pub const R10: Reg = Reg(10);
 pub const R11: Reg = Reg(11);
+pub const R12: Reg = Reg(12);
+pub const R13: Reg = Reg(13);
+pub const R14: Reg = Reg(14);
+pub const R15: Reg = Reg(15);
 
 /// A register for floats.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]

@@ -1,0 +1,157 @@
+//! The plans of functions made by hand, and moves that are carried out.
+
+use super::*;
+use crate::asm::{R10, R11, R12, RCX};
+use lir::{Block, Callee, Kind, Term};
+
+fn b(n: usize) -> BlockId {
+    BlockId::from_usize(n)
+}
+
+fn v(n: usize) -> Val {
+    Val::from_usize(n)
+}
+
+/// The parameters of a block, its instructions and its end.
+type Part = (Vec<Val>, Vec<Inst>, Term);
+
+/// A function with the parameter `v0` and this many values. The blocks are in
+/// the order of the text.
+fn function(vals: usize, blocks: Vec<Part>) -> Func {
+    let mut f = Func {
+        params: vec![v(0)],
+        ..Func::default()
+    };
+    for _ in 0..vals {
+        f.vals.push(Kind::I64);
+    }
+    for (params, insts, term) in blocks {
+        f.blocks.push(Block {
+            params,
+            insts,
+            term: Some(term),
+            ..Block::default()
+        });
+    }
+    f
+}
+
+fn plan_of(f: &Func, lands: &[usize]) -> Plan {
+    let order: Vec<BlockId> = (0..f.blocks.len()).map(b).collect();
+    let lands: Vec<bool> = (0..order.len()).map(|n| lands.contains(&n)).collect();
+    plan(f, &order, order.len(), &lands)
+}
+
+fn add(to: usize, a: usize, c: usize) -> Inst {
+    Inst::Bin(lir::Bin::Add, v(to), v(a), v(c))
+}
+
+fn call(unwind: Option<BlockId>) -> Inst {
+    let to = Callee::Func(lir::FuncId::from_usize(0));
+    let mut i = Inst::call(None, to, vec![]);
+    if let Inst::Call(c) = &mut i {
+        c.unwind = unwind;
+    }
+    i
+}
+
+/// `v1` counts in a loop, which also reads `v0`. Its body starts with `body`.
+fn counter(mut body: Vec<Inst>) -> Func {
+    body.push(add(4, 1, 0));
+    let zero = vec![Inst::Const(v(2), 0)];
+    let blocks = vec![
+        (vec![], zero, Term::Goto(b(1), vec![v(2)])),
+        (
+            vec![v(1)],
+            vec![add(3, 1, 0)],
+            Term::Branch(v(3), b(2), b(3)),
+        ),
+        (vec![], body, Term::Goto(b(1), vec![v(4)])),
+        (vec![], vec![], Term::Return(Some(v(1)))),
+    ];
+    function(5, blocks)
+}
+
+#[test]
+fn a_loop_without_calls() {
+    let p = plan_of(&counter(vec![]), &[]);
+    assert!(p.fixed[0].is_some() && p.fixed[1].is_some());
+    assert_ne!(p.fixed[0], p.fixed[1]);
+    // Nothing is in memory.
+    assert!(!p.stored.contains(&true) && p.again.is_empty());
+    let mut inside = p.inside[1].clone();
+    inside.sort();
+    assert_eq!(inside, [v(0), v(1)]);
+    // What is used in one block gets its register there.
+    assert_eq!(&p.fixed[2..], [None; 3]);
+}
+
+/// Both values are read again after the call.
+#[test]
+fn a_call_in_the_loop() {
+    let p = plan_of(&counter(vec![call(None)]), &[]);
+    for n in 0..2 {
+        assert!(p.fixed[n].is_some() && p.stored[n]);
+        assert!(p.again[&(b(2), 0)].contains(&v(n)));
+    }
+}
+
+/// Nothing uses the values between the two calls, so they are read once.
+#[test]
+fn two_calls_in_a_row() {
+    let p = plan_of(&counter(vec![call(None), call(None)]), &[]);
+    assert!(!p.again.contains_key(&(b(2), 0)));
+    assert_eq!(p.again[&(b(2), 1)].len(), 2);
+}
+
+/// A panic loses the registers, so the cleanup block reads memory.
+#[test]
+fn a_cleanup_block() {
+    let blocks = vec![
+        (vec![], vec![call(Some(b(3)))], Term::Goto(b(1), vec![])),
+        (vec![], vec![add(1, 0, 0)], Term::Branch(v(1), b(1), b(2))),
+        (vec![], vec![], Term::Return(None)),
+        (vec![], vec![add(2, 0, 0)], Term::Goto(b(2), vec![])),
+    ];
+    let p = plan_of(&function(3, blocks), &[3]);
+    assert!(p.fixed[0].is_some() && p.stored[0]);
+    assert_eq!(p.landing[3], [v(0)]);
+    assert_eq!(p.again[&(b(0), 0)], [v(0)]);
+}
+
+/// Every way to fill four places from the same four, carried out.
+#[test]
+fn moves_in_a_row() {
+    let ints = [
+        Spot::Int(R10),
+        Spot::Int(R11),
+        Spot::Frame(-8),
+        Spot::Int(R12),
+    ];
+    let floats = [
+        Spot::Float(Xmm(8)),
+        Spot::Frame(-16),
+        Spot::Float(Xmm(9)),
+        Spot::Frame(-24),
+    ];
+    for places in [ints, floats] {
+        for n in 0..4_usize.pow(4) {
+            let from = |k: usize| places[n / 4_usize.pow(k as u32) % 4];
+            let mut now: Vec<(Spot, Spot)> = places.iter().map(|p| (*p, *p)).collect();
+            let moves = (0..4).map(|k| (places[k], from(k))).collect();
+            let mut steps = 0;
+            in_a_row(moves, &mut |to, at| {
+                steps += 1;
+                assert!(steps < 10, "case {n} goes round");
+                // It is needed for a copy from memory to memory.
+                assert_ne!(to, Spot::Int(RCX));
+                let value = now.iter().find(|p| p.0 == at).unwrap().1;
+                now.retain(|p| p.0 != to);
+                now.push((to, value));
+            });
+            for (k, p) in places.iter().enumerate() {
+                assert!(now.contains(&(*p, from(k))), "case {n}, place {k}");
+            }
+        }
+    }
+}

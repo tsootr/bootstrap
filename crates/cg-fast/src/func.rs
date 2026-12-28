@@ -5,8 +5,12 @@
 //! so no block has to know which registers another one used. Any other value
 //! goes there only when its register is needed for something else, or before
 //! a call, because no register survives one.
+//!
+//! In a release build, some values have a register of their own instead
+//! ([`regs`](crate::regs)).
 
 use crate::asm::*;
+use crate::regs::{self, Plan, Spot};
 use base::hash::FastSet;
 use base::idx::{Idx, IndexVec};
 use lir::{
@@ -15,9 +19,19 @@ use lir::{
 };
 
 /// The registers that hold values. `rax`, `rbx`, `rcx`, `rdx`, `xmm0` and
-/// `xmm1` are for the work within one instruction.
-const INTS: [Reg; 6] = [RSI, RDI, R8, R9, R10, R11];
-const FLOATS: [Xmm; 6] = [Xmm(2), Xmm(3), Xmm(4), Xmm(5), Xmm(6), Xmm(7)];
+/// `xmm1` are for the work within one instruction. A debug build uses only the
+/// first [`FEW`] of each.
+const INTS: [Reg; 10] = [RSI, RDI, R8, R9, R10, R11, R12, R13, R14, R15];
+const FLOATS: [Xmm; 14] = {
+    let mut all = [Xmm(2); 14];
+    let mut n = 0;
+    while n < all.len() {
+        all[n] = Xmm(n as u8 + 2);
+        n += 1;
+    }
+    all
+};
+const FEW: usize = 6;
 const ARGS: [Reg; 6] = [RDI, RSI, RDX, RCX, R8, R9];
 const SYSCALL_ARGS: [Reg; 6] = [RDI, RSI, RDX, R10, R8, R9];
 const FLOAT_ARGS: usize = 8;
@@ -71,6 +85,9 @@ pub struct Site {
 struct State {
     /// The position of its register in [`INTS`] or [`FLOATS`].
     reg: Option<u8>,
+    /// The same for a register that it has in the whole function. Then `reg`
+    /// is `None`.
+    fixed: Option<u8>,
     /// The offset of its home from `rbp`.
     home: Option<i32>,
     /// Its home holds the value.
@@ -115,14 +132,22 @@ struct Gen<'f> {
     /// What takes the place of the memory of a thread.
     thread_memory: Option<StaticId>,
     /// Checks of the limit: where the distance to the rare path belongs, and
-    /// where that one comes back to.
-    checks: Vec<(usize, usize)>,
+    /// where that one comes back to. And the values that are in registers of
+    /// their own there.
+    checks: Vec<(usize, usize, Vec<Val>)>,
+    /// The registers for the whole function, in a release build.
+    plan: Option<Plan>,
+    /// How many whole numbers and floats can be in registers.
+    pool: [usize; 2],
+    /// A bit for each register that belongs to a value in this block.
+    taken: [u16; 2],
 }
 
 /// Compiles a function. With `tasks`, its loops look at the limit too.
 /// `locals` is the memory that takes the place of that of a thread, in a
-/// program without an operating system.
-pub fn compile(f: &Func, tasks: bool, locals: Option<StaticId>) -> Done {
+/// program without an operating system. With `release`, values can have
+/// registers in the whole function.
+pub fn compile(f: &Func, tasks: bool, locals: Option<StaticId>, release: bool) -> Done {
     let mut g = Gen {
         f,
         asm: Asm::default(),
@@ -149,6 +174,12 @@ pub fn compile(f: &Func, tasks: bool, locals: Option<StaticId>) -> Done {
         threads: tasks,
         thread_memory: locals,
         checks: Vec::new(),
+        plan: None,
+        pool: match release {
+            true => [INTS.len(), FLOATS.len()],
+            false => [FEW; 2],
+        },
+        taken: [0; 2],
     };
     for i in f.blocks.iter().flat_map(|b| &b.insts) {
         if let Inst::Call(c) = i
@@ -158,6 +189,14 @@ pub fn compile(f: &Func, tasks: bool, locals: Option<StaticId>) -> Done {
         }
     }
     g.count_uses();
+    let (order, usual) = g.order();
+    if release {
+        let plan = regs::plan(f, &order, usual, &g.lands);
+        for (s, r) in g.vals.iter_mut().zip(&plan.fixed) {
+            s.fixed = *r;
+        }
+        g.plan = Some(plan);
+    }
     // Most instructions take fewer bytes.
     let insts: usize = f.blocks.iter().map(|b| b.insts.len()).sum();
     g.asm.code.reserve(insts * 10 + 64);
@@ -177,7 +216,6 @@ pub fn compile(f: &Func, tasks: bool, locals: Option<StaticId>) -> Done {
     g.asm.add_imm(RSP, 0);
     let frame = g.asm.code.len() - 4;
     g.params();
-    let order = g.order();
     debug_assert!(g.is_in_order(&order), "{} uses a value too early", f.name);
     if f.checked && tasks {
         g.find_loops(&order);
@@ -196,12 +234,22 @@ pub fn compile(f: &Func, tasks: bool, locals: Option<StaticId>) -> Done {
     if !g.checks.is_empty() {
         g.mark(whole.as_ref());
     }
-    for (jump, back) in std::mem::take(&mut g.checks) {
+    for (jump, back, inside) in std::mem::take(&mut g.checks) {
         let at = g.asm.code.len();
         let distance = |from: usize, to: usize| (to as i64 - (from as i64 + 4)) as i32;
         g.asm.code[jump..jump + 4].copy_from_slice(&distance(jump, at).to_le_bytes());
+        // Another task can run now, so no register is safe.
+        for v in inside
+            .iter()
+            .filter(|v| !g.is_stored(**v))
+            .copied()
+            .collect::<Vec<_>>()
+        {
+            g.store_fixed(v);
+        }
         let call = g.asm.call();
         g.out.limits.push(call);
+        g.load_fixed(&inside);
         let end = g.asm.jump();
         g.asm.code[end..end + 4].copy_from_slice(&distance(end, back).to_le_bytes());
     }
@@ -377,16 +425,21 @@ pub struct Entry {
 }
 
 /// The registers that compiled code uses, besides `rsp` and `rbp`. `rax`
-/// comes back last.
-const USED: [Reg; 10] = [RAX, RCX, RDX, RBX, RSI, RDI, R8, R9, R10, R11];
-const USED_FLOATS: i32 = 8;
+/// comes back last. A debug build doesn't use the last four.
+const USED: [Reg; 14] = [
+    RAX, RCX, RDX, RBX, RSI, RDI, R8, R9, R10, R11, R12, R13, R14, R15,
+];
 
 /// The code that saves the registers for an interrupt, calls a function, and
 /// goes back. Its frame starts like every other one, but the error code is
 /// where another one has the address to return to, or 0 when there is none.
 /// The processor has put `sys.Interrupted` above it.
-pub fn interrupt(has_code: bool) -> Entry {
+pub fn interrupt(has_code: bool, release: bool) -> Entry {
     let mut asm = Asm::default();
+    let (used, floats) = match release {
+        true => (&USED[..], 16),
+        false => (&USED[..10], 8),
+    };
     if !has_code {
         asm.push_zero();
     }
@@ -394,14 +447,17 @@ pub fn interrupt(has_code: bool) -> Entry {
     asm.mov(RBP, RSP);
     // The processor starts with a multiple of 16 and pushes five numbers. With
     // the code, `rbp` and this, a call finds a multiple of 16 again.
-    asm.add_imm(RSP, -232);
+    let ints = 8 * used.len() as i32;
+    let all = ints + 16 * floats;
+    asm.add_imm(RSP, -(all + 24));
     let int = |n: usize| Mem(RBP, -8 * (n as i32 + 1));
-    let float = |n: i32| Mem(RBP, -80 - 16 * (n + 1));
-    let (limit, rules, usual) = (Mem(RBP, -216), Mem(RBP, -220), Mem(RBP, -224));
-    for (n, r) in USED.into_iter().enumerate() {
-        asm.store(8, int(n), r);
+    let float = |n: i32| Mem(RBP, -ints - 16 * (n + 1));
+    let below = |n: i32| Mem(RBP, -(all + n));
+    let (limit, rules, usual) = (below(8), below(12), below(16));
+    for (n, r) in used.iter().enumerate() {
+        asm.store(8, int(n), *r);
     }
-    for n in 0..USED_FLOATS {
+    for n in 0..floats {
         asm.whole_float(true, Xmm(n as u8), float(n));
     }
     asm.copy_upwards();
@@ -422,11 +478,11 @@ pub fn interrupt(has_code: bool) -> Entry {
     asm.load(8, RCX, limit);
     asm.store(8, Mem(RAX, 0), RCX);
     asm.float_rules(false, rules);
-    for n in 0..USED_FLOATS {
+    for n in 0..floats {
         asm.whole_float(false, Xmm(n as u8), float(n));
     }
-    for (n, r) in USED.into_iter().enumerate().rev() {
-        asm.load(8, r, int(n));
+    for (n, r) in used.iter().enumerate().rev() {
+        asm.load(8, *r, int(n));
     }
     asm.end_interrupt();
     Entry {
@@ -486,12 +542,12 @@ impl Gen<'_> {
             self.asm.add_imm(RAX, 0);
             self.sizes.push(self.asm.code.len() - 4);
         }
-        self.compare_limit(r, start);
+        self.compare_limit(r, start, Vec::new());
     }
 
     /// Goes to the rare path when `r` is below the limit, and then back to
-    /// `start`.
-    fn compare_limit(&mut self, r: Reg, start: usize) {
+    /// `start`. The values in `inside` keep their registers.
+    fn compare_limit(&mut self, r: Reg, start: usize, inside: Vec<Val>) {
         match self.thread_memory {
             Some(s) => {
                 let at = self.asm.compare_far(r);
@@ -500,7 +556,7 @@ impl Gen<'_> {
             None => self.asm.compare_local(r),
         }
         let jump = self.asm.jump_if(Cond::Below);
-        self.checks.push((jump, start));
+        self.checks.push((jump, start, inside));
     }
 
     /// Counts the uses of each value, and finds those used far away.
@@ -529,8 +585,9 @@ impl Gen<'_> {
 
     /// The blocks that are reached, each after those that every way to it
     /// goes through: the text defines a value before it uses it. Those that
-    /// only report a panic come last.
-    fn order(&self) -> Vec<BlockId> {
+    /// only report a panic come last, and the number says how many come before
+    /// them.
+    fn order(&self) -> (Vec<BlockId>, usize) {
         let mut seen = vec![false; self.f.blocks.len()];
         let mut all = Vec::new();
         // A block comes back, marked, when those after it are done.
@@ -571,8 +628,9 @@ impl Gen<'_> {
             }
         }
         let (last, mut out): (Vec<_>, Vec<_>) = all.into_iter().partition(|b| late[b.index()]);
+        let usual = out.len();
         out.extend(last);
-        out
+        (out, usual)
     }
 
     /// Whether the text defines each value before it uses it.
@@ -643,12 +701,21 @@ impl Gen<'_> {
 
     /// A register for `v`. Whatever it held goes to its home.
     fn take_reg(&mut self, v: Val) -> usize {
+        if let Some(r) = self.vals[v.index()].fixed {
+            return r as usize;
+        }
         let float = self.kind(v).is_float();
-        let free = self.table(float).iter().position(Option::is_none);
+        let (pool, taken) = (self.pool[float as usize], self.taken[float as usize]);
+        let other = |n: usize| taken & 1 << n == 0;
+        let table = &self.table(float)[..pool];
+        let free = (0..pool).find(|n| table[*n].is_none() && other(*n));
         let n = free.unwrap_or_else(|| {
             loop {
                 self.turn += 1;
-                let n = self.turn % INTS.len();
+                let n = self.turn % pool;
+                if !other(n) {
+                    continue;
+                }
                 let old = self.table(float)[n];
                 if old.is_none_or(|o| !self.held.contains(&o)) {
                     break n;
@@ -666,6 +733,9 @@ impl Gen<'_> {
 
     /// The position of the register that holds `v`, loaded if needed.
     fn in_reg(&mut self, v: Val) -> usize {
+        if let Some(r) = self.vals[v.index()].fixed {
+            return r as usize;
+        }
         self.held.push(v);
         if let Some(r) = self.vals[v.index()].reg {
             return r as usize;
@@ -718,13 +788,80 @@ impl Gen<'_> {
     /// `v` has its value in its register.
     fn defined(&mut self, v: Val) {
         let s = self.vals[v.index()];
-        if s.far {
+        if s.fixed.is_some() {
+            if self.is_stored(v) {
+                self.store_fixed(v);
+            }
+        } else if s.far {
             self.save(v);
         } else if s.left == 0
             && let Some(r) = self.state(v).reg.take()
         {
             let float = self.kind(v).is_float();
             self.table(float)[r as usize] = None;
+        }
+    }
+
+    /// A value with a register of its own is also in its home.
+    fn is_stored(&self, v: Val) -> bool {
+        self.plan.as_ref().is_some_and(|p| p.stored[v.index()])
+    }
+
+    /// Writes the register that belongs to `v` to its home.
+    fn store_fixed(&mut self, v: Val) {
+        let m = self.home(v);
+        self.copy(Spot::Frame(m.1), self.spot(v));
+    }
+
+    /// Reads the registers that belong to these values from their homes.
+    fn load_fixed(&mut self, vals: &[Val]) {
+        for v in vals {
+            let m = self.home(*v);
+            self.copy(self.spot(*v), Spot::Frame(m.1));
+        }
+    }
+
+    /// Where a value is now: in a register if it has one, or else in its home,
+    /// which has to exist.
+    fn spot(&self, v: Val) -> Spot {
+        let s = self.vals[v.index()];
+        match (s.fixed.or(s.reg), self.kind(v).is_float()) {
+            (Some(r), true) => Spot::Float(FLOATS[r as usize]),
+            (Some(r), false) => Spot::Int(INTS[r as usize]),
+            (None, _) => match s.home {
+                Some(n) => Spot::Frame(n),
+                None => unreachable!("{v:?} is nowhere"),
+            },
+        }
+    }
+
+    /// Copies a whole value. Between two places in memory it uses `rcx`.
+    fn copy(&mut self, to: Spot, from: Spot) {
+        match (to, from) {
+            (Spot::Int(to), Spot::Int(from)) => self.asm.mov(to, from),
+            (Spot::Int(to), Spot::Frame(n)) => self.asm.load(8, to, Mem(RBP, n)),
+            (Spot::Float(to), Spot::Float(from)) => self.asm.movf(to, from),
+            (Spot::Float(to), Spot::Int(from)) => self.asm.bits(to, from),
+            (Spot::Float(to), Spot::Frame(n)) => self.asm.load_float(8, to, Mem(RBP, n)),
+            (Spot::Frame(n), Spot::Int(from)) => self.asm.store(8, Mem(RBP, n), from),
+            (Spot::Frame(n), Spot::Float(from)) => self.asm.store_float(8, Mem(RBP, n), from),
+            (Spot::Frame(_), Spot::Frame(_)) => {
+                self.copy(Spot::Int(RCX), from);
+                self.copy(to, Spot::Int(RCX));
+            }
+            (Spot::Int(_), Spot::Float(_)) => unreachable!("a float among whole numbers"),
+        }
+    }
+
+    /// Copies a value to a register that belongs to no value, after
+    /// [`leave_regs`](Self::leave_regs).
+    fn load(&mut self, r: Reg, v: Val) {
+        match self.vals[v.index()].fixed {
+            Some(from) => self.asm.mov(r, INTS[from as usize]),
+            None => {
+                let m = self.home(v);
+                self.asm.load(8, r, m);
+            }
         }
     }
 
@@ -757,18 +894,26 @@ impl Gen<'_> {
     fn params(&mut self) {
         let (mut ints, mut floats, mut stack) = (0, 0, 0);
         for v in self.f.params.clone() {
-            if self.kind(v).is_float() && floats < FLOAT_ARGS {
-                let m = self.home(v);
-                self.asm.store_float(8, m, Xmm(floats as u8));
+            let from = if self.kind(v).is_float() && floats < FLOAT_ARGS {
                 floats += 1;
+                Spot::Float(Xmm(floats as u8 - 1))
             } else if !self.kind(v).is_float() && ints < ARGS.len() {
-                let m = self.home(v);
-                self.asm.store(8, m, ARGS[ints]);
                 ints += 1;
+                Spot::Int(ARGS[ints - 1])
             } else {
                 // Above the old `rbp` and the return address.
                 self.state(v).home = Some(16 + 8 * stack);
                 stack += 1;
+                Spot::Frame(8 + 8 * stack)
+            };
+            let fixed = self.vals[v.index()].fixed.is_some();
+            if fixed {
+                // It belongs to no argument.
+                self.copy(self.spot(v), from);
+            }
+            if !matches!(from, Spot::Frame(_)) && (!fixed || self.is_stored(v)) {
+                let m = self.home(v);
+                self.copy(Spot::Frame(m.1), from);
             }
             self.state(v).saved = true;
         }
@@ -779,7 +924,10 @@ impl Gen<'_> {
     fn find(&self, way: &[lir::Find]) -> Option<Vec<Find>> {
         let home = |v: Val| {
             let s = self.vals[v.index()];
-            let kept = s.far || self.always.contains(&v);
+            let kept = match s.fixed {
+                Some(_) => self.is_stored(v),
+                None => s.far || self.always.contains(&v),
+            };
             s.home.filter(|_| kept)
         };
         let mut out: Vec<Find> = Vec::new();
@@ -812,6 +960,11 @@ impl Gen<'_> {
 
     fn block(&mut self, id: BlockId, next: Option<BlockId>) {
         self.forget_regs();
+        let plan = |g: &Self, of: fn(&Plan) -> &Vec<Vec<Val>>| {
+            let list = g.plan.as_ref().map(|p| of(p)[id.index()].clone());
+            list.unwrap_or_default()
+        };
+        self.taken = self.plan.as_ref().map_or([0; 2], |p| p.taken[id.index()]);
         self.blocks[id.index()] = Some(self.asm.code.len());
         self.mark(self.f.blocks[id].places.first().map(|p| &p.1));
         if self.lands[id.index()] {
@@ -820,15 +973,20 @@ impl Gen<'_> {
             self.asm.frame_end(0);
             self.sizes.push(self.asm.code.len() - 4);
         }
+        let landing = plan(self, |p| &p.landing);
+        self.load_fixed(&landing);
         if self.loops[id.index()] {
-            // No value is only in a register here.
+            // No other value is only in a register here.
             let start = self.asm.code.len();
-            self.compare_limit(RSP, start);
+            let inside = plan(self, |p| &p.inside);
+            self.compare_limit(RSP, start, inside);
         }
         let b = &self.f.blocks[id];
         for p in &b.params {
-            self.home(*p);
-            self.state(*p).saved = true;
+            if self.vals[p.index()].fixed.is_none() {
+                self.home(*p);
+                self.state(*p).saved = true;
+            }
         }
         let mut places = b.places.iter().peekable();
         for (n, i) in b.insts.iter().enumerate() {
@@ -836,6 +994,14 @@ impl Gen<'_> {
                 self.mark(Some(from));
             }
             self.inst(i);
+            if regs::crosses(i) {
+                let again = self
+                    .plan
+                    .as_ref()
+                    .and_then(|p| p.again.get(&(id, n as u32)));
+                let again = again.cloned().unwrap_or_default();
+                self.load_fixed(&again);
+            }
         }
         // Only the end of the block.
         if let Some((_, from)) = places.next() {
@@ -894,6 +1060,9 @@ impl Gen<'_> {
     /// Writes the values for the parameters of `to` to their homes. All are
     /// read before one is written: a parameter can be an argument.
     fn give(&mut self, to: BlockId, args: &[Val]) {
+        if self.plan.is_some() {
+            return self.give_at_once(to, args);
+        }
         let params = &self.f.blocks[to].params;
         if let ([p], [a]) = (&params[..], args) {
             let m = self.home(*p);
@@ -917,6 +1086,27 @@ impl Gen<'_> {
         for p in params.iter().rev() {
             let m = self.home(*p);
             self.asm.pop_mem(m);
+        }
+    }
+
+    /// The same in a release build, where values can stay in registers.
+    fn give_at_once(&mut self, to: BlockId, args: &[Val]) {
+        let params = &self.f.blocks[to].params;
+        let mut moves = Vec::with_capacity(args.len());
+        for (p, a) in params.iter().zip(args) {
+            // Another register can still hold the parameter when a block goes
+            // to itself, but the next round reads its home.
+            let place = match self.vals[p.index()].fixed {
+                Some(_) => self.spot(*p),
+                None => Spot::Frame(self.home(*p).1),
+            };
+            moves.push((place, self.spot(*a)));
+        }
+        regs::in_a_row(moves, &mut |to, from| self.copy(to, from));
+        for p in params {
+            if self.is_stored(*p) {
+                self.store_fixed(*p);
+            }
         }
     }
 
@@ -1074,8 +1264,7 @@ impl Gen<'_> {
             Inst::Move(to, from, n) => {
                 self.leave_regs();
                 for (v, r) in [(to, RDI), (from, RSI), (n, RCX)] {
-                    let m = self.home(*v);
-                    self.asm.load(8, r, m);
+                    self.load(r, *v);
                 }
                 self.asm.copy_bytes();
                 self.used(i);
@@ -1109,8 +1298,7 @@ impl Gen<'_> {
                         self.out.calls.push((at, *id));
                     }
                     Callee::Addr(to) => {
-                        let m = self.home(*to);
-                        self.asm.load(8, RAX, m);
+                        self.load(RAX, *to);
                         self.asm.call_reg(RAX);
                     }
                 }
@@ -1209,9 +1397,16 @@ impl Gen<'_> {
             }
             Inst::Syscall(v, n, args) => {
                 self.leave_regs();
-                for (a, r) in args.iter().zip(SYSCALL_ARGS) {
-                    let m = self.home(*a);
-                    self.asm.load(8, r, m);
+                // `r10` can belong to a value that a later argument reads, so
+                // it comes last in a release build.
+                let release = self.plan.is_some();
+                let late = |r: &Reg| release && *r == R10;
+                let regs = || args.iter().zip(SYSCALL_ARGS);
+                for (a, r) in regs().filter(|a| !late(&a.1)) {
+                    self.load(r, *a);
+                }
+                for (a, r) in regs().filter(|a| late(&a.1)) {
+                    self.load(r, *a);
                 }
                 self.asm.imm(RAX, *n as u64);
                 self.asm.syscall();
@@ -1236,8 +1431,7 @@ impl Gen<'_> {
             _ => &[RAX, RDX],
         };
         for (a, r) in args.iter().zip(to) {
-            let m = self.home(*a);
-            self.asm.load(8, *r, m);
+            self.load(*r, *a);
         }
         match what {
             Special::PortRead => self.asm.port(false, size),
@@ -1282,7 +1476,8 @@ impl Gen<'_> {
         }
     }
 
-    /// Passes the arguments, which are in their homes. Returns how many
+    /// Passes the arguments, which are in their homes or in registers of their
+    /// own. Returns how many
     /// bytes of the stack they use.
     fn arguments(&mut self, args: &[Val]) -> i32 {
         let (mut ints, mut floats, mut stack) = (Vec::new(), Vec::new(), Vec::new());
@@ -1298,16 +1493,20 @@ impl Gen<'_> {
             self.asm.add_imm(RSP, -8);
         }
         for a in stack.iter().rev() {
-            let m = self.home(*a);
-            self.asm.push_mem(m);
+            match self.spot(*a) {
+                Spot::Int(r) => self.asm.push(r),
+                Spot::Float(r) => {
+                    self.asm.add_imm(RSP, -8);
+                    self.asm.store_float(8, Mem(RSP, 0), r);
+                }
+                Spot::Frame(n) => self.asm.push_mem(Mem(RBP, n)),
+            }
         }
         for (a, r) in ints.iter().zip(ARGS) {
-            let m = self.home(*a);
-            self.asm.load(8, r, m);
+            self.load(r, *a);
         }
         for (n, a) in floats.iter().enumerate() {
-            let m = self.home(*a);
-            self.asm.load_float(8, Xmm(n as u8), m);
+            self.copy(Spot::Float(Xmm(n as u8)), self.spot(*a));
         }
         8 * (stack.len() as i32 + odd as i32)
     }
@@ -1317,8 +1516,7 @@ impl Gen<'_> {
         match a {
             Addr::Slot(s, n) => self.asm.lea(r, Mem(RBP, self.slots[s] + n)),
             Addr::Val(v, n) => {
-                let m = self.home(v);
-                self.asm.load(8, r, m);
+                self.load(r, v);
                 if n != 0 {
                     self.asm.lea(r, Mem(r, n));
                 }

@@ -66,12 +66,17 @@ A slot is *simple* when it is only read and written, always at the same offset a
 
 The debug build chooses registers while it reads the code, and forgets them at the end of each block. A release build looks at the whole function first (`cg-fast/src/regs.rs`):
 
-- Each value gets one place for its whole life, a register or its home in the frame. A *linear scan* decides: it goes through the function once, in the order of the text. When no register is free, the value with the fewest uses goes to memory, and a use in a loop counts ten times.
-- A parameter of a block gets the register of its argument if it is free, so most jumps move nothing.
-- `r12` to `r15` and `xmm8` to `xmm15` are used too. That makes 10 registers for whole numbers and 14 for floats, instead of 6 and 6.
-- **No register keeps its value across a call, as today.** A value that is needed after a call is in memory. A call in a rare block doesn't count, because it never comes back.
-- The entry of an interrupt saves the new registers. The check for giving way in a loop saves all registers before it calls the runtime, on its rare path.
+- A value that several blocks use, or that a block has as a parameter, can have a register of its own. All others get one while the code is written, as in a debug build, from the registers that are left in the block. At least four are.
+- A register belongs to a value in whole blocks, and only in those where it has to hold the value. So two values can share one if they are needed in different blocks.
+- The values that save the most reads and writes of memory choose first. Each loop around one counts ten times, and what only a panic reaches counts nothing.
+- `r12` to `r15` and `xmm8` to `xmm15` are used too. That makes 10 registers for whole numbers and 14 for floats, instead of 6 and 6. Up to 6 and 8 of them can belong to values, and none of these passes an argument.
+- **No register keeps its value across a call, as today.** A value that is needed after a call is written to its home once, when it is made. After the call it is read again, but only if something uses it before the next call. A cleanup block reads what it needs when it starts, because a panic arrives with other registers.
+- The arguments of a jump go straight to the places of the parameters. When they go round in a circle, one waits in a register that no value has.
+- The entry of an interrupt saves the new registers, in a release build. The check for giving way in a loop saves the registers that belong to values before it calls the runtime, on its rare path.
+- The number of steps for a function is limited, so a huge one can't make the compiler slow. Its other values stay in memory.
 - C keeps `r12` to `r15` when Tsootr calls it, and never calls Tsootr back. Only the start of a thread by the C library needs a look.
+
+The first design was a *linear scan* that gives each value one place for its whole life. A value that is needed after a call would then be read from memory at every use, and a function of today has many calls. A debug build reads it only once in each block. So a value can now have a register between two calls.
 
 ### 4. Structs in parts
 
@@ -101,11 +106,26 @@ These programs are measured after each part, against the debug build and, where 
 
 A part that makes a program slower is corrected or left out. The results are written here.
 
+After part 3, on 28 December 2026, the best of five runs in seconds. "Part 2" is a release build of the commit before:
+
+| Program | Debug | Part 2 | Part 3 |
+|---|---|---|---|
+| the lexer | 1.58 | 1.71 | 1.19 |
+| a loop that adds and compares | 0.82 | 2.61 | 0.75 |
+| a loop with floats | 0.66 | 0.95 | 0.53 |
+| a loop with many divisions, and one with floats | 2.87 | 3.03 | 2.49 |
+
+**Part 2 alone was slower than a debug build.** The parameters of a block went through memory twice at every jump. This was missed at first, because only the lexer was measured, and only a few times. From now on, each part is measured with several programs and against the part before.
+
+A release build of 105,000 generated lines takes 2.48 s, instead of 2.41 s after part 2. A debug build takes 2.31 s.
+
+The loops read and write no memory any more. The rest of their time goes to the checks (O3), and to the choice of instructions: a comparison writes 0 or 1 to a register and the branch reads it, and each constant takes a register. No step of the stage covers this second part yet.
+
 ## The order
 
 1. [x] the flag, `target/release`, no contracts, the warning for `todo()`, and the tests three ways. (S) Built, with an optimiser that changes nothing. A mistake that was put into it on purpose was found by the blocks of the documentation and by the programs of `link`.
-2. [x] slots become values. (M) Built, in `crates/opt/src/slots.rs`, with a pass that removes unused values (`dead.rs`). The lexer reads and writes its slots at 42 % fewer places, and takes about 10 % less time. A value that is used in several blocks still lives in the frame, which part 3 changes.
-3. [ ] registers for a whole function. (M)
+2. [x] slots become values. (M) Built, in `crates/opt/src/slots.rs`, with a pass that removes unused values (`dead.rs`). The lexer reads and writes its slots at 42 % fewer places. It isn't faster before part 3, because a value that is used in several blocks still lives in the frame ([measurements](#how-it-is-measured)).
+3. [x] registers for a whole function. (M) Built, in `crates/cg-fast/src/regs.rs`. Four mistakes that were put into it on purpose, one for each way a register can lose its value (a call, a panic, giving way, an interrupt), were found by the programs of `link` and by the kernel in QEMU.
 4. [ ] structs in parts, and the measurements. (M)
 
 Each part ends with the full suite, a report, and a commit after a yes.

@@ -185,7 +185,7 @@ pub fn compile(mut lir: lir::Program, release: bool) -> cg_fast::Code {
     if release {
         optimise(&mut lir);
     }
-    cg_fast::compile(&lir)
+    cg_fast::compile(&lir, release)
 }
 
 /// The file for a program.
