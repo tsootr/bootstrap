@@ -298,6 +298,13 @@ Content-Length: 79
 Connection: close
 
 {"type":"about:blank","title":"internal error","status":500,"request_id":"r-1"}
+## a panic without an id
+HTTP/1.1 500 Internal Server Error
+Content-Type: application/problem+json
+Content-Length: 108
+Connection: close
+
+{"type":"about:blank","title":"internal error","status":500,"request_id":"d70d3259e4e1cb631c663cf4d73c4c04"}
 ## too slow
 HTTP/1.1 408 Request Timeout
 Content-Type: application/problem+json

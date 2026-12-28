@@ -131,6 +131,10 @@ const CASES: &[(&str, &str)] = &[
         "a panic",
         "GET /panic HTTP/1.1\r\nHost: x\r\nX-Request-Id: r-1\r\nConnection: close\r\n\r\n",
     ),
+    (
+        "a panic without an id",
+        "GET /panic HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n",
+    ),
     ("too slow", "GET / HTTP/1.1\r\nHost: x\r\n"),
     ("silence", ""),
     (
@@ -286,8 +290,18 @@ fn requests_of_any_kind() {
                 let mut c = Command::new(p.dir.join("target/debug/web"));
                 let s = Server::start(c.env("TSOOTR_WORKERS", workers));
                 assert_eq!(&conversations(&s), says, "{workers} workers");
-                let last = "waiting\nthe handler ends\nbye\nerror: GET /panic (request r-1): the task panicked: index 6 is out of bounds for length 1\nexit status: 0\n";
-                assert_eq!(s.end(), last, "{workers} workers");
+                // The requests run at the same time, so the order of their
+                // errors can be any.
+                let said = s.end();
+                let (mut errors, rest): (Vec<_>, Vec<_>) =
+                    said.lines().partition(|l| l.starts_with("error: "));
+                errors.sort_unstable();
+                let ended = ["waiting", "the handler ends", "bye", "exit status: 0"];
+                assert_eq!(rest, ended, "{workers} workers");
+                let why = "the task panicked: index 6 is out of bounds for length 1";
+                let ids = ["d70d3259e4e1cb631c663cf4d73c4c04", "r-1"];
+                let wanted = ids.map(|id| format!("error: GET /panic (request {id}): {why}"));
+                assert_eq!(errors, wanted, "{workers} workers");
             });
         }
     });

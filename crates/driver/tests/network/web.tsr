@@ -1,6 +1,7 @@
 // A server for the raw requests of `tests/http.rs`.
 import std/http.{BadRequest, Request, Response, Router, Server};
 import std/io;
+import std/testing.{SeededRand};
 
 fn slow() -> Str with Clock {
     sleep(400ms);
@@ -50,6 +51,7 @@ fn main() -> () fails Error {
         .idle_timeout(2s)
         .shutdown_grace(5s);
     println("{s.local_addr()}");
-    try s.serve(routes());
+    // The ids of the errors come from it, and are always the same.
+    using Rand = SeededRand.new(7) { try s.serve(routes()); }
     println("bye");
 }
