@@ -1,5 +1,7 @@
 //! Functions made by hand, before and after.
 
+mod random;
+
 use crate::optimise;
 use base::idx::Idx;
 use base::source::{FileId, Span};
@@ -1111,4 +1113,64 @@ fn reads_without_a_use() {
     assert_eq!(left(true).len(), 3);
     let left = left(false);
     assert!(matches!(left[..], [Inst::LoadNow(..), Inst::Load(..)]));
+}
+
+/// `for at in 0..v0`, which asks again whether `at` is in it, whether a byte is
+/// one, and whether the next `at` fits.
+#[test]
+fn checks_that_cannot_fail() {
+    let cmp = |op, signed, to, a, b| Inst::Cmp {
+        op,
+        signed,
+        to: v(to),
+        a: v(a),
+        b: v(b),
+    };
+    let loops = |start: u64, down: bool| {
+        let fail = 4;
+        let mut p = function(
+            13,
+            &[3, 5, 6, 7, 9, 10],
+            0,
+            vec![
+                (
+                    vec![Inst::Const(v(1), start), Inst::Const(v(11), 0)],
+                    Term::Goto(b(1), vec![v(1)]),
+                ),
+                (
+                    vec![cmp(if down { Cmp::Gt } else { Cmp::Lt }, true, 3, 2, 0)],
+                    Term::Branch(v(3), b(2), b(3)),
+                ),
+                (
+                    vec![
+                        cmp(Cmp::Lt, true, 5, 2, 11),
+                        Inst::Exit(v(5), b(fail)),
+                        cmp(Cmp::Le, true, 6, 0, 2),
+                        Inst::Exit(v(6), b(fail)),
+                        Inst::Load(v(7), Addr::Val(v(0), 0)),
+                        Inst::Conv(lir::Conv::ExtendU, v(8), v(7)),
+                        cmp(Cmp::Lt, true, 9, 8, 11),
+                        Inst::Exit(v(9), b(fail)),
+                        Inst::Store(Addr::Val(v(0), 8), v(8)),
+                        Inst::Const(v(4), if down { u64::MAX } else { 1 }),
+                        add(12, 2, 4, fail),
+                    ],
+                    Term::Goto(b(1), vec![v(12)]),
+                ),
+                (vec![], Term::Return(Some(v(2)))),
+                (vec![], Term::Return(Some(v(0)))),
+            ],
+        );
+        p.funcs[FuncId::from_usize(0)].blocks[b(1)].params = vec![v(2)];
+        optimise(&mut p);
+        assert_eq!(lir::verify(&p), Vec::<String>::new());
+        let f = &p.funcs[FuncId::from_usize(0)];
+        let left = f.blocks.iter().flat_map(|b| &b.insts);
+        left.filter(|i| i.exit().is_some()).count()
+    };
+    assert_eq!(loops(0, false), 0);
+    // It can start below 0 now, which is the only thing that can go wrong.
+    assert_eq!(loops(-5i64 as u64, false), 1);
+    // Down to `v0`, it can be below 0 as well, and is never `v0` itself.
+    assert_eq!(loops(0, true), 2);
 }

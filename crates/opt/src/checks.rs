@@ -8,7 +8,7 @@ use base::idx::{Idx, IndexVec};
 use lir::{Bin, Cmp, Func, Inst, Kind, Val};
 
 /// The number that the bits of `n` stand for in a value of this kind.
-fn number(k: Kind, signed: bool, n: u64) -> i128 {
+pub(crate) fn number(k: Kind, signed: bool, n: u64) -> i128 {
     let unused = 64 - 8 * k.size();
     match signed {
         true => ((n << unused) as i64 >> unused) as i128,

@@ -7,6 +7,7 @@
 //! - `join`: joins blocks, and finds addresses that are known.
 //! - `jumps`: leaves out blocks whose way is known.
 //! - `dead`: removes what nothing uses.
+//! - `limits`: removes checks that can't fail.
 //! - `parts`: splits structs in memory into their fields.
 //! - `slots`: turns variables in memory into values.
 //! - `checks`: removes checks whose answer is known.
@@ -16,6 +17,7 @@ mod dead;
 mod inline;
 mod join;
 mod jumps;
+mod limits;
 mod parts;
 mod slots;
 #[cfg(test)]
@@ -56,6 +58,14 @@ fn function(f: &mut Func, bare: bool) {
     dead::values(f, bare);
     changed |= jumps::shorter(f);
     if changed {
+        dead::blocks(f);
+        join::blocks(f);
+        dead::values(f, bare);
+    }
+    if limits::unneeded(f) {
+        checks::known(f);
+        dead::values(f, bare);
+        jumps::shorter(f);
         dead::blocks(f);
         join::blocks(f);
         dead::values(f, bare);

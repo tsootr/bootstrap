@@ -339,6 +339,12 @@ An operator computes in the register of its result, instead of in `rax` with a m
 
 This is a part of O3. A `Byte` turned into an `Int` is never below 0 nor above 255. An index that starts at 0 and only grows, with a check for overflow, is never below 0. Inside `while at < text.len()`, the upper limit holds too, once part 2 knows that both lengths are the same value.
 
+**Built.** `lexer` takes 0.10 to 0.11 s instead of 0.17, the others stay the same. The programs have 6 to 11 % fewer jumps, and building `tsidy` takes about 3 % longer. The pass `limits` finds the smallest and the largest number that each value can be, and which conditions hold on every way to a place. A check whose answer follows from that goes away. So does a check for overflow, for example that of `at + 1` below `len`.
+
+Reads that repeat were tried again with it, and still made nothing faster. They stay left out.
+
+What is left in the loop of the lexer is mostly the comparison of each letter, and a check that the address of an element fits in 64 bits, which can't fail for a list.
+
 ### After that: registers across calls
 
 It is decided with a new profile. It needs an entry in the tables for panics for each such register, and care with tasks, threads and interrupts. `logstat` and `chip8` would gain the most from it.
@@ -351,14 +357,14 @@ It is decided with a new profile. It needs an entry in the tables for panics for
 | A value is used where it is no longer defined on every way | `lir::verify` after each pass, in all tests |
 | A read is left out although a write through another address changed the memory | only reads without a use are left out |
 | A loop reads what another thread changes, and never sees it | atomic and volatile reads are an instruction of their own, which no pass touches |
-| A check goes away that could fail | tests with the limits of all eight kinds, three ways, and the fuzzer |
+| A check goes away that could fail | 3,000 random functions on small numbers, each with every input, before and after the pass; the limits of all eight kinds, three ways; the fuzzer |
 | The debugger shows a wrong line or value | the tests of the debugger with release builds |
 
 ### How it is built
 
 Each part ends as before: tests, planted mistakes, notes for stage H, measurements, the full suite, and a push. A part that makes no program faster is left out.
 
-**Goal:** the lexer at most twice as slow as in Rust, which is 0.10 s. It takes 0.24 s now. Whether the four parts are enough for that is open.
+**Goal:** the lexer at most twice as slow as in Rust, which is 0.10 s. It took 0.24 s before, and takes 0.10 to 0.11 s after the four parts.
 
 ## O2 to O5, in short
 

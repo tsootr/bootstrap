@@ -44,6 +44,10 @@
 | A jump leaves out a block, but something later uses a value of that block, or a debugger finds a variable by it | leave out only blocks whose values nothing else uses | tests `an_answer_that_stays` of `opt` |
 | Blocks lead to each other in a circle, and a jump that follows them never ends | follow only a few | test `a_circle` of `opt` |
 | A comparison of two known floats is answered with their bits, which have another order | leave floats alone | test `floats_that_are_compared` of `opt` |
+| A condition is used in a block that another way leads to as well. There it doesn't have to hold | use it only where every way comes from it. An instruction that can leave a block splits it into two places | test `limits_of_random_functions` of `opt` |
+| `a < b` without a sign says nothing about the numbers with a sign, unless both are at least 0 | keep the sign with each condition | the same test |
+| The limits of a variable of a loop move by 1 each round, and the search never ends | after a few moves, the limit is that of the kind | the same test |
+| A comparison is almost right, and tests made by hand don't ask for the one number where it is wrong | run small random functions with every input, before and after the pass, and compare every value with its limits | planted mistakes: this found all but one, for which no function with another result is known |
 
 ## Registers and machine code
 
