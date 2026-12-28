@@ -612,6 +612,85 @@ impl Inst {
         }
     }
 
+    /// Calls `f` with every value that it reads, to change it.
+    pub fn each_use_mut(&mut self, f: &mut impl FnMut(&mut Val)) {
+        self.each_addr_mut(&mut |a| {
+            if let Addr::Val(v, _) = a {
+                f(v);
+            }
+        });
+        match self {
+            Inst::Const(..)
+            | Inst::Symbol(..)
+            | Inst::Frame(_)
+            | Inst::Local(..)
+            | Inst::Fence
+            | Inst::AddrOf(..)
+            | Inst::Load(..)
+            | Inst::Copy(..)
+            | Inst::CompareWide(..) => {}
+            Inst::Store(_, v) | Inst::Swap(_, _, v) | Inst::Fetch(_, _, v) => f(v),
+            Inst::Compare { expected, new, .. } => {
+                f(expected);
+                f(new);
+            }
+            Inst::Move(a, b, c) => {
+                f(a);
+                f(b);
+                f(c);
+            }
+            Inst::Bin(_, _, a, b) | Inst::Checked { a, b, .. } | Inst::Cmp { a, b, .. } => {
+                f(a);
+                f(b);
+            }
+            Inst::Conv(_, _, a) | Inst::Exit(a, _) => f(a),
+            Inst::Call(c) => {
+                if let Callee::Addr(v) = &mut c.callee {
+                    f(v);
+                }
+                c.args.iter_mut().for_each(f);
+            }
+            Inst::Syscall(_, _, args) | Inst::Special(_, _, args) => {
+                args.iter_mut().for_each(f);
+            }
+        }
+    }
+
+    /// Calls `f` with every place in memory that it names.
+    pub fn each_addr(&self, f: &mut impl FnMut(&Addr)) {
+        match self {
+            Inst::AddrOf(_, a)
+            | Inst::Load(_, a)
+            | Inst::Store(a, _)
+            | Inst::Swap(_, a, _)
+            | Inst::Fetch(_, a, _)
+            | Inst::Compare { at: a, .. } => f(a),
+            Inst::Copy(a, b, _) => {
+                f(a);
+                f(b);
+            }
+            Inst::CompareWide(a, b, c) => {
+                f(a);
+                f(b);
+                f(c);
+            }
+            Inst::Const(..)
+            | Inst::Symbol(..)
+            | Inst::Bin(..)
+            | Inst::Checked { .. }
+            | Inst::Cmp { .. }
+            | Inst::Conv(..)
+            | Inst::Move(..)
+            | Inst::Exit(..)
+            | Inst::Call(_)
+            | Inst::Frame(_)
+            | Inst::Syscall(..)
+            | Inst::Fence
+            | Inst::Special(..)
+            | Inst::Local(..) => {}
+        }
+    }
+
     /// Calls `f` with every place in memory that it names, to change it.
     pub fn each_addr_mut(&mut self, f: &mut impl FnMut(&mut Addr)) {
         match self {
@@ -656,9 +735,32 @@ impl Inst {
             _ => None,
         }
     }
+
+    /// The same, to change it.
+    pub fn exit_mut(&mut self) -> Option<&mut BlockId> {
+        match self {
+            Inst::Checked { fail, .. } => Some(fail),
+            Inst::Exit(_, b) => Some(b),
+            Inst::Call(c) => c.unwind.as_mut(),
+            _ => None,
+        }
+    }
 }
 
 impl Term {
+    /// Calls `f` with every value that it reads, to change it.
+    pub fn each_use_mut(&mut self, f: &mut impl FnMut(&mut Val)) {
+        match self {
+            Term::Goto(_, args) => args.iter_mut().for_each(f),
+            Term::Branch(v, ..) | Term::Return(Some(v)) => f(v),
+            Term::Land(a, b) => {
+                f(a);
+                f(b);
+            }
+            Term::Return(None) | Term::Unreachable => {}
+        }
+    }
+
     pub fn each_use(&self, f: &mut impl FnMut(Val)) {
         match self {
             Term::Goto(_, args) => args.iter().for_each(|a| f(*a)),

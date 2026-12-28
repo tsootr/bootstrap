@@ -537,7 +537,12 @@ fn run(db: &Db, sources: &SourceMap, start: &FnRef) -> Result<Reached, String> {
     };
     let compare =
         |given: Given<'_>| native::compare(db, sources, Contracts::All, start, given, &end);
-    match compare(given) {
+    let first = compare(given);
+    if let Native::Differs(how) = &first {
+        // What comes next can take longer than the patience for a case.
+        eprintln!("looks again: {how}");
+    }
+    match first {
         Native::Same => Ok(Reached::Compared),
         // The compiled examples have no `exit`, unlike real programs.
         Native::Refused(why) if why.iter().all(|w| w == "the capability `Process`") => {

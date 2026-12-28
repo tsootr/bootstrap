@@ -104,7 +104,7 @@ A part that makes a program slower is corrected or left out. The results are wri
 ## The order
 
 1. [x] the flag, `target/release`, no contracts, the warning for `todo()`, and the tests three ways. (S) Built, with an optimiser that changes nothing. A mistake that was put into it on purpose was found by the blocks of the documentation and by the programs of `link`.
-2. [ ] slots become values. (M)
+2. [x] slots become values. (M) Built, in `crates/opt/src/slots.rs`, with a pass that removes unused values (`dead.rs`). The lexer reads and writes its slots at 42 % fewer places, and takes about 10 % less time. A value that is used in several blocks still lives in the frame, which part 3 changes.
 3. [ ] registers for a whole function. (M)
 4. [ ] structs in parts, and the measurements. (M)
 

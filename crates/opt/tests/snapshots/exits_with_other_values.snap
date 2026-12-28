@@ -1,0 +1,17 @@
+fn f(v0: i64) -> i64 {
+    s0: 0 align 1
+b0:
+    call v0() unwind b2
+    v1: i64 = const 7
+    call v0() unwind b3
+    v2: i64 = add.s v0, v1 else b3
+    return v2
+b1(v6: i64):
+    call v0(v6)
+    unreachable
+b2:
+    goto b1(v0)
+b3:
+    goto b1(v1)
+}
+

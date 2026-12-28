@@ -3,7 +3,7 @@ page: tested + planned + not testable, open
 attributes.md: 45 + 0 + 0 of 45, 0 open
 builtin-types.md: 8 + 0 + 0 of 8, 0 open
 capabilities.md: 34 + 1 + 1 of 36, 0 open
-cli.md: 49 + 1 + 1 of 51, 0 open
+cli.md: 50 + 0 + 1 of 51, 0 open
 concurrency.md: 45 + 0 + 0 of 45, 0 open
 contracts.md: 39 + 0 + 0 of 39, 0 open
 errors.md: 42 + 1 + 0 of 43, 0 open

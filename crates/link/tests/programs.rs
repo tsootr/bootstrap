@@ -286,10 +286,16 @@ impl Loaded {
     /// it is another one.
     fn use_optimised(&self) -> bool {
         let new = std::fs::read(self.optimised()).unwrap();
-        let is_new = new != std::fs::read(self.program()).unwrap();
-        // The file keeps the right to run.
+        if new == std::fs::read(self.program()).unwrap() {
+            return false;
+        }
+        // A new file: the system can take a moment to see that the old one no
+        // longer runs, and until then nobody can write to it.
+        std::fs::remove_file(self.program()).unwrap();
         std::fs::write(self.program(), new).unwrap();
-        is_new
+        let mode = std::fs::Permissions::from_mode(0o755);
+        std::fs::set_permissions(self.program(), mode).unwrap();
+        true
     }
 
     fn object(&self) -> PathBuf {
@@ -349,6 +355,14 @@ impl Loaded {
     }
 }
 
+/// The same end without the number of calls that a backtrace leaves out. How
+/// deep a recursion can go depends on the size of the frames.
+fn without_depth((code, err, out): End) -> End {
+    let is_number = |l: &&str| l.starts_with("  … and ") && l.ends_with(" more");
+    let lines = err.lines().filter(|l| !is_number(l));
+    (code, lines.map(|l| format!("{l}\n")).collect(), out)
+}
+
 /// Runs `text` in both ways. The second one is what compiled code doesn't
 /// support, if that is the case. What the optimiser makes of it, and what `ld`
 /// links, must do the same.
@@ -358,7 +372,9 @@ fn both(text: &str) -> (End, Result<End, Vec<String>>) {
     let found = p.compile().map(|()| {
         let found = p.execute(|_| {});
         if p.use_optimised() {
-            assert_eq!(p.execute(|_| {}), found, "a release build of {text}");
+            let optimised = without_depth(p.execute(|_| {}));
+            let found = without_depth(found.clone());
+            assert_eq!(optimised, found, "a release build of {text}");
         }
         p.link();
         assert_eq!(p.execute(|_| {}), found, "{text}");

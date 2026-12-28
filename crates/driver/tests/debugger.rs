@@ -4,7 +4,7 @@ use std::path::PathBuf;
 use std::process::Command;
 
 /// A built program in a directory of its own.
-struct Built(PathBuf);
+struct Built(PathBuf, &'static str);
 
 /// What `gdb` does with the script inside the program.
 const WITH_SCRIPT: &str = "add-auto-load-safe-path .";
@@ -18,14 +18,19 @@ impl Drop for Built {
 
 impl Built {
     fn new(name: &str, text: &str) -> Built {
+        Built::build(name, text, &[], "target/debug/app")
+    }
+
+    fn build(name: &str, text: &str, flags: &[&str], program: &'static str) -> Built {
         let id = std::process::id();
         let dir = std::env::temp_dir().join(format!("tsootr-debugger-{name}-{id}"));
         std::fs::create_dir_all(&dir).unwrap();
         // Without links, as the compiler writes it.
-        let built = Built(dir.canonicalize().unwrap());
+        let built = Built(dir.canonicalize().unwrap(), program);
         std::fs::write(built.0.join("app.tsr"), text).unwrap();
         let out = Command::new(env!("CARGO_BIN_EXE_tsootr"))
             .args(["build", "app.tsr"])
+            .args(flags)
             .current_dir(&built.0)
             .output()
             .unwrap();
@@ -53,7 +58,7 @@ impl Built {
         for c in commands {
             gdb.args(["-ex", c]);
         }
-        gdb.arg("target/debug/app").current_dir(&self.0);
+        gdb.arg(self.1).current_dir(&self.0);
         gdb.env("TSOOTR_WORKERS", workers);
         let out = gdb.output().expect("these tests need `gdb`");
         let text = String::from_utf8(out.stdout).unwrap();
@@ -120,6 +125,27 @@ fn main() -> () {
     }
 }
 ";
+
+/// A release build has the same lines and calls. A variable that became a
+/// value isn't found, and one in memory is.
+#[test]
+fn a_release_build() {
+    let app = Built::build("release", LINES, &["--release"], "target/release/app");
+    let at = |line: usize| format!("{line}\t{}", LINES.lines().nth(line - 1).unwrap());
+    let found = app.gdb(&["tbreak app.tsr:14", "run", "print sum", "bt"]);
+    assert!(found.contains(&at(14)), "{found:#?}");
+    assert!(
+        found.contains(&"$1 = <optimized out>".to_string()),
+        "{found:#?}"
+    );
+    let caller = "#1  main.{closure 1} () at app.tsr:25";
+    assert!(found.contains(&caller.to_string()), "{found:#?}");
+    let found = app.gdb(&["tbreak app.tsr:5", "run", "print xs.len", "bt"]);
+    assert!(found.contains(&"$1 = 3".to_string()), "{found:#?}");
+    assert!(found.contains(&at(5)), "{found:#?}");
+    let last = found.last().map(String::as_str);
+    assert_eq!(last, Some("#1  main () at app.tsr:23"), "{found:#?}");
+}
 
 #[test]
 fn stops_at_lines_and_steps() {

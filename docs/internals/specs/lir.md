@@ -11,7 +11,7 @@ LIR is the *low-level intermediate code* of the compiler: the form a program has
 1. Collection starts at `main` and follows the calls. It gives each function once for each list of types it is used with. The crate `mono` does this. It asks the [interpreter](compiler-architecture.md#the-sir-interpreter) which body a call runs, so compiled and interpreted programs agree on every method, every `comptime` argument and every contract check.
 2. A block that can't run, because `if comptime` selects another one, is left out, and so is what only it calls.
 3. Each function becomes one LIR function. A value of a scalar type becomes a LIR value. A value of any other type lives in memory, in a *slot* of the function, and code works with its address.
-4. Every variable has a slot, scalars too. The [optimiser](compiler-architecture.md#parts-of-the-compiler) of release builds can turn slots into values later.
+4. Every variable has a slot, scalars too. The [optimiser](../plans/optimiser.md) of release builds turns slots into values.
 
 ## Layout of values
 
