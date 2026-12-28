@@ -873,7 +873,9 @@ impl Checker<'_> {
                     Res::Silent
                 }
             },
-            _ => Res::Value(self.expr(node, expected)),
+            // `f(1)` in `f(1)()`: what is expected is the type of the whole
+            // call, not that of the function.
+            _ => Res::Value(self.expr(node, None)),
         }
     }
 

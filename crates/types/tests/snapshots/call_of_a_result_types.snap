@@ -1,0 +1,10 @@
+error: expected `Str`, found `Int`
+x: T
+n: Int
+n: Int
+a: Int
+b: Int
+c: List<Int>
+d: Option<Int>
+e: Int
+wrong: Str

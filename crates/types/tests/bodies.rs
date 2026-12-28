@@ -1464,6 +1464,26 @@ fn main() -> () {
     assert_snapshot!("never_in_a_branch_types", bindings(source));
 }
 
+/// The type expected of a call isn't that of the function that it calls.
+#[test]
+fn call_of_a_result() {
+    let source = r#"
+fn show<T: Show>(x: T) -> T => x;
+fn make(n: Int) -> fn() -> Int => fn() => n;
+fn twice(n: Int) -> fn() -> fn() -> Int => fn() => make(n);
+fn main() -> () {
+    val a = show(make(1)());
+    val b = show(twice(1)()());
+    val c = [make(1)(), 2];
+    val d: Option<Int> = make(1)();
+    val e = show((make(1))());
+    val wrong: Str = make(1)();
+}
+"#;
+    assert_snapshot!("call_of_a_result", check(source));
+    assert_snapshot!("call_of_a_result_types", bindings(source));
+}
+
 /// Programs that random changes made, and that were accepted.
 #[test]
 fn found_at_random() {

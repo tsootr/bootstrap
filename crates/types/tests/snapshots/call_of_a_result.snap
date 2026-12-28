@@ -1,0 +1,6 @@
+error[E0201]: expected `Str`, found `Int`
+  --> src/main.tsr:11:22
+   |
+11 |     val wrong: Str = make(1)();
+   |                      ^^^^^^^^^
+

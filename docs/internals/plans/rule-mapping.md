@@ -80,7 +80,7 @@ The rules of the language move to the [rule registry](https://github.com/tsootr/
 
 | Old place | New rules |
 |---|---|
-| Source files, 1 | R0101, comes with the concern of modules |
+| Source files, 1 | R0101, R1201 |
 | Source files, 2 | R0102 |
 | Statements, 1 | R0103 |
 | Statements, 2 | R0104, R0105 |
@@ -195,7 +195,7 @@ The rules of the language move to the [rule registry](https://github.com/tsootr/
 | `break`, `continue` and labels, 6 | R0263 |
 | `break`, `continue` and labels, 7 | R0264 |
 | `return`, 1 | R0265, R0266, R2022 |
-| `return`, 2 | comes with the concern of errors |
+| `return`, 2 | R0709, R0710 |
 | Arrays of one value, 1 | R0267, R0268 |
 | Arrays of one value, 2 | R0269 |
 | Indexing and bounds checks, 1 | R0270, R0352, R0355 |
@@ -341,14 +341,193 @@ The rules of the language move to the [rule registry](https://github.com/tsootr/
 | Types the compiler implements | R2207, R2208 |
 | Text and bytes, Collections, Ownership and sharing, Time, the tables | the [overview](https://github.com/tsootr/lang/blob/main/docs/reference/built-in-types.md#overview); the methods are in std-docs |
 | Option and Result | R2204, R0115 |
-| Option and Result, that functions declare failure with `fails` | comes with the concern of errors |
+| Option and Result, that functions declare failure with `fails` | R0707, R0732 |
 | Concurrency, the table | comes with the concern of tasks |
 | Core traits, the table and its notes | R2212, R2213, R2214 |
 | Implementations of the built-in types | R2215, R2216, R2217, R2205, R0304 |
 | How values are shown, the tables | R2218, R2219 |
 | Visible escapes | R2220, R2221 |
 | Prelude functions | R2206, R2209, R2210, R2211, R2020 |
-| Prelude functions, `isolate` | comes with the concern of tasks |
-| Capabilities (prelude names) | comes with the concern of capabilities |
+| Prelude functions, `isolate` | R0761 |
+| Capabilities (prelude names) | R1008 |
+
+## errors.md
+
+| Old place | New rules |
+|---|---|
+| Optional values, 1 | R0701 |
+| Optional values, 2 | R0702, R0341 |
+| Optional values, 3 | R0703 |
+| Optional values, 4 | R0704, R0705 |
+| Optional values, 5 | R0706 |
+| Failing functions, 1 | R0707 |
+| Failing functions, 2 | R0708 |
+| Failing functions, 3 | R0709, R0710, R0711 |
+| Failing functions, 4 | R0712 |
+| Failing functions, 5 | R0713 |
+| Failing functions, 6 | R0714 |
+| Calling a failing function, 1 | R0715 |
+| Calling a failing function, 2 | R0716 |
+| Calling a failing function, 3 | R0710 |
+| Calling a failing function, 4 | R0717 |
+| `catch`, 1 | R0721 |
+| `catch`, 2 | R0722 |
+| `catch`, 3 | R0723, R0724, R0725, R0728 |
+| `catch`, 4 | R0726, R0727 |
+| `catch`, 5 | R0729 |
+| `catch`, 6 | R0730 |
+| `catch`, 7 | R0731 |
+| Error polymorphism, 1 | R0462, R0719 |
+| Error polymorphism, 2 | R0720 |
+| Error polymorphism, 3 | R0718 |
+| `Result`, 1 | R0732 |
+| `Result`, 2 | R0733, R0734 |
+| `Result`, 3 | R0735 |
+| `Result`, 4 | R0736 |
+| `Result`, 5 | R0737 |
+| Error types, 1 | R0738, R0739, R0740 |
+| Error types, 2 | R0741, R0742, R0743, R0744, R0745, R0746, R0747 |
+| Error types, 3 | R0747, R0748 |
+| Error types, 4 | R0749, R0750, R0751, R0752 |
+| Error types, 5 | R0753 |
+| HTTP responses, 1 | R0754 |
+| HTTP responses, 2 | R0755 |
+| HTTP responses, 3 | R0755, R0756 |
+| HTTP responses, 4 | R0757 |
+| Panics, 1 | R0758 |
+| Panics, 2 | R0759 |
+| Panics, 3 | R0760, R0761 |
+| Panics, 4 | R0762 |
+| `Error` requires `Show` and `Debug` | R0740, R2213 |
+
+## modules.md
+
+| Old place | New rules |
+|---|---|
+| Modules, 1 | R1201, R1203, R1204 |
+| Modules, 2 | R1201 |
+| Modules, 3 | R1202 |
+| Imports, 1 | R1205 |
+| Imports, 2 | R1206 |
+| Imports, 3 | R1208, R1209, R1210, R0632 |
+| Imports, 4 | R1211, R1212 |
+| Imports, 5 | R1211 |
+| Imports, 6 | R1213 |
+| Imports, 7 | R1214 |
+| Imports, 8 | R1215 |
+| Imports, 9 | R1216 |
+| Imports, 10 | R1217, R1218 |
+| Imports, 11 | R2206 |
+| Imports, 12 | R1219 |
+| Imports, 13 | R0138, R1220 |
+| Imports, 14 | R1203, R1221 |
+| Visibility, 1 | R1227 |
+| Visibility, 2 | R1225 |
+| Visibility, 3 | R1228 |
+| Visibility, 4 | R1229, R1230, R1231 |
+| Visibility, 5 | R0504, R0513 |
+| Visibility, 6 | R1223, R1224, R1226 |
+| Visibility, 7 | R1222 |
+| Packages, 1 | R1232 |
+| Packages, 2 | R1233 |
+| Packages, 3 | R1234 |
+| Packages, 4 | R1235 |
+| Packages, 5 | R1236 |
+| Packages, 6 | R1237 |
+| Packages, 7 | R1238, R1240, R1241 |
+| Packages, 8 | R1242, R1243 |
+| Packages, 9 | R1244, R1245 |
+| Editions, 1 | R1246 |
+| Editions, 2 | R1247 |
+| Editions, 3 | R1248 |
+| E1206 and E1205 in the list of errors | R1207, R1239 |
+| Visibility, the table | R1222 |
+
+## capabilities.md
+
+| Old place | New rules |
+|---|---|
+| Declaring a capability, 1 | R1001 |
+| Declaring a capability, 2 | R1002, R1003 |
+| Declaring a capability, 3 | R1004, R1005 |
+| Requiring capabilities, 1 | R1006 |
+| Requiring capabilities, 2 | R1006 |
+| Requiring capabilities, 3 | R1007 |
+| Requiring capabilities, 4 | R1008 |
+| Providing capabilities, 1 | R1009, R1010, R1011 |
+| Providing capabilities, 2 | R1012 |
+| Providing capabilities, 3 | R1013 |
+| Providing capabilities, 4 | R1014, R1015, R1016, R1017 |
+| Providing capabilities, 5 | R1017, R1018, R1019 |
+| Implementations that need capabilities, 1 | R1020, R1021 |
+| Implementations that need capabilities, 2 | R1022 |
+| Implementations that need capabilities, 3 | R1023, R1024 |
+| Implementations that need capabilities, 4 | R1025 |
+| Implementations that need capabilities, 5 | R1026 |
+| Implementations that need capabilities, 6 | R1027, R1028 |
+| Implementations that need capabilities, 7 | R1029 |
+| Implementations that need capabilities, 8 | R0306 |
+| Where capabilities come from, 1 | R1030, R0150 |
+| Where capabilities come from, 2 | R1031, R1032, R1033 |
+| Where capabilities come from, 3 | R1037 |
+| Where capabilities come from, 4 | R1034, R1035, R0435 |
+| Where capabilities come from, 5 | R1036 |
+| The rights of a program, 1 | R1038 |
+| The rights of a program, 2 | R0151 |
+| The rights of a program, 3 | R1039 |
+| The rights of a program, 4 | R1040 |
+| The rights of a program, 5 | R1041 |
+| The rights of a program, 6 | R1042 |
+| The rights of a program, 7 | R1043 |
+| The rights of a program, 8 | R1044 |
+| The rights of a program, 9 | R1045 |
+| Performance, 1 | R1046 |
+| Performance, 2 | R1047 |
+
+## contracts.md
+
+| Old place | New rules |
+|---|---|
+| Declarations, 1 | R1701, R1706 |
+| Declarations, 2 | R1702 |
+| Declarations, 3 | R1703 |
+| Declarations, 4 | R1704 |
+| Declarations, 5 | R1705 |
+| Declarations, 6 | R1706 |
+| Restrictions on contract bodies, 1 | R1709 |
+| Restrictions on contract bodies, 2 | R1712 |
+| Restrictions on contract bodies, 3 | R1710, R1716 |
+| Restrictions on contract bodies, 4 | R1714 |
+| Restrictions on contract bodies, 5 | R1711, R1713 |
+| Clause lists, 1 | R1717, R1728 |
+| Clause lists, 2 | R1718 |
+| Clause lists, 3 | R1719, R1720, R1721, R1722, R1723 |
+| Clause lists, 4 | R1724 |
+| Clause lists, 5 | R1709, R1710, R1711, R1715 |
+| Clause lists, 6 | R1725, R1726 |
+| Clause lists, 7 | R1727 |
+| Type invariants, 1 | R1728 |
+| Type invariants, 2 | R1729, R1730 |
+| Type invariants, 3 | R1731 |
+| Type invariants, 4 | R1709, R1710, R1711 |
+| Contracts on trait methods, 1 | R0607 |
+| Contracts on trait methods, 2 | R0616 |
+| Contracts on trait methods, 3 | R1732, R1733 |
+| Contracts as functions, 1 | R1707 |
+| Contracts as functions, 2 | R1708 |
+| Checking, 1 | R1734, R1736, R1742 |
+| Checking, 2 | R1735 |
+| Checking, 3 | R1737, R1738 |
+| Checking, 4 | R1739 |
+| Checking, 5 | R1737 |
+| Checking, 6 | R1740 |
+| The report, 1 | R1742 |
+| The report, 2 | R1743 |
+| The report, 3 | R1744 |
+| The report, 4 | R1745 |
+| The report, 5 | R1747 |
+| The report, 6 | R1746 |
+| Checking, the text before the table | R1741 |
+| Checking, the table | R1736 |
 | no old place: what the compiler does with a call of a function value | R0463 |
 | no old place: what the compiler and std-docs say about a derive in general | R2222 |

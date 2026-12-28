@@ -641,8 +641,10 @@ impl<'a> Checker<'a> {
             }
         };
         m.take_given();
-        if !m.heap.is_empty() {
-            let n = m.heap.len();
+        // Some values stay on purpose: what still keeps a borrowed
+        // implementation after a panic may use it.
+        if m.heap.len() > m.heap.left_behind {
+            let n = m.heap.len() - m.heap.left_behind;
             out.failures.push(format!(
                 "{n} values are still alive: a mistake in the compiler"
             ));
