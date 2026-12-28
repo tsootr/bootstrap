@@ -39,6 +39,7 @@
 | A block is joined with the only `goto` that leads to it, although an `exit` leads there too | count every way, not only those at the end of a block | test `blocks_that_stay` of `opt` |
 | The code that makes the text of a panic becomes part of a small function such as `index`. Then `index` is too large to become a part of its callers, and every byte of a text costs a call | nothing is copied into a block that always ends in a panic, also when the panic is in a function that never returns | the machine code of the lexer, and the test `code_for_a_panic` of `opt` |
 | Something is added to the first block. A debugger takes its end for the start of the body, and shows the line of the declaration for all of it | the first block has only the parameters | test `a_release_build` of the debugger |
+| Two constants are compared with all 64 bits, although their kind has fewer. The upper bits can be anything | cut both to the size of the kind, with the sign that the comparison has | test `known_comparisons` of `opt` |
 
 ## Registers and machine code
 
@@ -55,6 +56,8 @@
 | An argument goes to a register that still holds another argument | all arguments move at the same time, like the parameters of a block. The address of the function is one of the moves | program `arguments_in_a_circle` of `link` |
 | A circle of floats waits in `xmm0`, which passes the first float | floats go through the frame before a call, or wait somewhere else | reading; no test, because floats don't move directly |
 | Before a call, only what is needed later is written to the frame. A value that the call uses twice counts twice | compare the uses that are left with those of the call | program `arguments_in_a_circle` of `link` |
+| A division by a constant becomes a product, and a few quotients are wrong | the constant is a little too large, and there is a limit for how much. Test the multiples of each divisor and the numbers next to them, up to the largest one | test `quotients` of `cg-fast`, and `divisions_by_constants` of `link` |
+| A division rounds towards 0, and a shift rounds down | add something to a number below 0 first, or 1 to the result | test `divisions_by_constants` of `link` |
 
 ## Tests
 

@@ -10,6 +10,7 @@
 //! ([`regs`](crate::regs)).
 
 use crate::asm::*;
+use crate::divide::{self, Way};
 use crate::regs::{self, Plan, Spot};
 use base::hash::FastSet;
 use base::idx::{Idx, IndexVec};
@@ -1257,6 +1258,17 @@ impl Gen<'_> {
                 }
                 self.defined(*v);
             }
+            Inst::Bin(op @ (Bin::DivS | Bin::DivU | Bin::RemS | Bin::RemU), v, a, b)
+                if self.vals[b.index()].known.is_some_and(|n| n != 0) =>
+            {
+                let size = self.kind(*v).size();
+                let by = self.vals[b.index()].known.unwrap_or(1);
+                let ra = self.int(*a);
+                self.used(i);
+                let r = self.new_int(*v);
+                self.divide(*op, size, r, ra, by);
+                self.defined(*v);
+            }
             Inst::Bin(op, v, a, b) => {
                 let size = self.kind(*v).size();
                 let (ra, rb) = (self.int(*a), self.int(*b));
@@ -1715,6 +1727,89 @@ impl Gen<'_> {
             (Some(n), None) if op != Some(Alu::Sub) => Some((op, b, n)),
             _ => None,
         }
+    }
+
+    /// A division by the constant `by`, or its rest. `r` may be the register of
+    /// `a`. Every number has 64 bits here.
+    fn divide(&mut self, op: Bin, size: u32, r: Reg, a: Reg, by: u64) {
+        let unused = 64 - 8 * size;
+        let with_sign = matches!(op, Bin::DivS | Bin::RemS);
+        let by = match with_sign {
+            true => (by << unused) as i64 >> unused,
+            false => (by << unused >> unused) as i64,
+        };
+        // Below 64 bits, a number without a sign is one with a sign too.
+        let signed = with_sign || size < 8;
+        let size_of = if signed { by.unsigned_abs() } else { by as u64 };
+        let way = match signed {
+            true => divide::signed(size_of),
+            false => divide::unsigned(size_of),
+        };
+        let asm = &mut self.asm;
+        asm.extend(with_sign, size, RCX, a);
+        // The quotient by the absolute value of `by`, in `rax`. `x` is in `rcx`.
+        match way {
+            Way::Shift(n) => {
+                asm.mov(RAX, RCX);
+                if with_sign && n > 0 {
+                    // Rounds towards 0.
+                    asm.shift_imm(Shift::Sar, 8, RAX, 63);
+                    asm.shift_imm(Shift::Shr, 8, RAX, 64 - n as u8);
+                    asm.alu(Alu::Add, 8, RAX, RCX);
+                }
+                let shift = if signed { Shift::Sar } else { Shift::Shr };
+                asm.shift_imm(shift, 8, RAX, n as u8);
+            }
+            Way::High { times, shift } | Way::More { times, shift } => {
+                let more = matches!(way, Way::More { .. });
+                asm.imm(RAX, times);
+                asm.one(if signed { One::Imul } else { One::Mul }, 8, RCX);
+                if signed {
+                    if more {
+                        asm.alu(Alu::Add, 8, RDX, RCX);
+                    }
+                    asm.shift_imm(Shift::Sar, 8, RDX, shift as u8);
+                    asm.mov(RAX, RDX);
+                    if with_sign {
+                        asm.mov(RDX, RCX);
+                        asm.shift_imm(Shift::Sar, 8, RDX, 63);
+                        asm.alu(Alu::Sub, 8, RAX, RDX);
+                    }
+                } else {
+                    asm.mov(RAX, RDX);
+                    if more {
+                        asm.mov(RAX, RCX);
+                        asm.alu(Alu::Sub, 8, RAX, RDX);
+                        asm.shift_imm(Shift::Shr, 8, RAX, 1);
+                        asm.alu(Alu::Add, 8, RAX, RDX);
+                    }
+                    asm.shift_imm(Shift::Shr, 8, RAX, shift as u8);
+                }
+            }
+        }
+        match op {
+            Bin::DivS | Bin::DivU => {
+                if with_sign && by < 0 {
+                    asm.imm(RDX, 0);
+                    asm.alu(Alu::Sub, 8, RDX, RAX);
+                    asm.mov(RAX, RDX);
+                }
+            }
+            // `x` less what the quotient stands for. Its sign is that of `x`.
+            _ => {
+                match (way, i32::try_from(size_of)) {
+                    (Way::Shift(n), _) => asm.shift_imm(Shift::Shl, 8, RAX, n as u8),
+                    (_, Ok(n)) => asm.imul_imm(8, RAX, RAX, n),
+                    _ => {
+                        asm.imm(RDX, size_of);
+                        asm.imul(8, RAX, RDX);
+                    }
+                }
+                asm.alu(Alu::Sub, 8, RCX, RAX);
+                asm.mov(RAX, RCX);
+            }
+        }
+        asm.mov(r, RAX);
     }
 
     /// An operator on whole numbers. `r` may be the register of an operand.

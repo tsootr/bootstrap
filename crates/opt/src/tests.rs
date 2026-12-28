@@ -4,8 +4,8 @@ use crate::optimise;
 use base::idx::Idx;
 use base::source::{FileId, Span};
 use lir::{
-    Addr, Bin, Block, BlockId, Callee, Checked, Func, FuncId, Inst, Kind, Origin, Program, Slot,
-    SlotId, Term, Val,
+    Addr, Bin, Block, BlockId, Callee, Checked, Cmp, Func, FuncId, Inst, Kind, Origin, Program,
+    Slot, SlotId, Term, Val,
 };
 
 fn b(n: usize) -> BlockId {
@@ -877,4 +877,92 @@ fn code_for_a_panic() {
     let called: Vec<_> = calls.iter().map(|c| c.callee).collect();
     assert_eq!(called.len(), 2, "{}", lir::print(&p));
     assert!(called.contains(&Callee::Func(id(2))) && called.contains(&Callee::Func(id(3))));
+}
+
+/// The checks of a division by 10, and the blocks that only they lead to, are
+/// gone. Those of a division by an unknown number stay.
+#[test]
+fn checks_of_a_division() {
+    let checks = |by: Inst| {
+        let zero = |to, a, b| Inst::Cmp {
+            op: Cmp::Eq,
+            signed: false,
+            to: v(to),
+            a: v(a),
+            b: v(b),
+        };
+        let mut p = function(
+            10,
+            &[3, 6, 7, 8],
+            1,
+            vec![
+                (
+                    vec![
+                        by,
+                        Inst::Const(v(2), 0),
+                        zero(3, 1, 2),
+                        Inst::Exit(v(3), b(1)),
+                        Inst::Const(v(4), i64::MIN as u64),
+                        Inst::Const(v(5), u64::MAX),
+                        zero(6, 0, 4),
+                        zero(7, 1, 5),
+                        Inst::Bin(Bin::And, v(8), v(6), v(7)),
+                        Inst::Exit(v(8), b(1)),
+                        Inst::Bin(Bin::DivS, v(9), v(0), v(1)),
+                    ],
+                    Term::Return(Some(v(9))),
+                ),
+                (vec![], Term::Return(Some(v(0)))),
+            ],
+        );
+        optimise(&mut p);
+        let f = &p.funcs[FuncId::from_usize(0)];
+        let left = f.blocks.iter().flat_map(|b| &b.insts);
+        left.filter(|i| matches!(i, Inst::Exit(..))).count()
+    };
+    assert_eq!(checks(Inst::Const(v(1), 10)), 0);
+    assert_eq!(checks(Inst::Const(v(1), 0)), 1);
+    assert_eq!(checks(Inst::Const(v(1), u64::MAX)), 1);
+    assert_eq!(checks(Inst::Load(v(1), Addr::Val(v(0), 0))), 2);
+}
+
+/// Comparisons of constants know the size and the sign of their numbers.
+#[test]
+fn known_comparisons() {
+    let holds = |op, signed, a: u64, b: u64, small: bool| {
+        let mut p = function(
+            4,
+            if small { &[1, 2, 3] } else { &[3] },
+            0,
+            vec![(
+                vec![
+                    Inst::Const(v(1), a),
+                    Inst::Const(v(2), b),
+                    Inst::Cmp {
+                        op,
+                        signed,
+                        to: v(3),
+                        a: v(1),
+                        b: v(2),
+                    },
+                ],
+                Term::Return(Some(v(3))),
+            )],
+        );
+        optimise(&mut p);
+        let f = &p.funcs[FuncId::from_usize(0)];
+        let mut all = f.blocks.iter().flat_map(|b| &b.insts);
+        match all.next() {
+            Some(Inst::Const(_, n)) => *n == 1,
+            other => panic!("{other:?} is left"),
+        }
+    };
+    let minus = u64::MAX;
+    assert!(holds(Cmp::Lt, true, minus, 1, false));
+    assert!(holds(Cmp::Gt, false, minus, 1, false));
+    // The upper bits of a byte don't count.
+    assert!(holds(Cmp::Eq, false, minus, 255, true));
+    assert!(holds(Cmp::Le, true, 200, 0, true));
+    assert!(holds(Cmp::Ge, false, 200, 100, true));
+    assert!(!holds(Cmp::Ne, true, 256, 0, true));
 }

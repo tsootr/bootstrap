@@ -659,6 +659,73 @@ fn constants_at_the_limits() {
     });
 }
 
+/// Divisions by constants, which a release build turns into products. The
+/// interpreter divides.
+#[test]
+fn divisions_by_constants() {
+    let unsigned = |bits: u32| (0, (1i128 << bits) - 1);
+    let signed = |bits: u32| (-(1i128 << (bits - 1)), (1i128 << (bits - 1)) - 1);
+    let kinds = [
+        ("Int8", signed(8)),
+        ("Int16", signed(16)),
+        ("Int32", signed(32)),
+        ("Int", signed(64)),
+        ("Byte", unsigned(8)),
+        ("UInt16", unsigned(16)),
+        ("UInt32", unsigned(32)),
+        ("UInt", unsigned(64)),
+    ];
+    std::thread::scope(|threads| {
+        for (kind, (lo, hi)) in kinds {
+            let name = |c: i128| match c == i64::MIN as i128 {
+                true => "Int.MIN".to_string(),
+                false => c.to_string(),
+            };
+            let mut by = vec![1, 2, 3, 5, 7, 10, 16, 100, 127, 128, 641, 1000, 65535];
+            by.extend([
+                1 << 31,
+                1_000_000_007,
+                1 << 62,
+                1 << 63,
+                11400714819323198485,
+            ]);
+            by.extend([hi, hi - 1, hi / 2, hi / 2 + 1]);
+            by.extend(by.clone().iter().map(|n| -n));
+            by.push(lo);
+            by.retain(|c| *c != 0 && (lo..=hi).contains(c));
+            by.sort_unstable();
+            by.dedup();
+            let mut xs = vec![lo, lo + 1, hi - 1, hi, hi / 3, lo / 3];
+            for d in &by {
+                let last = hi / d * d;
+                xs.extend([d - 1, *d, d + 1, -d, last - 1, last, last + 1, -last]);
+            }
+            xs.retain(|x| (lo..=hi).contains(x));
+            xs.sort_unstable();
+            xs.dedup();
+            let mut text = format!("fn of(x: {kind}) -> () with Stdio {{\n");
+            for d in by.iter().copied() {
+                let d = name(d);
+                // Only the smallest number divided by -1 doesn't fit.
+                if d == "-1" {
+                    text += "print(match isolate(fn() => x / -1) { ok(n) => \"{n} \", err(_) => \"! \" });\n\
+                             print(match isolate(fn() => x % -1) { ok(n) => \"{n} \", err(_) => \"! \" });\n";
+                    continue;
+                }
+                for op in ["/", "%"] {
+                    text += &format!("print(\"{{x {op} {d}}} \");\n");
+                }
+            }
+            text += "println(\"\");\n}\nfn main() -> () with Stdio {\n";
+            for x in xs {
+                text += &format!("of({});\n", name(x));
+            }
+            text += "}\n";
+            threads.spawn(move || same(&text, 0, None));
+        }
+    });
+}
+
 /// The programs of `tests/programs`.
 #[test]
 fn files() {

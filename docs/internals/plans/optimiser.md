@@ -273,6 +273,24 @@ The loop of `sums` takes 0.69 or 0.95 s with the same instructions, only by its 
 
 The programs of O2, before and after each part. A part that makes no program faster is left out. The exit criterion needs a lexer in 0.10 s, and this step alone won't reach it: O3 removes the checks, and the [review of the data structures](core-self-hosting-os.md#stage-o-an-optimiser) looks at what a value costs.
 
+## Divisions by a constant
+
+The first change of the [review of the data structures](../research/data-structures.md#what-i-recommend).
+
+- `opt::checks` removes the checks for a divisor of 0 and for a result that doesn't fit, when the divisor is a constant that needs none.
+- `cg-fast::divide` finds the product and the shift that give the same quotient. A power of two needs only a shift. The rest is the number less the quotient times the divisor.
+
+Nanoseconds, before and after:
+
+| Operation | before | after |
+|---|---|---|
+| 12 divisions by 10 | 98 | 22 |
+| text of a number | 183 | 58 |
+| map: find a number (the test has one remainder) | 79 | 46 |
+| remainder by 10,000 | 8.6 | 2.5 |
+
+`lexer` takes 0.24 s instead of 0.34. The other programs stay the same, and all get 1 to 3 % smaller.
+
 ## O2 to O5, in short
 
 | Step | What it needs from O1 |

@@ -233,6 +233,14 @@ impl Asm {
         self.op(None, size, false, &[0xd3], op as u8, Rm::Reg(r.0));
     }
 
+    /// A shift by a constant, for 32 or 64 bits.
+    pub fn shift_imm(&mut self, op: Shift, size: u32, r: Reg, n: u8) {
+        if n > 0 {
+            self.op(None, size, false, &[0xc1], op as u8, Rm::Reg(r.0));
+            self.code.push(n);
+        }
+    }
+
     /// Copies the sign of `rax` to all of `rdx`, for 32 or 64 bits.
     pub fn sign(&mut self, size: u32) {
         if size == 8 {

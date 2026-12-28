@@ -3,10 +3,12 @@
 //! convention).
 //!
 //! - [`asm`]: the encoding of instructions.
+//! - `divide`: divisions by a constant.
 //! - `func`: one function, with its registers.
 //! - `regs`: the registers for a whole function, in a release build.
 
 pub mod asm;
+mod divide;
 mod func;
 mod regs;
 

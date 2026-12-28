@@ -8,7 +8,9 @@
 //! - `dead`: removes what nothing uses.
 //! - `parts`: splits structs in memory into their fields.
 //! - `slots`: turns variables in memory into values.
+//! - `checks`: removes checks whose answer is known.
 
+mod checks;
 mod dead;
 mod inline;
 mod join;
@@ -48,6 +50,9 @@ fn function(f: &mut Func) {
     dead::values(f);
     parts::split(f);
     slots::to_values(f);
+    if checks::known(f) {
+        dead::blocks(f);
+    }
     dead::values(f);
 }
 
