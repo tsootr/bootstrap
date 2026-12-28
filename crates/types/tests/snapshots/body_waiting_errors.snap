@@ -168,43 +168,50 @@ error[E0904]: this `select` has no arms
    |     ^^^^^^^^^
    = help: without an arm, it would wait forever
 
-error[E0202]: this `catch` doesn't cover `Bad`
-  --> src/main.tsr:38:13
+error[E0904]: this `select` has a second `default` arm
+  --> src/main.tsr:36:50
    |
-38 |     val n = f() catch {};
+36 |     select { default => {}, _ = rx.recv() => {}, default => {} }
+   |                                                  ^^^^^^^^^^^^^
+   = help: only one of them could ever run: remove the other
+
+error[E0202]: this `catch` doesn't cover `Bad`
+  --> src/main.tsr:39:13
+   |
+39 |     val n = f() catch {};
    |             ^^^^^^^^^^^^
    = help: add an arm for it, or `e => …` for every remaining error
 
 error[E0201]: `Even` is a variant: its fields are in parentheses
-  --> src/main.tsr:43:15
+  --> src/main.tsr:44:15
    |
-43 |     match b { Worse.Even { n } => {}, _ => {} }
+44 |     match b { Worse.Even { n } => {}, _ => {} }
    |               ^^^^^^^^^^^^^^^^
    = help: write `Even(…)`
 
 error[E0201]: this pattern matches `Closed`, not an integer literal
-  --> src/main.tsr:44:15
+  --> src/main.tsr:45:15
    |
-44 |     match 5 { Closed { x } => {} }
+45 |     match 5 { Closed { x } => {} }
    |               ^^^^^^^^^^^^
 
 error[E0201]: variant `Even` has fields: write `Even(…)`
-  --> src/main.tsr:45:32
+  --> src/main.tsr:46:32
    |
-45 |     worse() catch { Odd => {}, Even => {}, Odder => {}, Closed => {} };
+46 |     worse() catch { Odd => {}, Even => {}, Odder => {}, Closed => {} };
    |                                ^^^^
 
 error[E0202]: this `catch` doesn't cover `.Odder`
-  --> src/main.tsr:46:5
+  --> src/main.tsr:47:5
    |
-46 |     worse() catch { Bad => {}, Worse.Even(n) => println("{n}"), Closed => {} };
+47 |     worse() catch { Bad => {}, Worse.Even(n) => println("{n}"), Closed => {} };
    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
    = help: add an arm for it, or `e => …` for every remaining error
 
 error[E1001]: `braces` requires capability `Stdio`
-  --> src/main.tsr:46:49
+  --> src/main.tsr:47:49
    |
-46 |     worse() catch { Bad => {}, Worse.Even(n) => println("{n}"), Closed => {} };
+47 |     worse() catch { Bad => {}, Worse.Even(n) => println("{n}"), Closed => {} };
    |                                                 ^^^^^^^
    |                                                 ------- `println` uses `Stdio`
    = help: add `with Stdio` to the signature of `braces`

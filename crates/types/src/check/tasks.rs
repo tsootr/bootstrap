@@ -237,11 +237,19 @@ impl Checker<'_> {
             let d = Diagnostic::error(codes::E0904, self.span(node), "this `select` has no arms");
             self.push(d.help("without an arm, it would wait forever"));
         }
+        let mut has_default = false;
         for arm in arms {
             self.scopes.push(Vec::new());
             match word(arm) {
                 "after" => self.duration_arg(arm, "after"),
-                "default" => {}
+                "default" => {
+                    if has_default {
+                        let msg = "this `select` has a second `default` arm";
+                        let d = Diagnostic::error(codes::E0904, self.span(arm), msg);
+                        self.push(d.help("only one of them could ever run: remove the other"));
+                    }
+                    has_default = true;
+                }
                 _ => self.select_op(arm),
             }
             if let Some(body) = expr::body_expr(arm) {
@@ -329,6 +337,7 @@ impl Checker<'_> {
     /// computed before the first pass.
     pub(crate) fn pass_options(&mut self, node: Node) {
         let args = node.child_nodes().find(|n| n.kind() == K::ARG_LIST);
+        let mut given = Vec::new();
         for a in args.into_iter().flat_map(|a| a.child_nodes()) {
             let name = a.children().find_map(|c| match c {
                 Element::Token(t) if t.kind() == K::IDENT => Some(t.text()),
@@ -337,7 +346,11 @@ impl Checker<'_> {
             if !matches!(name, Some("chunk" | "workers")) {
                 let msg = "`parallel` takes only `chunk:` and `workers:`".to_string();
                 self.err(codes::E0203, self.span(a), msg);
+            } else if given.contains(&name) {
+                let msg = format!("`{}` is given twice", name.unwrap_or_default());
+                self.err(codes::E0203, self.span(a), msg);
             }
+            given.push(name);
             if let Some(e) = expr::exprs(a).last() {
                 self.check(*e, Ty::scalar(crate::ty::Scalar::Int64));
             }

@@ -53,10 +53,16 @@ error[E0203]: `parallel` takes only `chunk:` and `workers:`
 16 |     parallel(jobs: 2, 3) for i in 0..2 {}
    |                       ^
 
-error[E0903]: `spawn` outside a `scope`
-  --> src/main.tsr:17:30
+error[E0203]: `chunk` is given twice
+  --> src/main.tsr:17:36
    |
-17 |     parallel for i in 0..2 { spawn 1; }
+17 |     parallel(chunk: 1, workers: 2, chunk: 2) for i in 0..2 {}
+   |                                    ^^^^^^^^
+
+error[E0903]: `spawn` outside a `scope`
+  --> src/main.tsr:18:30
+   |
+18 |     parallel for i in 0..2 { spawn 1; }
    |                              ^^^^^
    = help: wrap the tasks in `scope { … }`
 

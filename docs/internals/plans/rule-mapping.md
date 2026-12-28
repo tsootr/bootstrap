@@ -342,7 +342,7 @@ The rules of the language move to the [rule registry](https://github.com/tsootr/
 | Text and bytes, Collections, Ownership and sharing, Time, the tables | the [overview](https://github.com/tsootr/lang/blob/main/docs/reference/built-in-types.md#overview); the methods are in std-docs |
 | Option and Result | R2204, R0115 |
 | Option and Result, that functions declare failure with `fails` | R0707, R0732 |
-| Concurrency, the table | comes with the concern of tasks |
+| Concurrency, the table | R0901, R0957, R0974 |
 | Core traits, the table and its notes | R2212, R2213, R2214 |
 | Implementations of the built-in types | R2215, R2216, R2217, R2205, R0304 |
 | How values are shown, the tables | R2218, R2219 |
@@ -529,5 +529,296 @@ The rules of the language move to the [rule registry](https://github.com/tsootr/
 | The report, 6 | R1746 |
 | Checking, the text before the table | R1741 |
 | Checking, the table | R1736 |
+
+## concurrency.md
+
+| Old place | New rules |
+|---|---|
+| Tasks and scopes, 1 | R0901, R0902 |
+| Tasks and scopes, 2 | R0903, R0904, R0905 |
+| Tasks and scopes, 3 | R0904, R0905 |
+| Tasks and scopes, 4 | R0907, R0906 |
+| Tasks and scopes, 5 | R0908 |
+| Tasks and scopes, 6 | R0910, R0909 |
+| Tasks and scopes, 7 | R0912, R0911, R0913 |
+| Tasks and scopes, 8 | R0914, R0915 |
+| Tasks and scopes, 9 | R0916 |
+| Captures, 1 | R0917 |
+| Captures, 2 | R0918, R0919 |
+| Captures, 3 | R0920 |
+| Captures, 4 | R0921 |
+| Captures, 5 | R0922 |
+| Captures, 6 | R0923, R0924, R0925 |
+| Captures, 7 | R0924, R0923 |
+| `Send`, 1 | R0926 |
+| `Send`, 2 | R0927 |
+| `Send`, 3 | R0928 |
+| `Send`, 4 | R0929 |
+| `Send`, 5 | R0931, R0930 |
+| `Send`, 6 | R0932, R0930 |
+| `Send`, 7 | R0933, R0934 |
+| Failure and cancellation, 1 | R0936, R0935, R0937 |
+| Failure and cancellation, 2 | R0938, R0937, R0939 |
+| Failure and cancellation, 3 | R0941 |
+| Failure and cancellation, 4 | R0940, R0937 |
+| Failure and cancellation, 5 | R0943, R0944, R0947, R0945, R0946 |
+| Failure and cancellation, 6 | R0948 |
+| Failure and cancellation, 7 | R0942 |
+| Failure and cancellation, 8 | R0949 |
+| Timeouts and races, 1 | R0950, R0951, R0952 |
+| Timeouts and races, 2 | R0953 |
+| Timeouts and races, 3 | R0954, R0955, R0956 |
+| Channels, 1 | R0957, R0958 |
+| Channels, 2 | R0958, R0959 |
+| Channels, 3 | R0960, R0961 |
+| Channels, 4 | R0961, R0962 |
+| Channels, 5 | R0963, R0964, R0965, R0966 |
+| Channels, 6 | R0967 |
+| Parallel loops, 1 | R0968, R0969, R0970 |
+| Parallel loops, 2 | R0971, R0972 |
+| Parallel loops, 3 | R0973 |
+| Shared state, 1 | R0975, R0974 |
+| Shared state, 2 | R0976 |
+
+## testing.md
+
+| Old place | New rules |
+|---|---|
+| Test declarations, 1 | R2401, R2402 |
+| Test declarations, 2 | R2403, R2404 |
+| Test declarations, 3 | R2405, R2406 |
+| Test declarations, 4 | R2407 |
+| Test declarations, 5 | R1032 |
+| When a test fails, 1 | R2408 |
+| When a test fails, 2 | R2408 |
+| When a test fails, 3 | R2408 |
+| Assertions, 1 | R2410 |
+| Assertions, 2 | R2411, R2412 |
+| Assertions, 3 | R2413 |
+| Assertions, 4 | R2414 |
+| Assertions, 5 | R0717 |
+| Assertions, 6 | R2415 |
+| Assertions, 7 | R2416 |
+| Table tests, 1 | R2417 |
+| Table tests, 2 | R2418, R2409 |
+| Table tests, 3 | R2419 |
+| Table tests, 4 | R2420 |
+| Table tests, 5 | R2421 |
+| Property tests, 1 | R2422, R2423 |
+| Property tests, 2 | R2424 |
+| Property tests, 3 | R2425, R2426 |
+| Property tests, 4 | R2427, R2428, R2429 |
+| Property tests, 5 | R2430 |
+| Property tests, 6 | R2431 |
+| Property tests, 7 | R2432, R2433, R2421 |
+| Attributes of tests, 1 | R2434, R2436, R2435 |
+| Attributes of tests, 2 | R2438 |
+| Attributes of tests, 3 | R2439, R2437 |
+| Attributes of tests, 4 | R2440 |
+| Attributes of tests, 5 | R2449 |
+| Snapshots, 1 | R2441 |
+| Snapshots, 2 | R2442 |
+| Snapshots, 3 | R2443 |
+| Snapshots, 4 | R2444 |
+| Snapshots, 5 | R2445 |
+| Running tests, 1 | R2446 |
+| Running tests, 2 | R2447 |
+| Running tests, 3 | R2448 |
+| Running tests, 4 | R2450 |
+| Attributes of tests, the table | R2437 |
+| When a test fails, the last sentence | R2409 |
+| Assertions, the last sentence of the 5th paragraph | R0717 |
+
+## attributes.md
+
+| Old place | New rules |
+|---|---|
+| `comptime`, 1 | R1301, R1302 |
+| `comptime`, 2 | R1303, R1304 |
+| `comptime`, 3 | R1305 |
+| `comptime`, 4 | R1306 |
+| `comptime`, 5 | R1307, R1308 |
+| `comptime`, 6 | R1309 |
+| `comptime`, 7 | R1311, R1312, R1310 |
+| `comptime`, 8 | R1313 |
+| `comptime`, 9 | R1315, R1314 |
+| Reflection, 1 | R1316, R1317 |
+| Reflection, 2 | R1318, R1319, R1320 |
+| Reflection, 3 | R1321, R1322, R1323 |
+| Reflection, 4 | R1324 |
+| Reflection, 5 | R1317 |
+| Derives, 1 | R1325, R1326, R1327 |
+| Derives, 2 | R1335, R1329, R1336 |
+| Derives, 3 | R1328 |
+| Derives, 4 | R1331, R1330 |
+| Derives, 5 | R1329 |
+| Derives, 6 | R1332 |
+| Derives, 7 | R1333 |
+| Derives, 8 | R1334 |
+| Code in a `quote`, 1 | R1336 |
+| Code in a `quote`, 2 | R1337 |
+| Code in a `quote`, 3 | R1338 |
+| Code in a `quote`, 4 | R1339 |
+| Code in a `quote`, 5 | R1340 |
+| Attributes, 1 | R1341 |
+| Attributes, 2 | R1342 |
+| Attributes, 3 | R1343 |
+| Attributes, 4 | R1344 |
+| Attributes, 5 | R1345, R1346, R1347 |
+| Attributes, 6 | R1349 |
+| Attributes, 7 | R1350 |
+| Attributes, 8 | R1351 |
+| Attributes, 9 | R1352 |
+| Attributes read by derives, 1 | R1353 |
+| Attributes read by derives, 2 | R1354 |
+| Attributes read by derives, 3 | R1355 |
+| Attributes read by derives, 4 | R1356, R1357 |
+| Template literals, 1 | R1358 |
+| Template literals, 2 | R1359 |
+| Template literals, 3 | R1360, R1361 |
+| Template literals, 4 | R1362 |
+| Template literals, 5 | R1363 |
+| Attributes read by the compiler, the table | R1347, R1348, R1351 |
+| Reflection, primitive types | R1319 |
+
+## system-layer.md
+
+| Old place | New rules |
+|---|---|
+| Permission, 1 | R1901, R1906 |
+| Permission, 2 | R1902, R1903 |
+| Permission, 3 | R1904 |
+| Permission, 4 | R1905 |
+| Marks, 1 | R1907 |
+| Marks, 2 | R1908, R1910, R1911 |
+| Marks, 3 | R1909 |
+| Marks, 4 | R1918, R1908 |
+| Marks, 5 | R1912 |
+| Marks, 6 | R1913, R1917 |
+| Addresses and tasks, 1 | R1925 |
+| Addresses and tasks, 2 | R1926 |
+| Addresses and tasks, 3 | R1926, R1912 |
+| Addresses and tasks, 4 | R1927, R1928 |
+| Addresses and tasks, 5 | R1929 |
+| What system code has to leave true, 1 | R1930 |
+| What system code has to leave true, 2 | R1931 |
+| What system code has to leave true, 3 | R1932 |
+| What system code has to leave true, 4 | R1933 |
+| What system code has to leave true, 5 | R1934 |
+| What system code has to leave true, 6 | R1935 |
+| What system code has to leave true, 7 | R1936 |
+| What system code has to leave true, 8 | R1937 |
+| Memory layout, 1 | R1939, R1940, R1941 |
+| Memory layout, 2 | R1942, R1943, R1944 |
+| Memory layout, 3 | R1945, R1946 |
+| Memory layout, 4 | R1947 |
+| Memory layout, 5 | R1948 |
+| Memory layout, 6 | R1918 |
+| Memory layout, 7 | R1949 |
+| Memory layout, 8 | R1923, R1922 |
+| Memory access, 1 | R1921, R1919 |
+| Memory access, 2 | R1950, R1951 |
+| Memory access, 3 | R1952 |
+| Memory access, 4 | R1954, R1953, R1955 |
+| Memory access, 5 | R1956, R1957 |
+| Memory access, 6 | R1958, R1959 |
+| Memory access, 7 | R1960 |
+| Memory access, 8 | R1920 |
+| The image, 1 | R2601, R2602 |
+| The image, 2 | R2603 |
+| The image, 3 | R2604, R2605 |
+| The image, 4 | R2607, R2606 |
+| The image, 5 | R2608, R2607 |
+| The image, 6 | R2609 |
+| The image, 7 | R2610 |
+| What the target has, 1 | R2611 |
+| What the target has, 2 | R2612 |
+| What the target has, 3 | R2613 |
+| What the target has, 4 | R2614 |
+| What the target has, 5 | R2615, R2616 |
+| Memory, 1 | R2617 |
+| Memory, 2 | R2618, R2619 |
+| Memory, 3 | R2620 |
+| Memory, 4 | R2621, R2622 |
+| The end of a program, 1 | R2623 |
+| The end of a program, 2 | R2624 |
+| The end of a program, 3 | R2625 |
+| The end of a program, 4 | R2626 |
+| The end of a program, 5 | R2627 |
+| The end of a program, 6 | R2628 |
+| Instructions of the processor, 1 | R2634, R2633 |
+| Instructions of the processor, 2 | R2635, R2636 |
+| Instructions of the processor, 3 | R2637 |
+| Instructions of the processor, 4 | R2638 |
+| Instructions of the processor, 5 | R2639 |
+| Instructions of the processor, 6 | R2640 |
+| Interrupts, 1 | R2641, R2642 |
+| Interrupts, 2 | R2643, R2644 |
+| Interrupts, 3 | R2645 |
+| Interrupts, 4 | R2646, R2647 |
+| Interrupts, 5 | R2648 |
+| Interrupts, 6 | R2649 |
+| Interrupts, 7 | R2650 |
+| Interrupts, 8 | R2651 |
+| Functions that the program supplies, 1 | R2629, R2630 |
+| Functions that the program supplies, 2 | R2631 |
+| Functions that the program supplies, 3 | R2632 |
+| Testing system code, 1 | R1961 |
+| Testing system code, 2 | R1962 |
+| Testing system code, 3 | R1963 |
+| Testing system code, 4 | R1964 |
+| Testing system code, 5 | R1965 |
+| Testing system code, 6 | R1966 |
+| Testing system code, 7 | R1967 |
+| Where system code is allowed | R1901, R1906, R1912, R1913 |
+| What stays checked | R1914 |
+| What system code has to leave true, the last paragraph | R1938 |
+| Running it | R1916 |
+| Tools | R1915, R1961 |
+| Addresses, the table | R1917, R1918, R1919, R1920 |
+| Values as bytes | R1924, R1922 |
+| Values as bytes, the last paragraph | about the inside of the standard library: the source of `std/sys` |
+| Calling functions of the operating system and of drivers, Per platform | R1968 |
+| Processor and kernel built-ins, the table | what exists is in `std/sys`; the rest comes with R1968 |
+| Instructions of the processor, the table | R2633 |
+| Programs without an operating system, the introduction | R2601, R2606 |
+
+## interop.md
+
+| Old place | New rules |
+|---|---|
+| Declarations, 1 | R2501 |
+| Declarations, 2 | R2502 |
+| Declarations, 3 | R2503, R2504 |
+| Declarations, 4 | R2505 |
+| Declarations, 5 | R2506 |
+| Declarations, 6 | R2507 |
+| Types, 1 | R2508 |
+| Types, 2 | R2509 |
+| Types, 3 | R2510 |
+| Types, 4 | R2511 |
+| Types, 5 | R2512 |
+| Types, 6 | R2513 |
+| Libraries, 1 | R2514 |
+| Libraries, 2 | R2515 |
+| Libraries, 3 | R2516 |
+| Libraries, 4 | R2517 |
+| Libraries, 5 | R2518 |
+| Libraries, 6 | R2519 |
+| Calls, 1 | R2520 |
+| Calls, 2 | R2521, R2522 |
+| Calls, 3 | R2523 |
+| Calls, 4 | R2524 |
+| Calls, 5 | R2525 |
+| What C may do, 1 | R2526 |
+| What C may do, 2 | R2527 |
+| What C may do, 3 | R2528 |
+| What C may do, 4 | R2529 |
+| What C may do, 5 | R2530 |
+| Running and testing, 1 | R2531 |
+| Running and testing, 2 | R2532 |
+| Running and testing, 3 | R2533 |
+| Running and testing, 4 | R2534 |
 | no old place: what the compiler does with a call of a function value | R0463 |
 | no old place: what the compiler and std-docs say about a derive in general | R2222 |
+| no old place: what the compiler does with the arms of a `select` | R0977, R0978 |

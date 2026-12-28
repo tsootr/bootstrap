@@ -887,6 +887,7 @@ fn leaving() -> Int {
 fn options() -> () {
     parallel(chunk: "x") for i in 0..2 {}
     parallel(jobs: 2, 3) for i in 0..2 {}
+    parallel(chunk: 1, workers: 2, chunk: 2) for i in 0..2 {}
     parallel for i in 0..2 { spawn 1; }
 }
 "#;
@@ -980,6 +981,7 @@ fn selects(tx: Sender<Int>, rx: Receiver<Int>, xs: List<Int>) -> () with Clock {
     select { some(x) = rx.recv() => {}, default => {} }
     val y = select { _ = rx.recv() => 1, default => "text" };
     select {}
+    select { default => {}, _ = rx.recv() => {}, default => {} }
 }
 fn ignored(f: fn() -> Int fails Bad) -> () {
     val n = f() catch {};
@@ -1388,6 +1390,10 @@ enum E9 { A = -9223372036854775808, B = 9223372036854775807 }
 enum E10 { A = -9223372036854775809 }
 @secret
 struct E7 { a: Int }
+@extern_callback(c)
+fn on_event() -> () {}
+@derive(Debug, Copy, Debug)
+struct E11 {}
 "#;
     assert_snapshot!("attributes_of_the_compiler", check(source));
 }

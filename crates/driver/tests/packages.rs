@@ -547,6 +547,40 @@ fn marks_of_system_code() {
     assert_snapshot!("packages_marks", text);
 }
 
+/// A `@system` block switches no check off: owners, types, bounds and overflow
+/// are checked in it as everywhere.
+#[test]
+fn checks_in_system_code() {
+    let program = |body: &str| {
+        format!(
+            "== tsootr.toml\n[package]\nname = \"app\"\nVERSION\n[system]\ncode = true\n\
+             == src/main.tsr\nfn eat(own v: List<Int>) -> Int => v.len();\n\
+             fn main() -> () with Stdio {{\n    val xs = [1, 2];\n    mut n = 9223372036854775807;\n    \
+             // Safety: nothing here is dangerous.\n    @system {{ {body} }}\n}}\n"
+        )
+    };
+    for (name, body, message) in [
+        ("owner", "println(eat(xs)); println(xs);", "error[E0302]"),
+        (
+            "borrow",
+            "mut ys = xs; for y in ys { ys.push(y); }",
+            "error[E0310]",
+        ),
+        ("type", "val s: Str = n;", "error[E0201]"),
+        (
+            "bounds",
+            "println(xs[n - 9223372036854775800]);",
+            "out of bounds",
+        ),
+        ("overflow", "n += xs[0]; println(n);", "overflow"),
+    ] {
+        let dir = write(&format!("system-{name}"), &program(body));
+        let (fine, text) = tsootr(&dir, &["run"]);
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert!(!fine && text.contains(message), "{name}: {text}");
+    }
+}
+
 /// Types whose authors promise that another task can use their addresses.
 const SEND: &str = r#"
 == tsootr.toml

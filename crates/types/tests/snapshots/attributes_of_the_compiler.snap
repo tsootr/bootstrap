@@ -150,3 +150,15 @@ error[E0003]: `@secret` isn't built yet
 65 | @secret
    |  ^^^^^^
 
+error[E0003]: `@extern_callback` isn't built yet
+  --> src/main.tsr:67:2
+   |
+67 | @extern_callback(c)
+   |  ^^^^^^^^^^^^^^^
+
+error[E1301]: the derive `Debug` is listed twice on struct `E11`
+  --> src/main.tsr:69:22
+   |
+69 | @derive(Debug, Copy, Debug)
+   |                      ^^^^^
+

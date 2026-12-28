@@ -130,7 +130,14 @@ fn is_int(a: Node) -> bool {
 }
 
 /// Attributes that the reference describes and the compiler can't do yet.
-const NOT_BUILT: &[&str] = &["kernel", "multiversion", "secret", "tile_kernel", "tune"];
+const NOT_BUILT: &[&str] = &[
+    "extern_callback",
+    "kernel",
+    "multiversion",
+    "secret",
+    "tile_kernel",
+    "tune",
+];
 
 /// The names of [`compiler_attr`], for suggestions.
 const COMPILER_ATTRS: &[&str] = &[
@@ -399,6 +406,13 @@ fn check_decl(
     let what = crate::builtins::item_name(node)
         .map(|t| format!("{} `{}`", target.name(), t.text()))
         .unwrap_or_else(|| target.name().to_string());
+    let derives = crate::traits::derive_names(file, node);
+    for (i, (name, span)) in derives.iter().enumerate() {
+        if derives[..i].iter().any(|(other, _)| other == name) {
+            let msg = format!("the derive `{name}` is listed twice on {what}");
+            out.push(Diagnostic::error(codes::E1301, *span, msg));
+        }
+    }
     for (i, a) in attrs.iter().enumerate() {
         if attrs[..i].iter().any(|b| b.name == a.name) {
             out.push(Diagnostic::error(
