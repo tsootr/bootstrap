@@ -134,7 +134,7 @@ Lines are right, but a function that became part of another has no frame of its 
 
 1. [x] functions without calls that can't panic, and addresses that are known. (S) `inline.rs` copies them, with at most 40 instructions, 24 blocks and 256 bytes of memory for now. `join.rs` joins the blocks and finds the addresses. Afterwards, functions that nothing calls any more are left out.
 2. [x] functions with calls, cleanup blocks and backtraces. (M) What only a panic reaches has a limit of its own, 80 instructions.
-3. [ ] the limits, and the measurements. After them: whether registers across calls and better instructions are worth a step. (S)
+3. [x] the limits, and the measurements. (S) After them: whether registers across calls and better instructions are worth a step.
 
 After part 1, best of five, in seconds:
 
@@ -161,6 +161,43 @@ After part 2, best of four, in seconds:
 | `tsidy` | 0.68 | 0.44 | 0.34 |
 
 The files of `lexer`, `logstat` and `tsidy` are 23 to 27 % larger than after part 1.
+
+### The limits
+
+| Limit | Value | What the measurement says |
+|---|---|---|
+| Instructions of a function, without what only a panic reaches | 40 | with 20 and 30, `tsidy` is 15 to 20 % slower. With 80, the programs are 10 to 25 % larger and not faster |
+| Instructions that only a panic reaches | 80 | values from 20 to 80 give the same programs |
+| Instructions of a function that only one call leads to | 100 | the programs are 1 to 2 % smaller. Higher limits hardly change them |
+
+After part 3, best of five, in seconds:
+
+| Program | debug | O2, part 2 | O2, part 3 |
+|---|---|---|---|
+| `lexer` | 1.73 | 0.56 | 0.48 |
+| `sums` | 0.74 | 0.69 | 0.95 |
+| `waves` | 0.61 | 0.56 | 0.53 |
+| `logstat`, 40,000 lines | 1.15 | 0.41 | 0.40 |
+| `chip8` | 0.13 | 0.09 | 0.08 |
+| `tsidy` | 0.91 | 0.40 | 0.38 |
+
+The loop of `sums` has the same instructions in both columns. It is a part of `main` now, at another address, and that alone costs up to a third. So a difference in one such program says nothing about a change of the optimiser.
+
+`tsidy` has 1.29 MB, against 1.30 MB of a debug build and 1.15 MB after O1. A program of 105,000 lines takes 2.6 s to build, against 2.4 s for a debug build.
+
+### What is left
+
+The kinds of instructions in the machine code of `lexer`, `logstat` and `tsidy`, counted in the file and not by how often they run:
+
+| Kind | Share |
+|---|---|
+| Writes to the frame, and reads from it | 30 to 34 % |
+| Moves between registers | 8 to 9 % |
+| A comparison that becomes a `Bool` first, and is tested again for the branch | 7 to 9 % |
+| Calls | 5 to 6 % |
+| A constant that gets a register of its own | 2 % |
+
+Many of the writes to the frame are for the arguments of a call: a value is written to the frame, and read from there into the register of the argument.
 
 Each part adds what it learned to the [notes for the compiler in Tsootr](../self-hosting-notes.md).
 

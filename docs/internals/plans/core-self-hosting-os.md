@@ -174,7 +174,7 @@ The reference of the core becomes version 0.0.1 for the edition 2026 ([rules and
 Compiled programs keep every variable in memory today, and call every small function. A compiler written in Tsootr would be slow. `tsootr build --release` turns the optimiser on, and debug builds stay as fast as they are. Each step is measured, and the random programs compare its result with the interpreter. The [design](optimiser.md) has the rules and the parts of O1.
 
 - [x] **O1** Variables in registers. (L)
-- [ ] **O2** Small functions become part of their callers. (M)
+- [x] **O2** Small functions become part of their callers. (M)
 - [ ] Review of the data structures, of compiled programs and of the compiler: measured first, then proposed in `research/data-structures.md`, and nothing is changed before that page was read. What is decided goes into the [notes](../self-hosting-notes.md), so that H1 starts with it. (M)
 - [ ] **O3** Checks of bounds and overflow that can't fail are removed, first those that the [reference](https://github.com/tsootr/reference/blob/main/expressions.md#indexing-and-bounds-checks) lists. (M)
 - [ ] **O4** Copies, and changes of reference counts, that cancel out are removed. (M)

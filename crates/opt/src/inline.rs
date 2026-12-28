@@ -14,8 +14,8 @@
 use base::hash::FastMap;
 use base::idx::{Idx, IndexVec};
 use lir::{
-    Addr, Block, BlockId, Callee, Data, DataId, Func, FuncId, Inst, Origin, Program, SlotId, Term,
-    Val,
+    Addr, Block, BlockId, Callee, Data, DataId, Func, FuncId, Inst, Origin, Program, SlotId,
+    Symbol, Term, Val,
 };
 
 /// The most instructions, blocks and bytes of memory of a function that is
@@ -23,6 +23,10 @@ use lir::{
 const INSTS: usize = 40;
 const RARE: usize = 80;
 const BLOCKS: usize = 24;
+/// The same for a function that only one call leads to. Its own code isn't
+/// needed afterwards.
+const INSTS_ONCE: usize = 100;
+const BLOCKS_ONCE: usize = 60;
 const MEMORY: u32 = 256;
 /// A function with more instructions than this gets no more copies.
 const LARGE: usize = 5000;
@@ -123,11 +127,41 @@ pub(crate) fn order(p: &Program) -> Vec<FuncId> {
     out
 }
 
+/// Which functions only one call leads to, and nothing else.
+pub(crate) fn once(p: &Program) -> Vec<bool> {
+    let mut uses = vec![0u32; p.funcs.len()];
+    let mut more = |s: Symbol, n| {
+        if let Symbol::Func(f) | Symbol::Interrupt(f, _) = s {
+            uses[f.index()] += n;
+        }
+    };
+    let roots = [p.entry, p.at_limit, p.go_on, p.broken_contract];
+    roots
+        .iter()
+        .flatten()
+        .for_each(|f| more(Symbol::Func(*f), 2));
+    let blocks = p.funcs.iter().flat_map(|f| f.blocks.iter());
+    for i in blocks.flat_map(|b| &b.insts) {
+        match i {
+            Inst::Symbol(_, s) => more(*s, 2),
+            Inst::Call(c) => {
+                if let Callee::Func(f) = c.callee {
+                    more(Symbol::Func(f), 1);
+                }
+            }
+            _ => {}
+        }
+    }
+    let refs = p.data.iter().flat_map(|d| &d.refs);
+    refs.for_each(|r| more(r.1, 2));
+    uses.into_iter().map(|n| n == 1).collect()
+}
+
 /// Whether a function can be copied, after it was optimised itself.
 ///
 /// In a kernel, an access through an address can cause a page fault, whose
 /// report names the calls that lead there. So such a function stays a call.
-pub(crate) fn small(f: &Func, known: Known, lines: &Lines<'_>) -> Option<Small> {
+pub(crate) fn small(f: &Func, once: bool, known: Known, lines: &Lines<'_>) -> Option<Small> {
     let insts = || f.blocks.iter().flat_map(|b| &b.insts);
     let count = |rare: bool| {
         let blocks = f.blocks.iter().filter(move |b| b.rare == rare);
@@ -160,7 +194,11 @@ pub(crate) fn small(f: &Func, known: Known, lines: &Lines<'_>) -> Option<Small> 
         .blocks
         .iter()
         .any(|b| matches!(b.term, Some(Term::Land(..))));
-    let fits = count(false) <= INSTS && count(true) <= RARE && used.count() <= BLOCKS;
+    let (insts_most, blocks_most) = match once {
+        true => (INSTS_ONCE, BLOCKS_ONCE),
+        false => (INSTS, BLOCKS),
+    };
+    let fits = count(false) <= insts_most && count(true) <= RARE && used.count() <= blocks_most;
     (fits && memory <= MEMORY && !lands && !insts().any(stays)).then(|| Small {
         has_loop: has_loop(f),
         cleans: insts().any(|i| matches!(i, Inst::Call(c) if c.unwind.is_some())),

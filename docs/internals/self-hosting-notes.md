@@ -62,5 +62,6 @@
 1. Measure several programs of different kinds. After part 2 of O1 only the lexer was measured, and nobody noticed that loops without calls had become three times as slow.
 2. Compare with a debug build **and** with the step before, built from its commit.
 3. Run the versions in turns, at least four times, and take the best. Nothing else runs meanwhile.
-4. The same instructions at another address took 15 % longer. A smaller difference in one program says nothing.
+4. The same instructions at another address took up to 35 % longer. A smaller difference in one program says nothing.
 5. Read the machine code of a loop before explaining a number.
+6. A test with a limit of time fails when the computer has too much to do. `cancelled_calls` of `link` did so while three suites ran at once. Compare with the version before, in turns, under the same load.

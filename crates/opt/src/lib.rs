@@ -24,6 +24,7 @@ use lir::{Block, Func, Inst, Program};
 pub fn optimise(p: &mut Program) {
     let mut small = vec![None; p.funcs.len()];
     let (order, known) = (inline::order(p), inline::Known::of(p));
+    let once = inline::once(p);
     let mut lines = inline::Lines {
         data: &mut p.data,
         known: Default::default(),
@@ -32,7 +33,7 @@ pub fn optimise(p: &mut Program) {
         let mut f = std::mem::take(&mut p.funcs[id]);
         inline::calls(&mut f, &p.funcs, &small, known, &mut lines);
         function(&mut f);
-        small[id.index()] = inline::small(&f, known, &lines);
+        small[id.index()] = inline::small(&f, once[id.index()], known, &lines);
         p.funcs[id] = f;
     }
     lir::leave_out(p);

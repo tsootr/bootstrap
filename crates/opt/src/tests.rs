@@ -790,3 +790,44 @@ fn frames_that_stay() {
         first(p, 2).unwind = None;
     }));
 }
+
+/// A function with 60 instructions is copied if only one call leads to it, and
+/// no address. Then nothing is left of it.
+#[test]
+fn a_function_with_one_call() {
+    let to = FuncId::from_usize(1);
+    let copied = |calls: usize, size: usize, change: &dyn Fn(&mut Program)| {
+        let insts = vec![call_of(to, None, vec![]); calls];
+        let mut p = function(1, &[], 0, vec![(insts, Term::Return(Some(v(0))))]);
+        let much = vec![(vec![Inst::Fence; size], Term::Return(None))];
+        let mut other = function(1, &[], 0, much);
+        let f = &mut other.funcs[FuncId::from_usize(0)];
+        (f.params, f.result) = (vec![], None);
+        another(&mut p, "called", other);
+        change(&mut p);
+        optimise(&mut p);
+        let left = calls_in(&p, 0).len();
+        assert!(left == 0 || left == calls);
+        left == 0
+    };
+    assert!(copied(2, 40, &|_| {}));
+    assert!(!copied(2, 60, &|_| {}));
+    assert!(copied(1, 60, &|_| {}));
+    assert!(!copied(1, 101, &|_| {}));
+    // Something else can call it too.
+    assert!(!copied(1, 60, &|p| p.at_limit = Some(to)));
+    assert!(!copied(1, 60, &|p| {
+        let refs = vec![(0, lir::Symbol::Func(to))];
+        p.data.push(lir::Data {
+            bytes: vec![0; 8],
+            refs,
+        });
+    }));
+    assert!(!copied(1, 60, &|p| {
+        let f = &mut p.funcs[FuncId::from_usize(0)];
+        let at = f.vals.push(Kind::I64);
+        f.blocks[b(0)]
+            .insts
+            .push(Inst::Symbol(at, lir::Symbol::Func(to)));
+    }));
+}
