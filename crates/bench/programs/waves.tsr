@@ -1,0 +1,19 @@
+fn waves(most: Int) -> Float {
+    mut x = 0.5;
+    mut y = 0.25;
+    mut n = 0;
+    while n < most {
+        val z = x * x - y * y + 0.1;
+        y = 2.0 * x * y + 0.2;
+        x = z;
+        if x * x + y * y > 4.0 {
+            x = 0.5;
+            y = 0.25;
+        }
+        n += 1;
+    }
+    x + y
+}
+fn main() -> () {
+    println("{waves(100000000)}");
+}

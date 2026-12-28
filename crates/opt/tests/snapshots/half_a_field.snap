@@ -1,0 +1,11 @@
+fn f(v0: i64) -> i64 {
+    s0: 16 align 8
+    s1: 16 align 8
+b0:
+    store [s0], v0
+    store [s1], v0
+    copy [s1 + 4], [s0], 4
+    v1: i64 = load [s1]
+    return v1
+}
+

@@ -155,3 +155,51 @@ fn moves_in_a_row() {
         }
     }
 }
+
+/// `v1` is made in a block where its register never has to hold it, because
+/// calls follow. The block still writes to the register, so `v0`, which is
+/// used after that, can't have the same one.
+#[test]
+fn the_block_that_makes_a_value() {
+    let again = |to: usize, n: usize| vec![add(to, n, n)];
+    let blocks = vec![
+        (vec![], vec![], Term::Goto(b(1), vec![])),
+        (vec![], again(2, 0), Term::Branch(v(2), b(1), b(2))),
+        (
+            vec![],
+            vec![add(1, 0, 0), add(3, 0, 0), call(None)],
+            Term::Goto(b(3), vec![]),
+        ),
+        (vec![], vec![call(None)], Term::Goto(b(4), vec![])),
+        (vec![], again(4, 1), Term::Branch(v(4), b(4), b(5))),
+        (vec![], vec![], Term::Return(None)),
+    ];
+    let p = plan_of(&function(5, blocks), &[]);
+    assert!(p.fixed[0].is_some() && p.fixed[1].is_some());
+    assert_ne!(p.fixed[0], p.fixed[1]);
+}
+
+/// The fourth argument of a system call goes to `r10`, which belongs to the
+/// value that is the fifth one. So the fifth one is read before.
+#[test]
+fn arguments_of_a_system_call() {
+    let mut p = lir::Program::default();
+    let args = vec![v(1), v(1), v(1), v(1), v(0)];
+    let blocks = vec![
+        (vec![], vec![], Term::Goto(b(1), vec![])),
+        (vec![], vec![add(2, 0, 0)], Term::Branch(v(2), b(1), b(2))),
+        (
+            vec![],
+            vec![Inst::Const(v(1), 7), Inst::Syscall(v(3), 9, args)],
+            Term::Return(None),
+        ),
+    ];
+    let f = function(4, blocks);
+    assert_eq!(plan_of(&f, &[]).fixed[0], Some(LONG_INTS.start));
+    p.funcs.push(f);
+    let text = crate::compile(&p, true).text;
+    let find = |code: &[u8]| text.windows(code.len()).position(|w| w == code);
+    // mov r8, r10; and mov r10, [rbp - …].
+    let (read, written) = (find(&[0x4d, 0x89, 0xd0]), find(&[0x4c, 0x8b, 0x55]));
+    assert!(read.is_some() && read < written, "{read:?} {written:?}");
+}

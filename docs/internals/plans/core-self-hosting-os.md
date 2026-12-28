@@ -173,8 +173,9 @@ The reference of the core becomes version 0.0.1 for the edition 2026 ([rules and
 
 Compiled programs keep every variable in memory today, and call every small function. A compiler written in Tsootr would be slow. `tsootr build --release` turns the optimiser on, and debug builds stay as fast as they are. Each step is measured, and the random programs compare its result with the interpreter. The [design](optimiser.md) has the rules and the parts of O1.
 
-- [ ] **O1** Variables in registers. (L)
+- [x] **O1** Variables in registers. (L)
 - [ ] **O2** Small functions become part of their callers. (M)
+- [ ] Review of the data structures, of compiled programs and of the compiler: measured first, then proposed in `research/data-structures.md`, and nothing is changed before that page was read. What is decided goes into the [notes](../self-hosting-notes.md), so that H1 starts with it. (M)
 - [ ] **O3** Checks of bounds and overflow that can't fail are removed, first those that the [reference](https://github.com/tsootr/reference/blob/main/expressions.md#indexing-and-bounds-checks) lists. (M)
 - [ ] **O4** Copies, and changes of reference counts, that cancel out are removed. (M)
 - [ ] **O5** Code without an effect is removed. (S)
@@ -195,7 +196,7 @@ The compiler has about 75,000 lines of Rust, without the test tools for the docu
 | files that can be executed | permissions in [std/fs](https://github.com/tsootr/std-docs/blob/main/fs.md), which don't exist yet |
 | deep recursion | a larger stack for one task, or loops |
 
-Each part is compared with the one in Rust on the whole documentation and all examples, through what `tsootr parse --tree` and `tsootr dump` print.
+Each part starts by reading its section of the [notes for the compiler in Tsootr](../self-hosting-notes.md), which has what was easy to get wrong in this one. Each part is compared with the one in Rust on the whole documentation and all examples, through what `tsootr parse --tree` and `tsootr dump` print.
 
 The compiler won't be able to do everything for a long time. The shared repositories say what is right, and contain no mark for a compiler. What the compiler in Tsootr can't do yet is in its own file `not-yet.txt`:
 

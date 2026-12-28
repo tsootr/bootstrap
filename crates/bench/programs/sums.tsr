@@ -1,0 +1,23 @@
+/// A loop without calls or divisions.
+fn sums(most: Int) -> Int {
+    mut a = 0;
+    mut b = 1;
+    mut n = 0;
+    while n < most {
+        if a > b {
+            a -= 3;
+        } else {
+            a += 2;
+            b += 1;
+        }
+        if b > 1000 {
+            b = 0;
+            a = 0;
+        }
+        n += 1;
+    }
+    a * 10000 + b
+}
+fn main() -> () {
+    println("{sums(300000000)}");
+}

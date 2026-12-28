@@ -7,4 +7,5 @@ How the Tsootr compiler is built, and what is built next. These pages are for wo
 | [plans/](plans/core-self-hosting-os.md) | the order of the work: a stable core, then a compiler and an operating system in Tsootr |
 | [specs/](specs/README.md) | the design of the compiler and its tools |
 | [compiler-mistakes.md](compiler-mistakes.md) | mistakes of the compiler, and which check should have found each of them earlier |
+| [self-hosting-notes.md](self-hosting-notes.md) | what is easy to get wrong in a compiler for Tsootr, for the one that is written in Tsootr |
 | research/ | the reasons behind the [design of the language](research/design-and-research.md), and [formal verification](research/formal-verification-research.md) |

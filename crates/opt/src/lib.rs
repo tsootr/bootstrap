@@ -4,9 +4,11 @@
 //! writes the same, and panics at the same places with the same backtrace.
 //!
 //! - `dead`: removes what nothing uses.
+//! - `parts`: splits structs in memory into their fields.
 //! - `slots`: turns variables in memory into values.
 
 mod dead;
+mod parts;
 mod slots;
 #[cfg(test)]
 mod tests;
@@ -24,6 +26,7 @@ fn function(f: &mut Func) {
     dead::blocks(f);
     // An address that nothing uses would keep its slot in memory.
     dead::values(f);
+    parts::split(f);
     slots::to_values(f);
     dead::values(f);
 }
@@ -53,4 +56,24 @@ fn retain(b: &mut Block, mut keep: impl FnMut(usize, &Inst) -> bool) {
     });
     place(usize::MAX, kept);
     b.places = moved;
+}
+
+/// Puts what `change` adds to the list in the place of each instruction of a
+/// block. It comes from the same place in the source.
+fn replace(b: &mut Block, mut change: impl FnMut(Inst, &mut Vec<Inst>)) {
+    let old = std::mem::take(&mut b.insts);
+    let mut starts = Vec::with_capacity(old.len() + 1);
+    for i in old {
+        starts.push(b.insts.len() as u32);
+        change(i, &mut b.insts);
+    }
+    starts.push(b.insts.len() as u32);
+    for p in &mut b.places {
+        p.0 = starts[p.0 as usize];
+    }
+    // Of several places for one instruction, only the last one counts.
+    let mut next = b.places.iter().skip(1).map(|p| p.0).collect::<Vec<_>>();
+    next.push(u32::MAX);
+    let mut next = next.into_iter();
+    b.places.retain(|p| next.next() != Some(p.0));
 }

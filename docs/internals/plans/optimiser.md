@@ -80,11 +80,60 @@ The first design was a *linear scan* that gives each value one place for its who
 
 ### 4. Structs in parts
 
-A slot whose address isn't used, but which is copied, is split into its fields, and a copy becomes one copy for each field. The fields are then simple slots, and part 2 runs again. This is for values of at most 64 bytes, and only where every access names whole fields.
+A slot of at most 64 bytes whose address nobody uses is split into its fields, before part 2 (`crates/opt/src/parts.rs`). The fields are then simple slots.
+
+- The parts of a slot are what the program reads and writes there. A copy between two slots gives both the same parts. What a copy names, but no read or write, is split into the largest pieces that fit.
+- A copy becomes one read and one write for each part. It leaves out the parts that nothing writes, such as the space between two fields, and those that nothing reads afterwards.
+- A slot stays in memory when an access or a copy names only a piece of a part, or two accesses read the same bytes as different kinds.
 
 ### What a debugger shows
 
 A variable that is only in a register is shown as `<optimized out>`. Lines, backtraces and variables in memory work as in a debug build. Showing variables in registers is possible later: DWARF can describe it, and nothing here prevents it.
+
+## O2: small functions become part of their callers
+
+> **Status.** Approved on 28 December 2026. The [order of O2](#the-order-of-o2) says what is built.
+
+One `text[at]` of the lexer costs six calls: `index`, `len`, `text_of`, `check_index`, `text_of` again and `byte_at`. That makes about 17 calls for each byte of text.
+
+A new pass, `crates/opt/src/inline.rs`, runs before those of O1. It goes from the innermost functions outwards: `text_of` is already a part of `len` when `len` becomes a part of `index`.
+
+### Which calls
+
+A direct call of a function that is small, not counting the blocks that only a panic reaches, or that is called at one place only. The limits are chosen by measuring. These calls stay:
+
+- those of a function that can call itself, also through others;
+- `guarded` calls, and the call of `isolate`;
+- those of a function that asks for its own frame or goes on in another one, such as `start_panic`;
+- those of a function that reports a broken contract: the report counts the frames to find out who is to blame;
+- those of a function that looks at the limit of the stack, from one that doesn't. The runtime has only the room below the limit.
+
+### How
+
+1. The values, the slots and the blocks of the function are copied. A parameter becomes the argument, and `return` a jump to the rest of the block, which gets the result as a parameter.
+2. An address that is known to be a slot of the same function is replaced by the slot. `text_of` writes its result through an address, so without this the result would stay in memory.
+3. A call in the copy gets the cleanup block of the call that was replaced, unless it has one of its own.
+4. A cleanup block ends with a call of the runtime, which looks for the next frame. In the copy it jumps to the cleanup block of the call that was replaced instead, if there is one: the runtime would step over it.
+
+### Backtraces
+
+They stay the same, line by line.
+
+- A call in the standard library has no line. In the copy it gets that of the call that was replaced.
+- A call that has a line needs both. The entry in the table of calls then names a text that is followed by the next one, and the runtime writes one line for each. The limit of 100 lines counts them as before.
+- A function whose calls have a hidden line, which only reports about contracts use, isn't copied.
+
+### What a debugger shows
+
+Lines are right, but a function that became part of another has no frame of its own, and its variables aren't shown.
+
+### The order of O2
+
+1. [ ] functions without calls that can't panic, and addresses that are known. (S)
+2. [ ] functions with calls, cleanup blocks and backtraces. (M)
+3. [ ] the limits, and the measurements. After them: whether registers across calls and better instructions are worth a step. (S)
+
+Each part adds what it learned to the [notes for the compiler in Tsootr](../self-hosting-notes.md).
 
 ## O2 to O5, in short
 
@@ -100,24 +149,33 @@ A variable that is only in a register is shown as `<optimized out>`. Lines, back
 These programs are measured after each part, against the debug build and, where one exists, the same program in Rust with checks of overflow:
 
 - the lexer above, and `logstat` with a log of a million lines. These two decide the exit criterion of the stage;
-- `gzip` and a recorded game of `tsidy`, as programs that compute;
+- `chip8`, `tsidy`, and two loops without calls, as programs that compute;
 - the table of B8, measured again after O3;
 - the time that `tsootr build --release` takes for 100,000 lines, and the size of the program.
 
 A part that makes a program slower is corrected or left out. The results are written here.
 
-After part 3, on 28 December 2026, the best of five runs in seconds. "Part 2" is a release build of the commit before:
+On 28 December 2026, the best of four runs in seconds, with the versions in turns. "Part 2" is a release build of the commit after that part, and so on:
 
-| Program | Debug | Part 2 | Part 3 |
-|---|---|---|---|
-| the lexer | 1.58 | 1.71 | 1.19 |
-| a loop that adds and compares | 0.82 | 2.61 | 0.75 |
-| a loop with floats | 0.66 | 0.95 | 0.53 |
-| a loop with many divisions, and one with floats | 2.87 | 3.03 | 2.49 |
+| Program | Debug | Part 2 | Part 3 | Part 4 |
+|---|---|---|---|---|
+| the lexer | 1.56 | 1.51 | 1.16 | 1.05 |
+| `sums`, a loop that adds and compares | 0.81 | 2.56 | 0.75 | 0.91 |
+| `waves`, a loop with floats | 0.65 | 0.93 | 0.53 | 0.53 |
+| `logstat`, 40,000 lines | 1.00 | 0.93 | 0.78 | 0.77 |
+| `chip8`, a recorded game | 0.14 | 0.12 | 0.10 | 0.09 |
+| `tsidy`, the start of Tobu Tobu Girl | 0.74 | 0.70 | 0.59 | 0.56 |
+| size of `tsidy` in KB | 1305 | 1277 | 1230 | 1151 |
+
+- The lexer takes 0.05 s in Rust, so it is still about 20 times as slow. O2 has to bring most of the rest.
+- `logstat` read a log of a million lines in 20 s instead of 36 s, in one run each.
+- `sums` has the same instructions after part 3 and part 4, but at another address. That alone makes it 15 % slower. Smaller differences than this say nothing about one program.
+- `gzip` isn't in the table, because a C library does its work.
+- A build of 105,000 generated lines takes 2.3 s for debug and 2.4 s for release.
+
+The first three programs are in `crates/bench/programs`.
 
 **Part 2 alone was slower than a debug build.** The parameters of a block went through memory twice at every jump. This was missed at first, because only the lexer was measured, and only a few times. From now on, each part is measured with several programs and against the part before.
-
-A release build of 105,000 generated lines takes 2.48 s, instead of 2.41 s after part 2. A debug build takes 2.31 s.
 
 The loops read and write no memory any more. The rest of their time goes to the checks (O3), and to the choice of instructions: a comparison writes 0 or 1 to a register and the branch reads it, and each constant takes a register. No step of the stage covers this second part yet.
 
@@ -126,7 +184,7 @@ The loops read and write no memory any more. The rest of their time goes to the 
 1. [x] the flag, `target/release`, no contracts, the warning for `todo()`, and the tests three ways. (S) Built, with an optimiser that changes nothing. A mistake that was put into it on purpose was found by the blocks of the documentation and by the programs of `link`.
 2. [x] slots become values. (M) Built, in `crates/opt/src/slots.rs`, with a pass that removes unused values (`dead.rs`). The lexer reads and writes its slots at 42 % fewer places. It isn't faster before part 3, because a value that is used in several blocks still lives in the frame ([measurements](#how-it-is-measured)).
 3. [x] registers for a whole function. (M) Built, in `crates/cg-fast/src/regs.rs`. Four mistakes that were put into it on purpose, one for each way a register can lose its value (a call, a panic, giving way, an interrupt), were found by the programs of `link` and by the kernel in QEMU.
-4. [ ] structs in parts, and the measurements. (M)
+4. [x] structs in parts, and the measurements. (M) Built, in `crates/opt/src/parts.rs`. Four mistakes that were put into it on purpose were found, one of them only by a test that was added for it.
 
 Each part ends with the full suite, a report, and a commit after a yes.
 

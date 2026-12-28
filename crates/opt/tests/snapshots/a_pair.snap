@@ -1,0 +1,26 @@
+fn f(v0: i64) -> i64 {
+    s0: 0 align 1
+    s1: 0 align 1
+    s2: 0 align 1
+    s3: 0 align 1
+    s4: 0 align 1
+    s5: 0 align 1
+    s6: 0 align 1
+    s7: 0 align 1
+    s8: 0 align 1
+    s9: 0 align 1
+    s10: 0 align 1
+    s11: 0 align 1
+    s12: 0 align 1
+    s13: 0 align 1
+    s14: 0 align 1
+b0:
+    v1: i8 = const 1
+    v8: i64 = load [v0 + 24]
+    store [v0 + 32], v0
+    store [v0 + 40], v1
+    v5: i64 = extend.u v1
+    call v0(v0, v8, v5)
+    return v0
+}
+

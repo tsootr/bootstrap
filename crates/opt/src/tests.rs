@@ -219,3 +219,131 @@ fn places() {
     let places: Vec<(u32, u32)> = b.places.iter().map(|p| (p.0, p.1.span.lo)).collect();
     assert_eq!(places, [(0, 20), (1, 40), (2, 50)]);
 }
+
+/// A pair is made, copied to another slot, and read there. The space behind
+/// its small field isn't copied.
+#[test]
+fn a_pair() {
+    let field = |s: usize, n: i32| Addr::Slot(SlotId::from_usize(s), n);
+    let mut p = function(
+        6,
+        &[1, 3],
+        3,
+        vec![(
+            vec![
+                Inst::Const(v(1), 1),
+                Inst::Store(field(0, 0), v(0)),
+                Inst::Store(field(0, 8), v(1)),
+                Inst::Copy(field(1, 0), field(0, 0), 16),
+                Inst::Load(v(2), field(1, 0)),
+                Inst::Load(v(3), field(1, 8)),
+                // From other memory, and back: only what is needed.
+                Inst::Copy(field(2, 0), Addr::Val(v(0), 16), 16),
+                Inst::Load(v(4), field(2, 8)),
+                Inst::Copy(Addr::Val(v(0), 32), field(1, 0), 16),
+                Inst::Conv(lir::Conv::ExtendU, v(5), v(3)),
+                call(vec![v(2), v(4), v(5)], None),
+            ],
+            Term::Return(Some(v(2))),
+        )],
+    );
+    for s in p.funcs[FuncId::from_usize(0)].slots.iter_mut() {
+        s.size = 16;
+    }
+    base::assert_snapshot!("a_pair", after(p));
+}
+
+/// A slot whose address is used, one with a read of half a field, and what is
+/// copied from it stay in memory.
+#[test]
+fn not_split() {
+    let field = |s: usize, n: i32| Addr::Slot(SlotId::from_usize(s), n);
+    let mut p = function(
+        5,
+        &[3],
+        3,
+        vec![(
+            vec![
+                Inst::Store(field(0, 0), v(0)),
+                Inst::Store(field(0, 8), v(0)),
+                Inst::Copy(field(1, 0), field(0, 0), 16),
+                Inst::AddrOf(v(1), field(1, 0)),
+                call(vec![v(1)], None),
+                Inst::Store(field(2, 0), v(0)),
+                Inst::Store(field(2, 8), v(0)),
+                Inst::Load(v(3), field(2, 9)),
+                Inst::Conv(lir::Conv::ExtendU, v(4), v(3)),
+            ],
+            Term::Return(Some(v(4))),
+        )],
+    );
+    for s in p.funcs[FuncId::from_usize(0)].slots.iter_mut() {
+        s.size = 16;
+    }
+    base::assert_snapshot!("not_split", after(p));
+}
+
+/// A copy of half a field: both slots stay in memory.
+#[test]
+fn half_a_field() {
+    let field = |s: usize, n: i32| Addr::Slot(SlotId::from_usize(s), n);
+    let mut p = function(
+        3,
+        &[],
+        2,
+        vec![(
+            vec![
+                Inst::Store(field(0, 0), v(0)),
+                Inst::Store(field(1, 0), v(0)),
+                Inst::Copy(field(1, 4), field(0, 0), 4),
+                Inst::Load(v(1), field(1, 0)),
+            ],
+            Term::Return(Some(v(1))),
+        )],
+    );
+    for s in p.funcs[FuncId::from_usize(0)].slots.iter_mut() {
+        s.size = 16;
+    }
+    base::assert_snapshot!("half_a_field", after(p));
+}
+
+/// What takes the place of a copy comes from the same place in the source, and
+/// the instructions after it keep theirs.
+#[test]
+fn places_of_copies() {
+    let field = |s: usize, n: i32| Addr::Slot(SlotId::from_usize(s), n);
+    let mut p = function(
+        3,
+        &[],
+        1,
+        vec![(
+            vec![
+                Inst::Copy(field(0, 0), Addr::Val(v(0), 0), 16),
+                Inst::Load(v(1), field(0, 0)),
+                Inst::Load(v(2), field(0, 8)),
+                call(vec![v(1), v(2)], None),
+                Inst::Fence,
+            ],
+            Term::Return(Some(v(1))),
+        )],
+    );
+    let at = |n: u32| Origin {
+        span: Span::new(FileId::from_usize(0), n, n),
+        vars: Default::default(),
+    };
+    let f = &mut p.funcs[FuncId::from_usize(0)];
+    f.slots[SlotId::from_usize(0)].size = 16;
+    f.blocks[b(0)].places = vec![
+        (0, at(10)),
+        (1, at(20)),
+        (3, at(30)),
+        (4, at(40)),
+        (5, at(50)),
+    ];
+    optimise(&mut p);
+    let b = &p.funcs[FuncId::from_usize(0)].blocks[b(0)];
+    // Two reads instead of the copy, the call and the fence.
+    assert_eq!(b.insts.len(), 4);
+    let places: Vec<(u32, u32)> = b.places.iter().map(|p| (p.0, p.1.span.lo)).collect();
+    assert_eq!(places, [(0, 10), (2, 30), (3, 40), (4, 50)]);
+}

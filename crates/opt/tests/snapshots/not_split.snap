@@ -1,0 +1,18 @@
+fn f(v0: i64) -> i64 {
+    s0: 0 align 1
+    s1: 16 align 8
+    s2: 16 align 8
+    s3: 0 align 1
+    s4: 0 align 1
+b0:
+    store [s1], v0
+    store [s1 + 8], v0
+    v1: i64 = address [s1]
+    call v0(v1)
+    store [s2], v0
+    store [s2 + 8], v0
+    v3: i8 = load [s2 + 9]
+    v4: i64 = extend.u v3
+    return v4
+}
+
