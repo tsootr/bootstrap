@@ -291,6 +291,63 @@ Nanoseconds, before and after:
 
 `lexer` takes 0.24 s instead of 0.34. The other programs stay the same, and all get 1 to 3 % smaller.
 
+## Shorter loops
+
+> **Status.** Approved on 28 December 2026. It is built part by part.
+
+**Registers that survive a call were the next idea. The measurements speak against starting with them.** These are the instructions that ran, sampled with `crates/bench/programs/profile.py` on 28 December 2026. The lexer's were counted over 60,000 instructions from the start of its loop:
+
+| | `lexer` | `logstat` | `chip8` | `tsidy` |
+|---|---|---|---|---|
+| reads and writes of the frame | 1 % | 17 % | 18 % | 7 % |
+| calls and returns | almost none | 6 % | 9 % | 7 % |
+| moves from register to register | 18 % | 21 % | 25 % | 21 % |
+| jumps | 26 % | 16 % | 14 % | 17 % |
+
+Registers across calls can save only a part of the first row. In the lexer, two other things cost much more:
+
+- **15 % make a boolean and test it again.** `is_letter(b)` puts 1 in a register, jumps to a common block, and tests the register, although the way there already says which side comes next.
+- **14 % read the header of the text.** Each access reads all three numbers of the `Bytes` again, and needs one or two.
+
+### 1. Jumps that know their way (S)
+
+When a block only branches on its parameter, and a `goto` passes it a constant, the `goto` leads directly to the right side. The pass runs in `opt` after `join`. The other parameters of the block go along.
+
+### 2. Reads that aren't needed (M)
+
+- A read from memory whose result nothing uses goes away.
+- A second read of the same address takes the value of the first one, if no write and no call comes between them on any way.
+- Neither happens in a kernel, where a read can matter to a device, nor for atomic and volatile accesses.
+
+### 3. Fewer moves (S)
+
+An operator computes in the register of its result, instead of in `rax` with a move afterwards. A value whose last use is a parameter of the next block gets the register of that parameter, if it is free.
+
+### 4. Checks that can't fail (M)
+
+This is a part of O3. A `Byte` turned into an `Int` is never below 0 nor above 255. An index that starts at 0 and only grows, with a check for overflow, is never below 0. Inside `while at < text.len()`, the upper limit holds too, once part 2 knows that both lengths are the same value.
+
+### After that: registers across calls
+
+It is decided with a new profile. It needs an entry in the tables for panics for each such register, and care with tasks, threads and interrupts. `logstat` and `chip8` would gain the most from it.
+
+### What can go wrong
+
+| Danger | What prevents it |
+|---|---|
+| A jump leaves out a block that also does something | only blocks without instructions, apart from constants |
+| A value is used where it is no longer defined on every way | `lir::verify` after each pass, in all tests |
+| A read is left out although a write through another address changed the memory | every write and every call ends what is known, whatever its address |
+| A loop reads what another task changes, and never sees it | the point where a loop can give way counts as a call. Data that tasks share is only reached through locks and atomics |
+| A check goes away that could fail | tests with the limits of all eight kinds, three ways, and the fuzzer |
+| The debugger shows a wrong line or value | the tests of the debugger with release builds |
+
+### How it is built
+
+Each part ends as before: tests, planted mistakes, notes for stage H, measurements, the full suite, and a push. A part that makes no program faster is left out.
+
+**Goal:** the lexer at most twice as slow as in Rust, which is 0.10 s. It takes 0.24 s now. Whether the four parts are enough for that is open.
+
 ## O2 to O5, in short
 
 | Step | What it needs from O1 |

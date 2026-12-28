@@ -15,3 +15,5 @@ $ rustc -O -C overflow-checks=on lexer.rs
 ```
 
 Run the versions in turns and take the best of at least four runs. The same loop at another address can take 15 % longer.
+
+`profile.py` shows in which functions a program is, and what kinds of instructions run. It needs only `gdb`.
