@@ -322,6 +322,11 @@ fn f(a: dyn Shape, b: List<dyn A + B>) -> dyn C { a }
 ---
 val x = ;
 ---
+val a = match n { 1.. => 2, _ => 3 };
+---
+val b = n is 1..=;
+val c = 1;
+---
 struct S { a: Int b: Int }
 ---
 fn g() -> () { val y = 1 val z = 2; }

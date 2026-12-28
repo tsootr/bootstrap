@@ -154,13 +154,16 @@ fn atom(p: &mut Parser) {
     m.complete(p, kind);
 }
 
-/// After a literal: `..` or `..=` and a second literal make a range.
+/// After a literal: `..` or `..=` and a second literal make a range. Unlike a
+/// range between `[` and `]`, one in a pattern always has both ends.
 fn literal_or_range(p: &mut Parser) -> SyntaxKind {
     if p.at(DOT2) || p.at(DOT2EQ) {
         p.bump();
         p.eat(MINUS);
         if LITERALS.contains(&p.current()) {
             p.bump();
+        } else {
+            p.error_expected("the end of the range");
         }
         RANGE_PAT
     } else {

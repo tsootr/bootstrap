@@ -75,3 +75,177 @@ The rules of the language move to the [rule registry](https://github.com/tsootr/
 | Parameter conventions, the table | R0336, R0337, R0338 |
 | the entry of `E0302` in diagnostics | R0379 |
 | `make_mut` in [std/sync](https://github.com/tsootr/std-docs/blob/main/sync.md#rct-and-arct) | R2058 |
+
+## names-and-bindings.md
+
+| Old place | New rules |
+|---|---|
+| Source files, 1 | R0101, comes with the concern of modules |
+| Source files, 2 | R0102 |
+| Statements, 1 | R0103 |
+| Statements, 2 | R0104, R0105 |
+| Statements, 3 | R0106, R0107, R0108 |
+| Statements, 4 | R0109, R0110, R0111 |
+| Identifiers, 1 | R0112 |
+| Identifiers, 2 | R0113, R0114, R0115 |
+| Identifiers, 3 | R0116, R0117 |
+| Identifiers, 4 | R0118, R0119 |
+| Bindings, 1 | R0120, R0121, R0122, R0376 |
+| Bindings, 2 | R0123, R0125, R0126 |
+| Bindings, 3 | R0128 |
+| Bindings, 4 | R0123, R0124, R0127, R0129, R0247 |
+| Bindings, 5 | R0130, R0131, R0132, R0134 |
+| Scopes, 1 | R0135 |
+| Scopes, 2 | R0136, R0137 |
+| Scopes, 3 | R0138, R0139 |
+| Scopes, 4 | R0439, R0441 |
+| Scopes, 5 | R0140, R0141 |
+| Scopes, 6 | R0142, R0143, R0144 |
+| Literals and numbers, 1 | R2101, R2102, R2103, R2104 |
+| Literals and numbers, 2 | R2105, R2106 |
+| Literals and numbers, 3 | R2115, R2116, R2117, R2118, R2119, R2120, R2121, R2122 |
+| Literals and numbers, 4 | R2123, R2124, R2125, R2126, R2127 |
+| Literals and numbers, 5 | R2128, R2129 |
+| Literals and numbers, 6 | R2108, R2109, R2110, R2111, R2112, R2113, R2114 |
+| The entry point, 1 | R0145, R0146, R0147, R0148, R0149 |
+| The entry point, 2 | R0150 |
+| the entry of `E0125` in diagnostics | R0151 |
+| the entry of `E0126` in diagnostics | R0113 |
+| the entry of `E0218` in diagnostics | R0133 |
+| the entry of `E0219` in diagnostics | R2107 |
+
+## operators.md
+
+| Old place | New rules |
+|---|---|
+| Precedence, 1 | R2137 |
+| Precedence, 2 | R2136 |
+| Precedence, 3 | R2136 |
+| Precedence, 4 | R2136 |
+| Logical operators, 1 | R2144 |
+| Logical operators, 2 | R0206 |
+| Logical operators, 3 | R2145 |
+| Logical operators, 4 | R2146 |
+| Bitwise operators, 1 | R2147 |
+| Bitwise operators, 2 | R2148 |
+| Bitwise operators, 3 | R2149 |
+| Bitwise operators, 4 | R2150 |
+| Bitwise operators, 5 | R2151 |
+| Bitwise operators, 6 | R2152 |
+| Bitwise operators, 7 | R2153 |
+| The two meanings of `&`, 1 | R2139, R0343 |
+| The two meanings of `&`, 2 | R0340, R0343 |
+| `|` in patterns, 1 | R2140 |
+| `|` in patterns, 2 | R2141 |
+| `>>` and type arguments, 1 | R2142 |
+| `~` in imports, 1 | R2143 |
+| Arithmetic, 1 | R2123, R2124 |
+| Arithmetic, 2 | R2135 |
+| Arithmetic, 3 | R2130, R2131, R2132, R2133, R2134 |
+| Assignment, 1 | R2154 |
+| Assignment, 2 | R2155 |
+| Assignment, 3 | R2156 |
+| Operators for your own types, 1 | R2157, R2158, R2159 |
+| Operators for your own types, 2 | R2160 |
+| Precedence, the table | R2136 |
+| Logical operators and Bitwise operators, the tables | R2144, R2147 |
+| Symbols with two meanings, the introduction | R2138 |
+| Special tokens | the [reference](https://github.com/tsootr/lang/blob/main/docs/reference/operators.md#symbols-with-two-meanings) |
+
+## expressions.md
+
+| Old place | New rules |
+|---|---|
+| Blocks and values, 1 | R0201, R0106 |
+| Blocks and values, 2 | R0202 |
+| Order of evaluation, 1 | R0203 |
+| Order of evaluation, 2 | R0204, R0205 |
+| Order of evaluation, 3 | R0206 |
+| Order of evaluation, 4 | R0207, R0208 |
+| `if`, 1 | R0209 |
+| `if`, 2 | R0210 |
+| `if`, 3 | R0211, R0212, R0213 |
+| Pattern tests: `is`, 1 | R0214 |
+| Pattern tests: `is`, 2 | R0215 |
+| Pattern tests: `is`, 3 | R0216 |
+| Pattern tests: `is`, 4 | R0332, R0217, R0219 |
+| `guard`, 1 | R0220 |
+| `guard`, 2 | R0221 |
+| `guard`, 3 | R0215, R0222 |
+| `match`, 1 | R0223, R0224, R0225 |
+| `match`, 2 | R0226 |
+| `match`, 3 | R0227 |
+| `match`, 4 | R0228, R0109, R0111 |
+| `match`, 5 | R0229 |
+| `match`, 6 | R0332, R0217, R0218 |
+| Patterns, 1 | R0238 |
+| Patterns, 2 | R0236, R0237 |
+| Patterns, 3 | R0240, R0241 |
+| Loops, 1 | R0242 |
+| Loops, 2 | R0243, R0244, R0245, R0246 |
+| Loops, 3 | R0248, R0249, R0250, R0251 |
+| Loops, 4 | R0247 |
+| Loops, 5 | R0209, R0252, R0253 |
+| Loops, 6 | R0254, R0255 |
+| `break`, `continue` and labels, 1 | R0256, R0257, R2022 |
+| `break`, `continue` and labels, 2 | R0258 |
+| `break`, `continue` and labels, 3 | R0259, R0260 |
+| `break`, `continue` and labels, 4 | R0261 |
+| `break`, `continue` and labels, 5 | R0262 |
+| `break`, `continue` and labels, 6 | R0263 |
+| `break`, `continue` and labels, 7 | R0264 |
+| `return`, 1 | R0265, R0266, R2022 |
+| `return`, 2 | comes with the concern of errors |
+| Arrays of one value, 1 | R0267, R0268 |
+| Arrays of one value, 2 | R0269 |
+| Indexing and bounds checks, 1 | R0270, R0352, R0355 |
+| Indexing and bounds checks, 2 | R0271 |
+| Indexing and bounds checks, 3 | R0272 |
+| Indexing and bounds checks, 4 | R0273, R0274, R0275, R0276, R0277 |
+| Patterns, the table | R0230, R0231, R0232, R0233, R0234, R0235, R0239 |
+
+## functions.md
+
+| Old place | New rules |
+|---|---|
+| Declarations, 1 | R0401 |
+| Declarations, 2 | R0402 |
+| Declarations, 3 | R0403, R0404 |
+| Declarations, 4 | R0405 |
+| Declarations, 5 | R0406 |
+| Declarations, 6 | R0408, R0409, R0410, R0411, R0412, R0413 |
+| Arguments, 1 | R0414, R0415, R0416 |
+| Arguments, 2 | R0417, R0418, R0419 |
+| Arguments, 3 | R0339, R0340 |
+| Arguments, 4 | R0420 |
+| Arguments, 5 | R0416 |
+| Arguments, 6 | R0421 |
+| `comptime` parameters, 1 | R0422 |
+| `comptime` parameters, 2 | R0423 |
+| `comptime` parameters, 3 | R0424 |
+| `comptime` parameters, 4 | R0425 |
+| `comptime` parameters, 5 | R0426 |
+| `comptime` parameters, 6 | R0427 |
+| Closures, 1 | R0428 |
+| Closures, 2 | R0429, R0430 |
+| Closures, 3 | R0431, R0432, R0433 |
+| Closures, 4 | R0434, R0238 |
+| Closures, 5 | R0435 |
+| Closures, 6 | R0436, R0407 |
+| Captures, 1 | R0437 |
+| Captures, 2 | R0438, R0439 |
+| Captures, 3 | R0440, R0441 |
+| Captures, 4 | R0442, R0443 |
+| Captures, 5 | R0444, R0445, R0446 |
+| Closures in a chain, 1 | R0447, R0448 |
+| Closures in a chain, 2 | R0450, R0451 |
+| Closures in a chain, 3 | R0452 |
+| Closures in a chain, 4 | R0449 |
+| Closures in a chain, 5 | R0453 |
+| Closures in a chain, 6 | R0454, R0455 |
+| Closures in a chain, 7 | R0456 |
+| Function types, 1 | R0457 |
+| Function types, 2 | R0458, R0459, R0460, R0461, R0341 |
+| Function types, 3 | R0462 |
+| `comptime` parameters, the last paragraph | comes with the concern of types |
+| no old place: what the compiler does with a call of a function value | R0463 |

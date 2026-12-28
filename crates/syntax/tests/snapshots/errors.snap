@@ -15,6 +15,16 @@
 (LET_STMT val (IDENT_PAT x) = ;)
 !! 8..9: expected an expression, found `;`
 
+== val a = match n { 1.. => 2, _ => 3 };
+(LET_STMT val (IDENT_PAT a) = (MATCH_EXPR match (NAME_REF n) (MATCH_ARMS { (MATCH_ARM (RANGE_PAT 1 ..) => (LITERAL 2)) , (MATCH_ARM (WILDCARD_PAT _) => (LITERAL 3)) })) ;)
+!! 22..24: expected the end of the range, found `=>`
+
+== val b = n is 1..=;
+   val c = 1;
+(LET_STMT val (IDENT_PAT b) = (IS_EXPR (NAME_REF n) is (RANGE_PAT 1 ..=)) ;)
+(LET_STMT val (IDENT_PAT c) = (LITERAL 1) ;)
+!! 17..18: expected the end of the range, found `;`
+
 == struct S { a: Int b: Int }
 (STRUCT_DECL struct S (FIELD_LIST { (FIELD a : (PATH_TYPE (PATH Int))) (FIELD b : (PATH_TYPE (PATH Int))) }))
 !! 18..19: expected `,` between fields, found `b`
