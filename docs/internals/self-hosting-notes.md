@@ -49,6 +49,12 @@
 | The parameters of a block are passed through the stack. This made loops three times as slow as in a debug build | move them all at once, from place to place. When they go round in a circle, one waits in a free register of its own kind | test `moves_in_a_row` of `cg-fast` |
 | A register belongs to a value and also passes an argument, so that an argument overwrites a value that a later one reads | no value has such a register for longer than a block. `r10` passes the fourth argument of a system call, so it is loaded last | test `arguments_of_a_system_call` of `cg-fast` |
 | Two values share a register because their uses don't overlap, but one is written in a block where the other one is needed | the block that defines a value also counts as one where it has its register | test `the_block_that_makes_a_value` of `cg-fast` |
+| A comparison leaves its result in the flags, and something between it and the branch changes them. Even making the constant 0 does, because that is an `xor` | only a comparison right before the branch, whose result nothing else uses | test `a_comparison_and_its_branch` of `cg-fast` |
+| The operands of a comparison are exchanged, so that the constant is the second one | "less" becomes "greater", and not "greater or equal" | tests `a_comparison_with_a_constant` of `cg-fast` and `constants_at_the_limits` of `link` |
+| A constant is a part of an instruction, which extends its sign: 200 in one byte is -56, and 4294967295 doesn't fit in an instruction on 8 bytes | look at the size of the instruction, not only at the number | test `constants_at_the_limits` of `link` |
+| An argument goes to a register that still holds another argument | all arguments move at the same time, like the parameters of a block. The address of the function is one of the moves | program `arguments_in_a_circle` of `link` |
+| A circle of floats waits in `xmm0`, which passes the first float | floats go through the frame before a call, or wait somewhere else | reading; no test, because floats don't move directly |
+| Before a call, only what is needed later is written to the frame. A value that the call uses twice counts twice | compare the uses that are left with those of the call | program `arguments_in_a_circle` of `link` |
 
 ## Tests
 

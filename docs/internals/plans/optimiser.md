@@ -216,15 +216,44 @@ After O2, the hottest loop of the lexer has no call left, but it takes 0.42 s ag
 
 - This is done when the `Bool` is used once, by the branch or the `exit` that comes next. In between there may only be instructions that keep the flags of the processor.
 - Comparisons of floats stay as they are, because a value that isn't a number needs two jumps.
-- A constant that fits in 32 bits becomes a part of the instruction that uses it, for adding, subtracting, multiplying, comparing and the operations on bits. Then it needs no register.
+- A constant that fits in 32 bits becomes a part of the instruction that uses it, for adding, subtracting, multiplying, comparing, the operations on bits, and writing to memory. Then it needs no register.
+- Any other instruction makes the constant where it needs it. So a constant never has a home in the frame, nor a register for the whole function.
+
+**Built.** Best of five, in seconds:
+
+| Program | debug | O2 | with this part |
+|---|---|---|---|
+| `lexer` | 1.47 | 0.41 | 0.37 |
+| `sums` | 0.75 | 0.95 | 0.62 |
+| `waves` | 0.62 | 0.52 | 0.51 |
+| `logstat`, 40,000 lines | 1.06 | 0.34 | 0.26 |
+| `chip8` | 0.15 | 0.07 | 0.06 |
+| `tsidy` | 0.79 | 0.32 | 0.27 |
+
+The programs are 8 to 9 % smaller.
 
 ### 2. Arguments of calls (S)
 
-Every argument is written to the frame, and read from there into its register. It is moved directly instead, all arguments of a call at the same time, with the code that already does this for the parameters of blocks (`in_a_row` in `regs.rs`). A value goes to the frame only if something needs it after the call or in a cleanup block.
+Every argument is written to the frame, and read from there into its register. It is moved directly instead, all arguments of a call at the same time, with the code that already does this for the parameters of blocks (`in_a_row` in `regs.rs`). A value goes to the frame only if something needs it after the call or in a cleanup block. Floats still go through the frame: a circle of moves waits in `xmm0`, which passes an argument itself.
+
+**Built.** Best of five, in seconds:
+
+| Program | debug | part 1 | part 2 |
+|---|---|---|---|
+| `lexer` | 1.54 | 0.36 | 0.32 |
+| `sums` | 0.76 | 0.57 | 0.56 |
+| `waves` | 0.64 | 0.52 | 0.52 |
+| `logstat`, 40,000 lines | 0.95 | 0.26 | 0.24 |
+| `chip8` | 0.13 | 0.05 | 0.06 |
+| `tsidy` | 0.69 | 0.23 | 0.23 |
+
+The programs are 8 to 10 % smaller than after part 1. Writes to the frame and reads from it are 16 to 23 % of the instructions, instead of 30 to 34 % after O2.
 
 ### 3. The start of loops (S)
 
 The loop of `sums` takes 0.69 or 0.95 s with the same instructions, only by its address. The first block of a loop starts at a multiple of 32 bytes, and what is skipped before it are instructions without an effect. This is kept only if it makes the measurements steadier and no program slower. The cost is a larger program.
+
+**Tried, and left out.** Each program was built with its code at four addresses, with and without this. After parts 1 and 2, `sums` takes 0.57 to 0.61 s at all of them, so the address hardly matters any more. With it, `sums` takes 0.62 to 0.70 s, and no program is faster.
 
 ### What isn't part of it
 

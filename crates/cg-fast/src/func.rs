@@ -96,6 +96,8 @@ struct State {
     left: u32,
     /// It is used in other blocks than the one that defines it.
     far: bool,
+    /// It is this constant, in a release build. Then it has no home.
+    known: Option<u64>,
 }
 
 struct Gen<'f> {
@@ -141,6 +143,12 @@ struct Gen<'f> {
     pool: [usize; 2],
     /// A bit for each register that belongs to a value in this block.
     taken: [u16; 2],
+    /// In a release build, the `Bool` that the next instruction or the end of
+    /// the block tests.
+    tested: Option<Val>,
+    /// The flags of the processor say whether this `Bool` is true: when the
+    /// condition holds.
+    flags: Option<(Val, Cond)>,
 }
 
 /// Compiles a function. With `tasks`, its loops look at the limit too.
@@ -180,6 +188,8 @@ pub fn compile(f: &Func, tasks: bool, locals: Option<StaticId>, release: bool) -
             false => [FEW; 2],
         },
         taken: [0; 2],
+        tested: None,
+        flags: None,
     };
     for i in f.blocks.iter().flat_map(|b| &b.insts) {
         if let Inst::Call(c) = i
@@ -196,6 +206,13 @@ pub fn compile(f: &Func, tasks: bool, locals: Option<StaticId>, release: bool) -
             s.fixed = *r;
         }
         g.plan = Some(plan);
+        for i in f.blocks.iter().flat_map(|b| &b.insts) {
+            if let Inst::Const(v, n) = i
+                && !f.vals[*v].is_float()
+            {
+                g.vals[v.index()].known = Some(*n);
+            }
+        }
     }
     // Most instructions take fewer bytes.
     let insts: usize = f.blocks.iter().map(|b| b.insts.len()).sum();
@@ -681,7 +698,7 @@ impl Gen<'_> {
     /// Writes a value to its home, if it isn't there.
     fn save(&mut self, v: Val) {
         let s = self.vals[v.index()];
-        let (false, Some(r)) = (s.saved, s.reg) else {
+        let (false, Some(r), None) = (s.saved, s.reg, s.known) else {
             return;
         };
         let m = self.home(v);
@@ -741,6 +758,10 @@ impl Gen<'_> {
             return r as usize;
         }
         let n = self.take_reg(v);
+        if let Some(known) = self.vals[v.index()].known {
+            self.asm.imm(INTS[n], known);
+            return n;
+        }
         let m = self.home(v);
         match self.kind(v).is_float() {
             true => self.asm.load_float(8, FLOATS[n], m),
@@ -825,6 +846,9 @@ impl Gen<'_> {
     /// which has to exist.
     fn spot(&self, v: Val) -> Spot {
         let s = self.vals[v.index()];
+        if let Some(n) = s.known {
+            return Spot::Const(n);
+        }
         match (s.fixed.or(s.reg), self.kind(v).is_float()) {
             (Some(r), true) => Spot::Float(FLOATS[r as usize]),
             (Some(r), false) => Spot::Int(INTS[r as usize]),
@@ -849,13 +873,26 @@ impl Gen<'_> {
                 self.copy(Spot::Int(RCX), from);
                 self.copy(to, Spot::Int(RCX));
             }
+            (Spot::Int(to), Spot::Const(n)) => self.asm.imm(to, n),
+            (Spot::Frame(at), Spot::Const(n)) => match i32::try_from(n as i64) {
+                Ok(n) => self.asm.store_imm(8, Mem(RBP, at), n),
+                Err(_) => {
+                    self.asm.imm(RCX, n);
+                    self.asm.store(8, Mem(RBP, at), RCX);
+                }
+            },
             (Spot::Int(_), Spot::Float(_)) => unreachable!("a float among whole numbers"),
+            (Spot::Float(_), Spot::Const(_)) => unreachable!("a whole number among floats"),
+            (Spot::Const(_), _) => unreachable!("a constant doesn't change"),
         }
     }
 
     /// Copies a value to a register that belongs to no value, after
     /// [`leave_regs`](Self::leave_regs).
     fn load(&mut self, r: Reg, v: Val) {
+        if let Some(n) = self.vals[v.index()].known {
+            return self.asm.imm(r, n);
+        }
         match self.vals[v.index()].fixed {
             Some(from) => self.asm.mov(r, INTS[from as usize]),
             None => {
@@ -874,12 +911,43 @@ impl Gen<'_> {
         self.forget_regs();
     }
 
+    /// Before a call in a release build: every value that is used after `i` is
+    /// in its home. Those that only `i` reads can stay in their registers until
+    /// it has them. A float is always in its home, or has a register for the
+    /// whole function.
+    fn leave_needed(&mut self, i: &Inst) {
+        for v in self.floats.into_iter().flatten() {
+            self.save(v);
+            self.state(v).reg = None;
+        }
+        self.floats = [None; FLOATS.len()];
+        for v in self.ints.into_iter().flatten() {
+            let mut here = 0;
+            i.each_use(&mut |u| here += u32::from(u == v));
+            if self.vals[v.index()].left > here {
+                self.save(v);
+            }
+        }
+    }
+
     fn forget_regs(&mut self) {
         for v in self.ints.into_iter().chain(self.floats).flatten() {
             self.state(v).reg = None;
         }
         self.ints = [None; INTS.len()];
         self.floats = [None; FLOATS.len()];
+    }
+
+    /// The constant `v` for an instruction on `size` bytes, if it can be a part
+    /// of it. With two bytes, such an instruction is slow to read.
+    fn part(&self, v: Val, size: u32) -> Option<i32> {
+        let n = self.vals[v.index()].known?;
+        match size {
+            1 => Some(n as i8 as i32),
+            4 => Some(n as i32),
+            8 => i32::try_from(n as i64).ok(),
+            _ => None,
+        }
     }
 
     fn mem(&mut self, a: Addr) -> Mem {
@@ -993,6 +1061,13 @@ impl Gen<'_> {
             if let Some((_, from)) = places.next_if(|p| p.0 as usize == n) {
                 self.mark(Some(from));
             }
+            if self.plan.is_some() {
+                self.tested = match (b.insts.get(n + 1), &b.term) {
+                    (Some(Inst::Exit(v, _)), _) => Some(*v),
+                    (None, Some(Term::Branch(v, ..))) => Some(*v),
+                    _ => None,
+                };
+            }
             self.inst(i);
             if regs::crosses(i) {
                 let again = self
@@ -1013,13 +1088,12 @@ impl Gen<'_> {
                 self.goto(*to, next);
             }
             Some(Term::Branch(v, yes, no)) => {
-                let r = self.int(*v);
-                self.asm.alu(Alu::Test, 1, r, r);
+                let holds = self.test(*v);
                 if Some(*yes) == next {
-                    let at = self.asm.jump_if(Cond::Equal);
+                    let at = self.asm.jump_if(holds.opposite());
                     self.jumps.push((at, *no));
                 } else {
-                    let at = self.asm.jump_if(Cond::NotEqual);
+                    let at = self.asm.jump_if(holds);
                     self.jumps.push((at, *yes));
                     self.goto(*no, next);
                 }
@@ -1048,6 +1122,18 @@ impl Gen<'_> {
             Some(Term::Unreachable) | None => self.asm.stop(),
         }
         self.held.clear();
+    }
+
+    /// Sets the flags, if they don't say it already: `v` is true when the
+    /// condition holds.
+    fn test(&mut self, v: Val) -> Cond {
+        if let Some((known, holds)) = self.flags.take() {
+            debug_assert!(known == v, "the flags are about another value");
+            return holds;
+        }
+        let r = self.int(v);
+        self.asm.alu(Alu::Test, 1, r, r);
+        Cond::NotEqual
     }
 
     fn goto(&mut self, to: BlockId, next: Option<BlockId>) {
@@ -1112,6 +1198,8 @@ impl Gen<'_> {
 
     fn inst(&mut self, i: &Inst) {
         match i {
+            // It is made where it is used.
+            Inst::Const(v, _) if self.vals[v.index()].known.is_some() => {}
             Inst::Const(v, n) => {
                 if self.kind(*v).is_float() {
                     let r = self.new_float(*v);
@@ -1152,6 +1240,23 @@ impl Gen<'_> {
                 self.asm.movf(r, Xmm(0));
                 self.defined(*v);
             }
+            Inst::Bin(op, v, a, b) if self.with_part(*op, *v, *a, *b).is_some() => {
+                let size = self.kind(*v).size();
+                let Some((op, a, n)) = self.with_part(*op, *v, *a, *b) else {
+                    unreachable!("it was there");
+                };
+                let ra = self.int(a);
+                self.used(i);
+                let r = self.new_int(*v);
+                match op {
+                    Some(op) => {
+                        self.asm.mov(r, ra);
+                        self.asm.alu_imm(op, size.max(4), r, n);
+                    }
+                    None => self.asm.imul_imm(size.max(4), r, ra, n),
+                }
+                self.defined(*v);
+            }
             Inst::Bin(op, v, a, b) => {
                 let size = self.kind(*v).size();
                 let (ra, rb) = (self.int(*a), self.int(*b));
@@ -1169,13 +1274,25 @@ impl Gen<'_> {
                 fail,
             } => {
                 let size = self.kind(*to).size();
-                let (ra, rb) = (self.int(*a), self.int(*b));
+                let swaps = !matches!(op, Checked::Sub) && self.part(*b, size).is_none();
+                let (a, b) = if swaps && self.part(*a, size).is_some() {
+                    (b, a)
+                } else {
+                    (a, b)
+                };
+                let part = self.part(*b, size);
+                let part = part.filter(|_| !matches!(op, Checked::Mul) || *signed && size > 1);
+                let ra = self.int(*a);
+                let rb = if part.is_some() { ra } else { self.int(*b) };
                 self.used(i);
                 let r = self.new_int(*to);
                 self.asm.mov(RAX, ra);
                 let wrong = match (op, signed) {
                     (Checked::Mul, true) => {
-                        self.asm.one(One::Imul, size, rb);
+                        match part {
+                            Some(n) => self.asm.imul_imm(size, RAX, RAX, n),
+                            None => self.asm.one(One::Imul, size, rb),
+                        }
                         Cond::Overflow
                     }
                     (Checked::Mul, false) => {
@@ -1187,7 +1304,10 @@ impl Gen<'_> {
                             Checked::Add => Alu::Add,
                             _ => Alu::Sub,
                         };
-                        self.asm.alu(op, size, RAX, rb);
+                        match part {
+                            Some(n) => self.asm.alu_imm(op, size, RAX, n),
+                            None => self.asm.alu(op, size, RAX, rb),
+                        }
                         if *signed { Cond::Overflow } else { Cond::Below }
                     }
                 };
@@ -1208,9 +1328,14 @@ impl Gen<'_> {
                     let (ra, rb) = (self.float(*a), self.float(*b));
                     self.compare_floats(*op, size, ra, rb);
                 } else {
-                    let (ra, rb) = (self.int(*a), self.int(*b));
-                    self.asm.alu(Alu::Cmp, size, ra, rb);
-                    self.asm.set(condition(*op, *signed), RAX);
+                    let holds = self.compare(condition(*op, *signed), size, *a, *b);
+                    let s = self.vals[to.index()];
+                    if self.tested == Some(*to) && s.left == 1 && !s.far {
+                        self.flags = Some((*to, holds));
+                        self.used(i);
+                        return;
+                    }
+                    self.asm.set(holds, RAX);
                 }
                 self.used(i);
                 let r = self.new_int(*to);
@@ -1235,6 +1360,8 @@ impl Gen<'_> {
                 if self.kind(*v).is_float() {
                     let r = self.float(*v);
                     self.asm.store_float(size, m, r);
+                } else if let Some(n) = self.part(*v, size) {
+                    self.asm.store_imm(size, m, n);
                 } else {
                     let r = self.int(*v);
                     self.asm.store(size, m, r);
@@ -1270,9 +1397,8 @@ impl Gen<'_> {
                 self.used(i);
             }
             Inst::Exit(v, to) => {
-                let r = self.int(*v);
-                self.asm.alu(Alu::Test, 1, r, r);
-                let at = self.asm.jump_if(Cond::NotEqual);
+                let holds = self.test(*v);
+                let at = self.asm.jump_if(holds);
                 self.jumps.push((at, *to));
                 self.used(i);
             }
@@ -1290,13 +1416,23 @@ impl Gen<'_> {
                 catches,
                 line,
             }) => {
-                self.leave_regs();
-                let after = self.arguments(args);
+                let direct = self.plan.is_some();
+                match direct {
+                    true => self.leave_needed(i),
+                    false => self.leave_regs(),
+                }
+                let called = match callee {
+                    Callee::Addr(to) if direct => Some(*to),
+                    _ => None,
+                };
+                let after = self.arguments(args, called);
+                self.forget_regs();
                 match callee {
                     Callee::Func(id) => {
                         let at = self.asm.call();
                         self.out.calls.push((at, *id));
                     }
+                    Callee::Addr(_) if direct => self.asm.call_reg(RBX),
                     Callee::Addr(to) => {
                         self.load(RAX, *to);
                         self.asm.call_reg(RAX);
@@ -1476,10 +1612,13 @@ impl Gen<'_> {
         }
     }
 
-    /// Passes the arguments, which are in their homes or in registers of their
-    /// own. Returns how many
-    /// bytes of the stack they use.
-    fn arguments(&mut self, args: &[Val]) -> i32 {
+    /// Passes the arguments. Each one is in its home or in a register. Returns
+    /// how many bytes of the stack they use.
+    ///
+    /// In a release build, `called` is the address of the function, which goes
+    /// to `rbx`. All whole numbers move at the same time then, because one can
+    /// be in the register of another one's argument.
+    fn arguments(&mut self, args: &[Val], called: Option<Val>) -> i32 {
         let (mut ints, mut floats, mut stack) = (Vec::new(), Vec::new(), Vec::new());
         for a in args {
             match self.kind(*a).is_float() {
@@ -1500,10 +1639,21 @@ impl Gen<'_> {
                     self.asm.store_float(8, Mem(RSP, 0), r);
                 }
                 Spot::Frame(n) => self.asm.push_mem(Mem(RBP, n)),
+                Spot::Const(n) => {
+                    self.asm.imm(RAX, n);
+                    self.asm.push(RAX);
+                }
             }
         }
-        for (a, r) in ints.iter().zip(ARGS) {
-            self.load(r, *a);
+        if self.plan.is_some() {
+            let to = ARGS.into_iter().zip(&ints);
+            let to = to.map(|(r, a)| (r, *a)).chain(called.map(|a| (RBX, a)));
+            let moves: Vec<_> = to.map(|(r, a)| (Spot::Int(r), self.spot(a))).collect();
+            regs::in_a_row(moves, &mut |to, from| self.copy(to, from));
+        } else {
+            for (a, r) in ints.iter().zip(ARGS) {
+                self.load(r, *a);
+            }
         }
         for (n, a) in floats.iter().enumerate() {
             self.copy(Spot::Float(Xmm(n as u8)), self.spot(*a));
@@ -1521,6 +1671,49 @@ impl Gen<'_> {
                     self.asm.lea(r, Mem(r, n));
                 }
             }
+        }
+    }
+
+    /// Compares two whole numbers: `holds`, or its mirror image, is what the
+    /// flags say then.
+    fn compare(&mut self, holds: Cond, size: u32, a: Val, b: Val) -> Cond {
+        let (a, b, holds) = match self.part(b, size).is_none() && self.part(a, size).is_some() {
+            true => (b, a, mirrored(holds)),
+            false => (a, b, holds),
+        };
+        let ra = self.int(a);
+        match self.part(b, size) {
+            // The same flags, in fewer bytes.
+            Some(0) => self.asm.alu(Alu::Test, size, ra, ra),
+            Some(n) => self.asm.alu_imm(Alu::Cmp, size, ra, n),
+            None => {
+                let rb = self.int(b);
+                self.asm.alu(Alu::Cmp, size, ra, rb);
+            }
+        }
+        holds
+    }
+
+    /// How to write an operator with a constant as a part of the instruction:
+    /// the operation, or `None` for a product, the other operand and the
+    /// constant.
+    fn with_part(&self, op: Bin, v: Val, a: Val, b: Val) -> Option<(Option<Alu>, Val, i32)> {
+        let op = match op {
+            Bin::Add => Some(Alu::Add),
+            Bin::Sub => Some(Alu::Sub),
+            Bin::And => Some(Alu::And),
+            Bin::Or => Some(Alu::Or),
+            Bin::Xor => Some(Alu::Xor),
+            Bin::Mul => None,
+            _ => return None,
+        };
+        let size = self.kind(v).size();
+        // The upper bits of the small kinds don't matter.
+        let part = |v| self.part(v, if size == 2 { 4 } else { size });
+        match (part(a), part(b)) {
+            (_, Some(n)) => Some((op, a, n)),
+            (Some(n), None) if op != Some(Alu::Sub) => Some((op, b, n)),
+            _ => None,
         }
     }
 
@@ -1641,6 +1834,21 @@ impl Gen<'_> {
             }
         }
         self.defined(v);
+    }
+}
+
+/// The condition for the same comparison with its operands exchanged.
+fn mirrored(c: Cond) -> Cond {
+    match c {
+        Cond::Below => Cond::Above,
+        Cond::Above => Cond::Below,
+        Cond::BelowEqual => Cond::AboveEqual,
+        Cond::AboveEqual => Cond::BelowEqual,
+        Cond::Less => Cond::Greater,
+        Cond::Greater => Cond::Less,
+        Cond::LessEqual => Cond::GreaterEqual,
+        Cond::GreaterEqual => Cond::LessEqual,
+        c => c,
     }
 }
 

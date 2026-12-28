@@ -10,6 +10,9 @@
 //! call, but only when it is used before the next call. The same is done at
 //! the start of a cleanup block, where a panic arrives with other registers.
 //!
+//! A constant has no register of its own and no home. It is made where an
+//! instruction needs it, or is a part of the instruction.
+//!
 //! A register belongs to a value in whole blocks: in those where it is defined
 //! and in those where the register has to hold it. The values that save the
 //! most reads and writes choose first, and each loop around one counts ten
@@ -99,6 +102,13 @@ pub fn plan(f: &Func, order: &[BlockId], usual: usize, lands: &[bool]) -> Plan {
         let Some((home, def)) = l.defs[v] else {
             continue;
         };
+        let made = |n: u32| &f.blocks[BlockId::from_usize(home as usize)].insts[n as usize];
+        if let Def::Inst(n) = def
+            && matches!(made(n), Inst::Const(..))
+            && !f.vals[Val::from_usize(v)].is_float()
+        {
+            continue;
+        }
         let uses = &l.uses[v];
         if uses.is_empty() || def != Def::Param && uses.iter().all(|u| u.0 == home) {
             continue;
@@ -320,6 +330,8 @@ pub enum Spot {
     Float(Xmm),
     /// Its offset from `rbp`.
     Frame(i32),
+    /// It is this constant. Nothing goes there.
+    Const(u64),
 }
 
 /// Puts moves that happen at the same time in a row: `emit` gets where a value

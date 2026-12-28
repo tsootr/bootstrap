@@ -190,7 +190,7 @@ fn arguments_of_a_system_call() {
         (vec![], vec![add(2, 0, 0)], Term::Branch(v(2), b(1), b(2))),
         (
             vec![],
-            vec![Inst::Const(v(1), 7), Inst::Syscall(v(3), 9, args)],
+            vec![add(1, 0, 0), Inst::Syscall(v(3), 9, args)],
             Term::Return(None),
         ),
     ];
@@ -202,4 +202,69 @@ fn arguments_of_a_system_call() {
     // mov r8, r10; and mov r10, [rbp - …].
     let (read, written) = (find(&[0x4d, 0x89, 0xd0]), find(&[0x4c, 0x8b, 0x55]));
     assert!(read.is_some() && read < written, "{read:?} {written:?}");
+}
+
+/// The machine code of one block with a loop in front, in a release build.
+fn text_of(insts: Vec<Inst>, end: Term) -> Vec<u8> {
+    let mut p = lir::Program::default();
+    let blocks = vec![
+        (vec![], vec![], Term::Goto(b(1), vec![])),
+        (vec![], insts, end),
+        (vec![], vec![], Term::Return(None)),
+        (vec![], vec![Inst::Fence], Term::Return(None)),
+    ];
+    let mut f = function(4, blocks);
+    f.vals[v(1)] = lir::Kind::I8;
+    p.funcs.push(f);
+    crate::compile(&p, true).text
+}
+
+fn less(to: usize, a: usize, b: usize) -> Inst {
+    Inst::Cmp {
+        op: lir::Cmp::Lt,
+        signed: true,
+        to: v(to),
+        a: v(a),
+        b: v(b),
+    }
+}
+
+/// Only a comparison right before the branch, which nothing else uses, leaves
+/// its result in the flags of the processor.
+#[test]
+fn a_comparison_and_its_branch() {
+    // setl al.
+    let writes = |insts, end| {
+        let text = text_of(insts, end);
+        text.windows(3).any(|w| w == [0x0f, 0x9c, 0xc0])
+    };
+    let branch = || Term::Branch(v(1), b(2), b(3));
+    let leaves = || Inst::Exit(v(1), b(3));
+    let other = || Term::Goto(b(2), vec![]);
+    assert!(!writes(vec![less(1, 0, 0)], branch()));
+    assert!(!writes(vec![less(1, 0, 0), leaves()], other()));
+    // Something comes between, which can change the flags.
+    assert!(writes(vec![less(1, 0, 0), add(2, 0, 0)], branch()));
+    // It is used twice.
+    assert!(writes(vec![less(1, 0, 0), leaves()], branch()));
+}
+
+/// `cmp rdi, 100` and its mirror image: a jump for "less", and for "greater".
+#[test]
+fn a_comparison_with_a_constant() {
+    let jump = |a, b_| {
+        let insts = vec![
+            Inst::Const(v(2), 100),
+            less(1, a, b_),
+            Inst::Exit(v(1), b(3)),
+        ];
+        let text = text_of(insts, Term::Goto(b(2), vec![]));
+        let at = text
+            .windows(2)
+            .position(|w| w[1] == 100 && w[0] & 0xf8 == 0xf8);
+        let at = at.expect("the constant is a part of the instruction") + 2;
+        (text[at], text[at + 1])
+    };
+    assert_eq!(jump(0, 2), (0x0f, 0x8c));
+    assert_eq!(jump(2, 0), (0x0f, 0x8f));
 }

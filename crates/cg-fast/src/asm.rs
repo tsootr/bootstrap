@@ -47,6 +47,27 @@ pub enum Cond {
     Greater = 15,
 }
 
+impl Cond {
+    /// The condition that holds when this one doesn't.
+    pub fn opposite(self) -> Cond {
+        match self {
+            Cond::Overflow => unreachable!("nothing jumps when there is no overflow"),
+            Cond::Below => Cond::AboveEqual,
+            Cond::AboveEqual => Cond::Below,
+            Cond::Equal => Cond::NotEqual,
+            Cond::NotEqual => Cond::Equal,
+            Cond::BelowEqual => Cond::Above,
+            Cond::Above => Cond::BelowEqual,
+            Cond::Parity => Cond::NoParity,
+            Cond::NoParity => Cond::Parity,
+            Cond::Less => Cond::GreaterEqual,
+            Cond::GreaterEqual => Cond::Less,
+            Cond::LessEqual => Cond::Greater,
+            Cond::Greater => Cond::LessEqual,
+        }
+    }
+}
+
 /// Operations on two registers of one size.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Alu {
@@ -145,6 +166,48 @@ impl Asm {
     pub fn alu(&mut self, op: Alu, size: u32, to: Reg, from: Reg) {
         let code = op as u8 | (size > 1) as u8;
         self.op(None, size, size == 1, &[code], from.0, Rm::Reg(to.0));
+    }
+
+    /// The same with a constant, whose sign is extended to the size. Not for two
+    /// bytes, nor for `test` and `mov`.
+    pub fn alu_imm(&mut self, op: Alu, size: u32, to: Reg, n: i32) {
+        let (reg, rm) = (op as u8 >> 3, Rm::Reg(to.0));
+        match i8::try_from(n) {
+            Ok(n) => {
+                let code = if size > 1 { 0x83 } else { 0x80 };
+                self.op(None, size, size == 1, &[code], reg, rm);
+                self.code.push(n as u8);
+            }
+            Err(_) => {
+                self.op(None, size, false, &[0x81], reg, rm);
+                self.code.extend(n.to_le_bytes());
+            }
+        }
+    }
+
+    /// The low 32 or 64 bits of a product with a constant.
+    pub fn imul_imm(&mut self, size: u32, to: Reg, from: Reg, n: i32) {
+        let rm = Rm::Reg(from.0);
+        match i8::try_from(n) {
+            Ok(n) => {
+                self.op(None, size, false, &[0x6b], to.0, rm);
+                self.code.push(n as u8);
+            }
+            Err(_) => {
+                self.op(None, size, false, &[0x69], to.0, rm);
+                self.code.extend(n.to_le_bytes());
+            }
+        }
+    }
+
+    /// Writes a constant of 1, 4 or 8 bytes to memory. Its sign is extended.
+    pub fn store_imm(&mut self, size: u32, to: Mem, n: i32) {
+        let code = 0xc6 | (size > 1) as u8;
+        self.op(None, size, false, &[code], 0, Rm::Mem(to));
+        match size {
+            1 => self.code.push(n as u8),
+            _ => self.code.extend(n.to_le_bytes()),
+        }
     }
 
     /// Copies a whole register.

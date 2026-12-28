@@ -598,6 +598,67 @@ fn panics() {
     }
 }
 
+/// Operators with constants at the limits of each kind, on both sides. In a
+/// release build the constant is a part of the instruction if it fits.
+#[test]
+fn constants_at_the_limits() {
+    let unsigned = |bits: u32| (0, (1i128 << bits) - 1);
+    let signed = |bits: u32| (-(1i128 << (bits - 1)), (1i128 << (bits - 1)) - 1);
+    let kinds = [
+        ("Int8", signed(8)),
+        ("Int16", signed(16)),
+        ("Int32", signed(32)),
+        ("Int", signed(64)),
+        ("Byte", unsigned(8)),
+        ("UInt16", unsigned(16)),
+        ("UInt32", unsigned(32)),
+        ("UInt", unsigned(64)),
+    ];
+    std::thread::scope(|threads| {
+        for (kind, (lo, hi)) in kinds {
+            let mut all = vec![lo, -129, -128, -1, 0, 1, 127, 128, 255, hi];
+            all.extend([31, 32].iter().flat_map(|n| [(1 << n) - 1, 1 << n]));
+            all.retain(|c| (lo..=hi).contains(c));
+            all.sort_unstable();
+            all.dedup();
+            let name = |c: i128| match c == i64::MIN as i128 {
+                true => "Int.MIN".to_string(),
+                false => c.to_string(),
+            };
+            let mut text = format!(
+                "fn less(a: {kind}, b: {kind}) -> {kind} => a.wrapping_sub(b);\n\
+                 fn of(x: {kind}) -> () with Stdio {{\nmut bits: UInt = 0;\n"
+            );
+            for c in all.iter().map(|c| name(*c)) {
+                for op in ["<", "<=", ">", ">=", "==", "!="] {
+                    for test in [format!("x {op} {c}"), format!("{c} {op} x")] {
+                        text +=
+                            &format!("bits = bits.wrapping_mul(3); if {test} {{ bits += 1; }}\n");
+                    }
+                }
+                text += &format!(
+                    "print(\"{{x.wrapping_add({c})}} {{x.wrapping_sub({c})}} {{x.wrapping_mul({c})}} \");\n\
+                     print(\"{{x & {c}}} {{x | {c}}} {{{c} ^ x}} {{less({c}, x)}} \");\n"
+                );
+                for sum in ["x + ", "x - ", "x * "].map(|a| format!("{a}{c}")) {
+                    text += &format!(
+                        "print(match isolate(fn() => {sum}) {{ ok(n) => \"{{n}} \", err(_) => \"! \" }});\n"
+                    );
+                }
+                text += &format!(
+                    "print(match isolate(fn() => {c} - x) {{ ok(n) => \"{{n}} \", err(_) => \"! \" }});\n"
+                );
+            }
+            text += "println(\"{bits}\");\n}\nfn main() -> () with Stdio {\n";
+            for c in all.iter().chain([&((lo + hi) / 3)]) {
+                text += &format!("of({});\n", name(*c));
+            }
+            text += "}\n";
+            threads.spawn(move || same(&text, 0, None));
+        }
+    });
+}
+
 /// The programs of `tests/programs`.
 #[test]
 fn files() {
