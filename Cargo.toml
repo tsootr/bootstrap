@@ -35,6 +35,8 @@ all = { level = "warn", priority = -1 }
 
 [profile.dev]
 debug = "line-tables-only"
+# The tests run the compiler for a long time. All its checks stay on.
+opt-level = 1
 
 [profile.release]
 codegen-units = 1

@@ -11,8 +11,8 @@ env:
   CI: "1"
 
 jobs:
-  check:
-    name: check (linux)
+  lint:
+    name: lint and documentation
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -26,21 +26,11 @@ jobs:
           path: |
             ~/.cargo/registry
             target
-          key: cargo-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+          key: cargo-${{ runner.os }}-lint-${{ hashFiles('Cargo.lock', 'Cargo.toml', 'rust-toolchain.toml') }}
       - name: format
         run: cargo fmt --all --check
       - name: lint
         run: cargo clippy --all-targets -- -D warnings
-      - name: debugger and emulator for the tests
-        run: sudo apt-get update && sudo apt-get install -y gdb qemu-system-x86
-      - name: test
-        run: cargo test --all-targets
-      - name: compiled programs with `--sys-check`
-        run: TSOOTR_SYS_CHECK=1 cargo test -p link --test programs
-      - name: compiled programs with the optimiser
-        run: TSOOTR_RELEASE=1 cargo test -p link --test programs
-      - name: a program without an operating system boots 1,000 times
-        run: TSOOTR_BOOTS=1000 cargo test -p driver --test boot many_boots
       - name: examples in the documentation of the crates
         run: cargo test --workspace --doc
       - name: documentation corpus
@@ -50,3 +40,48 @@ jobs:
           cargo run -q --release -p bench -- gen --lines 10000
           cargo run -q --release -p bench -- run
           cargo run -q --release -p bench -- build
+
+  test:
+    name: test (${{ matrix.part }})
+    runs-on: ubuntu-latest
+    strategy:
+      # The other parts still say what they find.
+      fail-fast: false
+      matrix:
+        include:
+          - part: testrun
+            args: -p testrun
+          - part: driver
+            args: -p driver
+          - part: link
+            args: -p link
+          # Every other crate, also a new one.
+          - part: rest
+            args: --workspace --exclude testrun --exclude driver --exclude link
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      # rustup reads rust-toolchain.toml and installs the pinned version.
+      - name: toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: cargo-${{ runner.os }}-${{ matrix.part }}-${{ hashFiles('Cargo.lock', 'Cargo.toml', 'rust-toolchain.toml') }}
+      - name: debugger and emulator for the tests
+        if: matrix.part == 'driver'
+        run: sudo apt-get update && sudo apt-get install -y gdb qemu-system-x86
+      - name: test
+        run: cargo test --all-targets ${{ matrix.args }}
+      - name: compiled programs with `--sys-check`
+        if: matrix.part == 'link'
+        run: TSOOTR_SYS_CHECK=1 cargo test -p link --test programs
+      - name: compiled programs with the optimiser
+        if: matrix.part == 'link'
+        run: TSOOTR_RELEASE=1 cargo test -p link --test programs
+      - name: a program without an operating system boots 1,000 times
+        if: matrix.part == 'driver'
+        run: TSOOTR_BOOTS=1000 cargo test -p driver --test boot many_boots
