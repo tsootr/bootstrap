@@ -5,6 +5,7 @@
 //!
 //! - `inline`: small functions become part of their callers.
 //! - `join`: joins blocks, and finds addresses that are known.
+//! - `jumps`: leaves out blocks whose way is known.
 //! - `dead`: removes what nothing uses.
 //! - `parts`: splits structs in memory into their fields.
 //! - `slots`: turns variables in memory into values.
@@ -14,6 +15,7 @@ mod checks;
 mod dead;
 mod inline;
 mod join;
+mod jumps;
 mod parts;
 mod slots;
 #[cfg(test)]
@@ -50,10 +52,14 @@ fn function(f: &mut Func) {
     dead::values(f);
     parts::split(f);
     slots::to_values(f);
-    if checks::known(f) {
-        dead::blocks(f);
-    }
+    let mut changed = checks::known(f);
     dead::values(f);
+    changed |= jumps::shorter(f);
+    if changed {
+        dead::blocks(f);
+        join::blocks(f);
+        dead::values(f);
+    }
 }
 
 /// Keeps the instructions of a block that `keep` accepts, by their number.

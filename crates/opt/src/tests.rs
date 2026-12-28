@@ -966,3 +966,126 @@ fn known_comparisons() {
     assert!(holds(Cmp::Ge, false, 200, 100, true));
     assert!(!holds(Cmp::Ne, true, 256, 0, true));
 }
+
+/// `if v0 < 1 { 1 } else { v0 < 9 }`, whose answer goes to a block that only
+/// branches on it. `more` is added there, and `end` is one of its sides.
+fn an_answer(more: Vec<Inst>, end: Val, shown: Option<Val>) -> Func {
+    let less = |to, b| Inst::Cmp {
+        op: Cmp::Lt,
+        signed: true,
+        to: v(to),
+        a: v(0),
+        b: v(b),
+    };
+    let mut p = function(
+        12,
+        &[3, 4, 5, 6, 7],
+        0,
+        vec![
+            (vec![], Term::Goto(b(1), vec![])),
+            (
+                vec![Inst::Const(v(1), 1), Inst::Const(v(2), 9), less(3, 1)],
+                Term::Branch(v(3), b(2), b(3)),
+            ),
+            (
+                vec![Inst::Const(v(4), 1)],
+                Term::Goto(b(4), vec![v(4), v(1)]),
+            ),
+            (vec![less(5, 2)], Term::Goto(b(4), vec![v(5), v(2)])),
+            (more, Term::Branch(v(6), b(5), b(6))),
+            (vec![], Term::Return(Some(end))),
+            (vec![], Term::Return(Some(v(0)))),
+        ],
+    );
+    p.funcs[FuncId::from_usize(0)].blocks[b(4)].params = vec![v(6), v(8)];
+    let var = |v| lir::Var {
+        name: "x".into(),
+        span: Span::new(FileId::from_usize(0), 0, 1),
+        ty: Idx::from_usize(0),
+        param: false,
+        at: Some(vec![lir::Find::Val(v)]),
+    };
+    p.funcs[FuncId::from_usize(0)].vars = shown.into_iter().map(var).collect();
+    optimise(&mut p);
+    std::mem::take(&mut p.funcs[FuncId::from_usize(0)])
+}
+
+/// How many blocks have parameters.
+fn with_params(f: &Func) -> usize {
+    f.blocks.iter().filter(|b| !b.params.is_empty()).count()
+}
+
+#[test]
+fn a_known_answer() {
+    // Each way goes to its side, and the second one asks at its own end.
+    let f = an_answer(vec![], v(2), None);
+    assert_eq!(with_params(&f), 0);
+    let ends = |t: fn(&Term) -> bool| {
+        f.blocks
+            .iter()
+            .filter_map(|b| b.term.as_ref())
+            .filter(|x| t(x))
+            .count()
+    };
+    assert_eq!(ends(|t| matches!(t, Term::Branch(..))), 2);
+    // A block that computes more is left out only where all of it is known.
+    let and = Inst::Bin(Bin::Xor, v(7), v(6), v(6));
+    assert_eq!(with_params(&an_answer(vec![and], v(2), None)), 0);
+}
+
+#[test]
+fn an_answer_that_stays() {
+    // Something else uses a value of the block.
+    assert_eq!(with_params(&an_answer(vec![], v(8), None)), 1);
+    // A debugger finds a variable by it.
+    assert_eq!(with_params(&an_answer(vec![], v(2), Some(v(8)))), 1);
+    // The block does something.
+    let store = Inst::Store(Addr::Val(v(0), 0), v(8));
+    assert_eq!(with_params(&an_answer(vec![store], v(2), None)), 1);
+}
+
+/// Blocks that only lead to each other don't keep the optimiser busy.
+#[test]
+fn a_circle() {
+    let mut p = function(
+        1,
+        &[],
+        0,
+        vec![
+            (vec![], Term::Goto(b(1), vec![])),
+            (vec![], Term::Goto(b(2), vec![])),
+            (vec![], Term::Goto(b(3), vec![])),
+            (vec![], Term::Goto(b(2), vec![])),
+        ],
+    );
+    optimise(&mut p);
+}
+
+/// The bits of floats have another order: `-1.0 < 1.0` isn't answered.
+#[test]
+fn floats_that_are_compared() {
+    let mut p = function(
+        4,
+        &[3],
+        0,
+        vec![(
+            vec![
+                Inst::Const(v(1), (-1f64).to_bits()),
+                Inst::Const(v(2), 1f64.to_bits()),
+                Inst::Cmp {
+                    op: Cmp::Lt,
+                    signed: false,
+                    to: v(3),
+                    a: v(1),
+                    b: v(2),
+                },
+            ],
+            Term::Return(Some(v(3))),
+        )],
+    );
+    let f = &mut p.funcs[FuncId::from_usize(0)];
+    f.vals[v(1)] = Kind::F64;
+    f.vals[v(2)] = Kind::F64;
+    optimise(&mut p);
+    assert_eq!(p.funcs[FuncId::from_usize(0)].blocks[b(0)].insts.len(), 3);
+}

@@ -40,6 +40,9 @@
 | The code that makes the text of a panic becomes part of a small function such as `index`. Then `index` is too large to become a part of its callers, and every byte of a text costs a call | nothing is copied into a block that always ends in a panic, also when the panic is in a function that never returns | the machine code of the lexer, and the test `code_for_a_panic` of `opt` |
 | Something is added to the first block. A debugger takes its end for the start of the body, and shows the line of the declaration for all of it | the first block has only the parameters | test `a_release_build` of the debugger |
 | Two constants are compared with all 64 bits, although their kind has fewer. The upper bits can be anything | cut both to the size of the kind, with the sign that the comparison has | test `known_comparisons` of `opt` |
+| A jump leaves out a block, but something later uses a value of that block, or a debugger finds a variable by it | leave out only blocks whose values nothing else uses | tests `an_answer_that_stays` of `opt` |
+| Blocks lead to each other in a circle, and a jump that follows them never ends | follow only a few | test `a_circle` of `opt` |
+| A comparison of two known floats is answered with their bits, which have another order | leave floats alone | test `floats_that_are_compared` of `opt` |
 
 ## Registers and machine code
 

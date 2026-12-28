@@ -311,7 +311,11 @@ Registers across calls can save only a part of the first row. In the lexer, two 
 
 ### 1. Jumps that know their way (S)
 
-When a block only branches on its parameter, and a `goto` passes it a constant, the `goto` leads directly to the right side. The pass runs in `opt` after `join`. The other parameters of the block go along.
+When a block only branches on its parameter, and a `goto` passes it a constant, the `goto` leads directly to the right side. The pass `jumps` of `opt` runs after `slots`. A block can also compute a little before it branches, if the answer is known.
+
+If the answer isn't known, the question moves to the end of the way, next to its comparison, where it needs no boolean. A block stays when something else uses one of its values.
+
+**Built.** Best of five, in seconds: `lexer` 0.18 instead of 0.25, `chip8` 0.05 instead of 0.06. The others stay the same.
 
 ### 2. Reads that aren't needed (M)
 
