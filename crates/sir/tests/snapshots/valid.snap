@@ -91,7 +91,7 @@ bb6: cleanup
     resume
 }
 
-fn ~.main() -> () with Clock, Net, Fs, Env, Rand, Log, Stdio, Process, Metrics, Gpu [owned] {
+fn ~.main() -> () with Clock, Net, Fs, Env, Rand, Log, Stdio, Process, Programs, Metrics, Gpu [owned] {
     mut p: Pair
     mut n: Int
 bb0:
@@ -129,7 +129,7 @@ bb0:
     return v2
 }
 
-fn ~.main() -> () with Clock, Net, Fs, Env, Rand, Log, Stdio, Process, Metrics, Gpu [raw] {
+fn ~.main() -> () with Clock, Net, Fs, Env, Rand, Log, Stdio, Process, Programs, Metrics, Gpu [raw] {
     mut xs: List<Int>
     mut x: Int
     val f: fn(Int) -> Int

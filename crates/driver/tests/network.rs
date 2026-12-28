@@ -80,6 +80,56 @@ fn signals() {
     }
 }
 
+/// Other programs: their streams, codes, directories and errors.
+#[test]
+fn programs() {
+    base::assert_snapshot!("programs", same("programs", &[]));
+}
+
+/// A `main` that holds only `Programs`: what it starts reads files and writes.
+#[test]
+fn no_capability_limits_a_program() {
+    assert_eq!(same("limits", &[]), "root\n");
+}
+
+/// Many programs at once, while other tasks use the memory and signals have a
+/// handler.
+#[test]
+fn many_programs() {
+    let says = |n: usize| format!("User1\n{n} started, 0 wrong\n0\n");
+    let p = Program::new("many");
+    // A mistake in how they start once gave one wrong code in 4,000.
+    for (workers, rounds) in [("1", 20), ("8", 250)] {
+        assert_eq!(
+            p.compiled(workers, &[&rounds.to_string()]),
+            says(rounds * 16)
+        );
+    }
+}
+
+/// Programs that were written just before.
+#[test]
+fn fresh_programs() {
+    let p = Program::new("fresh");
+    let dir = p.dir.to_str().unwrap();
+    for workers in ["1", "8"] {
+        assert_eq!(p.compiled(workers, &[dir]), "160 new programs\n");
+    }
+}
+
+/// What starts this program may ignore the end of its programs. That is
+/// inherited, and the system would then forget their codes.
+#[test]
+fn programs_of_one_that_ignores_ends() {
+    let p = Program::new("limits");
+    let command = "trap '' CHLD; exec ./target/debug/limits";
+    let out = Command::new("bash")
+        .args(["-c", command])
+        .current_dir(&p.dir)
+        .output();
+    assert_eq!(text(&out.unwrap()), "root\n");
+}
+
 #[test]
 fn a_busy_neighbour() {
     assert_eq!(same("busy", &[]), "true\n");

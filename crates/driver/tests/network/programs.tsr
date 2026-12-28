@@ -1,0 +1,88 @@
+import std/io.{Write};
+import std/os.{Command, ProcessError};
+import std/sync.{Atomic};
+
+/// What a call gives, or how it fails.
+fn tell(what: Str, r: Result<Int, ProcessError>) -> () with Stdio {
+    match r {
+        ok(n) => println("{what}: {n}"),
+        err(e) => println("{what}: {e}"),
+    }
+}
+
+fn sh(script: Str) -> Command => Command.new("sh").arg("-c").arg(script);
+
+fn open_files() -> Int fails Error with Fs => (try fs.read_dir("/proc/self/fd")).len();
+
+fn main() -> () fails Error {
+    val o = try Command.new("echo").args(["a", "b c", ""]).output();
+    println("{o.status} {o.stdout_str():?} {o.stderr_str():?}");
+    // Nothing is parsed by a shell.
+    println((try Command.new("printf").args(["%s|", "$HOME", "a;b", "é"]).output()).stdout_str());
+
+    // Input, and no input.
+    println((try Command.new("cat").stdin(b"to and fro").output()).stdout_str());
+    println((try Command.new("cat").output()).stdout.len());
+
+    // More on every stream than a pipe holds.
+    val big = "0123456789abcde\n".repeat(200000).to_bytes();
+    val copied = try sh("tee /dev/stderr").stdin(big).output();
+    println("{copied.stdout == big} {copied.stderr == big}");
+    // A program that doesn't read its input.
+    println((try Command.new("true").stdin(big).output()).status);
+
+    // Codes and signals.
+    tell("status", Result.of(fn() => try sh("exit 3").status()));
+    tell("signal", Result.of(fn() => try sh("kill -9 $$").status()));
+    tell("input", Result.of(fn() => try sh("read x; exit $x").stdin(b"7\n").status()));
+    tell("output", Result.of(fn() => (try sh("echo no >&2; exit 4").output()).status));
+
+    // Programs that don't start.
+    tell("missing", Result.of(fn() => try Command.new("no-such-program").status()));
+    tell("empty", Result.of(fn() => try Command.new("").status()));
+    tell("path", Result.of(fn() => try Command.new("./no").status()));
+    tell("a directory", Result.of(fn() => try Command.new("/tmp").status()));
+    tell("in no directory", Result.of(fn() => try Command.new("true").dir("/no/dir").status()));
+    tell("in a file", Result.of(fn() => try Command.new("true").dir("/etc/passwd").status()));
+    tell("name", Result.of(fn() => try Command.new("true").env("a=b", "c").status()));
+    tell("zero", Result.of(fn() => try Command.new("true").arg("a\0b").status()));
+
+    // The directory and the environment.
+    println((try Command.new("pwd").dir("/usr").output()).stdout_str().trim());
+    println((
+        try sh("echo $A,$B").env("A", "1").env("A", "2").env("B", "x y").output()
+    ).stdout_str().trim());
+    println((try Command.new("env").clear_env().env("ONLY", "this").output()).stdout_str().trim());
+    try fs.write_str("tool", "#!/bin/sh\necho \"$0 in $(pwd)\" | sed 's:/.*/tool:tool:'\n");
+    tell("not executable", Result.of(fn() => try Command.new("./tool").status()));
+    try fs.set_executable("tool", true);
+    println((try fs.metadata("tool")).executable);
+    println((try Command.new("./tool").dir("/").output()).stdout_str().trim());
+    try fs.set_executable("tool", false);
+    println((try fs.metadata("tool")).executable);
+    try fs.remove("tool");
+
+    // One that talks with this program.
+    mut c = try Command.new("cat").spawn ();
+    for word in ["one", "two"] {
+        try c.stdin.writeln(word);
+        println(try c.stdout.read_line());
+    }
+    println("{c.wait()} {c.wait()}");
+    mut k = try Command.new("sleep").arg("100").spawn ();
+    k.kill();
+    println(k.wait());
+
+    // Many at once, a time limit, and nothing is left behind.
+    val before = try open_files();
+    val sum = Atomic.new(0);
+    try scope { for n in 0..40 { spawn { discard(sum.add(try sh("exit {n}").status())); }; } };
+    println(sum.load());
+    val slow = Result.of(
+        fn() => try timeout(50ms) { discard(try Command.new("sleep").arg("100").output()); },
+    );
+    println(slow is err(_));
+    discard(try Command.new("sleep").arg("100").spawn ());
+    println((try open_files()) - before);
+    println((try sh("ls /proc/self/fd | wc -l").output()).stdout_str().trim());
+}

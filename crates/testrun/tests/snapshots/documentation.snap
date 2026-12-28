@@ -1,4 +1,4 @@
-317 passed, 197 failed; 286 ran, 128 compared
+319 passed, 195 failed; 288 ran, 129 compared
 
 docs/book/02-basics.md, block 4
   error[E1206]: no module `std/math` in the standard library
@@ -254,10 +254,6 @@ docs/std/metrics.md, block 4
   error[E0124]: no value `CaptureMetrics` in scope
 docs/std/net.md, block 2
   error[E1206]: no module `std/log` in the standard library
-docs/std/os.md, block 1
-  error[E1207]: no item `Command` in module `std/os`
-docs/std/os.md, block 3
-  error[E1207]: no item `FakeProcess` in module `std/testing`
 docs/std/redis.md, block 1
   error[E1206]: no module `std/redis` in the standard library
 docs/std/redis.md, block 2

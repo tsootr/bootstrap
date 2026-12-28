@@ -295,6 +295,18 @@ At a fixed time, the clock moves on to the next timer only when nothing came fro
 3. The task reads the other end like any [socket](#sockets), and notes in one number which signals have come. When its own isn't among them, it wakes the other tasks that wait, and waits again.
 4. The pair has room for hundreds of signals. When it is full, because no task has read them, the next signal is lost, whatever its kind.
 
+## Other programs
+
+`std/runtime/programs.tsr` starts them, and `SystemPrograms` of `std/os` turns the results into a `Child` and `ProcessError`.
+
+1. The new process shares the memory of this program until it becomes the other one, so nothing is copied, however much memory there is. The thread that starts it waits so long. Other threads go on.
+2. The process runs on a stack of its own, but with the memory of the thread that waits. So `become_other` calls only functions of the runtime, which don't look at the [limit](#the-stack-check) of the stack, and it neither allocates nor frees. Between the moment when the thread notes what to start and the end of its wait, there are only system calls: a task that [gives way](#giving-way) there would let another one overwrite the note.
+3. Signals are blocked from before the start until the process has given up the handlers of this program. Otherwise a handler would run in the wrong process. A signal that this program ignores stays ignored.
+4. An error of the process, such as "no such file", goes back through the shared memory.
+5. This side of each pipe, and the process itself, are awaited like [sockets](#sockets). The process has a file that can be read when it has ended.
+6. A write to a pipe that nobody reads sends a signal, which would end this program. The thread blocks it during the write and takes it back.
+7. The interpreter uses the standard library of Rust, and tries again as it does for sockets.
+
 ## Terminals
 
 A stream is a terminal when the system knows terminal settings for it. The size is that of standard output, or 80 columns and 24 rows when the terminal doesn't know it. The variables that say how many colours there are ([std/term](https://github.com/tsootr/std-docs/blob/main/term.md#terminal-detection)) are read each time.

@@ -1,7 +1,7 @@
-blocks clean: 196
-blocks with errors: 237
+blocks clean: 198
+blocks with errors: 235
 example files clean: 17 of 29
-errors by code: {"E0003": 10, "E0124": 661, "E0203 (std)": 1, "E0204 (std)": 37, "E0604 (std)": 86, "E1206": 186, "E1207": 29}
+errors by code: {"E0003": 10, "E0124": 658, "E0203 (std)": 1, "E0204 (std)": 37, "E0604 (std)": 86, "E1206": 186, "E1207": 26}
 compile_fail with the code: 23
 compile_fail without it: 0
 
@@ -23,8 +23,8 @@ docs/book/09-traits-and-generics.md:259 ["E0601"]
 docs/book/09-traits-and-generics.md:296 ["E0602"]
 docs/book/10-modules-and-packages.md:56 ["E1201"]
 docs/book/10-modules-and-packages.md:112 ["E1202"]
-docs/book/12-capabilities.md:71 ["E1001"]
-docs/book/12-capabilities.md:246 ["E1001"]
+docs/book/12-capabilities.md:72 ["E1001"]
+docs/book/12-capabilities.md:247 ["E1001"]
 docs/book/13-concurrency.md:60 ["E0903"]
 docs/reference/capabilities.md:85 ["E1001"]
 docs/reference/interop.md:35 ["E1903"]

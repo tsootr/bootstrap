@@ -34,6 +34,10 @@ fn whole_files() -> () fails Error with Fs, Stdio {
     try fs.write_atomic("w/c.txt", "atomic");
     println(try fs.read_to_str("w/c.txt"));
     println("{(try fs.metadata("w/c.txt")).size} {fs.exists("w/nope")} {fs.exists("w")}");
+    for on in [true, true, false] {
+        try fs.set_executable("w/c.txt", on);
+        println("starts: {(try fs.metadata("w/c.txt")).executable} {(try fs.metadata("w")).executable}");
+    }
     println("{(try fs.read_dir("w")).map(fn(e) => e.path.to_str())}");
 }
 
@@ -93,6 +97,8 @@ fn mistakes() -> () fails Error with Fs, Stdio {
     tell("remove", Result.of(fn() => try fs.remove("w/no")));
     tell("remove_all", Result.of(fn() => try fs.remove_all("w/no")));
     tell("create_dir", Result.of(fn() => try fs.create_dir("w")));
+    tell("set_executable", Result.of(fn() => try fs.set_executable("w", true)));
+    tell("set_executable", Result.of(fn() => try fs.set_executable("w/no", true)));
     tell("create_dir", Result.of(fn() => try fs.create_dir("w/no/x")));
     tell("create_dir_all", Result.of(fn() => try fs.create_dir_all("w/c.txt/x/y")));
     tell("create_dir_all", Result.of(fn() => try fs.create_dir_all("w/c.txt")));

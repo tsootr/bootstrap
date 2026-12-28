@@ -1,4 +1,4 @@
-243 the same, 0 not supported
+245 the same, 0 not supported
 
 docs/book/01-getting-started.md, block 1
 docs/book/01-getting-started.md, block 2
@@ -200,7 +200,9 @@ docs/std/net.md, block 5
 docs/std/option-result.md, block 1
 docs/std/option-result.md, block 2
 docs/std/option-result.md, block 3
+docs/std/os.md, block 1
 docs/std/os.md, block 2
+docs/std/os.md, block 3
 docs/std/os.md, block 5
 docs/std/redis.md, block 8
 docs/std/set.md, block 2

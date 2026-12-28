@@ -230,9 +230,9 @@ examples/wire/                 needs derives
 3. A failure that isn't listed fails the tests. So does a listed test that passes, or that no longer exists.
 4. Each compiler uses the versions of the shared repositories that its submodules name. A new test there changes nothing until the submodule moves.
 
-- [ ] **H0.1** The registry for one concern, memory. The form is reviewed before the rest follows. (S)
-- [ ] **H0.2** The registry for every concern, and a program that checks numbers, tests and links. (L)
-- [ ] **H0.3** `Command`, and permissions of files, in `std`. (M)
+- [x] **H0.1** The registry for one concern, memory. The form is reviewed before the rest follows. (S)
+- [x] **H0.2** The registry for every concern, and a program that checks numbers, tests and links. (L)
+- [x] **H0.3** `Command`, and permissions of files, in `std`. (M)
 - [ ] **H0.4** The skeleton, and its review. (L)
 - [ ] **H1** `base`, `diag` and `syntax`: the whole grammar. (L)
 - [ ] **H2** `fmt`. (S)

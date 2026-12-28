@@ -45,14 +45,14 @@ fn address(m: &Machine<'_>, v: &Value) -> Result<SocketAddr, Stop> {
 }
 
 /// The `Failed` of `std/runtime`.
-fn failed(e: &Error) -> Value {
+pub(super) fn failed(e: &Error) -> Value {
     // An error that the system doesn't know is "invalid argument".
     let number = e.raw_os_error().unwrap_or(22);
     Value::Many(vec![Value::Int(number.into())])
 }
 
 /// The result of a call, or a stop until there is news.
-fn outcome(m: &mut Machine<'_>, r: Result<Value, Error>) -> Result<Value, Stop> {
+pub(super) fn outcome(m: &mut Machine<'_>, r: Result<Value, Error>) -> Result<Value, Stop> {
     match r {
         Err(e) if e.kind() == ErrorKind::WouldBlock => return Err(m.await_socket()),
         _ => m.heard(),

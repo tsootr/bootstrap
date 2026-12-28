@@ -9,6 +9,7 @@ pub mod code;
 pub mod list;
 pub mod network;
 pub mod num;
+mod programs;
 pub mod reflect;
 pub mod scalar;
 pub mod shared;
@@ -91,6 +92,7 @@ pub fn find(key: &str) -> Option<Run> {
         bytes::TABLE,
         system::TABLE,
         network::TABLE,
+        programs::TABLE,
         list::TABLE,
         shared::TABLE,
         num::TABLE,

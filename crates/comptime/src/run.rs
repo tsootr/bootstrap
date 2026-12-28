@@ -244,6 +244,9 @@ pub struct Machine<'a> {
     /// Its open sockets, and how often in a row nothing came from the network.
     pub sockets: Vec<Option<crate::builtin::network::Socket>>,
     pub silent: u32,
+    /// This side of its pipes to other programs, and these programs.
+    pub pipes: Vec<Option<std::fs::File>>,
+    pub children: Vec<Option<std::process::Child>>,
     /// The functions that make the implementations a compiled program starts
     /// with instead of the system's.
     pub starts: Vec<(ItemRef, FnRef)>,
@@ -348,6 +351,8 @@ impl<'a> Machine<'a> {
             open_files: Vec::new(),
             sockets: Vec::new(),
             silent: 0,
+            pipes: Vec::new(),
+            children: Vec::new(),
             given: None,
             starts: Vec::new(),
             heap: Heap::default(),

@@ -45,10 +45,13 @@ const MIXED: &[&str] = &[
     "Atomic",
     "Field",
     "Queue",
+    "SystemChild",
     "SystemEnv",
     "SystemFile",
     "SystemFs",
+    "SystemPipe",
     "SystemProcess",
+    "SystemPrograms",
     "SystemSocket",
     "SystemStdio",
     "Variant",
@@ -65,7 +68,7 @@ pub const TRAITS: &[&str] = &[
 /// The standard capabilities that `Std` stands for
 /// (`https://github.com/tsootr/reference/blob/main/capabilities.md`, declaring a capability).
 pub const STD_CAPABILITIES: &[&str] = &[
-    "Clock", "Net", "Fs", "Env", "Rand", "Log", "Stdio", "Process", "Metrics", "Gpu",
+    "Clock", "Net", "Fs", "Env", "Rand", "Log", "Stdio", "Process", "Programs", "Metrics", "Gpu",
 ];
 
 /// The lowercase module aliases of the prelude, and the capability that

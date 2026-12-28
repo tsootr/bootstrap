@@ -5,6 +5,7 @@ use crate::run::{Fault, Machine, Stop};
 use crate::value::Value;
 use std::fs;
 use std::io::{Error, ErrorKind, Read, Write};
+use std::os::unix::fs::PermissionsExt;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 /// The `IoError` of `std/io` for an error of the system.
@@ -90,6 +91,7 @@ fn metadata(d: &fs::Metadata) -> Result<Value, Error> {
         time(d.modified()?),
         Value::option(d.created().ok().map(time)),
         Value::Bool(d.permissions().readonly()),
+        Value::Bool(!d.is_dir() && d.permissions().mode() & 0o111 != 0),
     ]))
 }
 
@@ -243,6 +245,24 @@ pub const TABLE: &[(&str, Run)] = &[
                 true => fs::remove_dir(p)?,
                 false => fs::remove_file(p)?,
             }
+            Ok(Value::Unit)
+        })
+    }),
+    ("Fs for SystemFs.set_executable", |m, _, a| {
+        let on = matches!(a[2], Value::Bool(true));
+        on_path(m, &a[1], |_, p| {
+            let found = fs::metadata(p)?;
+            if found.is_dir() {
+                return Err(ErrorKind::IsADirectory.into());
+            }
+            let mode = found.permissions().mode() & 0o7777;
+            // For everybody who may read it, or for nobody.
+            let mode = if on {
+                mode | (mode & 0o444) >> 2
+            } else {
+                mode & !0o111
+            };
+            fs::set_permissions(p, fs::Permissions::from_mode(mode))?;
             Ok(Value::Unit)
         })
     }),

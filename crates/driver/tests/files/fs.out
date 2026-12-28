@@ -9,6 +9,9 @@ not UTF-8: invalid UTF-8 at byte 0
   ./w/a/../a/b/y.txt File true
 atomic
 6 false true
+starts: true false
+starts: true false
+starts: false false
 [w/a, w/c.txt]
 [one][two][three][four] none
 some(one)
@@ -39,6 +42,8 @@ remove: w: directory not empty
 remove: w/no: no such file or directory
 remove_all: w/no: no such file or directory
 create_dir: w: already exists
+set_executable: w: is a directory
+set_executable: w/no: no such file or directory
 create_dir: w/no/x: no such file or directory
 create_dir_all: w/c.txt: already exists
 create_dir_all: w/c.txt: already exists

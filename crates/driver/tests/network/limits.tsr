@@ -1,0 +1,5 @@
+import std/os.{Command, Programs};
+
+fn main() -> () fails Error with Programs {
+    discard(try Command.new("sh").args(["-c", "head -c 4 /etc/passwd; echo"]).status());
+}

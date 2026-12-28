@@ -3,7 +3,7 @@ fn ~.abort() -> Never;
 fn ~.biggest<T: Ord>(own a: T, own b: T) -> T;
 fn ~.both(s: Str) -> Int fails Closed, ParseError with Notes;
 fn ~.bump(mut n: Int) -> ();
-fn ~.main() -> () with Clock, Net, Fs, Env, Rand, Log, Stdio, Process, Metrics, Gpu;
+fn ~.main() -> () with Clock, Net, Fs, Env, Rand, Log, Stdio, Process, Programs, Metrics, Gpu;
 fn ~.parse(s: Str) -> Int fails ParseError;
 fn ~.positive(n: Int) -> Bool;
 fn ~.show_len(s: Str) -> Int;

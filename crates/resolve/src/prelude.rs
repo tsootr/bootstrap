@@ -129,10 +129,10 @@ pub const NAMES: &[&str] = &[
 ];
 
 /// The module of the standard library that declares the prelude name
-/// `name`.
+/// `name`, or a standard capability that has to be imported.
 pub fn home(name: &str) -> &'static str {
     match name {
-        "Env" | "Process" | "Rand" => "os",
+        "Env" | "Process" | "Programs" | "Rand" => "os",
         "Fs" | "Path" => "fs",
         "Hasher" => "hash",
         "Net" => "net",
