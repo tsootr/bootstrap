@@ -6,15 +6,22 @@
 //! the argument, and `return` goes to the rest of the block, which gets the
 //! result as a parameter.
 //!
-//! Until now only functions without calls are copied. So they can't panic
-//! either.
+//! A panic behaves as before. A call in the copy gets the cleanup block of the
+//! call that was replaced, unless it has one of its own, and the end of a
+//! copied cleanup block jumps to that block. In a backtrace, a call in the
+//! copy stands for both calls.
 
+use base::hash::FastMap;
 use base::idx::{Idx, IndexVec};
-use lir::{Addr, Block, BlockId, Callee, Func, FuncId, Inst, Origin, Program, SlotId, Term, Val};
+use lir::{
+    Addr, Block, BlockId, Callee, Data, DataId, Func, FuncId, Inst, Origin, Program, SlotId, Term,
+    Val,
+};
 
 /// The most instructions, blocks and bytes of memory of a function that is
-/// copied.
+/// copied. What only a panic reaches counts for `RARE`.
 const INSTS: usize = 40;
+const RARE: usize = 80;
 const BLOCKS: usize = 24;
 const MEMORY: u32 = 256;
 /// A function with more instructions than this gets no more copies.
@@ -24,6 +31,66 @@ const LARGE: usize = 5000;
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Small {
     has_loop: bool,
+    /// It has a cleanup block.
+    cleans: bool,
+}
+
+/// The functions of the runtime that matter here.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Known {
+    go_on: Option<FuncId>,
+    broken_contract: Option<FuncId>,
+    bare: bool,
+}
+
+impl Known {
+    pub(crate) fn of(p: &Program) -> Known {
+        Known {
+            go_on: p.go_on,
+            broken_contract: p.broken_contract,
+            bare: p.bare.is_some(),
+        }
+    }
+}
+
+/// The lines of the calls in a backtrace.
+#[derive(Debug)]
+pub(crate) struct Lines<'a> {
+    pub(crate) data: &'a mut IndexVec<DataId, Data>,
+    /// The lines that were put together.
+    pub(crate) known: FastMap<(DataId, DataId), DataId>,
+}
+
+impl Lines<'_> {
+    /// Whether only the reports of contracts show it.
+    fn is_hidden(&self, line: DataId) -> bool {
+        self.data[line].bytes[7] & 0x80 != 0
+    }
+
+    /// First the lines of `inner`, then those of `outer`.
+    fn both(&mut self, inner: DataId, outer: DataId) -> DataId {
+        if let Some(id) = self.known.get(&(inner, outer)) {
+            return *id;
+        }
+        let mut bytes = self.data[inner].bytes.clone();
+        let mut at = 0;
+        loop {
+            let mut size = [0; 8];
+            size.copy_from_slice(&bytes[at..at + 8]);
+            let size = u64::from_le_bytes(size);
+            if size & lir::MORE == 0 {
+                bytes[at..at + 8].copy_from_slice(&(size | lir::MORE).to_le_bytes());
+                break;
+            }
+            let len = (size & (lir::MORE - 1)) as usize;
+            at = (at + 8 + len).next_multiple_of(8);
+        }
+        bytes.resize(bytes.len().next_multiple_of(8), 0);
+        bytes.extend_from_slice(&self.data[outer].bytes);
+        let id = self.data.push(Data::from(bytes));
+        self.known.insert((inner, outer), id);
+        id
+    }
 }
 
 /// Every function that isn't empty, after those that it calls. Of functions
@@ -56,35 +123,47 @@ pub(crate) fn order(p: &Program) -> Vec<FuncId> {
     out
 }
 
-/// Whether a function can be copied, after it was optimised itself. In a `bare`
-/// program, an access through an address can cause a page fault, whose report
-/// names the calls that lead there. So such a function stays a call.
-pub(crate) fn small(f: &Func, bare: bool) -> Option<Small> {
+/// Whether a function can be copied, after it was optimised itself.
+///
+/// In a kernel, an access through an address can cause a page fault, whose
+/// report names the calls that lead there. So such a function stays a call.
+pub(crate) fn small(f: &Func, known: Known, lines: &Lines<'_>) -> Option<Small> {
     let insts = || f.blocks.iter().flat_map(|b| &b.insts);
+    let count = |rare: bool| {
+        let blocks = f.blocks.iter().filter(move |b| b.rare == rare);
+        blocks.map(|b| b.insts.len()).sum::<usize>()
+    };
     let used = f
         .blocks
         .iter()
-        .filter(|b| b.term != Some(Term::Unreachable));
+        .filter(|b| b.term != Some(Term::Unreachable) && !b.rare);
     let memory: u32 = f.slots.iter().map(|s| s.size).sum();
-    // What asks for its own frame needs one.
-    let stays = |i: &Inst| {
-        let mut faults = matches!(i, Inst::Move(..));
-        if !matches!(i, Inst::AddrOf(..)) {
-            i.each_addr(&mut |a| faults |= matches!(a, Addr::Val(..)));
+    let stays = |i: &Inst| match i {
+        // What asks for its own frame needs one.
+        Inst::Frame(_) | Inst::Syscall(..) | Inst::Special(..) => true,
+        // The runtime looks for the frame with such a call.
+        Inst::Call(c) if c.guarded || c.catches => true,
+        // The report counts the frames.
+        Inst::Call(c) => {
+            matches!(c.callee, Callee::Func(f) if known.broken_contract == Some(f))
+                || c.line.is_some_and(|l| lines.is_hidden(l))
         }
-        bare && faults
-            || matches!(
-                i,
-                Inst::Call(_) | Inst::Frame(_) | Inst::Syscall(..) | Inst::Special(..)
-            )
+        Inst::Move(..) => known.bare,
+        Inst::AddrOf(..) => false,
+        _ => {
+            let mut faults = false;
+            i.each_addr(&mut |a| faults |= matches!(a, Addr::Val(..)));
+            known.bare && faults
+        }
     };
     let lands = f
         .blocks
         .iter()
         .any(|b| matches!(b.term, Some(Term::Land(..))));
-    let fits = insts().take(INSTS + 1).count() <= INSTS && used.count() <= BLOCKS;
+    let fits = count(false) <= INSTS && count(true) <= RARE && used.count() <= BLOCKS;
     (fits && memory <= MEMORY && !lands && !insts().any(stays)).then(|| Small {
         has_loop: has_loop(f),
+        cleans: insts().any(|i| matches!(i, Inst::Call(c) if c.unwind.is_some())),
     })
 }
 
@@ -116,8 +195,14 @@ fn has_loop(f: &Func) -> bool {
     false
 }
 
-/// Whether a copy of `f` in `caller` does the same.
-fn fits(caller: &Func, f: &Func, small: Small) -> bool {
+/// Whether a copy of `f` in `caller` does the same. `scopes` says that the
+/// caller asks for its own frame, as one with a scope does.
+fn fits(caller: &Func, scopes: bool, f: &Func, small: Small) -> bool {
+    // When a scope is stopped, the runtime looks for its frame before it runs
+    // a cleanup block there. That of the function comes before the scope.
+    if scopes && small.cleans {
+        return false;
+    }
     match (caller.checked, f.checked) {
         // It has only the room below the limit of the stack.
         (false, true) => false,
@@ -129,7 +214,15 @@ fn fits(caller: &Func, f: &Func, small: Small) -> bool {
 }
 
 /// Replaces the calls in `f` that can be. `all` has the other functions.
-pub(crate) fn calls(f: &mut Func, all: &IndexVec<FuncId, Func>, small: &[Option<Small>]) {
+pub(crate) fn calls(
+    f: &mut Func,
+    all: &IndexVec<FuncId, Func>,
+    small: &[Option<Small>],
+    known: Known,
+    lines: &mut Lines<'_>,
+) {
+    let mut insts = f.blocks.iter().flat_map(|b| &b.insts);
+    let scopes = insts.any(|i| matches!(i, Inst::Frame(_)));
     let mut size: usize = f.blocks.iter().map(|b| b.insts.len()).sum();
     for id in f.blocks.indices().collect::<Vec<_>>() {
         // A call for a panic runs at most once.
@@ -144,18 +237,18 @@ pub(crate) fn calls(f: &mut Func, all: &IndexVec<FuncId, Func>, small: &[Option<
             let Callee::Func(to) = c.callee else {
                 continue;
             };
-            let known = small[to.index()].filter(|s| fits(f, &all[to], *s));
-            if known.is_none() || c.guarded || c.catches || size > LARGE {
+            let can = small[to.index()].filter(|s| fits(f, scopes, &all[to], *s));
+            if can.is_none() || c.guarded || c.catches || size > LARGE {
                 continue;
             }
             size += all[to].blocks.iter().map(|b| b.insts.len()).sum::<usize>();
-            copy(f, id, n, &all[to]);
+            copy(f, id, n, &all[to], known, lines);
         }
     }
 }
 
 /// Puts a copy of `from` in the place of the call with the number `n`.
-fn copy(f: &mut Func, id: BlockId, n: usize, from: &Func) {
+fn copy(f: &mut Func, id: BlockId, n: usize, from: &Func, known: Known, lines: &mut Lines<'_>) {
     let b = &mut f.blocks[id];
     let rest = b.insts.split_off(n + 1);
     let Some(Inst::Call(call)) = b.insts.pop() else {
@@ -212,6 +305,13 @@ fn copy(f: &mut Func, id: BlockId, n: usize, from: &Func) {
             if let Some(to) = i.exit_mut() {
                 *to = block(*to);
             }
+            if let Inst::Call(c) = i {
+                c.unwind = c.unwind.or(call.unwind);
+                c.line = match (c.line, call.line) {
+                    (Some(inner), Some(outer)) => Some(lines.both(inner, outer)),
+                    (inner, outer) => inner.or(outer),
+                };
+            }
         }
         if let Some(t) = &mut b.term {
             t.each_use_mut(&mut |v| *v = vals[v.index()]);
@@ -219,6 +319,16 @@ fn copy(f: &mut Func, id: BlockId, n: usize, from: &Func) {
         }
         if let Some(Term::Return(v)) = b.term {
             b.term = Some(Term::Goto(rest, v.into_iter().collect()));
+        }
+        // The runtime would go on in the next frame, and step over the cleanup
+        // block of the caller.
+        let ends = |i: &Inst| matches!(i, Inst::Call(c) if matches!(c.callee, Callee::Func(f) if known.go_on == Some(f)));
+        if let Some(to) = call.unwind
+            && let Some(n) = b.insts.iter().position(ends)
+        {
+            b.insts.truncate(n);
+            b.places.retain(|p| p.0 as usize <= n);
+            b.term = Some(Term::Goto(to, Vec::new()));
         }
         match shown {
             // The variables of the function aren't those of the caller.

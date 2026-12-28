@@ -609,3 +609,184 @@ fn blocks_that_stay() {
     assert_eq!(ends[3], (0, Some(Term::Unreachable)));
     assert_eq!(ends[4], (0, Some(Term::Return(Some(v(0))))));
 }
+
+/// A line of a backtrace, as `lir` writes it.
+fn line(p: &mut Program, text: &str, hidden: bool) -> lir::DataId {
+    let size = text.len() as u64 | u64::from(hidden) << 63;
+    let mut bytes = size.to_le_bytes().to_vec();
+    bytes.extend(text.bytes());
+    p.data.push(lir::Data::from(bytes))
+}
+
+/// The texts of a line and of those that follow it, as the runtime reads them.
+fn texts(p: &Program, id: lir::DataId) -> Vec<String> {
+    let (bytes, mut at, mut out) = (&p.data[id].bytes, 0, Vec::new());
+    loop {
+        let size = u64::from_le_bytes(bytes[at..at + 8].try_into().unwrap());
+        let len = (size & (lir::MORE - 1)) as usize;
+        out.push(String::from_utf8(bytes[at + 8..at + 8 + len].to_vec()).unwrap());
+        if size & lir::MORE == 0 {
+            assert_eq!(bytes.len(), at + 8 + len);
+            return out;
+        }
+        at += 8 + len.div_ceil(8) * 8;
+    }
+}
+
+const LAST: usize = 3;
+
+/// `f` calls `middle` with a cleanup block and a line, `middle` calls `inner`,
+/// and `inner` calls `last`, which is too large, twice: with a line and a
+/// cleanup block, and without. `change` can change the program before.
+fn with_cleanup(change: impl Fn(&mut Program)) -> Program {
+    let id = FuncId::from_usize;
+    let with = |to: usize, unwind: Option<usize>, line| {
+        let mut i = call_of(id(to), None, vec![v(0)]);
+        if let Inst::Call(c) = &mut i {
+            (c.unwind, c.line) = (unwind.map(b), line);
+        }
+        i
+    };
+    let returns = || Term::Return(Some(v(0)));
+    let end = || (vec![call_of(id(4), None, vec![])], Term::Unreachable);
+    let mut lines = Program::default();
+    let [first, second, third] = ["at 1", "at line 2", "3"].map(|t| line(&mut lines, t, false));
+    let start = || (vec![], Term::Goto(b(1), vec![]));
+    let blocks = vec![
+        start(),
+        (vec![with(1, Some(2), Some(first))], returns()),
+        (
+            vec![Inst::Fence, call_of(id(4), None, vec![])],
+            Term::Unreachable,
+        ),
+    ];
+    let mut p = function(1, &[], 0, blocks);
+    p.data = lines.data;
+    let middle = vec![start(), (vec![with(2, None, Some(second))], returns())];
+    let inner = vec![
+        start(),
+        (
+            vec![with(LAST, Some(2), Some(third)), with(LAST, None, None)],
+            returns(),
+        ),
+        end(),
+    ];
+    let much = vec![(vec![Inst::Fence; 100], returns())];
+    for (name, blocks) in [("middle", middle), ("inner", inner), ("last", much)] {
+        let mut other = function(1, &[], 0, blocks);
+        other.funcs[id(0)].result = None;
+        for b in other.funcs[id(0)].blocks.iter_mut() {
+            if b.term == Some(returns()) {
+                b.term = Some(Term::Return(None));
+            }
+        }
+        another(&mut p, name, other);
+    }
+    let mut go_on = function(1, &[], 0, vec![(vec![Inst::Fence; 100], Term::Unreachable)]);
+    go_on.funcs[id(0)].params.clear();
+    go_on.funcs[id(0)].result = None;
+    p.go_on = Some(another(&mut p, "go_on", go_on));
+    for f in p.funcs.iter_mut() {
+        for b in f.blocks.iter_mut() {
+            b.rare = b.term == Some(Term::Unreachable);
+        }
+    }
+    change(&mut p);
+    assert_eq!(lir::verify(&p), Vec::<String>::new());
+    optimise(&mut p);
+    assert_eq!(lir::verify(&p), Vec::<String>::new());
+    p
+}
+
+fn calls_in(p: &Program, f: usize) -> Vec<lir::Call> {
+    let blocks = p.funcs[FuncId::from_usize(f)].blocks.iter();
+    let calls = blocks.flat_map(|b| &b.insts).filter_map(|i| match i {
+        Inst::Call(c) => Some(c.clone()),
+        _ => None,
+    });
+    calls.collect()
+}
+
+/// Only the calls of `last` are left, with the lines of all callers, and the
+/// cleanup block of `inner` goes on to that of `f`.
+#[test]
+fn calls_in_a_copy() {
+    let p = with_cleanup(|_| {});
+    let f = &p.funcs[FuncId::from_usize(0)];
+    let calls = calls_in(&p, 0);
+    let is = |c: &&lir::Call, n: usize| c.callee == Callee::Func(FuncId::from_usize(n));
+    let last: Vec<_> = calls.iter().filter(|c| is(c, LAST)).collect();
+    assert_eq!(calls.len(), 3, "{}", lir::print(&p));
+    assert_eq!(calls.iter().filter(|c| is(c, 4)).count(), 1);
+    let lines = |c: &lir::Call| texts(&p, c.line.unwrap());
+    assert_eq!(lines(last[0]), ["3", "at line 2", "at 1"]);
+    // A call without a line has that of the call that was replaced.
+    assert_eq!(lines(last[1]), ["at line 2", "at 1"]);
+    let outer = last[1].unwind.unwrap();
+    assert!(matches!(f.blocks[outer].insts[0], Inst::Fence));
+    // The cleanup block of `inner` does nothing itself.
+    let own = last[0].unwind.unwrap();
+    assert_ne!(own, outer);
+    assert_eq!(f.blocks[own].term, Some(Term::Goto(outer, vec![])));
+    assert!(f.blocks[own].insts.is_empty());
+}
+
+/// Without a cleanup block in the caller, the runtime looks for the next one.
+#[test]
+fn a_copy_without_an_outer_cleanup() {
+    let p = with_cleanup(|p| {
+        let f = &mut p.funcs[FuncId::from_usize(0)];
+        let Inst::Call(c) = &mut f.blocks[b(1)].insts[0] else {
+            panic!("the call of `middle`");
+        };
+        c.unwind = None;
+    });
+    let calls = calls_in(&p, 0);
+    assert_eq!(
+        calls
+            .iter()
+            .filter(|c| c.callee == Callee::Func(p.go_on.unwrap()))
+            .count(),
+        1
+    );
+    assert_eq!(calls.iter().filter(|c| c.unwind.is_some()).count(), 1);
+}
+
+/// What has to keep a frame of its own.
+#[test]
+fn frames_that_stay() {
+    // Whether `f` calls `last` itself: then `inner` was copied.
+    let copied = |change: &dyn Fn(&mut Program)| {
+        let p = with_cleanup(change);
+        calls_in(&p, 0)
+            .iter()
+            .any(|c| c.callee == Callee::Func(FuncId::from_usize(LAST)))
+    };
+    fn first(p: &mut Program, f: usize) -> &mut lir::Call {
+        match &mut p.funcs[FuncId::from_usize(f)].blocks[b(1)].insts[0] {
+            Inst::Call(c) => c,
+            _ => panic!("a call"),
+        }
+    }
+    assert!(copied(&|_| {}));
+    assert!(!copied(&|p| first(p, 2).guarded = true));
+    assert!(!copied(&|p| first(p, 2).catches = true));
+    assert!(!copied(
+        &|p| p.broken_contract = Some(FuncId::from_usize(LAST))
+    ));
+    assert!(!copied(&|p| {
+        let hidden = line(p, "std", true);
+        first(p, 2).line = Some(hidden);
+    }));
+    // `f` has a scope, and `inner` a cleanup block.
+    let scope = |p: &mut Program| {
+        let f = &mut p.funcs[FuncId::from_usize(0)];
+        let at = f.vals.push(Kind::I64);
+        f.blocks[b(1)].insts.push(Inst::Frame(at));
+    };
+    assert!(!copied(&scope));
+    assert!(copied(&|p| {
+        scope(p);
+        first(p, 2).unwind = None;
+    }));
+}

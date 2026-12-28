@@ -105,6 +105,7 @@ A direct call of a function that is small, not counting the blocks that only a p
 - those of a function that can call itself, also through others;
 - `guarded` calls, and the call of `isolate`;
 - those of a function that asks for its own frame or goes on in another one, such as `start_panic`;
+- those of a function with a cleanup block, from one with a scope. When the scope is stopped, the runtime looks for its frame before it runs a cleanup block there, and that of the function comes before the scope;
 - those of a function that reports a broken contract: the report counts the frames to find out who is to blame;
 - those of a function that looks at the limit of the stack, from one that doesn't. The runtime has only the room below the limit;
 - those of a function of the runtime with a loop, from one that looks at the limit. There, every turn of a loop can give way to another task, and the runtime may hold a lock;
@@ -122,7 +123,7 @@ A direct call of a function that is small, not counting the blocks that only a p
 They stay the same, line by line.
 
 - A call in the standard library has no line. In the copy it gets that of the call that was replaced.
-- A call that has a line needs both. The entry in the table of calls then names a text that is followed by the next one, and the runtime writes one line for each. The limit of 100 lines counts them as before.
+- A call that has a line needs both. The entry in the table of calls then names a text that is followed by the next one, and the runtime writes one line for each. The second highest bit of the length says that another line follows, from the next multiple of 8 bytes on. The limit of 100 lines counts them as before.
 - A function whose calls have a hidden line, which only reports about contracts use, isn't copied.
 
 ### What a debugger shows
@@ -132,7 +133,7 @@ Lines are right, but a function that became part of another has no frame of its 
 ### The order of O2
 
 1. [x] functions without calls that can't panic, and addresses that are known. (S) `inline.rs` copies them, with at most 40 instructions, 24 blocks and 256 bytes of memory for now. `join.rs` joins the blocks and finds the addresses. Afterwards, functions that nothing calls any more are left out.
-2. [ ] functions with calls, cleanup blocks and backtraces. (M)
+2. [x] functions with calls, cleanup blocks and backtraces. (M) What only a panic reaches has a limit of its own, 80 instructions.
 3. [ ] the limits, and the measurements. After them: whether registers across calls and better instructions are worth a step. (S)
 
 After part 1, best of five, in seconds:
@@ -147,6 +148,19 @@ After part 1, best of five, in seconds:
 | `tsidy` | 0.76 | 0.57 | 0.49 |
 
 The files of `lexer`, `logstat` and `tsidy` are 6 to 13 % smaller than after O1.
+
+After part 2, best of four, in seconds:
+
+| Program | debug | O2, part 1 | O2, part 2 |
+|---|---|---|---|
+| `lexer` | 1.46 | 0.61 | 0.54 |
+| `sums` | 0.75 | 0.70 | 0.69 |
+| `waves` | 0.61 | 0.49 | 0.49 |
+| `logstat`, 40,000 lines | 1.28 | 0.47 | 0.38 |
+| `chip8` | 0.13 | 0.08 | 0.08 |
+| `tsidy` | 0.68 | 0.44 | 0.34 |
+
+The files of `lexer`, `logstat` and `tsidy` are 23 to 27 % larger than after part 1.
 
 Each part adds what it learned to the [notes for the compiler in Tsootr](../self-hosting-notes.md).
 

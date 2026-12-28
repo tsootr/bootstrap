@@ -203,6 +203,9 @@ pub enum Callee {
     Addr(Val),
 }
 
+/// Is added to the length of a line in a backtrace that another one follows.
+pub const MORE: u64 = 1 << 62;
+
 #[derive(Clone, PartialEq, Debug)]
 pub struct Call {
     pub result: Option<Val>,
@@ -216,7 +219,8 @@ pub struct Call {
     /// It is the call of `isolate`, which stops a panic.
     pub catches: bool,
     /// The line of the call in a backtrace: its length in 64 bits, and its
-    /// text.
+    /// text. The highest bit hides it, and [`MORE`] says that another line
+    /// follows, from the next multiple of 8 bytes on.
     pub line: Option<DataId>,
 }
 
@@ -486,6 +490,10 @@ pub struct Program {
     pub entry: Option<FuncId>,
     /// What a function calls when the stack is used up.
     pub at_limit: Option<FuncId>,
+    /// Ends a cleanup block: goes on in the next frame that has one.
+    pub go_on: Option<FuncId>,
+    /// Reports a broken contract. It counts frames to find who is to blame.
+    pub broken_contract: Option<FuncId>,
     /// It has tasks: loops look whether they have to give way.
     pub tasks: bool,
     /// It runs without an operating system.

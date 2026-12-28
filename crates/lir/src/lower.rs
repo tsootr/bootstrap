@@ -139,7 +139,10 @@ pub fn lower(m: &mut Machine<'_>, p: &mono::Program) -> Result<Program, Vec<Refu
         locals: StaticId::from_usize(1),
     });
     out.entry = Some(entry);
-    out.at_limit = p.helpers.get("at_limit").map(|id| func_id(*id));
+    let helper = |name: &str| p.helpers.get(name).map(|id| func_id(*id));
+    out.at_limit = helper("at_limit");
+    out.go_on = helper("go_on");
+    out.broken_contract = helper("broken_contract");
     let used = leave_out(&mut out);
     let start = p.helpers.get("start_task").map(|id| func_id(*id));
     out.tasks = shares || start.is_some_and(|f| used[f.index()]);

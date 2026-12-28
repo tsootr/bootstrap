@@ -23,11 +23,16 @@ use lir::{Block, Func, Inst, Program};
 /// Makes the program faster.
 pub fn optimise(p: &mut Program) {
     let mut small = vec![None; p.funcs.len()];
-    for id in inline::order(p) {
+    let (order, known) = (inline::order(p), inline::Known::of(p));
+    let mut lines = inline::Lines {
+        data: &mut p.data,
+        known: Default::default(),
+    };
+    for id in order {
         let mut f = std::mem::take(&mut p.funcs[id]);
-        inline::calls(&mut f, &p.funcs, &small);
+        inline::calls(&mut f, &p.funcs, &small, known, &mut lines);
         function(&mut f);
-        small[id.index()] = inline::small(&f, p.bare.is_some());
+        small[id.index()] = inline::small(&f, known, &lines);
         p.funcs[id] = f;
     }
     lir::leave_out(p);

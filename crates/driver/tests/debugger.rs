@@ -126,22 +126,28 @@ fn main() -> () {
 }
 ";
 
-/// A release build has the same lines and calls. A variable that became a
+/// A release build has the same lines. `work` became part of the closure that
+/// calls it, so it has no frame of its own. A variable that became a
 /// value isn't found, and one in memory is.
 #[test]
 fn a_release_build() {
     let app = Built::build("release", LINES, &["--release"], "target/release/app");
     let at = |line: usize| format!("{line}\t{}", LINES.lines().nth(line - 1).unwrap());
-    let found = app.gdb(&["tbreak app.tsr:14", "run", "print sum", "bt"]);
+    let found = app.gdb(&["tbreak app.tsr:14", "run", "bt"]);
     assert!(found.contains(&at(14)), "{found:#?}");
-    assert!(
-        found.contains(&"$1 = <optimized out>".to_string()),
-        "{found:#?}"
-    );
-    let caller = "#1  main.{closure 1} () at app.tsr:25";
+    let caller = "#0  main.{closure 1} () at app.tsr:14";
     assert!(found.contains(&caller.to_string()), "{found:#?}");
-    let found = app.gdb(&["tbreak app.tsr:5", "run", "up", "print add", "bt"]);
-    let add = |l: &String| l.starts_with("$1 = {code = ") && l.ends_with("captured = 0x0}");
+    let found = app.gdb(&[
+        "tbreak app.tsr:5",
+        "run",
+        "print best",
+        "up",
+        "print add",
+        "bt",
+    ]);
+    let gone = "$1 = <optimized out>".to_string();
+    assert!(found.contains(&gone), "{found:#?}");
+    let add = |l: &String| l.starts_with("$2 = {code = ") && l.ends_with("captured = 0x0}");
     assert!(found.iter().any(add), "{found:#?}");
     assert!(found.contains(&at(5)), "{found:#?}");
     let last = found.last().map(String::as_str);
