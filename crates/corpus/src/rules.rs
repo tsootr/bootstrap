@@ -27,8 +27,8 @@ pub const REFERENCE: &str = "docs/reference";
 pub const TESTS: &str = "tests/rules";
 
 /// The kernels of the GPU come with the GPU. The first page only says how to
-/// read the others.
-const WITHOUT_TESTS: [&str; 2] = ["README.md", "kernels.md"];
+/// read the others, and the change log has no rules.
+const WITHOUT_TESTS: [&str; 3] = ["README.md", "CHANGELOG.md", "kernels.md"];
 
 /// What an entry says that has no test yet.
 pub const NOTHING: &str = "No test yet.";

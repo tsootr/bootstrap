@@ -33,6 +33,7 @@ pub const LARGE_PLAIN: &str = "large-plain";
 pub const NEEDLESS_CATCH: &str = "needless-catch";
 pub const PREFER_VAL: &str = "prefer-val";
 pub const PUB_ERROR_TYPE: &str = "pub-error-type";
+pub const UNCHECKED_BLOCK: &str = "unchecked-block";
 pub const UNNAMED_LITERAL_ARG: &str = "unnamed-literal-arg";
 pub const UNREAD_VARIABLE: &str = "unread-variable";
 pub const UNUSED_LABEL: &str = "unused-label";
@@ -47,6 +48,7 @@ pub const LINTS: &[Lint] = &[
     lint(LARGE_PLAIN, LintLevel::Deny, true),
     // `Deny` on a computer that sets `CI`.
     lint(COMMITTED_ONLY, LintLevel::Allow, true),
+    lint(UNCHECKED_BLOCK, LintLevel::Warn, true),
     lint("dead-store", LintLevel::Warn, false),
     lint("panic-on-absence", LintLevel::Warn, false),
     lint(UNNAMED_LITERAL_ARG, LintLevel::Warn, true),

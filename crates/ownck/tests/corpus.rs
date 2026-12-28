@@ -80,8 +80,8 @@ impl Tally {
             let found = db.get::<PackageDiagnostics>(&i);
             let checked = db.get::<CheckDiagnostics>(&pkg);
             for d in found.iter().chain(checked.iter()) {
-                // Unused imports don't matter here.
-                let unused = d.render(sources).contains("[E1208]");
+                // Warnings and unused imports don't matter here.
+                let unused = !d.is_error() || d.render(sources).contains("[E1208]");
                 bad.extend(d.primary.iter().filter(|_| !unused).map(|l| l.span.file));
             }
         }

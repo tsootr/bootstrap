@@ -27,6 +27,6 @@ docs/book/12-capabilities.md:71 ["E1001"]
 docs/book/12-capabilities.md:246 ["E1001"]
 docs/book/13-concurrency.md:60 ["E0903"]
 docs/reference/capabilities.md:85 ["E1001"]
-docs/reference/interop.md:33 ["E1903"]
+docs/reference/interop.md:35 ["E1903"]
 
 

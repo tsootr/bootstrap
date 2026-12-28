@@ -67,7 +67,7 @@ The *core* is the grammar, types, memory, errors, traits and generics, capabilit
 - [x] every rule of the core has a test that passes, or is marked *planned*;
 - [ ] the list "Not represented yet" is empty;
 - [x] no attribute and no setting is accepted without an effect. The clause of `main` was the last one, until B9;
-- [ ] two builds in different folders give the same program;
+- [x] two builds in different folders give the same program;
 - [x] CI passes.
 
 ## Stage G: a real program as a test
@@ -151,7 +151,8 @@ This stage comes before the freeze, because it decides rules of the language tha
 - [x] **B9 The rights of a program.** `main` can declare the capabilities it needs, and then holds no others. A `main` without a clause keeps every capability, as today. The compiler prints the capabilities of a whole program, and the packages that contain system code. A target can lack a capability, such as starting other programs; using it there is an error. (M)
   - The rules are in [capabilities](https://github.com/tsootr/reference/blob/main/capabilities.md#the-rights-of-a-program). `tsootr audit --caps` prints what a program uses.
   - Four ways round the capabilities were closed: any function could name `SystemFs` and the other implementations of the system, `impl Clock for T {}` gave the clock of the system, anything could call `main` and got all its capabilities, and a function around a nested one took over the capabilities and errors of that one.
-  - Left open: the id of a failed HTTP request comes from the random numbers of the system without `Rand`. The operating system doesn't enforce the capabilities; stage H decides about that.
+  - The server of `std/http` took random numbers for the id of a failed request without `Rand`. `serve` requires it now.
+  - Left open: the operating system doesn't enforce the capabilities; stage H decides about that.
 
 **Exit criteria:**
 - [x] in CI, the program boots 1,000 times in a row in QEMU, without any C. Each time it prints, handles a timer interrupt and exits;
@@ -162,11 +163,11 @@ This stage comes before the freeze, because it decides rules of the language tha
 
 ## Stage F: the freeze
 
-The reference of the core becomes version 1.0 for the edition 2026. From then on, the core changes only by additions that keep every program working, or with a new edition. A change log begins. The pages about modules of the standard library, GPU programming and SIMD say that they aren't part of the freeze.
+The reference of the core becomes version 0.0.1 for the edition 2026 ([rules and steps](freeze.md)). From then on, the core changes only by additions that keep every program working, or with a new edition. A change log begins. The pages about modules of the standard library, GPU programming and SIMD say that they aren't part of the freeze.
 
 **Exit criteria:**
 - [ ] stages S and B are done;
-- [ ] the example projects are kept as they are at the freeze, and CI compiles these copies from then on.
+- [x] the example projects are kept as they are at the freeze, and CI compiles these copies from then on.
 
 ## Stage O: an optimiser
 

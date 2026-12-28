@@ -9,7 +9,7 @@ use base::diag::Diagnostic;
 use base::source::{FileId, Span};
 use db::{Db, Query};
 use resolve::items::Vis;
-use resolve::lints::{COMMITTED_ONLY, LARGE_PLAIN, PUB_ERROR_TYPE, UNUSED_LABEL};
+use resolve::lints::{COMMITTED_ONLY, LARGE_PLAIN, PUB_ERROR_TYPE, UNCHECKED_BLOCK, UNUSED_LABEL};
 use resolve::{ModuleItems, Modules, PackageManifest, ParseFile, Pkg};
 use std::rc::Rc;
 use syntax::{Node, SyntaxKind as K};
@@ -109,6 +109,8 @@ fn walk(db: &Db, file: FileId, node: Node, out: &mut Vec<Diagnostic>) {
             K::LABEL => unused_label(file, node, n, out),
             K::STRUCT_DECL | K::ENUM_DECL => large_plain(db, file, n, out),
             K::ATTRIBUTE => only(file, n, out),
+            K::BENCH_DECL => unchecked(file, n, "bench", out),
+            K::FUZZ_DECL => unchecked(file, n, "fuzz", out),
             _ => {}
         }
         walk(db, file, n, out);
@@ -124,6 +126,17 @@ fn jumps_to(node: Node, label: &str) -> bool {
         let word = || n.tokens().any(|t| t.text() == label);
         jump && (n.child_nodes().next().is_some_and(named) || word()) || jumps_to(n, label)
     })
+}
+
+/// A block that only the parser reads until its command is built.
+fn unchecked(file: FileId, node: Node, word: &str, out: &mut Vec<Diagnostic>) {
+    let first = node.tokens().find(|t| t.text() == word);
+    let Some(at) = first.map(|t| t.range()) else {
+        return;
+    };
+    let msg = format!("this `{word}` block isn't checked or run yet");
+    let d = Diagnostic::warning(UNCHECKED_BLOCK, Span::new(file, at.0, at.1), msg);
+    out.push(d.help(format!("`tsootr {word}` is planned")));
 }
 
 /// A label that nothing in its loop `whole` names.

@@ -57,7 +57,8 @@ fn check_files(scratch: &Path, files: &[(String, String, bool)]) -> (Vec<Diagnos
     }
     let mut out: Vec<Diagnostic> = db.get::<PackageDiagnostics>(&0).to_vec();
     out.extend(db.get::<CheckDiagnostics>(&Pkg::Local(0)).iter().cloned());
-    out.retain(|d| code(d) != "E1208");
+    // The blocks with `bench` and `fuzz` are right, although nothing runs them.
+    out.retain(|d| !matches!(code(d), "E1208" | "unchecked-block"));
     // Derives run in the interpreter, which this crate doesn't have, so the
     // methods that they generate are missing.
     let derives = files
@@ -348,7 +349,8 @@ fn corpus_checks() {
         let mut sources = SourceMap::new();
         let std = loader::StdSource::Dir(&std_dir);
         loader::load_file(&mut db, &mut sources, &repo().join(f), std, &repo()).unwrap();
-        let ds = db.get::<PackageCheck>(&0);
+        let mut ds = db.get::<PackageCheck>(&0).to_vec();
+        ds.retain(|d| code(d) != "unchecked-block");
         for d in &ds[..] {
             *blocks.by_code.entry(category(d)).or_default() += 1;
         }

@@ -3,7 +3,7 @@ page: tested + planned + not testable, open
 attributes.md: 45 + 0 + 0 of 45, 0 open
 builtin-types.md: 8 + 0 + 0 of 8, 0 open
 capabilities.md: 34 + 1 + 1 of 36, 0 open
-cli.md: 44 + 0 + 1 of 45, 0 open
+cli.md: 45 + 0 + 1 of 46, 0 open
 concurrency.md: 45 + 0 + 0 of 45, 0 open
 contracts.md: 39 + 0 + 0 of 39, 0 open
 errors.md: 42 + 1 + 0 of 43, 0 open
@@ -19,6 +19,7 @@ runtime.md: 6 + 0 + 0 of 6, 0 open
 system-layer.md: 70 + 0 + 15 of 85, 0 open
 testing.md: 41 + 0 + 0 of 41, 0 open
 types.md: 64 + 1 + 4 of 69, 0 open
-all: 753 rules, 0 open
+versions.md: 2 + 0 + 10 of 12, 0 open
+all: 766 rules, 0 open
 
 only on the interpreter:

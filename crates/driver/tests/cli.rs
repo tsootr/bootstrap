@@ -43,7 +43,11 @@ fn unknown_command() {
 fn version() {
     let (code, out, _) = tsootr(&["--version"]);
     assert_eq!(code, 0);
-    assert!(out.starts_with("tsootr "));
+    // The newest version in the change log.
+    let log = base::folders::repo().join("docs/reference/CHANGELOG.md");
+    let log = std::fs::read_to_string(log).unwrap();
+    let newest = log.lines().find_map(|l| l.strip_prefix("## ")).unwrap();
+    assert_eq!(out, format!("tsootr {newest}\n"));
 }
 
 #[test]
@@ -547,6 +551,8 @@ fn main() -> () {
 fn may_fail(n: Int) -> Int fails Small { if n == 0 { fail Small { n }; } n }
 fn applied<E>(f: fn(Int) -> Int fails E) -> Int fails E => (try f(1)) catch 2; // needless-catch
 struct Three(Int, Int, Int);
+bench "b" { nowhere(); } // unchecked-block
+fuzz "f" (b: Bytes) { nowhere(); } // unchecked-block
 fn folded(all: List<Int>, start: Int, f: fn(Int) -> Int) -> Int => f(start) + all.len();
 fn g3(x: Int, y: Int, z: Int) -> Int => [x, y, z].len();
 fn point(x: Int, y: Int, z: Int) -> Int => x + y + z;
