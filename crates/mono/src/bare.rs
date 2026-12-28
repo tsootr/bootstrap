@@ -15,6 +15,7 @@ const REPLACED: &[(&str, &str)] = &[
     ("give_pages", "bare_give_pages"),
     ("go_on", "bare_go_on"),
     ("lock", "bare_lock"),
+    ("move_pages", "bare_move_pages"),
     ("no_result", "bare_no_result"),
     ("pages", "bare_pages"),
     ("panic_int", "bare_panic_int"),

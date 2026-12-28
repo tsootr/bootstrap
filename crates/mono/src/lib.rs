@@ -133,8 +133,9 @@ fn checked_name(db: &Db, func: &FnRef) -> Option<&'static str> {
         ("mark_used", true) => "checked_mark_used",
         ("lend_at", true) => "checked_lend_at",
         ("with_ptr", true) => "checked_with_ptr",
-        ("allocate" | "free", false) if in_runtime(db, i) => match &*i.name {
+        ("allocate" | "free" | "move_pages", false) if in_runtime(db, i) => match &*i.name {
             "allocate" => "checked_allocate",
+            "move_pages" => "checked_move_pages",
             _ => "checked_free",
         },
         _ => return None,

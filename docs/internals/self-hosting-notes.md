@@ -59,6 +59,13 @@
 | A division by a constant becomes a product, and a few quotients are wrong | the constant is a little too large, and there is a limit for how much. Test the multiples of each divisor and the numbers next to them, up to the largest one | test `quotients` of `cg-fast`, and `divisions_by_constants` of `link` |
 | A division rounds towards 0, and a shift rounds down | add something to a number below 0 first, or 1 to the result | test `divisions_by_constants` of `link` |
 
+## Runtime and library
+
+| What goes wrong | What to do | Found by |
+|---|---|---|
+| The pages of a list move to another address (`mremap`), but a kernel has no system for that, and with `--sys-check` the old block has to wait | each function that asks the system for memory needs a version for kernels and one for the checker | tests `memory_from_the_program` of `bare.rs` and `lists_that_grow` of `memory.rs` |
+| A map takes the number of an entry for its place. This is only right until something was removed | search for the place from the first removal on, until the table is made again | the programs of `link` |
+
 ## Tests
 
 | What goes wrong | What to do |

@@ -335,3 +335,15 @@ fn not_in_a_finished_program() {
     let lir = text(&tsootr(&dir, &["dump", "lir"]));
     assert!(lir.contains("use_it") && !lir.contains("checked_"));
 }
+
+/// Without the checks, the pages of a large list move. With them, the list is
+/// copied, because the old block has to wait.
+#[test]
+fn lists_that_grow() {
+    let programs = base::folders::repo().join("crates/link/tests/programs");
+    let main = std::fs::read_to_string(programs.join("large_lists.tsr")).unwrap();
+    let dir = package("large", "", &[("src/main.tsr", &main)]);
+    let checked = tsootr(&dir, &["run", "--sys-check"]);
+    assert_eq!(checked.status.code(), Some(0), "{}", text(&checked));
+    assert_eq!(text(&tsootr(&dir, &["run"])), text(&checked));
+}

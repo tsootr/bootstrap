@@ -2,7 +2,7 @@
 
 What the data structures of compiled programs and of the compiler cost, measured on 28 December 2026 after O2 and "better machine code".
 
-> **Status.** Read and decided on 28 December 2026: changes 1, 2 and 3 of the [recommendations](#what-i-recommend) are built in this order. The compiler in Rust keeps its allocator. Every candidate below was tried in a copy, or is marked as an estimate.
+> **Status.** Read and decided on 28 December 2026: changes 1, 2 and 3 of the [recommendations](#what-i-recommend) were built. The compiler in Rust keeps its allocator. Every candidate below was tried in a copy, or is marked as an estimate.
 
 ## The answer in short
 
@@ -144,6 +144,21 @@ The allocator of compiled programs already works this way. **The compiler in Tso
 **Leave out:** short texts inside a `Str`, shared lists for arguments, and sets of bits.
 
 The rest of the distance to Rust is in the machine code: values that stay in registers across calls and in loops. That is the next question for the optimiser, and it is larger than everything on this page.
+
+## What was built
+
+Changes 1 to 3 are built. Nanoseconds for each operation, each number from one series on 28 December 2026:
+
+| Operation | before | with 1 | with 1, 2 and 3 |
+|---|---|---|---|
+| text of a number | 183 | 58 | 59 |
+| map: insert a number | 217 | 187 | 140 |
+| map: find a number | 79 | 49 | 29 |
+| map: find a name | 105 | 68 | 54 |
+| push a number, the list grows to 8 MB | 10.4 | 10.7 | 8.2 |
+| push a struct of 24 bytes, the same | 23 | 23 | 13 |
+
+`lexer` takes 0.24 s instead of 0.34. The other measured programs hardly change. How the division works is in [the plan of the optimiser](../plans/optimiser.md#divisions-by-a-constant).
 
 ## What wasn't measured
 
