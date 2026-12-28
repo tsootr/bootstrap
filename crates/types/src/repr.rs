@@ -26,10 +26,21 @@ fn variants(node: Node<'_>) -> impl Iterator<Item = Node<'_>> {
     all.filter(|n| n.kind() == K::VARIANT)
 }
 
-/// The number written after `=`.
-fn written(v: Node<'_>) -> Option<Token<'_>> {
+/// The number written after `=`, and whether a minus stands before it.
+fn written(v: Node<'_>) -> Option<(Token<'_>, bool)> {
     let mut after = v.tokens().skip_while(|t| t.kind() != K::EQ);
-    after.find(|t| t.kind() == K::INT)
+    let mut minus = false;
+    let number = after.find(|t| {
+        minus |= t.kind() == K::MINUS;
+        t.kind() == K::INT
+    })?;
+    Some((number, minus))
+}
+
+/// The value of a written number, when it fits `Int`.
+fn value((number, minus): (Token, bool)) -> Option<i64> {
+    let n = i128::try_from(syntax::literal::int(number.text())?).ok()?;
+    i64::try_from(if minus { -n } else { n }).ok()
 }
 
 /// The number of each variant: the one written, or one more than that of the
@@ -41,11 +52,11 @@ fn numbers<'t>(file: FileId, node: Node<'t>, out: &mut Vec<Diagnostic>) -> Vec<(
         let Some(name) = crate::builtins::item_name(v) else {
             continue;
         };
-        let value = written(v);
-        let at = value.unwrap_or(name).range();
+        let number = written(v);
+        let at = number.map_or(name, |n| n.0).range();
         let at = Span::new(file, at.0, at.1);
-        let n = match value {
-            Some(t) => syntax::literal::int(t.text()).and_then(|n| i64::try_from(n).ok()),
+        let n = match number {
+            Some(n) => value(n),
             None => next,
         };
         let Some(n) = n else {
@@ -67,7 +78,7 @@ fn numbers<'t>(file: FileId, node: Node<'t>, out: &mut Vec<Diagnostic>) -> Vec<(
 /// The errors of the numbers of an enum.
 pub(crate) fn check(file: FileId, node: Node, out: &mut Vec<Diagnostic>) {
     let Some(at) = repr_int(file, node) else {
-        if let Some(t) = variants(node).find_map(written) {
+        if let Some((t, _)) = variants(node).find_map(written) {
             let at = Span::new(file, t.range().0, t.range().1);
             let msg = "a variant has a number only in an enum with `@repr(Int)`";
             let help = "write `@repr(Int)` on the line above the enum";

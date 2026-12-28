@@ -2865,8 +2865,13 @@ impl Checker<'_> {
         }
     }
 
-    /// Lets the expected type decide variables of `ty`, when it can.
+    /// Lets the expected type decide variables of `ty`, when it can. `Never`
+    /// says nothing about the expected type: in `if c { 1 } else { panic("") }`
+    /// the other branch decides it.
     fn hint(&mut self, ty: Ty, expected: Option<Ty>) {
+        if matches!(self.kind(ty), TyKind::Never) {
+            return;
+        }
         if let Some(e) = expected {
             let snap = self.infer.snapshot();
             if !self.infer.unify(ty, e) {
@@ -3862,13 +3867,10 @@ impl Checker<'_> {
                 let t = self.read(e, expected);
                 self.negate_number(node, e);
                 match self.kind(t) {
-                    TyKind::Scalar(s)
-                        if s.is_integer() || s.is_float() || s == Scalar::Duration =>
-                    {
-                        t
-                    }
-                    _ if self.is_open(t) => self.neg(t, self.span(node)),
-                    _ if self.infer.var_kind(t).is_some() || self.unknown(t) => t,
+                    // `-1` is a number of its own, which has to fit its type.
+                    TyKind::Scalar(s) if s.is_integer() && e.kind() == K::LITERAL => t,
+                    _ if self.infer.var_kind(t).is_some() && e.kind() == K::LITERAL => t,
+                    _ if self.unknown(t) && self.infer.var_kind(t).is_none() => t,
                     _ => self.neg(t, self.span(node)),
                 }
             }

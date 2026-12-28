@@ -132,9 +132,21 @@ error[E1301]: a variant has a number only in an enum with `@repr(Int)`
    |               ^
    = help: write `@repr(Int)` on the line above the enum
 
-error[E0003]: `@secret` isn't built yet
-  --> src/main.tsr:59:2
+error[E1210]: `C` and `B` both have the number -1
+  --> src/main.tsr:60:27
    |
-59 | @secret
+60 | enum E8 { A = -2, B, C = -1 }
+   |                           ^
+
+error[E0202]: the number of `A` doesn't fit `Int`
+  --> src/main.tsr:64:17
+   |
+64 | enum E10 { A = -9223372036854775809 }
+   |                 ^^^^^^^^^^^^^^^^^^^
+
+error[E0003]: `@secret` isn't built yet
+  --> src/main.tsr:65:2
+   |
+65 | @secret
    |  ^^^^^^
 

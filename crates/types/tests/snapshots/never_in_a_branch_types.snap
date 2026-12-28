@@ -1,0 +1,9 @@
+x: T
+c: Bool
+a: Int
+b: Str
+d: Float
+e: List<Char>
+f: List<Int>
+g: Option<Int>
+h: Never

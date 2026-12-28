@@ -162,7 +162,8 @@ pub struct Checker<'a> {
     pub(crate) bounds: Vec<(Ty, Ty)>,
     /// Requirements to check again at the end of the body.
     pub(crate) pending: Vec<solve::Obligation>,
-    /// The type arguments of calls that have a default, with it.
+    /// Types that something else may still decide, each with its default: the
+    /// type arguments of calls, and `Never` where a value of that type stands.
     pub(crate) defaults: Vec<(Ty, Ty)>,
     /// The bounds of the calls whose arguments are being checked: the type of
     /// an argument, and what it must implement.
@@ -979,6 +980,10 @@ impl<'a> Checker<'a> {
     /// `Option<T>` (`https://github.com/tsootr/reference/blob/main/errors.md`, optional values).
     pub(crate) fn coerce(&mut self, found: Ty, expected: Ty, span: Span) -> Ty {
         if matches!(self.kind(found), TyKind::Never) {
+            // When nothing else decides the type, it is `Never`.
+            if self.infer.var_kind(expected) == Some(VarKind::Any) {
+                self.defaults.push((expected, Ty::NEVER));
+            }
             return expected;
         }
         let snap = self.infer.snapshot();

@@ -514,6 +514,30 @@ fn field(p: &mut Parser) {
     m.complete(p, FIELD);
 }
 
+/// The number of a variant, as in `Low = 1` or `Below = -1`. It is written
+/// out, so that a reader sees which number stands for the variant.
+fn variant_number(p: &mut Parser) {
+    let sign = usize::from(p.at(MINUS));
+    let ends = p.nth_at(sign + 1, COMMA) || p.nth_at(sign + 1, R_BRACE);
+    if p.nth_at(sign, INT) && ends {
+        let minus = p.start();
+        let signed = p.eat(MINUS);
+        let n = p.start();
+        p.bump();
+        n.complete(p, LITERAL);
+        if signed {
+            minus.complete(p, PREFIX_EXPR);
+        } else {
+            minus.abandon(p);
+        }
+    } else {
+        p.error("the number of a variant is written out, as in `Low = 1`");
+        let wrong = p.start();
+        exprs::expr(p);
+        wrong.complete(p, ERROR_NODE);
+    }
+}
+
 fn enum_decl(p: &mut Parser) -> SyntaxKind {
     p.bump();
     name(p);
@@ -549,7 +573,7 @@ fn enum_decl(p: &mut Parser) -> SyntaxKind {
             fs.complete(p, VARIANT_FIELDS);
         }
         if p.eat(EQ) {
-            exprs::expr(p);
+            variant_number(p);
         }
         v.complete(p, VARIANT);
         if !p.eat(COMMA) {

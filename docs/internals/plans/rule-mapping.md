@@ -247,5 +247,108 @@ The rules of the language move to the [rule registry](https://github.com/tsootr/
 | Function types, 1 | R0457 |
 | Function types, 2 | R0458, R0459, R0460, R0461, R0341 |
 | Function types, 3 | R0462 |
-| `comptime` parameters, the last paragraph | comes with the concern of types |
+| `comptime` parameters, the last paragraph | R2327, R2329 |
+
+## types.md
+
+| Old place | New rules |
+|---|---|
+| Structs, 1 | R0501, R0502, R0503 |
+| Structs, 2 | R0504 |
+| Structs, 3 | R0505, R0506, R0507 |
+| Structs, 4 | R0508 |
+| Structs, 5 | R0509, R0510, R0511, R0508 |
+| Structs, 6 | R0512 |
+| Structs, 7 | R0513 |
+| Structs, 8 | R0515 |
+| Structs, 9 | R0514 |
+| Enums, 1 | R0516 |
+| Enums, 2 | R0517, R0518, R0519, R0227 |
+| Enums, 3 | R0520, R0521, R0522, R0523, R0524 |
+| Enums, 4 | R0525 |
+| Methods, 1 | R0528, R0529 |
+| Methods, 2 | R0530, R0531 |
+| Methods, 3 | R0534, R0127 |
+| Methods, 4 | R0535 |
+| Methods, 5 | R0536, R0537, R0538 |
+| Methods, 6 | R0539 |
+| Layout, 1 | R0540 |
+| Layout, 2 | R0541, R0542 |
+| Layout, 3 | R0543 |
+| Layout, 4 | R0544, R0545 |
+| Layout, 5 | R0546, R0547, R0548, R0549 |
+| Layout, 6 | R0550 |
+| Layout, 7 | R0551 |
+| Traits, 1 | R0601, R0602, R0603 |
+| Traits, 2 | R0608, R0609, R0610, R0611, R0612, R0614, R0615, R0419 |
+| Traits, 3 | R0604, R0605 |
+| Traits, 4 | R0607, R0616 |
+| Traits, 5 | R0606, R0613, R0617, R0618, R0619 |
+| Coherence, 1 | R0620, R0621 |
+| Coherence, 2 | R0622 |
+| Coherence, 3 | R0623 |
+| Coherence, 4 | R0624 |
+| Reserved method names, 1 | R0625, R0626 |
+| Reserved method names, 2 | R0627 |
+| Reserved method names, 3 | R0626, R2019 |
+| Operators, 1 | R2157, R2160 |
+| Operators, 2 | R2158, R2159 |
+| Operators, 3 | R2157 |
+| Method resolution, 1 | R0628, R0629, R0630 |
+| Method resolution, 2 | R0628, R0631, R0632, R2031 |
+| Method resolution, 3 | R0633, R0634, R0635 |
+| Method resolution, 4 | R0636 |
+| Method resolution, 5 | R0531, R0532, R0533 |
+| Dynamic dispatch, 1 | R0638, R0639, R0640 |
+| Dynamic dispatch, 2 | R0641, R0642, R0643, R0644, R0341 |
+| Dynamic dispatch, 3 | R0645 |
+| Dynamic dispatch, 4 | R0646, R0647, R0648 |
+| Dynamic dispatch, 5 | R0649, R0650, R0651 |
+| Dynamic dispatch, 6 | R0652, R0653 |
+| Dynamic dispatch, 7 | R0654, R0655 |
+| Dynamic dispatch, 8 | R0656, R0657 |
+| Generics, 1 | R2301, R2302 |
+| Generics, 2 | R2303, R2304, R2305, R2306, R2307, R2308, R2309 |
+| Generics, 3 | R2311, R2312 |
+| Generics, 4 | R2313, R2314, R2315, R2318 |
+| Generics, 5 | R2316, R2317, R2319 |
+| Generics, 6 | R2310, R2320, R2321 |
+| Generics, 7 | R2322, R2323, R2324 |
+| Generics, 8 | R2325 |
+| Generics, 9 | R2326 |
+| Length parameters, 1 | R2327, R2328 |
+| Length parameters, 2 | R2329, R2330 |
+| Length parameters, 3 | R2331, R2332, R2333 |
+| Length parameters, 4 | R2334, R2335 |
+| Length parameters, 5 | R2336, R2337 |
+| Length parameters, 6 | R2325 |
+| Type aliases | R0526, R0527 |
+| after the rules of Method resolution | R0637 |
+
+## builtin-types.md
+
+| Old place | New rules |
+|---|---|
+| How values are shown, 1 | R2223 |
+| How values are shown, 2 | R2224 |
+| How values are shown, 3 | R2225 |
+| How values are shown, 4 | R2226 |
+| How values are shown, 5 | R2227, R2228 |
+| How values are shown, 6 | R2230 |
+| How values are shown, 7 | R2231, R2232 |
+| How values are shown, 8 | R2229 |
+| Scalars, the table and its notes | R2201, R2202, R2203 |
+| Types the compiler implements | R2207, R2208 |
+| Text and bytes, Collections, Ownership and sharing, Time, the tables | the [overview](https://github.com/tsootr/lang/blob/main/docs/reference/built-in-types.md#overview); the methods are in std-docs |
+| Option and Result | R2204, R0115 |
+| Option and Result, that functions declare failure with `fails` | comes with the concern of errors |
+| Concurrency, the table | comes with the concern of tasks |
+| Core traits, the table and its notes | R2212, R2213, R2214 |
+| Implementations of the built-in types | R2215, R2216, R2217, R2205, R0304 |
+| How values are shown, the tables | R2218, R2219 |
+| Visible escapes | R2220, R2221 |
+| Prelude functions | R2206, R2209, R2210, R2211, R2020 |
+| Prelude functions, `isolate` | comes with the concern of tasks |
+| Capabilities (prelude names) | comes with the concern of capabilities |
 | no old place: what the compiler does with a call of a function value | R0463 |
+| no old place: what the compiler and std-docs say about a derive in general | R2222 |

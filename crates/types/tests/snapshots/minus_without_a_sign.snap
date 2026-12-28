@@ -1,0 +1,35 @@
+error[E0604]: `UInt8` doesn't implement `Neg`
+  --> src/main.tsr:4:14
+   |
+ 4 |     val e1 = -small;
+   |              ^^^^^^
+   = note: unary `-` requires `Neg`
+
+error[E0604]: `UInt8` doesn't implement `Neg`
+  --> src/main.tsr:6:21
+   |
+ 6 |     val e2: UInt8 = -late;
+   |                     ^^^^^
+   = note: unary `-` requires `Neg`
+
+error[E0604]: `UInt8` doesn't implement `Neg`
+  --> src/main.tsr:7:21
+   |
+ 7 |     val e3: UInt8 = -(1);
+   |                     ^^^^
+   = note: unary `-` requires `Neg`
+
+error[E0219]: -1 doesn't fit `UInt8`
+  --> src/main.tsr:8:21
+   |
+ 8 |     val e4: UInt8 = -1;
+   |                     ^^
+   = help: `UInt8` holds 0 to 255
+
+error[E0604]: `UInt` doesn't implement `Neg`
+  --> src/main.tsr:9:22
+   |
+ 9 |     val f = fn(n) => -n;
+   |                      ^^
+   = note: unary `-` requires `Neg`
+

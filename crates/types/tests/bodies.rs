@@ -1380,6 +1380,12 @@ enum E4 { A = 3, B = 2, C }
 @repr(Int)
 enum E5 { A(Int) }
 enum E6 { A = 1 }
+@repr(Int)
+enum E8 { A = -2, B, C = -1 }
+@repr(Int)
+enum E9 { A = -9223372036854775808, B = 9223372036854775807 }
+@repr(Int)
+enum E10 { A = -9223372036854775809 }
 @secret
 struct E7 { a: Int }
 "#;
@@ -1412,6 +1418,50 @@ fn main() -> () {
 }
 "#;
     assert_snapshot!("operators_on_bits", check(source));
+}
+
+/// `-x` asks for `Neg`, which numbers without a sign don't have. A literal
+/// with its minus is one number instead.
+#[test]
+fn minus_without_a_sign() {
+    let source = r#"
+fn main() -> () {
+    val small: UInt8 = 1;
+    val e1 = -small;
+    val late = 3;
+    val e2: UInt8 = -late;
+    val e3: UInt8 = -(1);
+    val e4: UInt8 = -1;
+    val f = fn(n) => -n;
+    val e5: UInt = f(3);
+    val fine: Int8 = -128;
+    val g = fn(n) => -n;
+    val h: Int = g(3);
+    val i = -(1 + 2);
+    val j = - -2.5;
+}
+"#;
+    assert_snapshot!("minus_without_a_sign", check(source));
+}
+
+/// `Never` decides an open type only when nothing else does.
+#[test]
+fn never_in_a_branch() {
+    let source = r#"
+fn show<T: Show>(x: T) -> T => x;
+fn main() -> () {
+    val c = true;
+    val a = show(if c { 1 } else { panic("no") });
+    val b = show(if c { panic("no") } else { "text" });
+    val d = show(match c { false => panic("no"), true => 2.5 });
+    val e = [if c { 'a' } else { unreachable() }];
+    val f = [panic("no"), 1];
+    val g = some(if c { panic("no") } else { 1 });
+    val h = show(panic("only"));
+}
+"#;
+    assert_snapshot!("never_in_a_branch", check(source));
+    assert_snapshot!("never_in_a_branch_types", bindings(source));
 }
 
 /// Programs that random changes made, and that were accepted.

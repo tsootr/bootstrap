@@ -327,6 +327,8 @@ val a = match n { 1.. => 2, _ => 3 };
 val b = n is 1..=;
 val c = 1;
 ---
+enum E { A = 1 + 2, B = LIMIT, C = -x, D = , F = -3 }
+---
 struct S { a: Int b: Int }
 ---
 fn g() -> () { val y = 1 val z = 2; }
