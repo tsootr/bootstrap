@@ -20,7 +20,7 @@ pub mod lints;
 pub mod lower;
 pub mod print;
 mod required;
-pub use required::required_at;
+pub use required::{By, Required, required_at};
 pub mod tailrec;
 pub mod verify;
 

@@ -18,6 +18,9 @@ struct Options {
 }
 
 pub fn run(args: &[String]) -> ExitCode {
+    if args.iter().any(|a| a == "--caps") {
+        return crate::rights::run(args);
+    }
     match parse_args(args).and_then(|o| list(&o)) {
         Ok(true) => ExitCode::SUCCESS,
         Ok(false) => ExitCode::FAILURE,
@@ -50,7 +53,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         }
     }
     if !system {
-        return Err("only `tsootr audit --system` exists so far".into());
+        return Err("write `tsootr audit --system` or `tsootr audit --caps`".into());
     }
     if out.std && out.path.is_some() {
         return Err("`--std` lists the standard library, so it takes no path".into());
@@ -256,12 +259,15 @@ fn what(e: &Entry) -> String {
     }
 }
 
+/// A text in JSON.
+pub fn json_text(s: &str) -> String {
+    let mut out = String::new();
+    base::diag::json::string(&mut out, s);
+    out
+}
+
 fn print_json(sources: &SourceMap, a: &Audited) {
-    let text = |s: &str| {
-        let mut out = String::new();
-        base::diag::json::string(&mut out, s);
-        out
-    };
+    let text = json_text;
     let or_null = |s: &Option<String>| s.as_deref().map_or("null".to_string(), text);
     let package = text(&a.name);
     for (file, f) in &a.files {

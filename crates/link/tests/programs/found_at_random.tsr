@@ -162,7 +162,7 @@ struct Held<T: Sized> { size: T.Kind }
 
 struct Node { next: Option<Box<Node>> }
 
-fn main() -> () with Stdio {
+fn main() -> () with Stdio, Process {
     // Blocks before the body of a loop, a `guard` and a `match`.
     for x in { [1, 2] } { println(x); }
     mut n = 0;

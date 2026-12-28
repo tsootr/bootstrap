@@ -82,7 +82,7 @@ lock = next.switch(lock);
 
 Two things stay with the author of a kernel. What a flow still owns when it calls `finish` isn't destroyed. And a `drop` or `defer` that runs because of a panic must not switch, because the runtime keeps one list of panics for the whole program.
 
-The package also has to write the two numbers at `sys.stack_limit()`. The reference describes only the first one. A function in `std/sys` that says which stack is used now would be better.
+The package also has to write the three numbers at `sys.stack_limit()`, which the reference describes. A function in `std/sys` that says which stack is used now would be better.
 
 ## 4. Registers
 
@@ -147,7 +147,7 @@ What the work showed about the language:
 
 1. **Ordinary code was enough** for tables, queues, tasks, the driver of the pretended disk, and everything that uses these parts. The `@system` lines of the small kernel start the machine, end an interrupt, and play the disk.
 2. A value moves into a lent one through an `Option` and `take()`, because a closure can't give away what it captured. This happened once in the package.
-3. A function in `std/sys` should set the stack in use. The switch writes a second number at `sys.stack_limit()` that the reference doesn't describe.
+3. A function in `std/sys` should set the stack in use. The switch has to save and write three numbers at `sys.stack_limit()`. The first version forgot the third, the count of the `drop`s that run: on a busy computer, 4 of 10 boots of the small kernel failed, and CI hadn't noticed. The boot test runs more emulators than there are processors now.
 4. A panic during a switch isn't safe: the runtime has one list of panics for the whole program.
 5. A struct with `@repr(C)` can't have type parameters. So there are 12 types of registers that differ only in size and rights.
 6. The help for a value that isn't `Send` says to write `impl Send`, which ordinary code can't.
@@ -164,6 +164,6 @@ What the work showed about the language:
 2. the table and the queue (small). Built.
 3. `Once`, `Held` and the switch between tasks (medium). Built.
 4. registers and page tables (medium). Built.
-5. the buffer, the program that boots, the measurements and the report (medium). Built. The review of the report is open.
+5. the buffer, the program that boots, the measurements and the report (medium). Built. The report was accepted for now on 28 December 2026. The speed is measured again after stage O.
 
 Each step ends with tests and a commit.

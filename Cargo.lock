@@ -99,6 +99,7 @@ dependencies = [
  "db",
  "lir",
  "mono",
+ "ownck",
  "resolve",
  "sir",
  "types",

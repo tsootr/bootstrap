@@ -64,7 +64,7 @@ fn accesses() {
 /// time: when it read the first timer, most runs of this program failed.
 #[test]
 fn the_watch_reads_no_task() {
-    let main = "fn main() -> () with Clock {\n    for n in 0..12000 {\n        scope {\n            \
+    let main = "fn main() -> () with Clock, Stdio {\n    for n in 0..12000 {\n        scope {\n            \
                 for i in 0..6 { spawn { sleep(20us + (i * 7 + n % 5) * 1us); }; }\n        \
                 }\n    }\n    println(\"done\");\n}\n";
     let dir = package("watch", "", &[("src/main.tsr", main)]);

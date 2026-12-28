@@ -319,8 +319,10 @@ impl Cx<'_, '_> {
         if let Some(found) = self.locals.iter().find(|s| s.0 == ty) {
             return found.1;
         }
-        // The limit of the stack, and the address of this memory.
-        let end = self.locals.last().map_or(16, |s| s.2);
+        // The limit of the stack, and the address of this memory. A program
+        // without an operating system has two other numbers of the running
+        // stack there (`std/runtime/bare.tsr`).
+        let end = self.locals.last().map_or(24, |s| s.2);
         let start = end.next_multiple_of(l.align.max(1));
         assert!(start + l.size <= LOCALS, "the threads need more memory");
         self.locals.push((ty, start, start + l.size));

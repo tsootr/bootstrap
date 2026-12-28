@@ -27,4 +27,4 @@ error[E1204]: there is no package in the directory `../io`
    | ^^^^^^^^^
    = help: `path` is the directory of a `tsootr.toml`, relative to this one
 
-error: only `tsootr audit --system` exists so far
+error: write `tsootr audit --system` or `tsootr audit --caps`

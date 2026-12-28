@@ -335,3 +335,62 @@ fn impl_with_in_other_modules() {
     ]);
     assert_snapshot!("impl_with_modules", errors(&db, &sources, Pkg::Local(0)));
 }
+
+/// Who can name the implementations of the system.
+#[test]
+fn names_the_system() {
+    let main = r#"
+import std/fs.{SystemFs};
+import std/io.{SystemStdio};
+import std/prelude.{SystemClock};
+
+struct Keeps { to: SystemFs }
+val ALWAYS: SystemFs = SystemFs;
+
+fn helper() -> SystemFs with Fs => SystemFs;
+fn clock() -> SystemClock with Clock => SystemClock;
+fn main() -> () with Fs {
+    _ = Keeps { to: SystemFs };
+    val f = fn() => SystemFs;
+    _ = f();
+    fn inner() -> SystemFs with Fs => SystemFs;
+    using Stdio = SystemStdio { println(1); }
+}
+fn again() -> () with Stdio { main(); }
+fn value() -> fn() -> () => main;
+test "a unit" { _ = SystemClock; _ = SystemFs; }
+@integration
+test "real" with Fs { _ = SystemFs; _ = SystemStdio; }
+"#;
+    let beside = r#"
+import std/prelude.{SystemClock};
+import std/io.{SystemStdio};
+fn time() -> SystemClock => SystemClock;
+fn out() -> SystemStdio => SystemStdio;
+"#;
+    let (db, sources) = load(&[
+        ("src/main.tsr", main),
+        ("src/main_test.tsr", beside),
+        ("tests/all.tsr", beside),
+    ]);
+    assert_snapshot!("names_the_system", errors(&db, &sources, Pkg::Local(0)));
+}
+
+/// A function inside another one has its own capabilities and errors, and the
+/// one around it keeps its own.
+#[test]
+fn a_nested_function_leaves_no_trace() {
+    let main = r#"
+@derive(Error, Debug)
+@{ msg: "bad" }
+struct Bad {}
+fn outer() -> () {
+    fn inner() -> () fails Bad with Stdio { println("a"); }
+    println("b");
+    fail Bad {};
+}
+fn main() -> () { outer(); }
+"#;
+    let (db, sources) = load(&[("src/main.tsr", main)]);
+    assert_snapshot!("nested_function", errors(&db, &sources, Pkg::Local(0)));
+}

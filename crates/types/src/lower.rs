@@ -189,6 +189,23 @@ pub fn std_capability(db: &Db, name: &str) -> ItemRef {
     }
 }
 
+/// Every standard capability: those that `Std` stands for.
+pub fn std_capabilities(db: &Db) -> Vec<ItemRef> {
+    let names = crate::builtins::STD_CAPABILITIES.iter();
+    names.map(|n| std_capability(db, n)).collect()
+}
+
+/// The standard capability that the system implementation `item` is of:
+/// `Fs` for `SystemFs`.
+pub fn system_capability(db: &Db, item: &ItemRef) -> Option<ItemRef> {
+    if item.pkg != Pkg::Std {
+        return None;
+    }
+    let name = item.name.strip_prefix("System")?;
+    let known = crate::builtins::STD_CAPABILITIES.contains(&name);
+    known.then(|| std_capability(db, name))
+}
+
 /// The names of the type parameters of an item, and whether each has a
 /// default.
 pub fn generic_names(node: Node) -> Vec<(Rc<str>, bool)> {

@@ -283,3 +283,136 @@ fn lists_the_standard_library() {
     assert_eq!(out.matches("lines are system code").count(), 1);
     assert!(!out.contains("packages"));
 }
+
+/// `app` uses `Fs` through `acme/store`, and declares more than it uses.
+const RIGHTS: &str = r#"
+== app/tsootr.toml
+[package]
+name = "app"
+VERSION
+[dependencies]
+"acme/store" = { path = "../store" }
+[dev-dependencies]
+"acme/probe" = { path = "../probe" }
+[system]
+allow = ["acme/store"]
+[[bin]]
+name = "first"
+main = "src/first/main.tsr"
+[[bin]]
+name = "second"
+main = "src/second/main.tsr"
+[[bin]]
+name = "quiet"
+main = "src/quiet/main.tsr"
+== app/src/first/main.tsr
+import std/testing.{MapEnv};
+import acme/store;
+fn main() -> () with Stdio, Fs, Net {
+    val later = fn() => store.has("a");
+    using Env = MapEnv.new([:]) { println(env.args().len()); }
+    println(later());
+}
+== app/src/second/main.tsr
+import std/fs.{SystemFs};
+import std/testing.{MemFs};
+fn main() -> () {
+    sleep(1ms);
+    using Fs = MemFs.new() { println(fs.exists("a")); }
+    using Fs = SystemFs { _ = fs.exists("a"); }
+}
+== app/src/quiet/main.tsr
+fn main() -> () { _ = 1 + 1; }
+== store/tsootr.toml
+[package]
+name = "acme/store"
+VERSION
+[dependencies]
+"acme/zlib" = { path = "../zlib" }
+[system]
+code = true
+== store/src/store.tsr
+import std/fs.{Path};
+pub fn has(name: Str) -> Bool with Fs => fs.exists(Path.from(name));
+== zlib/tsootr.toml
+[package]
+name = "acme/zlib"
+VERSION
+[interop]
+c = true
+== zlib/src/zlib.tsr
+pub fn level() -> Int => 6;
+== probe/tsootr.toml
+[package]
+name = "acme/probe"
+VERSION
+[interop]
+c = true
+== probe/src/probe.tsr
+pub fn probe() -> Int => 1;
+== bare/tsootr.toml
+[package]
+name = "bare"
+VERSION
+[system]
+code = true
+[build]
+targets = ["none-x64"]
+== bare/src/main.tsr
+import std/sys;
+/// Safety: it stops for good.
+@system
+@supplies(panic)
+fn stopped(report: sys.PanicReport) -> Never { loop {} }
+fn main() -> Never { loop {} }
+"#;
+
+fn caps(dir: &Path, args: &[&str]) -> (i32, String, String) {
+    let mut c = Command::new(env!("CARGO_BIN_EXE_tsootr"));
+    c.args(["audit", "--caps"]).args(args).current_dir(dir);
+    let out = c.env_remove("TSOOTR_STD").output().unwrap();
+    let text = |b| String::from_utf8(b).unwrap();
+    (
+        out.status.code().unwrap(),
+        text(out.stdout),
+        text(out.stderr),
+    )
+}
+
+/// The capabilities of each program, and the clause that would be enough is.
+#[test]
+fn lists_the_rights_of_a_program() {
+    let dir = write("rights", RIGHTS);
+    let alone = "fn main() -> () { println(1); }\n";
+    std::fs::write(dir.join("alone.tsr"), alone).unwrap();
+    let mut all = String::new();
+    let mut note = |args: &[&str]| {
+        let (code, out, err) = caps(&dir, args);
+        all.push_str(&format!("==== {}: {code}\n{out}{err}", args.join(" ")));
+    };
+    note(&["app"]);
+    note(&["app", "--bin", "first", "--format", "json"]);
+    note(&["alone.tsr"]);
+    note(&["bare"]);
+    note(&["app", "--bin", "third"]);
+    note(&["app", "--system"]);
+    note(&["app", "--std"]);
+    note(&["app", "store"]);
+    note(&["app", "--format", "xml"]);
+    note(&["app", "--target", "arm"]);
+    let main = dir.join("app/src/second/main.tsr");
+    let text = std::fs::read_to_string(&main).unwrap();
+    let enough = text.replace("fn main() -> ()", "fn main() -> () with Clock, Stdio, Fs");
+    std::fs::write(&main, &enough).unwrap();
+    note(&["app", "--bin", "second"]);
+    std::fs::write(&main, enough.replace("Stdio, ", "")).unwrap();
+    note(&["app", "--bin", "second"]);
+    // The target has no capability.
+    let main = dir.join("bare/src/main.tsr");
+    let text = std::fs::read_to_string(&main).unwrap();
+    let clause = text.replace("main() -> Never", "main() -> Never with Stdio");
+    std::fs::write(&main, clause).unwrap();
+    note(&["bare"]);
+    std::fs::remove_dir_all(&dir).unwrap();
+    assert_snapshot!("audit_rights", all);
+}

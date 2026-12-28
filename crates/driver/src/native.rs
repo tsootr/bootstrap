@@ -31,7 +31,7 @@ impl comptime::Output for Nowhere {
 }
 
 /// The target with an operating system.
-const LINUX_X64: &str = "linux-x64";
+pub const LINUX_X64: &str = "linux-x64";
 
 /// `tsootr build [--bin name] [--target name] [--emit=exe|obj] [--strip]
 /// [--contracts=all|pub|none] [path]`.
@@ -57,45 +57,50 @@ pub fn run(args: &[String]) -> ExitCode {
         contracts,
     } = options;
     let find = |db: &Db| programs::find(db, Path::new(path), bin.as_deref());
-    with_programs(path, Names::OfPackage, find, |m, Program { name, main }| {
-        m.contracts = contracts;
-        let bare = target.unwrap_or_else(|| only_bare(m.db));
-        if bare {
+    with_programs(
+        path,
+        Names::OfPackage,
+        find,
+        |m, _, Program { name, main }| {
+            m.contracts = contracts;
+            let bare = target.unwrap_or_else(|| only_bare(m.db));
+            if bare {
+                if emit == Emit::Object {
+                    eprintln!(
+                        "error: `--emit=obj` can't be used with `{}`",
+                        link::bare::NONE_X64
+                    );
+                    return Ok(ExitCode::from(2));
+                }
+                let (image, supplied) = link::bare::program(m.db, main).map_err(Failed::Errors)?;
+                m.bare = Some(Rc::new(Bare { image, supplied }));
+            }
+            let file = link::build(m, main, emit, strip)?;
+            let dir = if bare {
+                "target/none-x64/debug"
+            } else {
+                "target/debug"
+            };
+            let mut to = output(Path::new(path), dir, name);
             if emit == Emit::Object {
-                eprintln!(
-                    "error: `--emit=obj` can't be used with `{}`",
-                    link::bare::NONE_X64
-                );
-                return Ok(ExitCode::from(2));
+                to.as_mut_os_string().push(".o");
             }
-            let (image, supplied) = link::bare::program(m.db, main).map_err(Failed::Errors)?;
-            m.bare = Some(Rc::new(Bare { image, supplied }));
-        }
-        let file = link::build(m, main, emit, strip)?;
-        let dir = if bare {
-            "target/none-x64/debug"
-        } else {
-            "target/debug"
-        };
-        let mut to = output(Path::new(path), dir, name);
-        if emit == Emit::Object {
-            to.as_mut_os_string().push(".o");
-        }
-        Ok(match write(&to, &file, emit) {
-            Ok(()) => {
-                eprintln!("built {}", to.display());
-                ExitCode::SUCCESS
-            }
-            Err(e) => {
-                eprintln!("error: cannot write `{}`: {e}", to.display());
-                ExitCode::FAILURE
-            }
-        })
-    })
+            Ok(match write(&to, &file, emit) {
+                Ok(()) => {
+                    eprintln!("built {}", to.display());
+                    ExitCode::SUCCESS
+                }
+                Err(e) => {
+                    eprintln!("error: cannot write `{}`: {e}", to.display());
+                    ExitCode::FAILURE
+                }
+            })
+        },
+    )
 }
 
 /// Whether the target with this name has no operating system.
-fn is_bare(target: &str) -> Result<bool, String> {
+pub fn is_bare(target: &str) -> Result<bool, String> {
     let names = [LINUX_X64, link::bare::NONE_X64];
     match names.iter().position(|n| *n == target) {
         Some(n) => Ok(n == 1),
@@ -154,7 +159,7 @@ fn parse(args: &[String]) -> Result<Options<'_>, String> {
 /// `tsootr dump lir [--bin name] [path]`.
 pub fn dump(path: &str, bin: Option<&str>) -> ExitCode {
     let find = |db: &Db| programs::one(db, Path::new(path), bin).map(|p| vec![p]);
-    with_programs(path, Names::FromHere, find, |m, p| {
+    with_programs(path, Names::FromHere, find, |m, _, p| {
         print!("{}", lir::print(&link::lir_of(m, &p.main)?));
         Ok(ExitCode::SUCCESS)
     })
@@ -162,7 +167,7 @@ pub fn dump(path: &str, bin: Option<&str>) -> ExitCode {
 
 /// How a program names the files of its source.
 #[derive(PartialEq)]
-enum Names {
+pub enum Names {
     /// From the current directory, as messages do.
     FromHere,
     /// From the directory of the package. So a build gives the same program
@@ -197,11 +202,11 @@ fn name_from_package(db: &Db, sources: &mut SourceMap, path: &Path) {
 
 /// Loads and checks the package at `path`, and gives `f` each program that
 /// `find` finds in it. Says why `f` can't build one.
-fn with_programs(
+pub fn with_programs(
     path: &str,
     names: Names,
     find: impl FnOnce(&Db) -> Result<Vec<Program>, String>,
-    f: impl Fn(&mut Machine<'_>, &Program) -> Result<ExitCode, Failed>,
+    f: impl Fn(&mut Machine<'_>, &SourceMap, &Program) -> Result<ExitCode, Failed>,
 ) -> ExitCode {
     let mut db = Db::new();
     comptime::install(&db);
@@ -231,7 +236,7 @@ fn with_programs(
         let mut m = Machine::new(&db, Some(&sources), &mut out);
         m.real = true;
         m.clock = Clock::Real(std::time::Instant::now());
-        match f(&mut m, p) {
+        match f(&mut m, &sources, p) {
             // The process ends soon, which frees everything at once.
             Ok(code) if code == ExitCode::SUCCESS => std::mem::forget(m),
             Ok(code) => return code,

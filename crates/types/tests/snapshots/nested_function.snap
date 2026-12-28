@@ -1,0 +1,16 @@
+error[E1001]: `outer` requires capability `Stdio`
+  --> src/main.tsr:7:5
+   |
+ 7 |     println("b");
+   |     ^^^^^^^
+   |     ------- `println` uses `Stdio`
+   = help: add `with Stdio` to the signature of `outer`
+
+error[E0702]: `Bad` isn't in the error set of `outer`
+  --> src/main.tsr:8:10
+   |
+ 8 |     fail Bad {};
+   |          ^^^^^^
+   = help: add `fails Bad` to `outer`
+   = note: `outer` has no `fails` clause, so it can't fail
+

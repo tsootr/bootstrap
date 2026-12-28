@@ -282,13 +282,22 @@ fn a_whole_kernel() {
     // The tasks end in any order.
     lines.sort();
     assert_snapshot!("boot_whole", lines.join("\n") + "\n");
-    many(&loader.1, &expected, boots().div_ceil(4));
+    // More emulators than the computer has processors: the timer interrupts
+    // other places when an emulator has to wait. 4 of 10 boots failed this way
+    // when the flows shared the count of the `drop`s that run.
+    let processors = std::thread::available_parallelism().map_or(1, |n| n.get());
+    let times = boots().div_ceil(4).max(24);
+    many_at_once(&loader.1, &expected, times, processors * 2);
 }
 
 /// Boots a loader so often. It has to write `expected` each time.
 fn many(loader: &Path, expected: &str, times: u32) {
-    let next = AtomicU32::new(1);
     let workers = std::thread::available_parallelism().map_or(1, |n| n.get().min(4));
+    many_at_once(loader, expected, times, workers);
+}
+
+fn many_at_once(loader: &Path, expected: &str, times: u32, workers: usize) {
+    let next = AtomicU32::new(1);
     std::thread::scope(|s| {
         for _ in 0..workers {
             s.spawn(|| {

@@ -1,4 +1,4 @@
-241 the same, 0 not supported
+243 the same, 0 not supported
 
 docs/book/01-getting-started.md, block 1
 docs/book/01-getting-started.md, block 2
@@ -107,6 +107,7 @@ docs/book/11-testing.md, block 9
 docs/book/11-testing.md, block 11
 docs/book/11-testing.md, block 13
 docs/book/12-capabilities.md, block 6
+docs/book/12-capabilities.md, block 7
 docs/book/13-concurrency.md, block 1
 docs/book/13-concurrency.md, block 4
 docs/book/13-concurrency.md, block 7
@@ -128,6 +129,7 @@ docs/book/18-writing-libraries.md, block 1
 docs/book/18-writing-libraries.md, block 2
 docs/book/18-writing-libraries.md, block 3
 docs/reference/capabilities.md, block 1
+docs/reference/capabilities.md, block 2
 docs/reference/expressions.md, block 2
 docs/reference/functions.md, block 1
 docs/reference/operators.md, block 1

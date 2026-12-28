@@ -11,6 +11,7 @@ mod expand;
 mod native;
 mod new;
 mod programs;
+mod rights;
 mod run;
 mod test;
 
@@ -31,6 +32,10 @@ commands:
                    on, with its `Safety:` texts; --std lists that of the
                    standard library, and --format json prints one JSON
                    object per line
+  audit --caps [path]
+                   list the capabilities that a program uses, and the
+                   packages that can reach the system without one;
+                   --bin, --target and --format json as for the others
   build [path]     check a package or a file, and write its executable to
                    target/debug (Linux on x86-64); --target none-x64
                    makes a program that runs without an operating

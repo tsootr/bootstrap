@@ -1,0 +1,78 @@
+==== app: 0
+app 1.2.0, program first for linux-x64
+  Net    declared, not used
+  Fs     app/src/first/main.tsr:4, through acme/store
+  Stdio  app/src/first/main.tsr:5
+
+app 1.2.0, program second for linux-x64
+  Clock  app/src/second/main.tsr:4
+  Fs     app/src/second/main.tsr:6
+  Stdio  app/src/second/main.tsr:5
+  `main` has no `with` clause; this one is enough: `with Clock, Fs, Stdio`
+
+app 1.2.0, program quiet for linux-x64
+  uses no capability
+
+packages that can reach the system without a capability:
+  acme/store 1.2.0  system code
+  acme/zlib 1.2.0   functions of C
+==== app --bin first --format json: 0
+{"kind":"capability","program":"first","target":"linux-x64","name":"Net","declared":true,"used":false,"file":null,"line":null,"through":null}
+{"kind":"capability","program":"first","target":"linux-x64","name":"Fs","declared":true,"used":true,"file":"app/src/first/main.tsr","line":4,"through":"acme/store"}
+{"kind":"capability","program":"first","target":"linux-x64","name":"Stdio","declared":true,"used":true,"file":"app/src/first/main.tsr","line":5,"through":null}
+{"kind":"package","package":"acme/store","version":"1.2.0","system_code":true,"c":false}
+{"kind":"package","package":"acme/zlib","version":"1.2.0","system_code":false,"c":true}
+==== alone.tsr: 0
+program alone for linux-x64
+  Stdio  alone.tsr:1
+  `main` has no `with` clause; this one is enough: `with Stdio`
+
+no package can reach the system without a capability
+==== bare: 0
+bare 1.2.0, program bare for none-x64
+  uses no capability
+
+packages that can reach the system without a capability:
+  bare 1.2.0  system code
+==== app --bin third: 1
+error: no binary `third`
+  help: there is `first`, `second`, `quiet`
+==== app --system: 2
+error: `tsootr audit` lists either `--system` or `--caps`
+==== app --std: 2
+error: unknown flag `--std` for `tsootr audit --caps`
+==== app store: 2
+error: `tsootr audit` takes one path
+==== app --format xml: 2
+error: `--format` takes `text` or `json`
+==== app --target arm: 2
+error: `tsootr build` can't build for `arm`
+  help: it knows `linux-x64` and `none-x64`
+==== app --bin second: 0
+app 1.2.0, program second for linux-x64
+  Clock  app/src/second/main.tsr:4
+  Fs     app/src/second/main.tsr:6
+  Stdio  app/src/second/main.tsr:5
+
+packages that can reach the system without a capability:
+  acme/store 1.2.0  system code
+  acme/zlib 1.2.0   functions of C
+==== app --bin second: 1
+error[E1001]: `main` requires capability `Stdio`
+  --> app/src/second/main.tsr:5:30
+   |
+ 5 |     using Fs = MemFs.new() { println(fs.exists("a")); }
+   |                              ^^^^^^^
+   |                              ------- `println` uses `Stdio`
+   = help: add `with Stdio` to the signature of `main`
+
+1 error
+==== bare: 1
+error[E1001]: `none-x64` has no `Stdio` that `main` could hold
+  --> bare/src/main.tsr:6:4
+   |
+ 6 | fn main() -> Never with Stdio { loop {} }
+   |    ^^^^
+   = help: leave out the `with` clause, and provide what the program needs with `using`
+
+1 error

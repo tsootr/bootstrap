@@ -1,10 +1,7 @@
 import std/net.{SocketAddr};
+import std/prelude.{SystemClock};
 
 import ~/names.{ask_servers, candidates, find_in_hosts, read_settings, Settings};
-
-struct Real;
-
-impl Clock for Real {}
 
 fn main(args: List<Str>) -> () fails Error {
     val text = "# a comment\nnameserver 10.0.0.1\nnameserver nothing\nnameserver ::1\nnameserver\n"
@@ -37,5 +34,5 @@ fn main(args: List<Str>) -> () fails Error {
         "silent.test",
         "bad..test",
         "é.test",
-    ] { using Clock = Real { println("{name}: {ask_servers(name, ask, b"0123456789")}"); } }
+    ] { using Clock = SystemClock { println("{name}: {ask_servers(name, ask, b"0123456789")}"); } }
 }

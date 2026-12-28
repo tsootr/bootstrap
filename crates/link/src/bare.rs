@@ -177,26 +177,32 @@ pub(crate) fn short_name(p: &Program, id: FuncId) -> &str {
         .map_or(name, |(_, n)| n.split_once('.').map_or(n, |n| n.1))
 }
 
+/// `E1001`: the capabilities that `main` names or requires. The target has
+/// none of them.
+pub fn capabilities(db: &Db, main: &sir::Function) -> Vec<Diagnostic> {
+    if let Some(cap) = crate::rights::declared(db, &main.id).and_then(|c| c.into_iter().next()) {
+        let msg = format!("`{NONE_X64}` has no `{}` that `main` could hold", cap.name);
+        let help = "leave out the `with` clause, and provide what the program needs with `using`";
+        return vec![Diagnostic::error(codes::E1001, main.span, msg).help(help)];
+    }
+    let all = sir::required_at(db, main).into_iter();
+    all.map(|r| {
+        let cap = &r.cap.name;
+        let msg = format!("nothing provides `{cap}` here: `{NONE_X64}` has no system");
+        let help =
+            format!("call it inside a `using {cap} = …` with an implementation of the program");
+        Diagnostic::error(codes::E1001, r.span, msg).help(help)
+    })
+    .collect()
+}
+
 /// The errors of a program without an operating system.
 pub fn check(m: &Machine<'_>, mono: &mono::Program, p: &Program) -> Vec<Diagnostic> {
     let Some(bare) = m.bare.clone() else {
         return Vec::new();
     };
     let main = &mono.funcs[mono.main].code.f;
-    let mut out: Vec<Diagnostic> = sir::required_at(m.db, main)
-        .into_iter()
-        .map(|(cap, at)| {
-            let msg = format!(
-                "nothing provides `{}` here: `{NONE_X64}` has no system",
-                cap.name
-            );
-            let help = format!(
-                "call it inside a `using {} = …` with an implementation of the program",
-                cap.name
-            );
-            Diagnostic::error(codes::E1001, at, msg).help(help)
-        })
-        .collect();
+    let mut out = capabilities(m.db, main);
     // Code of the program itself, with a place in its source.
     let is_own = |id: FuncId| {
         let known = id.index() < mono.funcs.len();

@@ -7,6 +7,7 @@ mod elf;
 mod executable;
 mod no_alloc;
 mod object;
+pub mod rights;
 
 use base::diag::{DiagId, Diagnostic, Severity, codes};
 use comptime::Machine;

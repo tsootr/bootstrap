@@ -390,6 +390,16 @@ fn check_main(cx: &Ctx, sig: &FnSig, out: &mut BodyResult) {
     } else if ![Ty::UNIT, Ty::NEVER, Ty::ERROR].contains(&sig.ret) {
         "`main` can't return a value"
     } else {
+        // The system provides the standard ones.
+        let known = crate::lower::std_capabilities(cx.db);
+        for cap in sig.caps.iter().filter(|c| !known.contains(c)) {
+            let msg = format!("the system has no `{}` that `main` could hold", cap.name);
+            let help = format!("provide it in `main` with `using {} = … {{ … }}`", cap.name);
+            out.diagnostics.push(
+                base::diag::Diagnostic::error(base::diag::codes::E0125, sig.name_span, msg)
+                    .help(help),
+            );
+        }
         return;
     };
     out.diagnostics.push(

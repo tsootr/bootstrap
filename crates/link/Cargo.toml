@@ -12,6 +12,7 @@ comptime.workspace = true
 db.workspace = true
 lir.workspace = true
 mono.workspace = true
+ownck.workspace = true
 resolve.workspace = true
 sir.workspace = true
 types.workspace = true

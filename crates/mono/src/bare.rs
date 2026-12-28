@@ -5,10 +5,13 @@
 const REPLACED: &[(&str, &str)] = &[
     ("at_limit", "bare_at_limit"),
     ("bad_range", "bare_bad_range"),
+    ("begin_cleanup", "bare_begin_cleanup"),
     ("broken_contract", "bare_broken_contract"),
     ("caught", "bare_caught"),
     ("check_panicked", "bare_check_panicked"),
     ("chunk_for", "bare_chunk_for"),
+    ("cleanups", "bare_cleanups"),
+    ("end_cleanup", "bare_end_cleanup"),
     ("give_pages", "bare_give_pages"),
     ("go_on", "bare_go_on"),
     ("lock", "bare_lock"),

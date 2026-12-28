@@ -215,6 +215,8 @@ pub struct Checker<'a> {
     /// The capabilities the code being checked holds.
     pub(crate) caps: Vec<ItemRef>,
     pub(crate) cap_owner: caps::CapOwner,
+    /// The capabilities whose implementation is that of the system.
+    pub(crate) real: Vec<ItemRef>,
     /// The trait `impl` around a method.
     pub(crate) in_impl: Option<caps::InImpl>,
     /// Set for `main`, which holds every standard capability.
@@ -344,6 +346,7 @@ impl<'a> Checker<'a> {
             derive: None,
             caps: Vec::new(),
             cap_owner: caps::CapOwner::Fn("this value".into()),
+            real: Vec::new(),
             in_impl: None,
             is_main: false,
             contract_ctx: None,
@@ -537,6 +540,10 @@ impl<'a> Checker<'a> {
         {
             self.caps = self.lower.capabilities(w);
         }
+        self.real = self.caps.clone();
+        // The clock of a test is virtual.
+        self.real
+            .push(crate::lower::std_capability(self.db, "Clock"));
         self.scopes.push(Vec::new());
         let mut property = false;
         if let Some(p) = node.child_nodes().find(|n| pat::is_pat(n.kind())) {
@@ -626,6 +633,7 @@ impl<'a> Checker<'a> {
         // The statements of an example run in a function that holds `Std`
         // (`docs/internals/specs/doc-tests.md`).
         self.caps = self.std_caps();
+        self.real = self.caps.clone();
         self.cap_owner = caps::CapOwner::Fn("the example".into());
         let stmts: Vec<Node> = root
             .child_nodes()
@@ -694,7 +702,8 @@ impl<'a> Checker<'a> {
         self
     }
 
-    /// Marks the function as `main`, which holds every standard capability.
+    /// Marks the function as `main`, which holds the capabilities of the
+    /// system.
     pub fn as_main(mut self) -> Self {
         self.is_main = true;
         self
@@ -836,8 +845,7 @@ impl<'a> Checker<'a> {
             };
         }
         if self.is_main {
-            let all = self.std_caps();
-            self.caps.extend(all);
+            self.real = sig.caps.clone();
         }
         self.scopes.push(Vec::new());
         if let (Some(r), Some(t)) = (sig.receiver, self_ty) {
@@ -1711,6 +1719,14 @@ impl<'a> Checker<'a> {
             }
             let saved_ret = self.ret;
             let saved_loops = std::mem::take(&mut self.loops);
+            // What `fn_body` sets for the function.
+            let sink = self.sink.clone();
+            let name = self.fn_name.clone();
+            let compiling = self.compiling;
+            let owner = self.cap_owner.clone();
+            let caps = std::mem::take(&mut self.caps);
+            let real = std::mem::take(&mut self.real);
+            let is_main = std::mem::take(&mut self.is_main);
             let lends = std::mem::take(&mut self.in_subscript);
             // It can be called where the variables around it don't exist.
             let hidden = std::mem::replace(&mut self.hidden, self.scopes.len());
@@ -1724,6 +1740,13 @@ impl<'a> Checker<'a> {
             self.loops = saved_loops;
             self.in_subscript = lends;
             self.ret = saved_ret;
+            self.sink = sink;
+            self.fn_name = name;
+            self.compiling = compiling;
+            self.cap_owner = owner;
+            self.caps = caps;
+            self.real = real;
+            self.is_main = is_main;
         }
     }
 

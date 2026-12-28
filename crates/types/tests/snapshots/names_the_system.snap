@@ -1,0 +1,79 @@
+error[E1001]: code that runs during compilation can't use `SystemFs`: only `main` and `@integration` tests hold the real `Fs`
+  --> src/main.tsr:7:24
+   |
+ 7 | val ALWAYS: SystemFs = SystemFs;
+   |                        ^^^^^^^^
+   = help: compute the value while the program runs
+
+error[E1001]: `helper` can't use `SystemFs`: only `main` and `@integration` tests hold the real `Fs`
+  --> src/main.tsr:9:36
+   |
+ 9 | fn helper() -> SystemFs with Fs => SystemFs;
+   |                                    ^^^^^^^^
+   = help: call `Fs`, which is what the caller provides
+
+error[E1001]: `clock` can't use `SystemClock`: only `main` and `@integration` tests hold the real `Clock`
+  --> src/main.tsr:10:41
+   |
+10 | fn clock() -> SystemClock with Clock => SystemClock;
+   |                                         ^^^^^^^^^^^
+   = help: call `Clock`, which is what the caller provides
+
+error[E1001]: `inner` can't use `SystemFs`: only `main` and `@integration` tests hold the real `Fs`
+  --> src/main.tsr:15:39
+   |
+15 |     fn inner() -> SystemFs with Fs => SystemFs;
+   |                                       ^^^^^^^^
+   = help: call `Fs`, which is what the caller provides
+
+error[E1001]: `main` can't use `SystemStdio`: its `with` clause doesn't name `Stdio`
+  --> src/main.tsr:16:19
+   |
+16 |     using Stdio = SystemStdio { println(1); }
+   |                   ^^^^^^^^^^^
+   = help: add `Stdio` to the clause
+
+error[E1001]: `again` requires capability `Fs`
+  --> src/main.tsr:18:31
+   |
+18 | fn again() -> () with Stdio { main(); }
+   |                               ^^^^
+   |                               ---- `main` uses `Fs`
+   = help: add `with Fs` to the signature of `again`
+
+error[E1001]: `value` requires capability `Fs`
+  --> src/main.tsr:19:29
+   |
+19 | fn value() -> fn() -> () => main;
+   |                             ^^^^
+   |                             ---- `main` uses `Fs`
+   = help: add `with Fs` to the signature of `value`
+
+error[E1001]: this test can't use `SystemFs`: only `main` and `@integration` tests hold the real `Fs`
+  --> src/main.tsr:20:38
+   |
+20 | test "a unit" { _ = SystemClock; _ = SystemFs; }
+   |                                      ^^^^^^^^
+   = help: provide a fake with `using Fs = … { … }`
+
+error[E1001]: this test can't use `SystemStdio`: only `main` and `@integration` tests hold the real `Stdio`
+  --> src/main.tsr:22:41
+   |
+22 | test "real" with Fs { _ = SystemFs; _ = SystemStdio; }
+   |                                         ^^^^^^^^^^^
+   = help: provide a fake with `using Stdio = … { … }`
+
+error[E1001]: `out` can't use `SystemStdio`: only `main` and `@integration` tests hold the real `Stdio`
+  --> src/main_test.tsr:5:28
+   |
+ 5 | fn out() -> SystemStdio => SystemStdio;
+   |                            ^^^^^^^^^^^
+   = help: call `Stdio`, which is what the caller provides
+
+error[E1001]: `out` can't use `SystemStdio`: only `main` and `@integration` tests hold the real `Stdio`
+  --> tests/all.tsr:5:28
+   |
+ 5 | fn out() -> SystemStdio => SystemStdio;
+   |                            ^^^^^^^^^^^
+   = help: call `Stdio`, which is what the caller provides
+

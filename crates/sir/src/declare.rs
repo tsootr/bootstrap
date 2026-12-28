@@ -7,10 +7,9 @@ use db::Db;
 use resolve::{ItemKind, ModuleItems, Pkg};
 use std::rc::Rc;
 use syntax::SyntaxKind;
-use types::builtins::STD_CAPABILITIES;
 use types::check::Checker;
 use types::concrete::{Args, normal};
-use types::lower::{item_in, prelude_module, std_capability};
+use types::lower::{item_in, prelude_module, std_capabilities};
 use types::shape::prelude_ty;
 use types::signature::{FnSig, Generic, Impl, Impls, Receiver};
 use types::{
@@ -300,7 +299,7 @@ fn find_body(db: &Db, file: FileId, node: u32, body: &Body) -> Found {
             sig.fails = dyn_error(db);
             if node == 0 {
                 // The statements of an example hold `Std`.
-                sig.caps = std_caps(db);
+                sig.caps = std_capabilities(db);
             }
             sig
         }
@@ -316,12 +315,6 @@ fn item_span(db: &Db, item: &ItemRef) -> Option<Span> {
     let items = db.get::<ModuleItems>(&(item.pkg, item.module));
     let mut all = items.items.iter();
     Some(all.find(|i| i.decl.name == item.name)?.decl.name_span)
-}
-
-/// Every standard capability.
-fn std_caps(db: &Db) -> Vec<ItemRef> {
-    let names = STD_CAPABILITIES.iter();
-    names.map(|n| std_capability(db, n)).collect()
 }
 
 impl Found {
@@ -499,7 +492,6 @@ fn declare_found(db: &Db, func: &FnRef, mut found: Found) -> Option<Function> {
         self_caps.extend(kept.cloned());
     }
     let params = params(&found);
-    let is_main = matches!(func, FnRef::Item(i) if &*i.name == "main" && i.pkg != Pkg::Std);
     Some(Function {
         id: func.clone(),
         stage: Stage::Declared,
@@ -510,12 +502,7 @@ fn declare_found(db: &Db, func: &FnRef, mut found: Found) -> Option<Function> {
         result: result_ty(db, sig.ret, sig.fails),
         ret: sig.ret,
         fails: sig.fails,
-        // `main` holds every standard capability without a `with` clause.
-        caps: if is_main {
-            std_caps(db)
-        } else {
-            sig.caps.clone()
-        },
+        caps: sig.caps.clone(),
         self_caps,
         builtin: sig.builtin,
         tailrec: sig.tailrec.then_some(sig.name_span),

@@ -18,8 +18,8 @@ struct Chars { text: Str, at: Int }
 struct ChunksExact { bytes: Bytes, at: Int, size: Int }
 struct ChunksIter<I> { it: I, size: Int }
 trait Clock
-    fn now(self) -> Time { … }
-    fn timeline(self) -> Timeline { … }
+    fn now(self) -> Time
+    fn timeline(self) -> Timeline
 struct Closed;
 struct Code;
 trait Contains<T>
@@ -436,6 +436,8 @@ impl BytesBuilder
     fn put_f64_be(mut self, x: Float) -> ()
     fn finish(own self) -> Bytes
 impl Clock for SystemClock
+    fn now(self) -> Time
+    fn timeline(self) -> Timeline
 impl<T> Queue<T>
     fn handle(self) -> Queue<T>
     @builtin fn push(self, own x: T) -> Bool

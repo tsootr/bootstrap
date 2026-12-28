@@ -89,8 +89,11 @@ pub struct FnSig {
     /// `comptime fn`: only compile-time code calls it.
     pub comptime: bool,
     pub name_span: Span,
-    /// The capabilities of the `with` clause, with `Std` expanded.
+    /// The capabilities of the `with` clause, with `Std` expanded. A `main`
+    /// without a clause has every standard one.
     pub caps: Vec<ItemRef>,
+    /// It has a `with` clause.
+    pub has_caps: bool,
     /// It has `requires` clauses.
     pub requires: bool,
     /// It has `ensures` clauses.
@@ -124,6 +127,7 @@ impl FnSig {
             ret: ty,
             fails: Ty::NEVER,
             caps: Vec::new(),
+            has_caps: false,
             wheres: Vec::new(),
             builtin: false,
             has_body: true,
@@ -612,10 +616,17 @@ pub fn fn_sig(l: &mut Lower, node: Node) -> FnSig {
         p.ty = l.equal.put(&l.pool, p.ty);
     }
     let (ret, fails) = (l.equal.put(&l.pool, ret), l.equal.put(&l.pool, fails));
-    let caps = node
+    let clause = node
         .child_nodes()
-        .find(|n| n.kind() == SyntaxKind::WITH_CLAUSE)
-        .map_or_else(Vec::new, |n| l.capabilities(n));
+        .find(|n| n.kind() == SyntaxKind::WITH_CLAUSE);
+    let is_main = &*name == "main"
+        && node.around().len() == 1
+        && l.scope.owner.is_none_or(|o| o.pkg != Pkg::Std);
+    let caps = match clause {
+        Some(n) => l.capabilities(n),
+        None if is_main => crate::lower::std_capabilities(l.db),
+        None => Vec::new(),
+    };
     l.generics.truncate(outer.0);
     l.equal.truncate(outer.1);
     FnSig {
@@ -640,6 +651,7 @@ pub fn fn_sig(l: &mut Lower, node: Node) -> FnSig {
         system: has_attr(node, "system"),
         name_span,
         caps,
+        has_caps: clause.is_some(),
     }
 }
 

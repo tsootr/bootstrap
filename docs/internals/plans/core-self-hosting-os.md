@@ -46,7 +46,7 @@ The *core* is the grammar, types, memory, errors, traits and generics, capabilit
   - Done: black-box tests in `tests/` ([modules](https://github.com/tsootr/reference/blob/main/modules.md#visibility), found by S1). The methods, functions, constants and subscripts of a type have a visibility: the check used to accept private ones everywhere.
   - Done: a `subscript` can lend what a pattern names, such as the value inside an `Option` ([memory](https://github.com/tsootr/reference/blob/main/memory.md#projections)), and a test that only copies ends its access. It can't lend a value of its own any more, and nothing changes a read-only argument or a shared value through it.
   - Done: `T.try_from(x)` and `x.truncate<T>()` between number types, and `comptime.embed_file` with `comptime.embed_bytes`.
-- [x] **S3 Nothing is ignored without a word.** Attributes and lints work, or using them is an error that says they aren't built yet. A `with` clause on `main` still has no effect: `fn main() -> () with Fs` can print and read the environment. Step B9 decides about it. (M)
+- [x] **S3 Nothing is ignored without a word.** Attributes and lints work, or using them is an error that says they aren't built yet. A `with` clause on `main` still has no effect: `fn main() -> () with Fs` can print and read the environment. Step B9 changed that. (M)
 - [x] **S4 Open questions of the language.** Each is decided, written in the reference and tested. (M)
   - Moving a variable that something keeps as an implementation of a capability is a panic, and the variable is still destroyed ([capabilities](https://github.com/tsootr/reference/blob/main/capabilities.md#providing-capabilities)).
   - A struct that keeps such an implementation can be taken apart ([capabilities](https://github.com/tsootr/reference/blob/main/capabilities.md#implementations-that-need-capabilities)).
@@ -66,7 +66,7 @@ The *core* is the grammar, types, memory, errors, traits and generics, capabilit
 **Exit criteria:**
 - [x] every rule of the core has a test that passes, or is marked *planned*;
 - [ ] the list "Not represented yet" is empty;
-- [ ] no attribute and no setting is accepted without an effect, except the clause of `main`, which waits for B9;
+- [x] no attribute and no setting is accepted without an effect. The clause of `main` was the last one, until B9;
 - [ ] two builds in different folders give the same program;
 - [x] CI passes.
 
@@ -138,24 +138,27 @@ This stage comes before the freeze, because it decides rules of the language tha
   - Another one runs with a trap after every instruction, which overwrites the memory below the stack pointer.
   - A normal run boots a few times. A step of CI boots 1,000 times.
   - Left open: only QEMU was tried, no real computer. The loader is part of the tests, and a kernel brings its own.
-- [ ] **B8 Building blocks for a kernel.** Prototypes that hide system code behind ordinary functions, so that a kernel rarely needs marks ([the design](kernel-building-blocks.md)): (L)
+- [x] **B8 Building blocks for a kernel.** Prototypes that hide system code behind ordinary functions, so that a kernel rarely needs marks ([the design](kernel-building-blocks.md)): (L)
   - a table whose entries are named by checked numbers, for run queues and linked structures;
   - a lock that lends its value for the length of a call, and a way to hold it while tasks are switched, which such a lock alone can't do;
   - a value that exists once in the program or once for each processor, lent with interrupts off;
   - typed registers of devices, and page tables;
   - a buffer that belongs to an operation until the device has confirmed the end.
 
-  All of them are built, in the package `kernel` of the examples, and a small kernel that boots uses every part. Neither limit below is kept: 24 % is system code, and most parts take about twice as long before stage O. The [report](kernel-building-blocks.md#the-report) waits for its review.
+  All of them are built, in the package `kernel` of the examples, and a small kernel that boots uses every part. Neither limit below is kept: 24 % is system code, and most parts take about twice as long before stage O. The [report](kernel-building-blocks.md#the-report) was reviewed on 28 December 2026 and accepted for now: the speed is measured again after stage O.
 
   A trial with the timers of the runtime worked: written with such a table, they need no marks, and agree with a simple model for 6,000 random steps. It also showed two rough edges, which S2 removed: a `subscript` couldn't lend what is inside an `Option`, and `guard x[i] is some(n)` kept `x` borrowed even when `n` was only a number.
-- [ ] **B9 The rights of a program.** `main` can declare the capabilities it needs, and then holds no others. A `main` without a clause keeps every capability, as today. The compiler prints the capabilities of a whole program, and the packages that contain system code. A target can lack a capability, such as starting other programs; using it there is an error. (M)
+- [x] **B9 The rights of a program.** `main` can declare the capabilities it needs, and then holds no others. A `main` without a clause keeps every capability, as today. The compiler prints the capabilities of a whole program, and the packages that contain system code. A target can lack a capability, such as starting other programs; using it there is an error. (M)
+  - The rules are in [capabilities](https://github.com/tsootr/reference/blob/main/capabilities.md#the-rights-of-a-program). `tsootr audit --caps` prints what a program uses.
+  - Four ways round the capabilities were closed: any function could name `SystemFs` and the other implementations of the system, `impl Clock for T {}` gave the clock of the system, anything could call `main` and got all its capabilities, and a function around a nested one took over the capabilities and errors of that one.
+  - Left open: the id of a failed HTTP request comes from the random numbers of the system without `Rand`. The operating system doesn't enforce the capabilities; stage H decides about that.
 
 **Exit criteria:**
 - [x] in CI, the program boots 1,000 times in a row in QEMU, without any C. Each time it prints, handles a timer interrupt and exits;
 - [x] a fault made on purpose prints a readable report;
-- [ ] a program that uses a capability its `main` doesn't declare is refused, and so is one that the target lacks;
-- [ ] at most 15 % of the lines of the prototypes of B8 are system code, and they are at most 10 % slower than the same code with addresses;
-- [ ] the result of B8 is reviewed. If most of a kernel would have to be system code, the language is reviewed before the freeze.
+- [x] a program that uses a capability its `main` doesn't declare is refused, and so is one that the target lacks;
+- [ ] at most 15 % of the lines of the prototypes of B8 are system code, and they are at most 10 % slower than the same code with addresses. Missed, and accepted for now: 24 %, and most parts are slower. Measured again after stage O;
+- [x] the result of B8 is reviewed. If most of a kernel would have to be system code, the language is reviewed before the freeze.
 
 ## Stage F: the freeze
 

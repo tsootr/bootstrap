@@ -40,13 +40,75 @@ pub(crate) struct InImpl {
 }
 
 impl Checker<'_> {
-    /// Every standard capability: those of `main` and of the statements of
-    /// a documentation example.
+    /// Every standard capability: those of the statements of a documentation
+    /// example.
     pub(crate) fn std_caps(&self) -> Vec<ItemRef> {
-        crate::builtins::STD_CAPABILITIES
-            .iter()
-            .map(|n| std_capability(self.db, n))
-            .collect()
+        crate::lower::std_capabilities(self.db)
+    }
+
+    /// Requires the capabilities of `sig` for a call of it (`E1001`). `main`
+    /// has many, so one error is about all of them.
+    pub(crate) fn need_caps(&mut self, sig: &crate::FnSig, span: Span, callee: &str) {
+        let missing = |c: &&ItemRef| !self.caps.contains(c);
+        let missing: Vec<ItemRef> = sig.caps.iter().filter(missing).cloned().collect();
+        if callee != "main" || missing.len() < 2 || matches!(self.cap_owner, CapOwner::Contract(_))
+        {
+            for cap in &sig.caps {
+                self.need_cap(cap, span, callee);
+            }
+            return;
+        }
+        let names: Vec<String> = missing.iter().map(|c| format!("`{}`", c.name)).collect();
+        let d = Diagnostic::error(codes::E1001, span, "`main` requires all it holds")
+            .secondary(span, format!("missing here: {}", names.join(", ")))
+            .help("move what both need into a function with a smaller `with` clause");
+        self.push(d);
+    }
+
+    /// Naming `SystemFs` requires the `Fs` of the system: a `with` clause
+    /// isn't enough, because the caller may provide another one (`E1001`).
+    fn needs_real(&mut self, item: &ItemRef, span: Span) {
+        let Some(cap) = crate::lower::system_capability(self.db, item) else {
+            return;
+        };
+        let of_std = self.lower.scope.owner.is_some_and(|o| o.pkg == Pkg::Std);
+        let runs = !matches!(self.cap_owner, CapOwner::Comptime | CapOwner::Contract(_));
+        // The clock of a test is virtual, also for the functions beside it.
+        let in_test = || {
+            self.lower.scope.owner.is_some_and(|o| {
+                let modules = self.db.get::<resolve::Modules>(&o.pkg);
+                o.test || modules.modules[o.module as usize].is_outside()
+            })
+        };
+        let virtual_clock = &*cap.name == "Clock" && in_test();
+        if of_std || runs && (virtual_clock || self.real.contains(&cap)) {
+            return;
+        }
+        let who = match &self.cap_owner {
+            CapOwner::Fn(name) | CapOwner::Method { name, .. } => format!("`{name}`"),
+            CapOwner::Test => "this test".into(),
+            CapOwner::Comptime => "code that runs during compilation".into(),
+            CapOwner::Contract(name) => name.to_string(),
+        };
+        let (name, cap) = (&item.name, &cap.name);
+        let (msg, help) = if self.is_main && runs {
+            (
+                format!("{who} can't use `{name}`: its `with` clause doesn't name `{cap}`"),
+                format!("add `{cap}` to the clause"),
+            )
+        } else {
+            (
+                format!(
+                    "{who} can't use `{name}`: only `main` and `@integration` tests hold the real `{cap}`"
+                ),
+                match &self.cap_owner {
+                    CapOwner::Comptime => "compute the value while the program runs".into(),
+                    CapOwner::Test => format!("provide a fake with `using {cap} = … {{ … }}`"),
+                    _ => format!("call `{cap}`, which is what the caller provides"),
+                },
+            )
+        };
+        self.push(Diagnostic::error(codes::E1001, span, msg).help(help));
     }
 
     /// Requires capability `cap` for a call of `callee` (`E1001`).
@@ -90,6 +152,7 @@ impl Checker<'_> {
             return;
         };
         self.meets_own_bounds(&item, &args, span);
+        self.needs_real(&item, span);
         let caps = self.db.get::<crate::traits::CapturedCaps>(&item);
         let held = |c: &&ItemRef| self.caps.contains(c);
         let missing: Vec<&ItemRef> = caps.iter().filter(|c| !held(c)).collect();

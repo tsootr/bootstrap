@@ -2189,9 +2189,7 @@ impl Checker<'_> {
                 self.open_args(node, self.span(node), &name, &map);
                 self.open_self(self.span(node).hi, self.span(node), from.self_ty);
                 // The value keeps them, as a closure that calls it would.
-                for cap in &sig.caps {
-                    self.need_cap(cap, self.span(node), &name);
-                }
+                self.need_caps(&sig, self.span(node), &name);
                 let pool = &self.infer.pool;
                 sig.value_ty(pool, |t| subst(pool, t, &map))
             }
@@ -2694,9 +2692,7 @@ impl Checker<'_> {
                 // One error is enough: the arguments may be types.
                 let compiling = self.compiling;
                 self.compiling |= only;
-                for cap in &sig.caps {
-                    self.need_cap(cap, span, &name);
-                }
+                self.need_caps(&sig, span, &name);
                 let capture = self.is_capture_fn(&name, ret);
                 let captures = is_assertion(&from) && super::assert::CAPTURES.contains(&&*name);
                 let mark = self.raised.len();
