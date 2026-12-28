@@ -106,7 +106,9 @@ A direct call of a function that is small, not counting the blocks that only a p
 - `guarded` calls, and the call of `isolate`;
 - those of a function that asks for its own frame or goes on in another one, such as `start_panic`;
 - those of a function that reports a broken contract: the report counts the frames to find out who is to blame;
-- those of a function that looks at the limit of the stack, from one that doesn't. The runtime has only the room below the limit.
+- those of a function that looks at the limit of the stack, from one that doesn't. The runtime has only the room below the limit;
+- those of a function of the runtime with a loop, from one that looks at the limit. There, every turn of a loop can give way to another task, and the runtime may hold a lock;
+- in a kernel, those of a function that reads or writes through an address. A page fault there reports the calls that lead to it. In a process, such a fault ends the program without a report.
 
 ### How
 
@@ -129,9 +131,22 @@ Lines are right, but a function that became part of another has no frame of its 
 
 ### The order of O2
 
-1. [ ] functions without calls that can't panic, and addresses that are known. (S)
+1. [x] functions without calls that can't panic, and addresses that are known. (S) `inline.rs` copies them, with at most 40 instructions, 24 blocks and 256 bytes of memory for now. `join.rs` joins the blocks and finds the addresses. Afterwards, functions that nothing calls any more are left out.
 2. [ ] functions with calls, cleanup blocks and backtraces. (M)
 3. [ ] the limits, and the measurements. After them: whether registers across calls and better instructions are worth a step. (S)
+
+After part 1, best of five, in seconds:
+
+| Program | debug | O1 | O2, part 1 |
+|---|---|---|---|
+| `lexer` | 1.62 | 1.09 | 0.69 |
+| `sums` | 0.84 | 0.94 | 0.77 |
+| `waves` | 0.74 | 0.54 | 0.54 |
+| `logstat`, 40,000 lines | 1.05 | 0.77 | 0.53 |
+| `chip8` | 0.15 | 0.09 | 0.09 |
+| `tsidy` | 0.76 | 0.57 | 0.49 |
+
+The files of `lexer`, `logstat` and `tsidy` are 6 to 13 % smaller than after O1.
 
 Each part adds what it learned to the [notes for the compiler in Tsootr](../self-hosting-notes.md).
 

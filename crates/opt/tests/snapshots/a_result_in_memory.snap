@@ -1,0 +1,13 @@
+fn f(v0: i64) -> i64 {
+    s0: 0 align 1
+    s1: 0 align 1
+    s2: 0 align 1
+b0:
+    goto b2
+b1:
+    unreachable
+b2:
+    v3: i64 = load [v0 + 8]
+    return v3
+}
+

@@ -28,10 +28,14 @@
 |---|---|---|
 | A slot is split although a copy names only half a field | leave such a slot in memory | test `half_a_field` of `opt`, added after a planted mistake that no test found |
 | The copy of a struct also copies the space between its fields, and fields that nobody reads | note for each part whether something writes it and something reads it | test `a_pair` of `opt` |
-| An access through the address of a slot keeps the slot in memory, so a function that became part of its caller gains little | replace a known address by its slot | O2, not built yet |
+| An access through the address of a slot keeps the slot in memory, so a function that became part of its caller gains little | replace a known address by its slot | tests `a_result_in_memory` and `an_address_in_a_variable` of `opt` |
 | A cleanup block that was copied into the caller ends by asking the runtime for the next frame. The runtime steps over the cleanup block of the caller | jump to that block instead | O2, not built yet |
 | A function that asks for its own frame, or reports a broken contract, becomes part of its caller. Such a report counts frames, and blames the wrong place | such functions stay calls | O2, not built yet |
-| A function that looks at the limit of the stack becomes part of one that doesn't, which has only the room below the limit | it stays a call | O2, not built yet |
+| A function that looks at the limit of the stack becomes part of one that doesn't, which has only the room below the limit | it stays a call | test `calls_that_stay` of `opt` |
+| A loop of the runtime becomes part of a function that looks at the limit. There it can give way to another task, while it holds a lock | it stays a call | test `calls_that_stay` of `opt` |
+| A page fault in a kernel reports the calls that lead to it. A function that became part of its caller is missing there | in a kernel, a function that reads or writes through an address stays a call | tests `release_builds` of the kernel and `a_function_that_can_fault` of `opt` |
+| A block is joined with the only `goto` that leads to it, although an `exit` leads there too | count every way, not only those at the end of a block | test `blocks_that_stay` of `opt` |
+| Something is added to the first block. A debugger takes its end for the start of the body, and shows the line of the declaration for all of it | the first block has only the parameters | test `a_release_build` of the debugger |
 
 ## Registers and machine code
 

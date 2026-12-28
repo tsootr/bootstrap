@@ -24,6 +24,6 @@ pub mod verify;
 mod wide;
 
 pub use ir::*;
-pub use lower::{Refused, lower};
+pub use lower::{Refused, leave_out, lower};
 pub use print::print;
 pub use verify::verify;

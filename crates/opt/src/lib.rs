@@ -3,27 +3,40 @@
 //! It changes LIR and leaves LIR. A program does the same afterwards: it
 //! writes the same, and panics at the same places with the same backtrace.
 //!
+//! - `inline`: small functions become part of their callers.
+//! - `join`: joins blocks, and finds addresses that are known.
 //! - `dead`: removes what nothing uses.
 //! - `parts`: splits structs in memory into their fields.
 //! - `slots`: turns variables in memory into values.
 
 mod dead;
+mod inline;
+mod join;
 mod parts;
 mod slots;
 #[cfg(test)]
 mod tests;
 
+use base::idx::Idx;
 use lir::{Block, Func, Inst, Program};
 
 /// Makes the program faster.
 pub fn optimise(p: &mut Program) {
-    for f in p.funcs.iter_mut().filter(|f| !f.blocks.is_empty()) {
-        function(f);
+    let mut small = vec![None; p.funcs.len()];
+    for id in inline::order(p) {
+        let mut f = std::mem::take(&mut p.funcs[id]);
+        inline::calls(&mut f, &p.funcs, &small);
+        function(&mut f);
+        small[id.index()] = inline::small(&f, p.bare.is_some());
+        p.funcs[id] = f;
     }
+    lir::leave_out(p);
 }
 
 fn function(f: &mut Func) {
     dead::blocks(f);
+    join::blocks(f);
+    join::addresses(f);
     // An address that nothing uses would keep its slot in memory.
     dead::values(f);
     parts::split(f);

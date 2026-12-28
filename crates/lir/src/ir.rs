@@ -560,6 +560,34 @@ impl Inst {
         }
     }
 
+    /// The same, to change it.
+    pub fn result_mut(&mut self) -> Option<&mut Val> {
+        match self {
+            Inst::Const(v, _)
+            | Inst::AddrOf(v, _)
+            | Inst::Symbol(v, _)
+            | Inst::Bin(_, v, ..)
+            | Inst::Checked { to: v, .. }
+            | Inst::Cmp { to: v, .. }
+            | Inst::Conv(_, v, _)
+            | Inst::Load(v, _)
+            | Inst::Frame(v)
+            | Inst::Local(v, _)
+            | Inst::Swap(v, ..)
+            | Inst::Fetch(v, ..)
+            | Inst::Compare { to: v, .. }
+            | Inst::Syscall(v, ..) => Some(v),
+            Inst::Call(c) => c.result.as_mut(),
+            Inst::Special(_, v, _) => v.as_mut(),
+            Inst::Store(..)
+            | Inst::Copy(..)
+            | Inst::CompareWide(..)
+            | Inst::Fence
+            | Inst::Move(..)
+            | Inst::Exit(..) => None,
+        }
+    }
+
     pub fn each_use(&self, f: &mut impl FnMut(Val)) {
         let mut addr = |a: &Addr| {
             if let Addr::Val(v, _) = a {
@@ -770,6 +798,18 @@ impl Term {
                 f(*b);
             }
             Term::Return(None) | Term::Unreachable => {}
+        }
+    }
+
+    /// Calls `f` with every block that it goes to, to change it.
+    pub fn each_target_mut(&mut self, f: &mut impl FnMut(&mut BlockId)) {
+        match self {
+            Term::Goto(b, _) => f(b),
+            Term::Branch(_, a, b) => {
+                f(a);
+                f(b);
+            }
+            Term::Return(_) | Term::Land(..) | Term::Unreachable => {}
         }
     }
 

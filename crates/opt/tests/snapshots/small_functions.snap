@@ -1,0 +1,38 @@
+fn f(v0: i64) -> i64 {
+b0:
+    goto b8
+b1(v2: i64):
+    v3: i64 = mul v1, v2
+    return v3
+b2:
+    unreachable
+b3:
+    goto b1(v8)
+b4:
+    v7: i64 = add v1, v5
+    goto b1(v7)
+b5:
+    unreachable
+b6:
+    unreachable
+b7(v1: i64):
+    v8: i64 = add v1, v1
+    v5: i64 = const 100
+    v6: i8 = gt.s v8, v5
+    branch v6 ? b3 : b4
+b8:
+    v13: i64 = add v0, v0
+    v10: i64 = const 100
+    v11: i8 = gt.s v13, v10
+    branch v11 ? b9 : b10
+b9:
+    goto b7(v13)
+b10:
+    v12: i64 = add v0, v10
+    goto b7(v12)
+b11:
+    unreachable
+b12:
+    unreachable
+}
+

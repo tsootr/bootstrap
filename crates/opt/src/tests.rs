@@ -46,8 +46,19 @@ fn function(vals: usize, bools: &[usize], slots: usize, blocks: Vec<(Vec<Inst>, 
         });
     }
     let mut p = Program::default();
-    p.funcs.push(f);
+    p.entry = Some(p.funcs.push(f));
     p
+}
+
+/// Adds a function like `function`, and gives its number.
+fn another(p: &mut Program, name: &str, mut other: Program) -> FuncId {
+    let mut f = std::mem::take(&mut other.funcs[FuncId::from_usize(0)]);
+    f.name = name.into();
+    p.funcs.push(f)
+}
+
+fn call_of(to: FuncId, result: Option<usize>, args: Vec<Val>) -> Inst {
+    Inst::call(result.map(v), Callee::Func(to), args)
 }
 
 /// The text of the function after the optimiser, which has to be right.
@@ -346,4 +357,255 @@ fn places_of_copies() {
     assert_eq!(b.insts.len(), 4);
     let places: Vec<(u32, u32)> = b.places.iter().map(|p| (p.0, p.1.span.lo)).collect();
     assert_eq!(places, [(0, 10), (2, 30), (3, 40), (4, 50)]);
+}
+
+/// `f` calls `larger`, which has a branch, and that calls `twice`.
+#[test]
+fn small_functions() {
+    let id = FuncId::from_usize;
+    let mut p = function(
+        4,
+        &[],
+        0,
+        vec![(
+            vec![
+                call_of(id(1), Some(1), vec![v(0)]),
+                call_of(id(1), Some(2), vec![v(1)]),
+                Inst::Bin(Bin::Mul, v(3), v(1), v(2)),
+            ],
+            Term::Return(Some(v(3))),
+        )],
+    );
+    let larger = function(
+        5,
+        &[3],
+        0,
+        vec![
+            (
+                vec![
+                    call_of(id(2), Some(1), vec![v(0)]),
+                    Inst::Const(v(2), 100),
+                    Inst::Cmp {
+                        op: lir::Cmp::Gt,
+                        signed: true,
+                        to: v(3),
+                        a: v(1),
+                        b: v(2),
+                    },
+                ],
+                Term::Branch(v(3), b(1), b(2)),
+            ),
+            (vec![], Term::Return(Some(v(1)))),
+            (
+                vec![Inst::Bin(Bin::Add, v(4), v(0), v(2))],
+                Term::Return(Some(v(4))),
+            ),
+        ],
+    );
+    another(&mut p, "larger", larger);
+    let sum = Inst::Bin(Bin::Add, v(1), v(0), v(0));
+    let twice = function(2, &[], 0, vec![(vec![sum], Term::Return(Some(v(1))))]);
+    another(&mut p, "twice", twice);
+    base::assert_snapshot!("small_functions", after(p));
+}
+
+/// A function writes its result to an address, as `text_of` does. In the
+/// caller that is a variable, which becomes a value.
+#[test]
+fn a_result_in_memory() {
+    let mut p = function(
+        3,
+        &[],
+        1,
+        vec![(
+            vec![
+                Inst::AddrOf(v(1), s(0)),
+                call_of(FuncId::from_usize(1), None, vec![v(1), v(0)]),
+                Inst::Load(v(2), Addr::Slot(SlotId::from_usize(0), 8)),
+            ],
+            Term::Return(Some(v(2))),
+        )],
+    );
+    let f = &mut p.funcs[FuncId::from_usize(0)];
+    f.slots[SlotId::from_usize(0)].size = 16;
+    let mut pair = function(
+        2,
+        &[],
+        0,
+        vec![(
+            vec![Inst::Copy(Addr::Val(v(0), 0), Addr::Val(v(1), 0), 16)],
+            Term::Return(None),
+        )],
+    );
+    let f = &mut pair.funcs[FuncId::from_usize(0)];
+    f.params.push(v(1));
+    f.result = None;
+    another(&mut p, "pair", pair);
+    base::assert_snapshot!("a_result_in_memory", after(p));
+}
+
+/// Whether the call of a function with this body stays, when the caller and
+/// the function look at the limit of the stack or not.
+fn stays(body: Vec<(Vec<Inst>, Term)>, caller: bool, called: bool) -> bool {
+    let to = FuncId::from_usize(1);
+    let insts = vec![call_of(to, Some(1), vec![v(0)])];
+    let mut p = function(2, &[], 0, vec![(insts, Term::Return(Some(v(1))))]);
+    p.funcs[FuncId::from_usize(0)].checked = caller;
+    let mut other = function(3, &[2], 0, body);
+    other.funcs[FuncId::from_usize(0)].checked = called;
+    another(&mut p, "called", other);
+    after(p).contains("call called")
+}
+
+#[test]
+fn calls_that_stay() {
+    let returns = || Term::Return(Some(v(0)));
+    let small = || vec![(vec![], returns())];
+    for (caller, called, stay) in [
+        (true, true, false),
+        (false, false, false),
+        (true, false, false),
+        // The caller has only the room below the limit.
+        (false, true, true),
+    ] {
+        assert_eq!(stays(small(), caller, called), stay, "{caller} {called}");
+    }
+    let turns = || {
+        let odd = Inst::Conv(lir::Conv::Truncate, v(2), v(0));
+        vec![
+            (vec![], Term::Goto(b(1), vec![])),
+            (vec![odd], Term::Branch(v(2), b(1), b(2))),
+            (vec![], returns()),
+        ]
+    };
+    assert!(!stays(turns(), true, true));
+    // A loop of the runtime would give way to other tasks.
+    assert!(stays(turns(), true, false));
+    // It asks for its own frame.
+    assert!(stays(
+        vec![(vec![Inst::Frame(v(1))], returns())],
+        true,
+        true
+    ));
+    // It calls itself.
+    let again = call_of(FuncId::from_usize(1), Some(1), vec![v(0)]);
+    assert!(stays(vec![(vec![again], returns())], true, true));
+}
+
+/// The code of a function keeps its own places in the source, and what comes
+/// after the call keeps its place.
+#[test]
+fn places_of_a_copied_function() {
+    let to = FuncId::from_usize(1);
+    let insts = vec![
+        Inst::Const(v(1), 1),
+        call_of(to, Some(2), vec![v(1)]),
+        Inst::Bin(Bin::Add, v(3), v(2), v(0)),
+    ];
+    let at = |n: u32| Origin {
+        span: Span::new(FileId::from_usize(0), n, n),
+        vars: Default::default(),
+    };
+    for (name, own) in [("called", 90), ("std/runtime.called", 20)] {
+        let blocks = vec![
+            (vec![], Term::Goto(b(1), vec![])),
+            (insts.clone(), Term::Return(Some(v(3)))),
+        ];
+        let mut p = function(4, &[], 0, blocks);
+        let first = FuncId::from_usize(0);
+        p.funcs[first].blocks[b(1)].places =
+            vec![(0, at(10)), (1, at(20)), (2, at(30)), (3, at(40))];
+        let sum = Inst::Bin(Bin::Add, v(1), v(0), v(0));
+        let mut other = function(2, &[], 0, vec![(vec![sum], Term::Return(Some(v(1))))]);
+        other.funcs[first].blocks[b(0)].places = vec![(0, at(90))];
+        other.funcs[first].span = Some(at(80).span);
+        another(&mut p, name, other);
+        optimise(&mut p);
+        let b = &p.funcs[first].blocks[b(1)];
+        let places: Vec<(u32, u32)> = b.places.iter().map(|p| (p.0, p.1.span.lo)).collect();
+        assert_eq!(places, [(0, 10), (1, own), (2, 30), (3, 40)], "{name}");
+    }
+}
+
+/// A page fault in a kernel shows the calls that lead to it. In a process, it
+/// ends the program without a report.
+#[test]
+fn a_function_that_can_fault() {
+    for bare in [false, true] {
+        let to = FuncId::from_usize(1);
+        let insts = vec![call_of(to, Some(1), vec![v(0)])];
+        let mut p = function(2, &[], 0, vec![(insts, Term::Return(Some(v(1))))]);
+        let read = Inst::Load(v(1), Addr::Val(v(0), 0));
+        let other = function(2, &[], 0, vec![(vec![read], Term::Return(Some(v(1))))]);
+        another(&mut p, "called", other);
+        let memory = p.statics.push(Slot { size: 8, align: 8 });
+        p.bare = bare.then_some(lir::Bare {
+            stack: memory,
+            locals: memory,
+        });
+        assert_eq!(after(p).contains("call called"), bare);
+    }
+}
+
+/// Two addresses in a row that lead into a variable: 8 and 8 and 8 bytes.
+#[test]
+fn an_address_in_a_variable() {
+    let mut p = function(
+        4,
+        &[],
+        1,
+        vec![(
+            vec![
+                Inst::AddrOf(v(1), Addr::Slot(SlotId::from_usize(0), 8)),
+                Inst::AddrOf(v(2), Addr::Val(v(1), 8)),
+                Inst::Store(Addr::Slot(SlotId::from_usize(0), 24), v(0)),
+                Inst::Load(v(3), Addr::Val(v(2), 8)),
+            ],
+            Term::Return(Some(v(3))),
+        )],
+    );
+    p.funcs[FuncId::from_usize(0)].slots[SlotId::from_usize(0)].size = 32;
+    crate::join::addresses(&mut p.funcs[FuncId::from_usize(0)]);
+    let Inst::Load(_, at) = &p.funcs[FuncId::from_usize(0)].blocks[b(0)].insts[3] else {
+        panic!("the last instruction is a load");
+    };
+    assert_eq!(*at, Addr::Slot(SlotId::from_usize(0), 24));
+}
+
+/// `b2` has only one `goto`, but also an exit, so it stays. `b4` is only for a
+/// panic, so it stays out of the way of the other code.
+#[test]
+fn blocks_that_stay() {
+    let mut p = function(
+        2,
+        &[1],
+        0,
+        vec![
+            (vec![], Term::Goto(b(1), vec![])),
+            (
+                vec![
+                    Inst::Conv(lir::Conv::Truncate, v(1), v(0)),
+                    Inst::Exit(v(1), b(2)),
+                ],
+                Term::Goto(b(3), vec![]),
+            ),
+            (vec![Inst::Fence], Term::Goto(b(4), vec![])),
+            (vec![Inst::Fence, Inst::Fence], Term::Goto(b(2), vec![])),
+            (vec![], Term::Return(Some(v(0)))),
+        ],
+    );
+    let f = &mut p.funcs[FuncId::from_usize(0)];
+    f.blocks[b(4)].rare = true;
+    crate::join::blocks(f);
+    let ends: Vec<_> = f
+        .blocks
+        .iter()
+        .map(|b| (b.insts.len(), b.term.clone()))
+        .collect();
+    let goto = |n| Some(Term::Goto(b(n), vec![]));
+    // `b3` became the end of `b1`.
+    assert_eq!(ends[1], (4, goto(2)));
+    assert_eq!(ends[2], (1, goto(4)));
+    assert_eq!(ends[3], (0, Some(Term::Unreachable)));
+    assert_eq!(ends[4], (0, Some(Term::Return(Some(v(0))))));
 }

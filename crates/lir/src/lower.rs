@@ -148,7 +148,7 @@ pub fn lower(m: &mut Machine<'_>, p: &mono::Program) -> Result<Program, Vec<Refu
 
 /// Empties the functions that nothing uses, and says which ones are used.
 /// They keep their numbers.
-fn leave_out(p: &mut Program) -> Vec<bool> {
+pub fn leave_out(p: &mut Program) -> Vec<bool> {
     let mut used = vec![false; p.funcs.len()];
     let mut seen = vec![false; p.data.len()];
     let roots = p.entry.into_iter().chain(p.at_limit);

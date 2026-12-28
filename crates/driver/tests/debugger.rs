@@ -140,8 +140,9 @@ fn a_release_build() {
     );
     let caller = "#1  main.{closure 1} () at app.tsr:25";
     assert!(found.contains(&caller.to_string()), "{found:#?}");
-    let found = app.gdb(&["tbreak app.tsr:5", "run", "print xs.len", "bt"]);
-    assert!(found.contains(&"$1 = 3".to_string()), "{found:#?}");
+    let found = app.gdb(&["tbreak app.tsr:5", "run", "up", "print add", "bt"]);
+    let add = |l: &String| l.starts_with("$1 = {code = ") && l.ends_with("captured = 0x0}");
+    assert!(found.iter().any(add), "{found:#?}");
     assert!(found.contains(&at(5)), "{found:#?}");
     let last = found.last().map(String::as_str);
     assert_eq!(last, Some("#1  main () at app.tsr:23"), "{found:#?}");
