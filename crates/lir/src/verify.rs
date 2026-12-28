@@ -44,6 +44,7 @@ impl Verifier<'_> {
                 let ok = match i {
                     Inst::Const(..)
                     | Inst::Load(..)
+                    | Inst::LoadNow(..)
                     | Inst::Store(..)
                     | Inst::Copy(..)
                     | Inst::CompareWide(..)

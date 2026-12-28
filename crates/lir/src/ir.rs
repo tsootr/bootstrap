@@ -311,6 +311,10 @@ pub enum Inst {
     },
     Conv(Conv, Val, Val),
     Load(Val, Addr),
+    /// The same for memory that another thread or a device can change or watch.
+    /// The read happens, exactly once and here: no pass may remove it, or use
+    /// what an earlier one gave.
+    LoadNow(Val, Addr),
     Store(Addr, Val),
     /// Copies bytes between places that don't overlap: to, from, how many.
     Copy(Addr, Addr, u32),
@@ -551,6 +555,7 @@ impl Inst {
             | Inst::Cmp { to: v, .. }
             | Inst::Conv(_, v, _)
             | Inst::Load(v, _)
+            | Inst::LoadNow(v, _)
             | Inst::Frame(v)
             | Inst::Local(v, _)
             | Inst::Swap(v, ..)
@@ -579,6 +584,7 @@ impl Inst {
             | Inst::Cmp { to: v, .. }
             | Inst::Conv(_, v, _)
             | Inst::Load(v, _)
+            | Inst::LoadNow(v, _)
             | Inst::Frame(v)
             | Inst::Local(v, _)
             | Inst::Swap(v, ..)
@@ -605,7 +611,7 @@ impl Inst {
         match self {
             Inst::Const(..) | Inst::Symbol(..) | Inst::Frame(_) | Inst::Local(..) | Inst::Fence => {
             }
-            Inst::AddrOf(_, a) | Inst::Load(_, a) => addr(a),
+            Inst::AddrOf(_, a) | Inst::Load(_, a) | Inst::LoadNow(_, a) => addr(a),
             Inst::Store(a, v) | Inst::Swap(_, a, v) | Inst::Fetch(_, a, v) => {
                 addr(a);
                 f(*v);
@@ -663,6 +669,7 @@ impl Inst {
             | Inst::Fence
             | Inst::AddrOf(..)
             | Inst::Load(..)
+            | Inst::LoadNow(..)
             | Inst::Copy(..)
             | Inst::CompareWide(..) => {}
             Inst::Store(_, v) | Inst::Swap(_, _, v) | Inst::Fetch(_, _, v) => f(v),
@@ -697,6 +704,7 @@ impl Inst {
         match self {
             Inst::AddrOf(_, a)
             | Inst::Load(_, a)
+            | Inst::LoadNow(_, a)
             | Inst::Store(a, _)
             | Inst::Swap(_, a, _)
             | Inst::Fetch(_, a, _)
@@ -732,6 +740,7 @@ impl Inst {
         match self {
             Inst::AddrOf(_, a)
             | Inst::Load(_, a)
+            | Inst::LoadNow(_, a)
             | Inst::Store(a, _)
             | Inst::Swap(_, a, _)
             | Inst::Fetch(_, a, _)

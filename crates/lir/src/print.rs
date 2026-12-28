@@ -94,6 +94,7 @@ fn inst(p: &Program, f: &Func, i: &Inst) -> String {
         },
         Inst::Conv(op, _, a) => format!("{} {}", name(op), v(a)),
         Inst::Load(_, a) => format!("load {}", addr(*a)),
+        Inst::LoadNow(_, a) => format!("load now {}", addr(*a)),
         Inst::Store(a, x) => format!("store {}, {}", addr(*a), v(x)),
         Inst::Copy(to, from, n) => format!("copy {}, {}, {n}", addr(*to), addr(*from)),
         Inst::Exit(x, b) => format!("exit {} to b{}", v(x), b.index()),

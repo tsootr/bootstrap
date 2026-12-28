@@ -122,7 +122,11 @@ impl Lower<'_, '_, '_> {
         }
         let first = |l: &mut Self| l.layout(b.targs.first().copied().unwrap_or(Ty::ERROR));
         match (&*b.name, &given[..]) {
-            ("read_at" | "volatile_read_at", [Loc::Val(at)]) => {
+            ("volatile_read_at", [Loc::Val(at)]) => {
+                self.check_one(b, *at, READS)?;
+                self.load_now(sir.values[r].ty, *at)
+            }
+            ("read_at", [Loc::Val(at)]) => {
                 self.check_one(b, *at, READS)?;
                 self.load(sir.values[r].ty, Addr::Val(*at, 0))
             }
@@ -323,12 +327,12 @@ impl Lower<'_, '_, '_> {
             }
             ("atomic_load", [Loc::Val(at), ..]) => {
                 self.check_one(b, *at, READS)?;
-                let at = Addr::Val(*at, 0);
                 let l = first(self)?;
                 if l.scalar.is_some() {
                     // Each load of the processor is one step.
-                    return self.load(sir.values[r].ty, at);
+                    return self.load_now(sir.values[r].ty, *at);
                 }
+                let at = Addr::Val(*at, 0);
                 // Puts 0 in memory if 0 is there.
                 let found = self.zeros(&l);
                 self.emit(Inst::CompareWide(at, found, found));

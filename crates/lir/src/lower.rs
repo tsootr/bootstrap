@@ -1410,6 +1410,17 @@ impl Lower<'_, '_, '_> {
         })
     }
 
+    /// Reads a number that another thread or a device can change.
+    pub(crate) fn load_now(&mut self, ty: Ty, at: Val) -> Result<Loc, Stop> {
+        let Some(s) = self.layout(ty)?.scalar else {
+            return self.load(ty, Addr::Val(at, 0));
+        };
+        let k = self.kind(s)?;
+        let v = self.val(k);
+        self.emit(Inst::LoadNow(v, Addr::Val(at, 0)));
+        Ok(Loc::Val(v))
+    }
+
     pub(crate) fn store(&mut self, ty: Ty, to: Addr, v: Loc) -> Result<(), Stop> {
         match v {
             Loc::None => {}

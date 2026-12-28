@@ -323,6 +323,10 @@ If the answer isn't known, the question moves to the end of the way, next to its
 - A second read of the same address takes the value of the first one, if no write and no call comes between them on any way.
 - Neither happens in a kernel, where a read can matter to a device, nor for atomic and volatile accesses.
 
+**Built: only the first point.** `lexer` takes 0.17 s instead of 0.19, the others stay the same. An atomic or volatile read looked like any other in LIR, so it became an instruction of its own, `load now`.
+
+**Tried, and left out for now: the second point.** It removed the repeated reads of the header, but no program got faster, because such a read costs almost nothing. It is tried again with part 4, which can use that two lengths are the same value.
+
 ### 3. Fewer moves (S)
 
 An operator computes in the register of its result, instead of in `rax` with a move afterwards. A value whose last use is a parameter of the next block gets the register of that parameter, if it is free.
@@ -341,8 +345,8 @@ It is decided with a new profile. It needs an entry in the tables for panics for
 |---|---|
 | A jump leaves out a block that also does something | only blocks without instructions, apart from constants |
 | A value is used where it is no longer defined on every way | `lir::verify` after each pass, in all tests |
-| A read is left out although a write through another address changed the memory | every write and every call ends what is known, whatever its address |
-| A loop reads what another task changes, and never sees it | the point where a loop can give way counts as a call. Data that tasks share is only reached through locks and atomics |
+| A read is left out although a write through another address changed the memory | only reads without a use are left out |
+| A loop reads what another thread changes, and never sees it | atomic and volatile reads are an instruction of their own, which no pass touches |
 | A check goes away that could fail | tests with the limits of all eight kinds, three ways, and the fuzzer |
 | The debugger shows a wrong line or value | the tests of the debugger with release builds |
 

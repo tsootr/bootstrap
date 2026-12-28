@@ -37,28 +37,28 @@ pub fn optimise(p: &mut Program) {
         let mut f = std::mem::take(&mut p.funcs[id]);
         inline::mark_rare(&mut f);
         inline::calls(&mut f, &p.funcs, &small, known, &mut lines);
-        function(&mut f);
+        function(&mut f, p.bare.is_some());
         small[id.index()] = inline::small(&f, once[id.index()], known, &lines);
         p.funcs[id] = f;
     }
     lir::leave_out(p);
 }
 
-fn function(f: &mut Func) {
+fn function(f: &mut Func, bare: bool) {
     dead::blocks(f);
     join::blocks(f);
     join::addresses(f);
     // An address that nothing uses would keep its slot in memory.
-    dead::values(f);
+    dead::values(f, bare);
     parts::split(f);
     slots::to_values(f);
     let mut changed = checks::known(f);
-    dead::values(f);
+    dead::values(f, bare);
     changed |= jumps::shorter(f);
     if changed {
         dead::blocks(f);
         join::blocks(f);
-        dead::values(f);
+        dead::values(f, bare);
     }
 }
 

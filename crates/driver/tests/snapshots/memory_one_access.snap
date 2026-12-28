@@ -3,11 +3,11 @@ load [v0]
 store [v3], v4
 ==== volatile_read
 load [v0]
-load [v2]
+load now [v2]
 ==== use_it
 store [v16], v17
 store [v20], v21
 copy [s8], [v26], 1
 swap [v24], v25
-load [v29]
+load now [v29]
 fence

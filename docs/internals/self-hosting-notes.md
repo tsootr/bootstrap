@@ -21,6 +21,7 @@
 |---|---|---|
 | A block that `else`, `exit` or `unwind` names gets parameters, but nothing can pass them | give each such way a small block of its own, which ends with a `goto` | `lir::verify`; test `exits_with_other_values` of `opt` |
 | A pass adds or removes instructions, and the places in the source, which count instructions, name others | change a block only through `retain` and `replace` of `opt`, which move the places | tests `places` and `places_of_copies` of `opt` |
+| Atomic and volatile reads look like any other read. A pass removes one, or uses an earlier one again, and a loop that waits for another thread never ends | they are an instruction of their own, `load now`, from the start | reading, before the pass was written; test `reads_without_a_use` of `opt` |
 
 ## The optimiser
 

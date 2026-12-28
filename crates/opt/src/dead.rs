@@ -27,7 +27,7 @@ pub(crate) fn blocks(f: &mut Func) {
 }
 
 /// Whether an instruction only computes its result.
-fn only_computes(i: &Inst) -> bool {
+fn only_computes(i: &Inst, bare: bool) -> bool {
     match i {
         // Dividing by 0 would stop the program. The check comes before.
         Inst::Bin(Bin::DivS | Bin::DivU | Bin::RemS | Bin::RemU, ..) => false,
@@ -38,18 +38,20 @@ fn only_computes(i: &Inst) -> bool {
         | Inst::Cmp { .. }
         | Inst::Conv(..)
         | Inst::Load(_, Addr::Slot(..)) => true,
+        // In a kernel, a read can matter to a device, or cause a page fault.
+        Inst::Load(..) => !bare,
         _ => false,
     }
 }
 
 /// Removes the instructions whose results nothing uses.
-pub(crate) fn values(f: &mut Func) {
+pub(crate) fn values(f: &mut Func, bare: bool) {
     let mut uses = vec![0u32; f.vals.len()];
     let mut from: Vec<Option<(BlockId, usize)>> = vec![None; f.vals.len()];
     for (id, b) in f.blocks.iter_enumerated() {
         for (n, i) in b.insts.iter().enumerate() {
             i.each_use(&mut |v| uses[v.index()] += 1);
-            if let Some(r) = i.result().filter(|_| only_computes(i)) {
+            if let Some(r) = i.result().filter(|_| only_computes(i, bare)) {
                 from[r.index()] = Some((id, n));
             }
         }
@@ -77,7 +79,7 @@ pub(crate) fn values(f: &mut Func) {
     }
     for b in f.blocks.iter_mut() {
         retain(b, |_, i| {
-            !(only_computes(i) && i.result().is_some_and(|r| dead[r.index()]))
+            !(only_computes(i, bare) && i.result().is_some_and(|r| dead[r.index()]))
         });
     }
 }

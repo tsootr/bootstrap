@@ -60,6 +60,7 @@ A block is *rare* when only a panic or the report of a contract gets there. `lin
 | `extend.s`, `extend.u`, `truncate` | the same number in a larger kind, or its low bits in a smaller one |
 | `int.to.float`, `float.to.int`, `float` | from an `i64` with a sign to a float, back towards zero, and between the two float kinds. The code before `float.to.int` makes sure that the result fits |
 | `load [a]`, `store [a], v` | reads or writes memory |
+| `load now [a]` | the same read, for an atomic or a volatile access: no pass removes it, moves it, or uses an earlier result instead |
 | `copy [to], [from], n` | copies `n` bytes between places that don't overlap |
 | `move [to], [from], n` | copies as many bytes as the value `n` says, from the first one on |
 | `exit v to b3` | goes to `b3` if `v` is 1, and goes on otherwise |

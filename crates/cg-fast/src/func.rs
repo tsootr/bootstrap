@@ -1355,7 +1355,7 @@ impl Gen<'_> {
                 self.defined(*to);
             }
             Inst::Conv(op, v, a) => self.convert(i, *op, *v, *a),
-            Inst::Load(v, a) => {
+            Inst::Load(v, a) | Inst::LoadNow(v, a) => {
                 let (size, m) = (self.kind(*v).size(), self.mem(*a));
                 self.used(i);
                 if self.kind(*v).is_float() {

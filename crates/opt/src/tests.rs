@@ -1089,3 +1089,26 @@ fn floats_that_are_compared() {
     optimise(&mut p);
     assert_eq!(p.funcs[FuncId::from_usize(0)].blocks[b(0)].insts.len(), 3);
 }
+
+/// A read that nothing uses goes away, but not one that another thread or a
+/// device can watch, and none in a kernel.
+#[test]
+fn reads_without_a_use() {
+    let left = |bare: bool| {
+        let insts = vec![
+            Inst::Load(v(1), Addr::Val(v(0), 0)),
+            Inst::LoadNow(v(2), Addr::Val(v(0), 8)),
+            Inst::Load(v(3), Addr::Val(v(0), 16)),
+        ];
+        let mut p = function(4, &[], 0, vec![(insts, Term::Return(Some(v(3))))]);
+        p.bare = bare.then_some(lir::Bare {
+            stack: Idx::from_usize(0),
+            locals: Idx::from_usize(0),
+        });
+        optimise(&mut p);
+        p.funcs[FuncId::from_usize(0)].blocks[b(0)].insts.clone()
+    };
+    assert_eq!(left(true).len(), 3);
+    let left = left(false);
+    assert!(matches!(left[..], [Inst::LoadNow(..), Inst::Load(..)]));
+}
