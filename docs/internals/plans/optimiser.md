@@ -108,6 +108,7 @@ A direct call of a function that is small, not counting the blocks that only a p
 - those of a function with a cleanup block, from one with a scope. When the scope is stopped, the runtime looks for its frame before it runs a cleanup block there, and that of the function comes before the scope;
 - those of a function that reports a broken contract: the report counts the frames to find out who is to blame;
 - those of a function that looks at the limit of the stack, from one that doesn't. The runtime has only the room below the limit;
+- those in a block that always ends in a panic: they run once, and the code would make the function too large to be copied itself;
 - those of a function of the runtime with a loop, from one that looks at the limit. There, every turn of a loop can give way to another task, and the runtime may hold a lock;
 - in a kernel, those of a function that reads or writes through an address. A page fault there reports the calls that lead to it. In a process, such a fault ends the program without a report.
 
@@ -185,6 +186,8 @@ The loop of `sums` has the same instructions in both columns. It is a part of `m
 
 `tsidy` has 1.29 MB, against 1.30 MB of a debug build and 1.15 MB after O1. A program of 105,000 lines takes 2.6 s to build, against 2.4 s for a debug build.
 
+**A correction.** After part 3, the code for the text of a panic was still copied into `index`, which was then too large for its callers. Without that, best of five, in seconds: `lexer` 0.42 instead of 0.49, `logstat` 0.33 instead of 0.40, `tsidy` 0.33 instead of 0.38. The programs are 11 to 14 % larger, because more calls are replaced. 40 instructions are still the best limit.
+
 ### What is left
 
 The kinds of instructions in the machine code of `lexer`, `logstat` and `tsidy`, counted in the file and not by how often they run:
@@ -200,6 +203,46 @@ The kinds of instructions in the machine code of `lexer`, `logstat` and `tsidy`,
 Many of the writes to the frame are for the arguments of a call: a value is written to the frame, and read from there into the register of the argument.
 
 Each part adds what it learned to the [notes for the compiler in Tsootr](../self-hosting-notes.md).
+
+## Better machine code
+
+> **Status.** Approved on 28 December 2026. It is built part by part, before the review of the data structures.
+
+After O2, the hottest loop of the lexer has no call left, but it takes 0.42 s against 0.05 s in Rust. The [kinds of instructions](#what-is-left) say where a part of that goes. This step changes only how `cg-fast` writes a release build, and debug builds stay the same, byte for byte. It comes before O3, because O3 removes checks, and only then is it visible what a check that stays costs.
+
+### 1. Comparisons and constants (S)
+
+`if a < b` takes five instructions today: compare, write 0 or 1, extend it to a register, test it, jump. Two are enough: compare and jump.
+
+- This is done when the `Bool` is used once, by the branch or the `exit` that comes next. In between there may only be instructions that keep the flags of the processor.
+- Comparisons of floats stay as they are, because a value that isn't a number needs two jumps.
+- A constant that fits in 32 bits becomes a part of the instruction that uses it, for adding, subtracting, multiplying, comparing and the operations on bits. Then it needs no register.
+
+### 2. Arguments of calls (S)
+
+Every argument is written to the frame, and read from there into its register. It is moved directly instead, all arguments of a call at the same time, with the code that already does this for the parameters of blocks (`in_a_row` in `regs.rs`). A value goes to the frame only if something needs it after the call or in a cleanup block.
+
+### 3. The start of loops (S)
+
+The loop of `sums` takes 0.69 or 0.95 s with the same instructions, only by its address. The first block of a loop starts at a multiple of 32 bytes, and what is skipped before it are instructions without an effect. This is kept only if it makes the measurements steadier and no program slower. The cost is a larger program.
+
+### What isn't part of it
+
+- **Registers that survive a call.** A panic, a switch between tasks, the start of a thread and an interrupt would have to restore them. O2 removed the calls from the loops that matter most, and part 2 removes many of the writes around the other calls. It is decided after the measurements of this step.
+- **Values that are loaded and not used.** They belong to O5. In a kernel such a read can matter to a device.
+
+### What can go wrong
+
+| Mistake | How it is found |
+|---|---|
+| An instruction between the comparison and the jump changes the flags, such as `xor` for the constant 0 | a test in `cg-fast` for each instruction that may come between, and the programs of `link` |
+| An argument overwrites the register that another one is still in | the tests of `in_a_row`, and a new one with arguments in a circle |
+| A cleanup block reads a value that was never written to the frame | the programs with panics, three ways, and a planted mistake |
+| A signed constant of 32 bits is extended wrongly | a test with the smallest and largest constants for each size |
+
+### Measured
+
+The programs of O2, before and after each part. A part that makes no program faster is left out. The exit criterion needs a lexer in 0.10 s, and this step alone won't reach it: O3 removes the checks, and the [review of the data structures](core-self-hosting-os.md#stage-o-an-optimiser) looks at what a value costs.
 
 ## O2 to O5, in short
 

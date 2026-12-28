@@ -831,3 +831,50 @@ fn a_function_with_one_call() {
             .push(Inst::Symbol(at, lir::Symbol::Func(to)));
     }));
 }
+
+/// The function `check` panics in `fails`, which never returns. The code of
+/// `fails` isn't copied into `check`, nor is `text`, which only the panic
+/// needs. So `check` stays small enough to be copied itself.
+#[test]
+fn code_for_a_panic() {
+    let id = FuncId::from_usize;
+    let start = || (vec![], Term::Goto(b(1), vec![]));
+    let mut p = function(
+        1,
+        &[],
+        0,
+        vec![
+            start(),
+            (
+                vec![call_of(id(1), None, vec![v(0)])],
+                Term::Return(Some(v(0))),
+            ),
+        ],
+    );
+    let check = vec![
+        start(),
+        (
+            vec![Inst::Conv(lir::Conv::Truncate, v(1), v(0))],
+            Term::Branch(v(1), b(2), b(3)),
+        ),
+        // No block says that it is only for a panic.
+        (
+            vec![call_of(id(3), None, vec![v(0)])],
+            Term::Goto(b(4), vec![]),
+        ),
+        (vec![], Term::Return(None)),
+        (vec![call_of(id(2), None, vec![v(0)])], Term::Unreachable),
+    ];
+    let fails = vec![start(), (vec![Inst::Fence], Term::Unreachable)];
+    let text = vec![start(), (vec![Inst::Fence], Term::Return(None))];
+    for (name, blocks) in [("check", check), ("fails", fails), ("text", text)] {
+        let mut other = function(2, &[1], 0, blocks);
+        other.funcs[id(0)].result = None;
+        another(&mut p, name, other);
+    }
+    optimise(&mut p);
+    let calls = calls_in(&p, 0);
+    let called: Vec<_> = calls.iter().map(|c| c.callee).collect();
+    assert_eq!(called.len(), 2, "{}", lir::print(&p));
+    assert!(called.contains(&Callee::Func(id(2))) && called.contains(&Callee::Func(id(3))));
+}

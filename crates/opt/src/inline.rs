@@ -205,6 +205,28 @@ pub(crate) fn small(f: &Func, once: bool, known: Known, lines: &Lines<'_>) -> Op
     })
 }
 
+/// Marks the blocks that always end in a panic. The panic can be in a function
+/// that never returns, so the blocks before it don't say so themselves.
+pub(crate) fn mark_rare(f: &mut Func) {
+    let mut changed = true;
+    while changed {
+        changed = false;
+        for id in f.blocks.indices().skip(1).collect::<Vec<_>>() {
+            let b = &f.blocks[id];
+            let ends = match &b.term {
+                Some(Term::Unreachable) => true,
+                Some(Term::Goto(to, _)) => f.blocks[*to].rare,
+                Some(Term::Branch(_, a, b)) => f.blocks[*a].rare && f.blocks[*b].rare,
+                _ => false,
+            };
+            if ends && !b.rare {
+                f.blocks[id].rare = true;
+                changed = true;
+            }
+        }
+    }
+}
+
 /// Whether a block can come again.
 fn has_loop(f: &Func) -> bool {
     // On the way to a block now, or done with it.

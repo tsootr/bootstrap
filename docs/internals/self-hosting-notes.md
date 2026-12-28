@@ -37,6 +37,7 @@
 | A loop of the runtime becomes part of a function that looks at the limit. There it can give way to another task, while it holds a lock | it stays a call | test `calls_that_stay` of `opt` |
 | A page fault in a kernel reports the calls that lead to it. A function that became part of its caller is missing there | in a kernel, a function that reads or writes through an address stays a call | tests `release_builds` of the kernel and `a_function_that_can_fault` of `opt` |
 | A block is joined with the only `goto` that leads to it, although an `exit` leads there too | count every way, not only those at the end of a block | test `blocks_that_stay` of `opt` |
+| The code that makes the text of a panic becomes part of a small function such as `index`. Then `index` is too large to become a part of its callers, and every byte of a text costs a call | nothing is copied into a block that always ends in a panic, also when the panic is in a function that never returns | the machine code of the lexer, and the test `code_for_a_panic` of `opt` |
 | Something is added to the first block. A debugger takes its end for the start of the body, and shows the line of the declaration for all of it | the first block has only the parameters | test `a_release_build` of the debugger |
 
 ## Registers and machine code
@@ -63,5 +64,5 @@
 2. Compare with a debug build **and** with the step before, built from its commit.
 3. Run the versions in turns, at least four times, and take the best. Nothing else runs meanwhile.
 4. The same instructions at another address took up to 35 % longer. A smaller difference in one program says nothing.
-5. Read the machine code of a loop before explaining a number.
+5. Read the machine code of a loop before explaining a number, and after a step that should have changed it. After O2 a call was left in the hottest loop of the lexer, and the numbers looked good anyway.
 6. A test with a limit of time fails when the computer has too much to do. `cancelled_calls` of `link` did so while three suites ran at once. Compare with the version before, in turns, under the same load.

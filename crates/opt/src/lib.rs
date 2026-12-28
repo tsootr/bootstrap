@@ -31,6 +31,7 @@ pub fn optimise(p: &mut Program) {
     };
     for id in order {
         let mut f = std::mem::take(&mut p.funcs[id]);
+        inline::mark_rare(&mut f);
         inline::calls(&mut f, &p.funcs, &small, known, &mut lines);
         function(&mut f);
         small[id.index()] = inline::small(&f, once[id.index()], known, &lines);
