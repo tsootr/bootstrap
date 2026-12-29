@@ -6,32 +6,39 @@ error[E1210]: two tests of this module are named "g / twice"
    |                                       ^^^^^^^
    = help: give one of them another name
 
+error[E1210]: `one` is declared twice in this test group
+  --> src/main.tsr:4:43
+   |
+ 4 | test group "h" { fn one() -> Int => 1; fn one() -> Int => 2; test group "i" { fn one() -> Int => 3; } }
+   |                     --- the other declaration
+   |                                           ^^^
+
 error[E1210]: two tests of this module are named "twice"
-  --> src/main.tsr:4:6
+  --> src/main.tsr:5:6
    |
  2 | test "twice" {}
    |      ------- the other test
- 4 | test "twice" {}
+ 5 | test "twice" {}
    |      ^^^^^^^
    = help: give one of them another name
 
 error[E1003]: only an `@integration` test can hold a capability
-  --> src/main.tsr:5:14
+  --> src/main.tsr:6:14
    |
- 5 | test "holds" with Stdio { println("x") }
+ 6 | test "holds" with Stdio { println("x") }
    |              ^^^^^^^^^^
    = help: provide a fake with `using`, or mark the test with `@integration`
 
 error[E1001]: this test requires capability `Stdio`
-  --> src/main.tsr:8:24
+  --> src/main.tsr:9:24
    |
- 8 | test "holds nothing" { println("x") }
+ 9 | test "holds nothing" { println("x") }
    |                        ^^^^^^^
    |                        ------- `println` uses `Stdio`
    = help: provide it with `using Stdio = … { … }`
 
 error[E0201]: expected `Bool`, found an integer literal
-  --> src/main.tsr:9:34
+  --> src/main.tsr:10:34
    |
- 9 | test "filter" for x in [1] where x {}
+10 | test "filter" for x in [1] where x {}
    |                                  ^

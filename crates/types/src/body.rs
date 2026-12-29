@@ -651,8 +651,16 @@ fn check_group(cx: &Ctx, node: Node, outer: &[(Rc<FnSig>, u32)], out: &mut BodyR
     {
         // Nothing else looks at these signatures.
         let mut l = Lower::in_body(cx.db, cx.file);
-        fns.push((Rc::new(fn_sig(&mut l, f)), f.id()));
+        let sig = fn_sig(&mut l, f);
         out.diagnostics.append(&mut l.diagnostics);
+        let of_group = &fns[outer.len()..];
+        if let Some((other, _)) = of_group.iter().find(|(o, _)| o.name == sig.name) {
+            let msg = format!("`{}` is declared twice in this test group", sig.name);
+            let d = Diagnostic::error(codes::E1210, sig.name_span, msg);
+            out.diagnostics
+                .push(d.secondary(other.name_span, "the other declaration"));
+        }
+        fns.push((Rc::new(sig), f.id()));
     }
     for n in node.child_nodes() {
         match n.kind() {

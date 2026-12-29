@@ -794,6 +794,9 @@ fn test_decl(p: &mut Parser) -> SyntaxKind {
     p.bump();
     if p.at_word("group") {
         p.bump();
+        if p.at(STRING) && p.nth_text(0) == "\"\"" {
+            p.error("a test group needs a name");
+        }
         p.expect(STRING);
         p.expect(L_BRACE);
         let mut last = usize::MAX;
