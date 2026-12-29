@@ -3,7 +3,7 @@ error[E0604]: `Counted` doesn't implement `Send`
    |
  5 | impl Single for Counted {}
    | ^^^^^^^^^^^^^^^^^^^^^^^^^^
-   = help: write `impl Send for Counted { … }`
+   = help: a type is `Send` if all its fields are, such as `Arc`, `Atomic` and `Mutex`
    = note: `Single` requires `Send`
 
 error[E1202]: field `taken` of `Held` is private to module `kernel/once`

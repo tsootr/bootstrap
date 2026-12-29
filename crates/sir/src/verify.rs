@@ -472,7 +472,8 @@ impl Verifier<'_> {
                     s.is_some_and(|s| {
                         s.is_integer()
                             || s.is_float()
-                            || s == Scalar::Duration && matches!(o, BinOp::Add | BinOp::Sub)
+                            || s == Scalar::Duration
+                                && matches!(o, BinOp::Add | BinOp::Sub | BinOp::Rem)
                     })
                 };
                 if !ok && !is_open(&self.pool, ta) {
