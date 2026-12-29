@@ -150,3 +150,31 @@ error[E1208]: unused import: the list names nothing
    = fix: remove `import ~/a.{} as c;` (3:1)
 
 2 errors
+== the same word as another name [check]
+error[E1208]: unused import `a`
+  --> src/fields.tsr:1:1
+   |
+ 1 | import ~/a;
+   | ^^^^^^^^^^^
+   = fix: remove `import ~/a;` (1:1)
+
+error[E1208]: unused import `Doubles`
+  --> src/methods.tsr:1:13
+   |
+ 1 | import ~/a.{Doubles, one, T};
+   |             ^^^^^^^
+
+error[E1208]: unused import `one`
+  --> src/methods.tsr:1:22
+   |
+ 1 | import ~/a.{Doubles, one, T};
+   |                      ^^^
+
+error[E1208]: unused import `a`
+  --> src/variables.tsr:1:1
+   |
+ 1 | import ~/a;
+   | ^^^^^^^^^^^
+   = fix: remove `import ~/a;` (1:1)
+
+4 errors

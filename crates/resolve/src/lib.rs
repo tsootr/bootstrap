@@ -31,7 +31,7 @@ pub mod toml;
 
 pub use imports::{
     Binding, Bound, FileOwners, FileScope, FileScopeQuery, ImportCycles, ModuleImports, Owner,
-    PackageDiagnostics, UnusedImports, module_errors,
+    PackageDiagnostics, UnusedImports, module_errors, unused_imports,
 };
 pub use items::{
     FileItems, FileItemsQuery, ImportDecl, ItemDecl, ItemKind, ModuleItems, ModuleScope, NamesUsed,

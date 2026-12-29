@@ -495,87 +495,96 @@ impl Query for UnusedImports {
     const VIEWS: bool = false;
 
     fn execute(db: &Db, file: &FileId) -> Self::Value {
-        let Some(owner) = db.get::<FileOwners>(&()).get(*file) else {
-            return Rc::new(Vec::new());
+        let words = db.get::<NamesUsed>(file);
+        Rc::new(unused_imports(db, *file, &words, &words))
+    }
+}
+
+/// The imports of a file that nothing in it uses, if `used` are the names that
+/// stand for something outside of its bodies, and `methods` those of the
+/// methods that it calls.
+///
+/// Before the types are checked, only the words of the file are known. So this
+/// runs again at the end, with what its names stand for.
+pub fn unused_imports(db: &Db, file: FileId, used: &NameSet, methods: &NameSet) -> Vec<Diagnostic> {
+    let Some(owner) = db.get::<FileOwners>(&()).get(file) else {
+        return Vec::new();
+    };
+    let items = db.get::<FileItemsQuery>(&file);
+    let scope = db.get::<FileScopeQuery>(&file);
+    // A name whose import failed was reported already.
+    let failed = |name: &crate::items::Named| {
+        scope
+            .names
+            .iter()
+            .any(|b| b.span == name.span && b.binding == Binding::Unresolved)
+    };
+    let mut out = Vec::new();
+    for imp in &items.imports {
+        // Reported by the scope. Of a package whose code isn't here, nobody knows
+        // which traits the import brings.
+        let from = match db.get::<ResolvePath>(&(owner.pkg, imp.path.clone())) {
+            Err(_) | Ok(ModuleRef::External { .. }) => continue,
+            Ok(from) => from,
         };
-        let items = db.get::<FileItemsQuery>(file);
-        let used = db.get::<NamesUsed>(file);
-        let scope = db.get::<FileScopeQuery>(file);
-        // A name whose import failed was reported already.
-        let failed = |name: &crate::items::Named| {
-            scope
-                .names
-                .iter()
-                .any(|b| b.span == name.span && b.binding == Binding::Unresolved)
-        };
-        let mut out = Vec::new();
-        for imp in &items.imports {
-            // Reported by the scope. Of a package whose code isn't here, nobody knows
-            // which traits the import brings.
-            let from = match db.get::<ResolvePath>(&(owner.pkg, imp.path.clone())) {
-                Err(_) | Ok(ModuleRef::External { .. }) => continue,
-                Ok(from) => from,
-            };
-            let remove = |d: Diagnostic| d.fix("remove the import", imp.span, "");
-            match &imp.items {
-                None => {
-                    let name = imp.alias.as_ref().map_or(imp.last_segment(), |a| &*a.name);
-                    let prelude_module =
-                        imp.alias.is_none() && prelude::MODULES.contains(&&*imp.path);
-                    // A name that isn't an identifier binds nothing (`E1211`).
-                    if !prelude_module
-                        && is_identifier(name)
-                        && !used.contains(name)
-                        && !calls_trait(db, &from, None, &used)
-                    {
-                        out.push(remove(Diagnostic::error(
-                            codes::E1208,
-                            imp.span,
-                            format!("unused import `{name}`"),
-                        )));
-                    }
-                }
-                Some(list)
-                    if list.is_empty()
-                        && imp.alias.as_ref().is_none_or(|a| !used.contains(&a.name)) =>
+        let remove = |d: Diagnostic| d.fix("remove the import", imp.span, "");
+        match &imp.items {
+            None => {
+                let name = imp.alias.as_ref().map_or(imp.last_segment(), |a| &*a.name);
+                let prelude_module = imp.alias.is_none() && prelude::MODULES.contains(&&*imp.path);
+                // A name that isn't an identifier binds nothing (`E1211`).
+                if !prelude_module
+                    && is_identifier(name)
+                    && !used.contains(name)
+                    && !calls_trait(db, &from, None, methods)
                 {
-                    let msg = "unused import: the list names nothing";
-                    out.push(remove(Diagnostic::error(codes::E1208, imp.span, msg)));
+                    out.push(remove(Diagnostic::error(
+                        codes::E1208,
+                        imp.span,
+                        format!("unused import `{name}`"),
+                    )));
                 }
-                Some(list) => {
-                    let unused: Vec<_> = list
+            }
+            Some(list)
+                if list.is_empty()
+                    && imp.alias.as_ref().is_none_or(|a| !used.contains(&a.name)) =>
+            {
+                let msg = "unused import: the list names nothing";
+                out.push(remove(Diagnostic::error(codes::E1208, imp.span, msg)));
+            }
+            Some(list) => {
+                let unused: Vec<_> = list
+                    .iter()
+                    .filter(|it| !used.contains(&it.bound().name) && !failed(it.bound()))
+                    .filter(|it| !calls_trait(db, &from, Some(&it.name.name), methods))
+                    .collect();
+                let alias_unused = imp.alias.as_ref().is_none_or(|a| !used.contains(&a.name));
+                let all = list
+                    .iter()
+                    .all(|it| unused.iter().any(|u| std::ptr::eq(*u, it)));
+                if !unused.is_empty() && all && alias_unused {
+                    let names: Vec<String> = unused
                         .iter()
-                        .filter(|it| !used.contains(&it.bound().name) && !failed(it.bound()))
-                        .filter(|it| !calls_trait(db, &from, Some(&it.name.name), &used))
+                        .map(|it| format!("`{}`", it.bound().name))
                         .collect();
-                    let alias_unused = imp.alias.as_ref().is_none_or(|a| !used.contains(&a.name));
-                    let all = list
-                        .iter()
-                        .all(|it| unused.iter().any(|u| std::ptr::eq(*u, it)));
-                    if !unused.is_empty() && all && alias_unused {
-                        let names: Vec<String> = unused
-                            .iter()
-                            .map(|it| format!("`{}`", it.bound().name))
-                            .collect();
-                        out.push(remove(Diagnostic::error(
+                    out.push(remove(Diagnostic::error(
+                        codes::E1208,
+                        imp.span,
+                        format!("unused import {}", names.join(", ")),
+                    )));
+                } else {
+                    for it in unused {
+                        out.push(Diagnostic::error(
                             codes::E1208,
-                            imp.span,
-                            format!("unused import {}", names.join(", ")),
-                        )));
-                    } else {
-                        for it in unused {
-                            out.push(Diagnostic::error(
-                                codes::E1208,
-                                it.bound().span,
-                                format!("unused import `{}`", it.bound().name),
-                            ));
-                        }
+                            it.bound().span,
+                            format!("unused import `{}`", it.bound().name),
+                        ));
                     }
                 }
             }
         }
-        Rc::new(out)
     }
+    out
 }
 
 /// The modules of the same package that a module's non-test files import,

@@ -951,6 +951,9 @@ impl Query for PackageCheck {
             if !manifest.diagnostics.is_empty() {
                 out.retain(|d| d.id != Some(DiagId::Code(codes::E1205)));
             }
+            if !out.iter().any(Diagnostic::is_error) {
+                out.extend(crate::imports::without_use(db, pkg));
+            }
         } else {
             out.extend(manifest.diagnostics.iter().cloned());
         }

@@ -38,6 +38,7 @@ mod exposed;
 mod fails;
 pub mod fnref;
 pub mod format;
+mod imports;
 pub mod infer;
 pub mod interop;
 mod interrupts;

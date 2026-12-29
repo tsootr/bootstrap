@@ -125,3 +125,44 @@ import ~/a.{} as c;
 fn main() -> () { println(b.one()); }
 -- src/a/a.tsr
 pub fn one() -> Int => 1;
+== the same word as another name [check]
+-- src/main.tsr
+fn main() -> () {}
+-- src/fields.tsr
+import ~/a;
+struct S { a: Int }
+fn field(s: S) -> S => S { a: s.a };
+-- src/variables.tsr
+import ~/a;
+fn variable() -> Int { val a = 1; a }
+fn parameter(a: Int) -> Int => a;
+fn argument() -> Int => parameter(a: 1);
+fn captured() -> Int { val a = 1; val f = fn[a]() => a; f() }
+fn label() -> () { a: loop { break a; } }
+fn closure() -> Int { val f = fn(a: Int) => a; f(1) }
+fn text() -> Str => "a";
+-- src/methods.tsr
+import ~/a.{Doubles, one, T};
+fn local() -> Int { val doubled: T = 1; val one = 2; doubled + one }
+-- src/uses.tsr
+import ~/a as b;
+import ~/a.{one, T, Doubles as D};
+import ~/c;
+import ~/d.{Empty as Nothing, fill};
+fn caught() -> Int => fill() catch { Nothing => 1 };
+fn all(n: T, m: b.T) -> Int { val f = one; b.one() + f() + n + m }
+fn method() -> Int => 1.doubled();
+fn module_with_trait() -> Int => 1.tripled();
+-- src/a/a.tsr
+pub fn one() -> Int => 1;
+pub type T = Int;
+pub trait Doubles { fn doubled(self) -> Int; }
+impl Doubles for Int { fn doubled(self) -> Int => self * 2; }
+-- src/c/c.tsr
+pub trait Triples { fn tripled(self) -> Int; }
+impl Triples for Int { fn tripled(self) -> Int => self * 3; }
+-- src/d/d.tsr
+@derive(Error, Debug)
+@{ msg: "empty" }
+pub struct Empty;
+pub fn fill() -> Int fails Empty { fail Empty; }

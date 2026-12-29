@@ -379,13 +379,20 @@ fn node_range(node: Node) -> (u32, u32) {
 
 /// The identifiers a file uses outside its imports, sorted. Words inside
 /// string literals count too, because templates such as `html"<.Card>"` name
-/// items in their text. This is an over-approximation until names are
-/// resolved in bodies (step 2.5): a field or a local variable spelled like an
-/// import counts as a use of it.
+/// items in their text. So a field or a local variable spelled like an import
+/// counts as a use of it. `types` looks again when it knows what each name
+/// stands for.
 #[derive(Clone, Debug, PartialEq, Eq, Default)]
 pub struct NameSet(pub Vec<Rc<str>>);
 
 impl NameSet {
+    /// Each of `names` once.
+    pub fn of(mut names: Vec<&str>) -> NameSet {
+        names.sort_unstable();
+        names.dedup();
+        NameSet(names.into_iter().map(Rc::from).collect())
+    }
+
     pub fn contains(&self, name: &str) -> bool {
         self.0.binary_search_by(|n| (**n).cmp(name)).is_ok()
     }
@@ -406,31 +413,29 @@ impl Query for NamesUsed {
         let parsed = db.get::<ParseFile>(file);
         let mut names: Vec<&str> = Vec::new();
         for node in parsed.parse.root().child_nodes() {
-            if node.kind() == SyntaxKind::IMPORT {
-                continue;
-            }
-            for t in node.tokens() {
-                match t.kind() {
-                    SyntaxKind::IDENT => names.push(t.text()),
-                    SyntaxKind::STRING
-                    | SyntaxKind::STR_HEAD
-                    | SyntaxKind::STR_MID
-                    | SyntaxKind::STR_TAIL => {
-                        for w in t
-                            .text()
-                            .split(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
-                            .filter(|w| !w.is_empty())
-                        {
-                            names.push(w);
-                        }
-                    }
-                    _ => {}
-                }
+            if node.kind() != SyntaxKind::IMPORT {
+                add_words(node, &mut names);
             }
         }
-        names.sort_unstable();
-        names.dedup();
-        Rc::new(NameSet(names.into_iter().map(Rc::from).collect()))
+        Rc::new(NameSet::of(names))
+    }
+}
+
+/// Adds the names in a node and the words in its texts.
+pub fn add_words<'t>(node: Node<'t>, names: &mut Vec<&'t str>) {
+    for t in node.tokens() {
+        match t.kind() {
+            SyntaxKind::IDENT => names.push(t.text()),
+            SyntaxKind::STRING
+            | SyntaxKind::STR_HEAD
+            | SyntaxKind::STR_MID
+            | SyntaxKind::STR_TAIL => {
+                let is_part = |c: char| c.is_ascii_alphanumeric() || c == '_';
+                let words = t.text().split(|c| !is_part(c));
+                names.extend(words.filter(|w| !w.is_empty()));
+            }
+            _ => {}
+        }
     }
 }
 
