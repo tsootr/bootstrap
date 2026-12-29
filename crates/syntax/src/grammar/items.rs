@@ -825,6 +825,9 @@ fn test_decl(p: &mut Parser) -> SyntaxKind {
 /// A test name: a plain string. Values in it are not allowed but are parsed.
 fn test_name(p: &mut Parser) {
     if p.at(STRING) {
+        if p.nth_text(0) == "\"\"" {
+            p.error("a test needs a name");
+        }
         p.bump();
     } else if p.at(STR_HEAD) {
         exprs::expr(p);

@@ -501,6 +501,24 @@ test "good" {}
 }
 
 #[test]
+fn wrong_groups_and_rows() {
+    let source = r#"
+capability trait Printer { fn print(self) -> (); }
+@slow
+test group "g" {
+    struct Inside { n: Int }
+    fn unknown(x: Nope) -> () {}
+    test "a" {}
+}
+test "rows" for some(n) in [some(1), none] { expect(n == 1); }
+@integration
+test "own capability" with Printer { Printer.print(); }
+"#;
+    assert_snapshot!("wrong_groups_and_rows", test(source));
+    assert_snapshot!("test_without_a_name", test("test \"\" {}"));
+}
+
+#[test]
 fn snapshots() {
     let source = |total: i32| {
         format!(

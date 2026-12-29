@@ -649,7 +649,10 @@ fn check_group(cx: &Ctx, node: Node, outer: &[(Rc<FnSig>, u32)], out: &mut BodyR
         .child_nodes()
         .filter(|n| n.kind() == SyntaxKind::FN_DECL)
     {
-        fns.push((Rc::new(quiet_sig(cx.db, cx.file, f, &[], None)), f.id()));
+        // Nothing else looks at these signatures.
+        let mut l = Lower::in_body(cx.db, cx.file);
+        fns.push((Rc::new(fn_sig(&mut l, f)), f.id()));
+        out.diagnostics.append(&mut l.diagnostics);
     }
     for n in node.child_nodes() {
         match n.kind() {

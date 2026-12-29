@@ -7,7 +7,7 @@ use super::{Checker, LocalKind};
 use crate::lower::{Found, item_in, prelude_module};
 use crate::ty::{Ty, TyKind};
 use base::diag::{Diagnostic, codes};
-use syntax::{Node, SyntaxKind as K};
+use syntax::{Element, Node, SyntaxKind as K};
 
 /// Every assertion.
 pub const NAMES: &[&str] = &[
@@ -89,7 +89,11 @@ impl Checker<'_> {
     pub(crate) fn pattern_assertion(&mut self, callee: Node, args: Option<Node>) -> Ty {
         let name = callee.text().trim();
         let list = args.into_iter().flat_map(|a| a.child_nodes());
-        let list = list.filter(|a| a.kind() == K::ARG);
+        let is_named = |a: &Node| {
+            let is_colon = |c| matches!(c, Element::Token(t) if t.kind() == K::COLON);
+            a.children().any(is_colon)
+        };
+        let list = list.filter(|a| a.kind() == K::ARG && !is_named(a));
         let list: Vec<Node> = list.filter_map(|a| a.child_nodes().last()).collect();
         let [e, p] = list[..] else {
             let msg = format!("`{name}` takes a value and a pattern");
@@ -123,14 +127,15 @@ impl Checker<'_> {
         let set = self.infer.resolve(set);
         let members = self.infer.pool.members(set);
         let [_, _, ..] = members[..] else {
-            return match self.named_member(p, &members) {
-                Some(_) => Pat::Wild,
-                None if p.kind() == K::IDENT_PAT && !super::fails::takes_rest(p) => {
-                    self.no_such_error(p, &members);
-                    Pat::Wild
-                }
-                None => self.test(p, set, LocalKind::Val).0,
-            };
+            if self.named_member(p, &members).is_some() {
+                return Pat::Wild;
+            }
+            let is_name = matches!(p.kind(), K::IDENT_PAT | K::VARIANT_PAT);
+            if is_name && self.arm_target(p, &members).is_none() && !super::fails::takes_rest(p) {
+                self.no_such_error(p, &members);
+                return Pat::Wild;
+            }
+            return self.test(p, set, LocalKind::Val).0;
         };
         if p.kind() == K::OR_PAT {
             let alts = p.child_nodes().filter(|n| is_pat(n.kind()));

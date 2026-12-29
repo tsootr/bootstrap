@@ -26,11 +26,12 @@ error[E0201]: this can't fail: it is `Int`
    |                ^^^^^
    = help: `expect_err` takes a call that can fail, or a `Result`
 
-error[E0204]: no variant `Missing` on `PortError`
+error[E0201]: `.Missing` isn't one of the errors here: `PortError`
   --> src/main.tsr:29:32
    |
 29 |     expect_err(parse_port(""), .Missing);
    |                                ^^^^^^^^
+   = help: write `e => …` for every remaining error
 
 error[E0203]: `expect_err` takes a value and a pattern
   --> src/main.tsr:30:5

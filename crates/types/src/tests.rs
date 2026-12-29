@@ -213,10 +213,47 @@ impl Query for TestChecks {
                     }
                     test_attrs(file, t.node, &mut out);
                     needs_integration(file, t.node, &mut out);
+                    unknown_capabilities(db, file, t.node, &mut out);
                 });
+                others_in_groups(file, parsed.parse.root(), &mut out);
             }
         }
         Rc::new(out)
+    }
+}
+
+/// `E0002`: a group has only tests, functions and other groups.
+fn others_in_groups(file: FileId, node: Node, out: &mut Vec<Diagnostic>) {
+    for g in node.child_nodes().filter(|n| n.kind() == K::TEST_GROUP) {
+        for n in g.child_nodes() {
+            if !matches!(
+                n.kind(),
+                K::TEST_DECL | K::TEST_GROUP | K::FN_DECL | K::ATTRIBUTE | K::ERROR
+            ) {
+                let (lo, hi) = n.range();
+                let msg = "a `test group` has only tests, functions and other groups";
+                let d = Diagnostic::error(codes::E0002, Span::new(file, lo, hi), msg);
+                out.push(d.help("declare it outside of the group"));
+            }
+        }
+        others_in_groups(file, g, out);
+    }
+}
+
+/// `E0125`: an integration test holds the real implementations, which only the
+/// standard capabilities have.
+fn unknown_capabilities(db: &Db, file: FileId, test: Node, out: &mut Vec<Diagnostic>) {
+    let clause = test.child_nodes().find(|n| n.kind() == K::WITH_CLAUSE);
+    let Some(with) = clause else { return };
+    let known = crate::lower::std_capabilities(db);
+    // Its other mistakes are reported with the body.
+    let named = crate::lower::Lower::in_body(db, file).capabilities(with);
+    let at = name_token(test).map_or(test.range(), |t| t.range());
+    for cap in named.iter().filter(|c| !known.contains(c)) {
+        let msg = format!("the system has no `{}` that a test could hold", cap.name);
+        let help = format!("provide it with `using {} = … {{ … }}`", cap.name);
+        let d = Diagnostic::error(codes::E0125, Span::new(file, at.0, at.1), msg);
+        out.push(d.help(help));
     }
 }
 

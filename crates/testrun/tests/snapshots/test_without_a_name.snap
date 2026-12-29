@@ -1,0 +1,5 @@
+error[E0002]: a test needs a name
+  --> src/main.tsr:1:6
+   |
+ 1 | test "" {}
+   |      ^^

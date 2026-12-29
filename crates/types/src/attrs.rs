@@ -41,6 +41,7 @@ impl Target {
             K::IMPL_DECL | K::CONST_DECL | K::TYPE_ALIAS | K::CONTRACT_DECL | K::DERIVE_DECL => {
                 Target::Item
             }
+            K::TEST_GROUP => Target::Item,
             K::VARIANT => Target::Variant,
             K::FIELD | K::VARIANT_FIELD => Target::Field,
             K::PARAM => Target::Param,
@@ -399,12 +400,7 @@ fn check_decl(
         // Test groups, item lists and parameter lists hold declarations.
         if matches!(
             node.kind(),
-            K::TEST_GROUP
-                | K::ITEM_LIST
-                | K::PARAM_LIST
-                | K::FIELD_LIST
-                | K::VARIANT_LIST
-                | K::VARIANT_FIELDS
+            K::ITEM_LIST | K::PARAM_LIST | K::FIELD_LIST | K::VARIANT_LIST | K::VARIANT_FIELDS
         ) {
             for c in node.child_nodes() {
                 check_decl(db, file, c, allowed, out);

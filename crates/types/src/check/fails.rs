@@ -5,7 +5,9 @@ use super::facts::{Def, TryFact};
 use super::pat::Pat;
 use super::solve::Answer;
 use super::{Checker, LocalKind, expr};
+use crate::ItemRef;
 use crate::infer::VarKind;
+use crate::lower::Found;
 use crate::ty::{Ty, TyKind};
 use base::diag::{Diagnostic, codes};
 use base::source::Span;
@@ -882,6 +884,8 @@ impl Checker<'_> {
                 self.arm_target(inner, members)
             }
             _ => {
+                let written = p.child_nodes().find(|n| super::is_type_child(*n));
+                let item = written.and_then(|n| self.lower.item_of_path(n));
                 // `IoError { code }`, `DbError.NotFound(id)`: the first name.
                 let text = p.text();
                 let first: String = text
@@ -889,14 +893,13 @@ impl Checker<'_> {
                     .chars()
                     .take_while(|c| c.is_alphanumeric() || *c == '_')
                     .collect();
-                let named = |m: &Ty| match self.kind(*m) {
-                    TyKind::Adt(item, _) => *item.name == *first,
-                    _ => false,
-                };
-                let found: Vec<usize> =
-                    (0..members.len()).filter(|i| named(&members[*i])).collect();
+                let mut found = self.errors_of(members, |i| {
+                    item.as_ref().is_some_and(|(other, _)| i == other)
+                });
+                if found.is_empty() {
+                    found = self.errors_of(members, |i| *i.name == *first);
+                }
                 // Of `Bad<Int>` and `Bad<Str>`, the one that is written.
-                let written = p.child_nodes().find(|n| super::is_type_child(*n));
                 if let (true, Some(n)) = (found.len() > 1, written) {
                     let written = self.pattern_type(n);
                     let same = found.iter().copied().find(|i| {
@@ -947,14 +950,38 @@ impl Checker<'_> {
     }
 
     /// The type of the error set that the pattern `p` consists of.
-    pub(crate) fn named_member(&self, p: Node, members: &[Ty]) -> Option<usize> {
-        if p.kind() != K::IDENT_PAT {
-            return None;
-        }
-        let name = p.text().trim();
-        members
-            .iter()
-            .position(|m| matches!(self.kind(*m), TyKind::Adt(item, _) if &*item.name == name))
+    pub(crate) fn named_member(&mut self, p: Node, members: &[Ty]) -> Option<usize> {
+        let (item, name) = match p.kind() {
+            K::IDENT_PAT => {
+                let name = p.text().trim();
+                let item = match self.lower.find(name) {
+                    Some(Found::Item(item, kind)) => Some(self.lower.behind_alias(item, kind, p)),
+                    _ => None,
+                };
+                (item, name)
+            }
+            // `io.Low`, but neither `io.Low.Never` nor `io.Low()`.
+            K::VARIANT_PAT if !p.tokens().any(|t| t.kind() == K::L_PAREN) => {
+                let path = p.child_nodes().find(|n| super::is_type_child(*n))?;
+                match self.lower.item_of_path(path)? {
+                    (item, true) => (Some(item), ""),
+                    _ => return None,
+                }
+            }
+            _ => return None,
+        };
+        let meant = item.and_then(|item| self.errors_of(members, |i| *i == item).first().copied());
+        meant.or_else(|| {
+            self.errors_of(members, |i| *i.name == *name)
+                .first()
+                .copied()
+        })
+    }
+
+    /// The positions of the errors whose type is one of these items.
+    fn errors_of(&self, members: &[Ty], is_it: impl Fn(&ItemRef) -> bool) -> Vec<usize> {
+        let fits = |m: &Ty| matches!(self.kind(*m), TyKind::Adt(item, _) if is_it(&item));
+        (0..members.len()).filter(|i| fits(&members[*i])).collect()
     }
 
     /// The error set of a function type, made concrete for a call: a

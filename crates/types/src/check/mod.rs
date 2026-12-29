@@ -579,7 +579,8 @@ impl<'a> Checker<'a> {
                 true => crate::tests::input_pattern(p),
                 false => p,
             };
-            let (_, locals) = self.pattern(p, elem, LocalKind::LoopVar);
+            let (pat, locals) = self.pattern(p, elem, LocalKind::LoopVar);
+            self.irrefutable(&pat, elem, p, "for");
             if any {
                 self.generated(p, elem, &locals, arbitrary);
             }

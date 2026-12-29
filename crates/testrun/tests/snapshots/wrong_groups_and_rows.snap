@@ -1,0 +1,32 @@
+error[E1301]: `@slow` doesn't apply to an item
+  --> src/main.tsr:3:2
+   |
+ 3 | @slow
+   |  ^^^^
+
+error[E0002]: a `test group` has only tests, functions and other groups
+  --> src/main.tsr:5:5
+   |
+ 5 |     struct Inside { n: Int }
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^
+   = help: declare it outside of the group
+
+error[E0124]: no type `Nope` in scope
+  --> src/main.tsr:6:19
+   |
+ 6 |     fn unknown(x: Nope) -> () {}
+   |                   ^^^^
+
+error[E0208]: `for` needs a pattern that matches every value; `some(n)` doesn't match `none`
+  --> src/main.tsr:9:17
+   |
+ 9 | test "rows" for some(n) in [some(1), none] { expect(n == 1); }
+   |                 ^^^^^^^
+   = help: use `guard … is some(n) else { … }` or `match`
+
+error[E0125]: the system has no `Printer` that a test could hold
+  --> src/main.tsr:11:6
+   |
+11 | test "own capability" with Printer { Printer.print(); }
+   |      ^^^^^^^^^^^^^^^^
+   = help: provide it with `using Printer = … { … }`

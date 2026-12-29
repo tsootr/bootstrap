@@ -1070,6 +1070,38 @@ impl<'a> Lower<'a> {
         }
     }
 
+    /// The item that the path `node` of a pattern names, as in `Shape`,
+    /// `geo.Shape` and `geo.Shape.Circle`, and whether nothing follows it.
+    pub(crate) fn item_of_path(&mut self, node: Node) -> Option<(ItemRef, bool)> {
+        let path = node.child_nodes().find(|n| n.kind() == SyntaxKind::PATH)?;
+        let mut names = path.tokens().filter(|t| t.kind() == SyntaxKind::IDENT);
+        let (item, kind) = match self.find(names.next()?.text())? {
+            Found::Item(item, kind) => (item, kind),
+            Found::Module(Some((pkg, module))) => {
+                item_in(self.db, pkg, module, names.next()?.text())?
+            }
+            _ => return None,
+        };
+        let is_whole = names.next().is_none();
+        Some((self.behind_alias(item, kind, node), is_whole))
+    }
+
+    /// The struct or enum that an alias stands for, and every other item itself.
+    pub(crate) fn behind_alias(&mut self, item: ItemRef, kind: ItemKind, node: Node) -> ItemRef {
+        if kind != ItemKind::TypeAlias {
+            return item;
+        }
+        // Its mistakes are reported where the pattern is checked.
+        let errors = self.diagnostics.len();
+        let span = span_of(self.file, node.range());
+        let ty = self.item_type(item.clone(), kind, None, span, Expect::Pattern);
+        self.diagnostics.truncate(errors);
+        match self.pool.kind(ty) {
+            TyKind::Adt(of, _) => of,
+            _ => item,
+        }
+    }
+
     /// The type whose variant the path `node` of a pattern names: `Shape` in
     /// `Shape.Circle` and in `geo.Shape.Circle`. `None` if it can't be told.
     pub(crate) fn type_of_variant(&mut self, node: Node) -> Option<Ty> {
