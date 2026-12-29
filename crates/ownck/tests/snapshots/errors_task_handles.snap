@@ -32,3 +32,10 @@ error[E0903]: a `Spawner` can't be captured by a closure that outlives the call
 33 |         val f = fn() => start(s); // E0903
    |                               ^
    = note: a `Spawner` is used only inside its scope
+
+error[E0903]: a `Task` can't be captured by a task of another scope
+  --> src/test.tsr:43:28
+   |
+43 |             s.spawn { show(t.join()); }; // E0903
+   |                            ^
+   = note: a `Task` is used only inside its scope

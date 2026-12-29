@@ -459,23 +459,35 @@ fn given(f: &Function, l: LocalId) -> impl Iterator<Item = ValueId> {
 /// The scope of the handle `v`. Of several, the innermost.
 fn scope_of(b: &Body, v: ValueId) -> Of {
     let mut v = v;
-    let mut last = LocalId::from_usize(0);
     for _ in 0..64 {
         match made_by(&b.f, v) {
             Some(Op::BeginScope) => return Of::Here(v),
             Some(Op::Spawn { scope, .. }) => v = *scope,
             Some(Op::Load(Load::Use, p)) => match b.resolve(p).base {
-                Base::Local(l) => {
-                    last = l;
-                    match given(&b.f, l).max() {
-                        Some(from) => v = from,
-                        None => return Of::Given(l),
-                    }
-                }
+                Base::Local(l) => match given(&b.f, l).max() {
+                    Some(from) => v = from,
+                    None => return Of::Given(l),
+                },
                 _ => break,
             },
             _ => break,
         }
     }
-    Of::Given(last)
+    // Something else made it, such as a call: it can belong to every scope
+    // that is open there.
+    let insts: Vec<_> = b.f.blocks.iter().flat_map(|x| &x.insts).collect();
+    let here = insts.iter().position(|i| i.result == Some(v));
+    let open = |s: &ValueId| {
+        let last = insts.iter().rposition(
+            |i| matches!(i.op.inner(), Op::EndScope { scope, cancel: false } if scope == s),
+        );
+        last.is_none() || last > here
+    };
+    let begun = insts.iter().filter(|i| matches!(i.op, Op::BeginScope));
+    let around = begun
+        .filter_map(|i| i.result)
+        .filter(|s| *s <= v && open(s));
+    around
+        .max()
+        .map_or(Of::Given(LocalId::from_usize(0)), Of::Here)
 }

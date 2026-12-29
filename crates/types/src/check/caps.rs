@@ -285,6 +285,12 @@ impl Checker<'_> {
             if !self.lower.is_capability(&item, t) {
                 continue;
             }
+            if added.contains(&item) {
+                let msg = format!("`{}` is provided twice", item.name);
+                let d = Diagnostic::error(codes::E0203, self.span(t), msg);
+                self.push(d.help("the second one would hide the first one: remove one of them"));
+                continue;
+            }
             let all = item.pkg == Pkg::Std && &*item.name == "Std";
             let cap = (!all).then(|| item.clone());
             self.note_def(b, Def::Capability(cap));

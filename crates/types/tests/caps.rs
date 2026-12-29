@@ -304,6 +304,34 @@ impl Db for Logged with Stdio {
 fn uses() -> Int with Db => Db.load();
 fn main() -> () { using Db = Logged { n: 1 } { println(uses()); } }
 "#,
+    // What a capability can't have, and what can't be written twice.
+    r#"capability trait Many<T> { fn all(self) -> Int; }
+capability trait Typed { type Out; fn out(self) -> Int; }
+capability trait Db {
+    fn load(self) -> Int;
+    fn save<T>(self, x: T) -> ();
+    fn same(o: Self) -> Bool;
+    fn open() -> Int;
+}
+struct Fake {}
+impl Db for Fake {
+    fn load(self) -> Int => 1;
+    fn save<T>(self, x: T) -> () {}
+    fn same(o: Fake) -> Bool => true;
+    fn open() -> Int => 2;
+}
+fn uses(d: Db) -> Int with Db { Db.save(1); _ = Db.same(d); Db.load() + Db.open() }
+fn twice() -> Int with Db, Db => Db.load();
+fn given() -> Int { using Db = Fake {}, Db = Fake {} { Db.load() } }
+fn takes(f: fn() -> Int with Db) -> Int => f();
+@derive(Default)
+struct Made { n: Int }
+trait Says { fn says(self) -> Int; }
+impl Says for Made with Db { fn says(self) -> Int => Db.load(); }
+type Load = fn() -> Int;
+fn gives() -> Load with Db => fn() => Db.load();
+fn main() -> () with Std, Stdio {}
+"#,
 ];
 
 #[test]

@@ -584,3 +584,85 @@ error[E1001]: creating `Name` requires capability `Stdio`
    |                                                    ^^^^
    = help: provide it with `using Stdio = … { … }`
 
+=====
+capability trait Many<T> { fn all(self) -> Int; }
+capability trait Typed { type Out; fn out(self) -> Int; }
+capability trait Db {
+    fn load(self) -> Int;
+    fn save<T>(self, x: T) -> ();
+    fn same(o: Self) -> Bool;
+    fn open() -> Int;
+}
+struct Fake {}
+impl Db for Fake {
+    fn load(self) -> Int => 1;
+    fn save<T>(self, x: T) -> () {}
+    fn same(o: Fake) -> Bool => true;
+    fn open() -> Int => 2;
+}
+fn uses(d: Db) -> Int with Db { Db.save(1); _ = Db.same(d); Db.load() + Db.open() }
+fn twice() -> Int with Db, Db => Db.load();
+fn given() -> Int { using Db = Fake {}, Db = Fake {} { Db.load() } }
+fn takes(f: fn() -> Int with Db) -> Int => f();
+@derive(Default)
+struct Made { n: Int }
+trait Says { fn says(self) -> Int; }
+impl Says for Made with Db { fn says(self) -> Int => Db.load(); }
+type Load = fn() -> Int;
+fn gives() -> Load with Db => fn() => Db.load();
+fn main() -> () with Std, Stdio {}
+-----
+error[E1002]: a capability has no type parameters
+  --> src/main.tsr:1:23
+   |
+ 1 | capability trait Many<T> { fn all(self) -> Int; }
+   |                       ^
+   = help: code that uses a capability can't say which type it means
+
+error[E1002]: a capability has no associated types
+  --> src/main.tsr:2:31
+   |
+ 2 | capability trait Typed { type Out; fn out(self) -> Int; }
+   |                               ^^^
+   = help: code that uses a capability can't say which type it means
+
+error[E0608]: `save` can't be called on `Db`: it has type parameters
+  --> src/main.tsr:16:36
+   |
+16 | fn uses(d: Db) -> Int with Db { Db.save(1); _ = Db.same(d); Db.load() + Db.open() }
+   |                                    ^^^^
+
+error[E0608]: `same` can't be called on `Db`: it takes `Self` as a parameter
+  --> src/main.tsr:16:52
+   |
+16 | fn uses(d: Db) -> Int with Db { Db.save(1); _ = Db.same(d); Db.load() + Db.open() }
+   |                                                    ^^^^
+
+error[E0203]: `Db` stands twice after this `with`
+  --> src/main.tsr:17:28
+   |
+17 | fn twice() -> Int with Db, Db => Db.load();
+   |                            ^^
+   = help: remove one of them
+
+error[E0203]: `Db` is provided twice
+  --> src/main.tsr:18:41
+   |
+18 | fn given() -> Int { using Db = Fake {}, Db = Fake {} { Db.load() } }
+   |                                         ^^
+   = help: the second one would hide the first one: remove one of them
+
+error[E1002]: a function type has no `with`
+  --> src/main.tsr:19:30
+   |
+19 | fn takes(f: fn() -> Int with Db) -> Int => f();
+   |                              ^^
+   = help: a closure keeps what it needs; for the function itself, name its result with `type`
+
+error[E1001]: creating `Made` requires capability `Db`
+  --> src/main.tsr:20:9
+   |
+20 | @derive(Default)
+   |         ^^^^^^^
+   = help: write a function with a `with` clause that makes the value
+

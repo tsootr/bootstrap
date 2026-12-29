@@ -307,13 +307,23 @@ fn derives_of(db: &Db, file: FileId, pkg: Pkg, module: u32, index: &mut TraitInd
                             span,
                         });
                     }
-                    for t in source_fields(node) {
-                        let from = l.lower(t, crate::lower::Expect::Type);
-                        index.from.push(DerivedFrom {
+                    // A value that keeps a capability isn't made without saying so.
+                    let keeps = !db.get::<CapturedCaps>(&ty).is_empty();
+                    let sources = source_fields(node).into_iter().filter(|_| !keeps);
+                    let sources: Vec<Ty> = sources
+                        .map(|t| l.lower(t, crate::lower::Expect::Type))
+                        .collect();
+                    // With the same type twice, nothing says which variant it is.
+                    // A type that isn't known was reported.
+                    let is_only = |t: &&Ty| {
+                        **t == Ty::ERROR || sources.iter().filter(|o| o == t).count() == 1
+                    };
+                    index
+                        .from
+                        .extend(sources.iter().filter(is_only).map(|t| DerivedFrom {
                             ty: ty.clone(),
-                            from,
-                        });
-                    }
+                            from: *t,
+                        }));
                 }
                 out.push(Derived {
                     trait_,
@@ -626,6 +636,12 @@ fn derive_needs(
     for g in sig.generics.iter().filter(|g| !g.length) {
         let param = p.intern(TyKind::Param(g.name.clone()));
         c.bounds.extend(of_param.iter().map(|t| (param, *t)));
+    }
+    let kept = db.get::<CapturedCaps>(&d.ty);
+    if let (true, Some(cap)) = (derive == "Default", kept.first()) {
+        let msg = format!("creating `{name}` requires capability `{}`", cap.name);
+        let e = Diagnostic::error(codes::E1001, d.span, msg);
+        out.push(e.help("write a function with a `with` clause that makes the value"));
     }
     let of = crate::derives::subject(db, &d.ty);
     for t in c.supertraits(trait_, of) {

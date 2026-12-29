@@ -360,6 +360,10 @@ impl Checker<'_> {
             let mut method = self.trait_method_sig(item, trait_, &m, recv);
             method.extra.clear();
             method.from.cap = true;
+            // The implementation is there, also for a function without `self`.
+            if let Some(why) = self.needs_the_type(&m) {
+                self.refuse_call(&m, recv, span, why);
+            }
             return Some(method);
         }
         let n = self.db.get::<ItemSignature>(item).generics.len();
@@ -426,10 +430,17 @@ impl Checker<'_> {
     /// no one function to call, or its result has a `Self` that can't
     /// become a `dyn`.
     pub(crate) fn why_not_dyn(&self, m: &FnSig) -> Option<&'static str> {
+        match m.receiver {
+            None => Some("it has no `self` parameter"),
+            Some(_) => self.needs_the_type(m),
+        }
+    }
+
+    /// Why the function `m` of a trait can't be called without knowing the type that
+    /// implements it.
+    fn needs_the_type(&self, m: &FnSig) -> Option<&'static str> {
         let self_ty = self.intern(TyKind::SelfTy);
-        if m.receiver.is_none() {
-            Some("it has no `self` parameter")
-        } else if !m.generics.is_empty() {
+        if !m.generics.is_empty() {
             Some("it has type parameters")
         } else if m.params.iter().any(|p| self.mentions(p.ty, self_ty)) {
             Some("it takes `Self` as a parameter")
@@ -445,10 +456,14 @@ impl Checker<'_> {
     /// `E0608`: a method that can't be called through `dyn` is.
     fn check_dyn_call(&mut self, m: &FnSig, recv: Ty, span: Span) {
         if let Some(why) = self.why_not_dyn(m) {
-            let shown = display(self.db, recv);
-            let msg = format!("`{}` can't be called on `{shown}`: {why}", m.name);
-            self.err(codes::E0608, span, msg);
+            self.refuse_call(m, recv, span, why);
         }
+    }
+
+    fn refuse_call(&mut self, m: &FnSig, recv: Ty, span: Span, why: &str) {
+        let shown = display(self.db, recv);
+        let msg = format!("`{}` can't be called on `{shown}`: {why}", m.name);
+        self.err(codes::E0608, span, msg);
     }
 
     /// An associated type in the signature of `m` that the `dyn` type `recv`

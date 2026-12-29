@@ -18,16 +18,14 @@ error[E0207]: `break` can't leave a pass of a `parallel for`
    |
  8 |     parallel for i in 0..2 { break; }
    |                              ^^^^^
-   = help: `return` ends the pass
-   = note: the passes are tasks that run at the same time
+   = help: `return` ends it
 
 error[E0207]: `continue` can't leave a pass of a `parallel for`
   --> src/main.tsr:9:75
    |
  9 |     outer: for k in 0..2 { parallel for i in 0..2 { if i == 0 { return; } continue outer; } }
    |                                                                           ^^^^^^^^
-   = help: `return` ends the pass
-   = note: the passes are tasks that run at the same time
+   = help: `return` ends it
 
 error[E0201]: expected `()`, found an integer literal
   --> src/main.tsr:10:37
@@ -54,10 +52,10 @@ error[E0203]: `parallel` takes only `chunk:` and `workers:`
    |                       ^
 
 error[E0203]: `chunk` is given twice
-  --> src/main.tsr:17:36
+  --> src/main.tsr:17:43
    |
 17 |     parallel(chunk: 1, workers: 2, chunk: 2) for i in 0..2 {}
-   |                                    ^^^^^^^^
+   |                                           ^
 
 error[E0903]: `spawn` outside a `scope`
   --> src/main.tsr:18:30

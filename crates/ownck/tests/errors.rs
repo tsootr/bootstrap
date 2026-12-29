@@ -762,6 +762,17 @@ fn closures() -> () {
         [1, 2].map(fn(n) => { s.spawn show(n); n });
     }
 }
+fn same<T>(own x: T) -> T => x;
+fn made_by_a_call() -> () {
+    scope as s {
+        scope {
+            val t = same(spawn 1);
+            s.spawn { show(t.join()); }; // E0903
+        }
+        val u = same(spawn 2);
+        s.spawn { show(u.join()); };
+    }
+}
 "#;
     yields, "errors_yields", r#"
 struct M { d: Int, l: List<Int> }

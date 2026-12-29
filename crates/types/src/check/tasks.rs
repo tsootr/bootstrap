@@ -183,7 +183,9 @@ impl Checker<'_> {
         });
         // The tasks belong to the race, also in the body of a task.
         let own_tasks = std::mem::replace(&mut self.own_tasks, self.tasks.len() - 1);
-        let mut ty = expected;
+        // Only the value of the whole `race` becomes one of a trait type.
+        let whole = |t: &Ty| matches!(self.infer.pool.kind(self.infer.shallow(*t)), TyKind::Dyn(_));
+        let mut ty = expected.filter(|t| !whole(t));
         let mut fails = Vec::new();
         for (n, stmt) in racers.iter().zip(block.child_nodes()) {
             let Some(n) = n else {
@@ -344,7 +346,8 @@ impl Checker<'_> {
                 self.err(codes::E0203, self.span(a), msg);
             } else if given.contains(&name) {
                 let msg = format!("`{}` is given twice", name.unwrap_or_default());
-                self.err(codes::E0203, self.span(a), msg);
+                let value = expr::exprs(a).last().copied().unwrap_or(a);
+                self.err(codes::E0203, self.span(value), msg);
             }
             given.push(name);
             if let Some(e) = expr::exprs(a).last() {
@@ -645,6 +648,15 @@ pub fn holds_task(pool: &crate::ty::TyPool, ty: Ty) -> Option<&'static str> {
     }
 }
 
+/// Whether `ty` is a `Task` or a `Spawner` that has no other one in it.
+pub(crate) fn is_one_task(pool: &crate::ty::TyPool, ty: Ty) -> bool {
+    let inside = match pool.kind(ty) {
+        TyKind::Adt(_, args) => args.iter().any(|t| holds_task(pool, *t).is_some()),
+        _ => false,
+    };
+    is_task(pool, ty) && !inside
+}
+
 /// `E0903` for a declaration that returns or stores a task: `node` is the
 /// type written.
 pub(crate) fn second_class(l: &mut crate::lower::Lower, ty: Ty, node: Node, how: &str) {
@@ -755,6 +767,9 @@ impl<'t> Walk<'t> {
         if let Some(e) = first {
             self.go(e);
         }
+        if is_parallel(node) {
+            return;
+        }
         let in_loop = node.kind() == K::FOR_EXPR;
         let rest = node
             .child_nodes()
@@ -782,6 +797,12 @@ fn joined_by(call: Node) -> Option<Node> {
     matches!(of.kind(), K::SPAWN_EXPR | K::NAME_REF).then_some(of)
 }
 
+/// Whether each pass of a `for` is a task.
+fn is_parallel(node: Node) -> bool {
+    node.children()
+        .any(|c| matches!(c, Element::Token(t) if t.kind() == K::PARALLEL_KW))
+}
+
 /// Whether the right side of a binary expression may not run.
 fn may_stop(node: Node) -> bool {
     node.children()
@@ -794,6 +815,9 @@ fn leaves(node: Node, in_loop: bool) -> bool {
     let labelled = || node.tokens().any(|t| t.kind() == K::IDENT);
     match node.kind() {
         K::CLOSURE | K::SPAWN_EXPR | K::FN_DECL | K::ITEM_STMT => false,
+        // Bodies of their own, which `return` ends.
+        K::SCOPE_EXPR if word(node) != "scope" => false,
+        K::FOR_EXPR if is_parallel(node) => false,
         K::RETURN_EXPR => true,
         K::BREAK_EXPR | K::CONTINUE_EXPR => !in_loop || labelled(),
         k => {

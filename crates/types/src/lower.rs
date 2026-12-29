@@ -353,11 +353,18 @@ impl<'a> Lower<'a> {
     /// standard capability.
     pub fn capabilities(&mut self, clause: Node) -> Vec<ItemRef> {
         let mut out = Vec::new();
+        let mut written = Vec::new();
         for t in clause.child_nodes().filter(|n| is_type_node(n.kind())) {
             let ty = self.lower(t, Expect::Bound);
             let TyKind::Trait(item, _) = self.pool.kind(ty) else {
                 continue;
             };
+            if written.contains(&item) {
+                let msg = format!("`{}` stands twice after this `with`", item.name);
+                let d = Diagnostic::error(codes::E0203, self.span(t), msg);
+                self.error(d.help("remove one of them"));
+            }
+            written.push(item.clone());
             if item.pkg == Pkg::Std && &*item.name == "Std" {
                 for name in crate::builtins::STD_CAPABILITIES {
                     let cap = std_capability(self.db, name);
@@ -493,6 +500,14 @@ impl<'a> Lower<'a> {
                         Element::Token(t) if t.kind() == SyntaxKind::ARROW => after_arrow = true,
                         Element::Node(n) if n.kind() == SyntaxKind::FAILS_CLAUSE => {
                             fails = self.error_set(n);
+                        }
+                        Element::Node(n) if n.kind() == SyntaxKind::WITH_CLAUSE => {
+                            let at = type_child(n).unwrap_or(n);
+                            let msg = "a function type has no `with`";
+                            let d = Diagnostic::error(codes::E1002, self.span(at), msg);
+                            self.error(d.help(
+                                "a closure keeps what it needs; for the function itself, name its result with `type`",
+                            ));
                         }
                         Element::Node(n) if is_type_node(n.kind()) => {
                             let t = self.lower(n, Expect::Type);

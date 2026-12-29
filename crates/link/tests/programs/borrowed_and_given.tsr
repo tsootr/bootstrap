@@ -60,7 +60,7 @@ fn left(early: Bool) -> Int with Stdio, Clock {
     }
 }
 
-fn call(own s: Str, f: fn() -> () with Stdio) -> () with Stdio {
+fn call(own s: Str, f: fn() -> ()) -> () with Stdio {
     println(eat(s));
     f();
 }

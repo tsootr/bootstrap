@@ -574,7 +574,14 @@ pub fn fn_sig(l: &mut Lower, node: Node) -> FnSig {
                         [n, ..] => (None, *n),
                         [] => continue,
                     };
-                    let ty = type_child(p).map_or(Ty::ERROR, |n| l.lower(n, Expect::Type));
+                    let ty = type_child(p).map_or(Ty::ERROR, |n| {
+                        let ty = l.lower(n, Expect::Type);
+                        // It can be a task, but not something with a task in it.
+                        if !crate::check::is_one_task(&l.pool, ty) {
+                            crate::check::second_class(l, ty, n, "a part of another type");
+                        }
+                        ty
+                    });
                     if words.contains(&"comptime") {
                         check_comptime_param(l, p, ty);
                         let default = words.contains(&"=").then(|| default_const(l, p, ty));
@@ -652,6 +659,27 @@ pub fn fn_sig(l: &mut Lower, node: Node) -> FnSig {
         name_span,
         caps,
         has_caps: clause.is_some(),
+    }
+}
+
+/// Reports what a capability can't have, because the code that uses it doesn't say which
+/// implementation it is: type parameters and associated types (`E1002`).
+fn one_type_for_all(l: &mut Lower, node: Node) {
+    let inside = |list: SyntaxKind, part: SyntaxKind| {
+        let lists = node.child_nodes().filter(move |n| n.kind() == list);
+        let parts = lists.flat_map(|n| n.child_nodes());
+        let parts = parts.filter(move |n| n.kind() == part);
+        parts.filter_map(item_name)
+    };
+    let generics = inside(SyntaxKind::GENERIC_PARAMS, SyntaxKind::GENERIC_PARAM);
+    let generics = generics.take(1).map(|t| (t, "type parameters"));
+    let types = inside(SyntaxKind::ITEM_LIST, SyntaxKind::ASSOC_TYPE);
+    for (name, what) in generics.chain(types.map(|t| (t, "associated types"))) {
+        let (lo, hi) = name.range();
+        let msg = format!("a capability has no {what}");
+        let d = Diagnostic::error(codes::E1002, Span::new(l.file, lo, hi), msg);
+        l.diagnostics
+            .push(d.help("code that uses a capability can't say which type it means"));
     }
 }
 
@@ -910,6 +938,9 @@ impl Query for ItemSignature {
                                 _ => {}
                             }
                         }
+                    }
+                    if has_word(node, SyntaxKind::CAPABILITY_KW) {
+                        one_type_for_all(&mut l, node);
                     }
                     SigKind::Trait {
                         supertraits,

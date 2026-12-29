@@ -852,6 +852,23 @@ fn main() -> () {
 fn in_a_list() -> () { scope { val ts = [spawn 5]; } }
 fn in_a_task() -> () { scope as s { val t = spawn { s.spawn { 6 } }; } }
 fn from_a_loop() -> () { val t = loop { scope { break spawn 7; } }; }
+trait Shown {}
+impl Shown for Spawner {}
+fn as_a_trait() -> () { scope as s { val x: Shown = s; } }
+fn in_a_list_of(ts: List<Task<Int, Never>>, own t: Task<Int, Never>, s: Spawner) -> () {}
+fn thrown_away() -> () { scope { _ = spawn 8; } }
+fn leaving() -> () with Clock {
+    o: loop { scope { spawn { break o; }; spawn { continue; }; } timeout(1s) { break; } catch {}; }
+}
+fn sure() -> () with Clock {
+    scope {
+        val t = spawn even(1);
+        parallel for i in 0..2 { return; }
+        if true { timeout(1s) { return; } catch {}; }
+        t.join() catch 0;
+    }
+}
+fn any_type() -> () { val x: Show = race { spawn { 1 }; spawn { "a" } }; }
 "#;
     assert_snapshot!("body_tasks_errors", check(bad));
 }

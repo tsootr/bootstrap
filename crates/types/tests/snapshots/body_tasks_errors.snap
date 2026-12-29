@@ -121,3 +121,45 @@ error[E0903]: a `Task` can't be stored
    = help: join the task in its scope, and use its result
    = note: a `Task` is used only inside its scope
 
+error[E0903]: a `Spawner` can't be stored
+  --> src/main.tsr:27:53
+   |
+27 | fn as_a_trait() -> () { scope as s { val x: Shown = s; } }
+   |                                                     ^
+   = help: pass it as an argument to the function that starts the tasks
+   = note: a `Spawner` is used only inside its scope
+
+error[E0903]: a `Task` can't be a part of another type
+  --> src/main.tsr:28:21
+   |
+28 | fn in_a_list_of(ts: List<Task<Int, Never>>, own t: Task<Int, Never>, s: Spawner) -> () {}
+   |                     ^^^^^^^^^^^^^^^^^^^^^^
+   = note: a `Task` is used only inside its scope
+
+error[E0207]: `break` can't leave a task
+  --> src/main.tsr:31:31
+   |
+31 |     o: loop { scope { spawn { break o; }; spawn { continue; }; } timeout(1s) { break; } catch {}; }
+   |                               ^^^^^
+   = help: `return` ends it
+
+error[E0207]: `continue` can't leave a task
+  --> src/main.tsr:31:51
+   |
+31 |     o: loop { scope { spawn { break o; }; spawn { continue; }; } timeout(1s) { break; } catch {}; }
+   |                                                   ^^^^^^^^
+   = help: `return` ends it
+
+error[E0207]: `break` can't leave the block of a `timeout`
+  --> src/main.tsr:31:80
+   |
+31 |     o: loop { scope { spawn { break o; }; spawn { continue; }; } timeout(1s) { break; } catch {}; }
+   |                                                                                ^^^^^
+   = help: `return` ends it
+
+error[E0201]: expected an integer literal, found `Str`
+  --> src/main.tsr:41:57
+   |
+41 | fn any_type() -> () { val x: Show = race { spawn { 1 }; spawn { "a" } }; }
+   |                                                         ^^^^^^^^^^^^^
+

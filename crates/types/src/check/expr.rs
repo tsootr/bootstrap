@@ -3276,7 +3276,7 @@ impl Checker<'_> {
                     if let Some(d) = self.def_of(&res) {
                         self.note_def(node, d);
                     }
-                    self.creates(*enum_ty, span);
+                    self.creates(*enum_ty, self.span(node));
                     *enum_ty
                 }
                 _ => self.call_res(node, res, node, args, Some(target)),
@@ -4340,11 +4340,20 @@ impl Checker<'_> {
         self.iter_item(ty, span)
     }
 
-    fn leaves_a_pass(&mut self, word: &str, span: Span) -> Ty {
-        let msg = format!("`{word}` can't leave a pass of a `parallel for`");
-        let d = Diagnostic::error(codes::E0207, span, msg)
-            .note("the passes are tasks that run at the same time")
-            .help("`return` ends the pass");
+    /// The body of a task or a `timeout` that is being checked, for messages.
+    fn task_body(&self) -> Option<&'static str> {
+        match &*self.fn_name {
+            "the loop" => Some("a pass of a `parallel for`"),
+            "the task" => Some("a task"),
+            "the timeout" => Some("the block of a `timeout`"),
+            _ => None,
+        }
+    }
+
+    /// `E0207`: a `break` or a `continue` in `body`.
+    fn leaves_a_task(&mut self, word: &str, body: &str, span: Span) -> Ty {
+        let msg = format!("`{word}` can't leave {body}");
+        let d = Diagnostic::error(codes::E0207, span, msg).help("`return` ends it");
         self.push(d);
         Ty::ERROR
     }
@@ -4377,9 +4386,11 @@ impl Checker<'_> {
             } else {
                 None
             };
-            if inside.is_some() && &*self.fn_name == "the loop" {
+            if inside.is_some()
+                && let Some(body) = self.task_body()
+            {
                 let span = op_token(node).map_or(self.span(node), |t| self.token_span(t));
-                return self.leaves_a_pass(word, span);
+                return self.leaves_a_task(word, body, span);
             }
             if let Some(what) = inside {
                 let msg =
@@ -4407,8 +4418,8 @@ impl Checker<'_> {
             if let Some(v) = value {
                 self.expr(v, None);
             }
-            if &*self.fn_name == "the loop" {
-                return self.leaves_a_pass(word, span);
+            if let Some(body) = self.task_body() {
+                return self.leaves_a_task(word, body, span);
             }
             return self.err(codes::E0207, span, format!("`{word}` outside a loop"));
         };

@@ -11,7 +11,7 @@ use std::rc::Rc;
 use syntax::{Element, Node, SyntaxKind as K};
 use types::derives::{Written, attribute, written};
 use types::lower::{is_type_node, type_child};
-use types::traits::{TraitImpls, derive_names};
+use types::traits::{CapturedCaps, TraitImpls, derive_names};
 
 /// Code generated for a type.
 #[derive(Debug)]
@@ -43,8 +43,10 @@ pub fn shown(db: &Db, file: FileId) -> Vec<Shown> {
             };
             let (built_in, code) = if let Some(Part { text, .. }) = parts.find(|p| p.used == span) {
                 (false, text.to_string())
-            } else if index.derived.iter().any(|d| is_std(&d)) {
-                (true, Decl::new(decl, ty.text()).derive(&name))
+            } else if let Some(d) = index.derived.iter().find(is_std) {
+                let mut on = Decl::new(decl, ty.text());
+                on.keeps = !db.get::<CapturedCaps>(&d.ty).is_empty();
+                (true, on.derive(&name))
             } else {
                 continue;
             };
@@ -98,6 +100,8 @@ struct Decl<'t> {
     node: Node<'t>,
     fields: Vec<Field>,
     variants: Option<Vec<Variant<'t>>>,
+    /// Whether its values keep capabilities, so that no `From` makes one.
+    keeps: bool,
 }
 
 fn fields(of: Node) -> Vec<Field> {
@@ -173,6 +177,7 @@ impl<'t> Decl<'t> {
             node,
             fields: fields(node),
             variants,
+            keeps: false,
         }
     }
 
@@ -416,11 +421,16 @@ impl<'t> Decl<'t> {
         };
         let show = format!("fn show(self) -> Str {{ {} }}", all(&message));
         let mut out = self.block("Show", &show) + lends + &self.block("Error", &body);
+        // With another field, nothing says what that one is, with the same type in two
+        // variants, which one it is, and with a capability, where it comes from.
+        sources.retain(|s| s.1.len() == 1 && !self.keeps);
+        let types: Vec<String> = sources.iter().map(|s| s.1[0].ty.to_string()).collect();
         for (_, fields, variant) in sources {
-            // With another field, nothing says what that one is.
-            let [f] = &fields[..] else {
+            let f = &fields[0];
+            let ty = f.ty.to_string();
+            if types.iter().filter(|t| **t == ty).count() > 1 {
                 continue;
-            };
+            }
             let made = f.with("x".into());
             let made = match variant {
                 Some(v) => format!(".{}({made})", v.name),

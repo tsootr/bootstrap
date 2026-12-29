@@ -33,8 +33,8 @@ pub(crate) use caps::InImpl;
 pub(crate) use expr::{exprs, op_token};
 pub(crate) use pat::variant_index;
 pub(crate) use solve::{Answer, HasAssoc};
-pub(crate) use tasks::second_class;
 pub use tasks::{holds_task, racers, select_arms, select_call, select_operation, spawn_parts};
+pub(crate) use tasks::{is_one_task, second_class};
 
 use crate::infer::{Infer, VarKind};
 use crate::lower::{Lower, is_type_node, type_child};
@@ -1115,6 +1115,8 @@ impl<'a> Checker<'a> {
         let TyKind::Dyn(traits) = self.kind(self.infer.shallow(expected)) else {
             return false;
         };
+        // A trait type doesn't show the task that is in it.
+        self.no_task_in(found, span, "stored");
         for (ty, trait_) in self.dyn_needs(found, &traits) {
             self.require_behind(ty, trait_, span, None);
         }
@@ -1489,8 +1491,7 @@ impl<'a> Checker<'a> {
         // `_ = e` discards the value; `_ += e` would read `_`.
         let discards = op == "=" && place.text().trim() == "_";
         if discards {
-            let found = self.expr(*value, None);
-            self.assigned_task(*place, found, self.span(*value));
+            self.expr(*value, None);
             return;
         }
         let place_ty = self.place(*place);
