@@ -162,7 +162,7 @@ pub fn contains(name: &str) -> bool {
 /// The standard library modules that the prelude provides under their own
 /// name, so that `import std/log;` binds the same module and is never
 /// reported as unused (`https://github.com/tsootr/reference/blob/main/modules.md`, imports, rule 12).
-pub const MODULES: &[&str] = &["std/fs", "std/log", "std/net"];
+pub const MODULES: &[&str] = &["std/fs", "std/log", "std/net", "std/os/env", "std/os/rand"];
 
 #[cfg(test)]
 mod tests {

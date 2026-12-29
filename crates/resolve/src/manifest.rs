@@ -441,7 +441,9 @@ impl Checker {
                 _ => self.unknown(e, SECTIONS, ""),
             }
         }
-        if m.package.is_none() && m.workspace.is_none() {
+        // A section that isn't a table is reported already.
+        let written = |key: &str| root.entries.iter().any(|e| e.key == key);
+        if !written("package") && !written("workspace") {
             let d = self.error(0, 0, "`tsootr.toml` has no `[package]` section".into());
             d.help
                 .push("add `[package]` with `name`, `version` and `edition`".into());
@@ -528,6 +530,7 @@ impl Checker {
         let (requirement, path, features, at) = match &e.item.value {
             Value::Str(s) => (Some(s.clone()), None, Vec::new(), (e.item.lo, e.item.hi)),
             Value::Table(t) => {
+                let before = self.diags.len();
                 let (mut version, mut path) = (None, None);
                 let mut at = (e.item.lo, e.item.hi);
                 let mut features = Vec::new();
@@ -547,6 +550,10 @@ impl Checker {
                     }
                 }
                 if version.is_none() && path.is_none() {
+                    // A field with a mistake is reported already.
+                    if self.diags.len() > before {
+                        return None;
+                    }
                     self.error(
                         e.item.lo,
                         e.item.hi,
@@ -599,8 +606,8 @@ impl Checker {
                     _ => self.unknown(f, &["name", "main"], "`[[bin]]`"),
                 }
             }
-            for (missing, field) in [(name.is_none(), "name"), (main.is_none(), "main")] {
-                if missing {
+            for field in ["name", "main"] {
+                if !t.entries.iter().any(|f| f.key == field) {
                     self.error(item.lo, item.hi, format!("`[[bin]]` has no `{field}`"));
                 }
             }
@@ -813,6 +820,21 @@ mod tests {
         assert!(!valid_version("1.x", 1, 3));
         assert!(accepts("1.4", "1.4.0") && accepts("1.4", "1.10.2") && accepts("2", "2.0.1"));
         assert!(!accepts("1.4", "1.3.9") && !accepts("1.4", "2.4.0") && !accepts("1.4.2", "1.4.1"));
+    }
+
+    /// A field with a wrong value isn't missing as well.
+    #[test]
+    fn one_mistake_one_error() {
+        let package = "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2026\"\n";
+        for text in [
+            "package = 3\n".to_string(),
+            format!("{package}[dependencies]\n\"b/c\" = {{ version = 3 }}\n"),
+            format!("{package}[[bin]]\nname = 3\nmain = \"src/main.tsr\"\n"),
+        ] {
+            let mut sources = base::source::SourceMap::new();
+            let file = sources.add("tsootr.toml", &text);
+            assert_eq!(parse(&text, file).1.len(), 1, "{text}");
+        }
     }
 
     #[test]

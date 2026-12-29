@@ -585,8 +585,9 @@ impl<'a, 't> Lowerer<'a, 't> {
                 break;
             }
             // A panic in here must not undo this entry again.
+            // Neither is there a way out of the code that runs after one.
             let outer = i.checked_sub(1).and_then(|i| self.entries[i].cleanup);
-            self.b.set_cleanup(outer);
+            self.b.set_cleanup(outer.filter(|_| !self.in_cleanup));
             self.undo(i, with_error);
         }
         self.set_cleanup();

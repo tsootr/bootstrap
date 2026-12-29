@@ -11,7 +11,7 @@ examples/redis/cache.tsr: 21 errors, such as: no module `std/redis` in the stand
 examples/templates/page.tsr: 5 errors, such as: no module `std/encoding` in the standard library
 examples/traits/contains.tsr: writes what it shows; tests: 1 of 1 pass
 examples/traits/copy.tsr: writes what it shows; tests: 1 of 1 pass
-examples/traits/data.tsr: 1 errors, such as: no module `std/toml` in the standard library
+examples/traits/data.tsr: writes what it shows; tests: 3 of 3 pass
 examples/traits/debug.tsr: writes what it shows; tests: 2 of 2 pass
 examples/traits/default.tsr: writes what it shows; tests: 1 of 1 pass
 examples/traits/drop.tsr: writes what it shows; tests: 1 of 1 pass

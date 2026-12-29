@@ -225,3 +225,45 @@ error[E1202]: subscript `[]` of `Grid` is private to module `~/a`
 == a private method doesn't hide that of a trait
 loud
 a trait
+== a hidden type through its module
+error[E1202]: struct `Private` is private to module `~/a`
+  --> src/main.tsr:2:35
+   |
+ 2 | fn main() -> () { val x: Option<a.Private> = none; discard(x); }
+   |                                   ^^^^^^^
+  ::: src/a/a.tsr:2:8
+   |
+ 2 | struct Private { n: Int }
+   |        ------- declared here
+
+error[E1202]: struct `Private` is private to module `~/a`
+  --> src/main.tsr:3:15
+   |
+ 3 | fn takes(p: a.Private, o: a.Open) -> () {}
+   |               ^^^^^^^
+  ::: src/a/a.tsr:2:8
+   |
+ 2 | struct Private { n: Int }
+   |        ------- declared here
+
+error[E1202]: struct `Private` is private to module `~/a`
+  --> src/main.tsr:4:17
+   |
+ 4 | struct S { p: a.Private }
+   |                 ^^^^^^^
+  ::: src/a/a.tsr:2:8
+   |
+ 2 | struct Private { n: Int }
+   |        ------- declared here
+
+error[E1202]: trait `Hidden` is private to module `~/a`
+  --> src/main.tsr:5:13
+   |
+ 5 | fn any<X: a.Hidden>(x: X) -> () {}
+   |             ^^^^^^
+  ::: src/a/a.tsr:3:7
+   |
+ 3 | trait Hidden { fn f(self) -> Int; }
+   |       ------ declared here
+
+4 errors

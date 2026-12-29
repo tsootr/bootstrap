@@ -15,6 +15,7 @@ mod closure;
 mod contracts;
 mod exhaust;
 mod expr;
+pub(crate) use expr::hidden_item;
 pub use expr::is_none;
 pub mod facts;
 mod fails;

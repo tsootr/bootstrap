@@ -510,8 +510,11 @@ impl Query for UnusedImports {
         };
         let mut out = Vec::new();
         for imp in &items.imports {
-            let Ok(from) = db.get::<ResolvePath>(&(owner.pkg, imp.path.clone())) else {
-                continue; // reported by the scope
+            // Reported by the scope. Of a package whose code isn't here, nobody knows
+            // which traits the import brings.
+            let from = match db.get::<ResolvePath>(&(owner.pkg, imp.path.clone())) {
+                Err(_) | Ok(ModuleRef::External { .. }) => continue,
+                Ok(from) => from,
             };
             let remove = |d: Diagnostic| d.fix("remove the import", imp.span, "");
             match &imp.items {

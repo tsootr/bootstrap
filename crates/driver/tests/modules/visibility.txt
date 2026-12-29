@@ -171,3 +171,14 @@ fn main() -> () { println(T.new().low()); println(T.made()); }
 -- src/a/x.tsr
 pub struct T {}
 impl T { pub fn new() -> T => T {}; fn low(self) -> Int => T.made(); fn made() -> Int => 1; }
+== a hidden type through its module
+-- src/main.tsr
+import ~/a;
+fn main() -> () { val x: Option<a.Private> = none; discard(x); }
+fn takes(p: a.Private, o: a.Open) -> () {}
+struct S { p: a.Private }
+fn any<X: a.Hidden>(x: X) -> () {}
+-- src/a/a.tsr
+pub struct Open { pub n: Int }
+struct Private { n: Int }
+trait Hidden { fn f(self) -> Int; }

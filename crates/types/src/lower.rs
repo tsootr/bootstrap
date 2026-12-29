@@ -982,7 +982,14 @@ impl<'a> Lower<'a> {
             let base = match found {
                 Found::Module(Some((pkg, module))) => {
                     return match item_in(self.db, pkg, module, second.text()) {
-                        Some((item, kind)) => self.item_type(item, kind, args_node, span, expect),
+                        Some((item, kind)) => {
+                            let from = self.scope.owner.map(|o| (o.pkg, o.module));
+                            let at = span_of(self.file, second.range());
+                            if let Some(d) = crate::check::hidden_item(self.db, &item, from, at) {
+                                self.error(d);
+                            }
+                            self.item_type(item, kind, args_node, span, expect)
+                        }
                         None => {
                             let shown = resolve::imports::module_name(
                                 self.db,

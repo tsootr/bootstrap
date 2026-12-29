@@ -231,7 +231,11 @@ fn expand_member(root: &Path, member: &str) -> Vec<PathBuf> {
             dirs.sort();
             dirs
         }
-        None => vec![root.join(member)],
+        // Without `..`, so that it is the same as a dependency in this directory.
+        None => {
+            let dir = root.join(member);
+            vec![dir.canonicalize().unwrap_or(dir)]
+        }
     }
 }
 

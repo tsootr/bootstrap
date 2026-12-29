@@ -262,6 +262,36 @@ fn mistakes_with_packages() {
     assert_snapshot!("packages_mistakes", all);
 }
 
+/// A member of a workspace can be beside it, and a dependency of another member.
+#[test]
+fn a_member_beside_the_workspace() {
+    let files = r#"
+== app/tsootr.toml
+[package]
+name = "app"
+VERSION
+[dependencies]
+"acme/lib" = { path = "../lib" }
+[workspace]
+members = ["../lib"]
+== app/src/main.tsr
+import acme/lib;
+fn main() -> () { println(lib.one()); }
+== lib/tsootr.toml
+[package]
+name = "acme/lib"
+VERSION
+== lib/src/lib.tsr
+pub fn one() -> Int => 1;
+"#;
+    let dir = write("beside", files);
+    assert_eq!(
+        tsootr(&dir.join("app"), &["check"]),
+        (true, "no errors\n".into())
+    );
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
 /// `app` needs `acme/port`, whose dependency `acme/io` contains system code.
 const SYSTEM: &str = r#"
 == app/tsootr.toml

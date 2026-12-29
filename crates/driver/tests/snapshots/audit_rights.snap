@@ -34,7 +34,7 @@ bare 1.2.0, program bare for none-x64
 
 packages that can reach the system without a capability:
   bare 1.2.0  system code
-==== app --bin third: 1
+==== app --bin third: 2
 error: no binary `third`
   help: there is `first`, `second`, `quiet`
 ==== app --system: 2

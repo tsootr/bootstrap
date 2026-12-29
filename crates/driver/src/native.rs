@@ -259,7 +259,7 @@ pub fn with_programs(
         Ok(all) => all,
         Err(e) => {
             eprintln!("error: {e}");
-            return ExitCode::FAILURE;
+            return ExitCode::from(2);
         }
     };
     for p in &all {

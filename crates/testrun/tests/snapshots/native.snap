@@ -1,4 +1,4 @@
-245 the same, 0 not supported
+248 the same, 0 not supported
 
 docs/book/01-getting-started.md, block 1
 docs/book/01-getting-started.md, block 2
@@ -238,7 +238,10 @@ docs/std/time-locale.md, block 4
 docs/std/time.md, block 2
 docs/std/time.md, block 3
 docs/std/time.md, block 8
+docs/std/toml.md, block 1
+docs/std/toml.md, block 2
 docs/std/toml.md, block 3
+docs/std/toml.md, block 4
 docs/std/tui.md, block 4
 docs/std/uuid.md, block 4
 docs/std/wire.md, block 3

@@ -856,7 +856,7 @@ fn files_on_the_disk_and_in_memory() {
     std::fs::remove_dir_all(&dir).unwrap();
 }
 
-/// The property tests of `Path`, `std/math/stats` and `std/json`.
+/// The property tests of `Path`, `std/math/stats`, `std/json` and `std/toml`.
 #[test]
 fn library_properties() {
     let files = [
@@ -866,15 +866,21 @@ fn library_properties() {
         ("src/stats_test.tsr", include_str!("files/stats.tsr")),
         ("src/json_test.tsr", include_str!("files/json.tsr")),
         ("src/term_test.tsr", include_str!("files/term.tsr")),
+        ("src/toml_test.tsr", include_str!("files/toml.tsr")),
     ];
     let dir = temp_files("properties", &files);
     let (code, out, err) = tsootr_test(&dir, &[]);
     assert_eq!((code, err.as_str()), (0, ""), "{out}");
-    let tests = files
-        .iter()
-        .map(|(_, text)| text.matches("\ntest \"").count());
-    let passed = format!("\n{} passed (", tests.sum::<usize>());
-    assert!(out.contains(&passed), "{out}");
+    // A test with a table has a line for each row.
+    for text in files.iter().map(|f| f.1) {
+        for name in text.split("\ntest \"").skip(1) {
+            let name = name.split('"').next().unwrap();
+            assert!(
+                out.contains(&format!("✓ {name}")),
+                "{name} didn't run: {out}"
+            );
+        }
+    }
     std::fs::remove_dir_all(&dir).unwrap();
 }
 
@@ -961,7 +967,7 @@ fn several_binaries() {
     assert_eq!(
         (code, &*err),
         (
-            1,
+            2,
             "error: no binary `x`\n  help: there is `server`, `tool`\n"
         )
     );

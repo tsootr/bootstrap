@@ -103,6 +103,25 @@ fn hidden(vis: Vis, shown: &str) -> String {
     }
 }
 
+/// `E1202`: what the module `from` can't use of another one, although `span` names it.
+pub(crate) fn hidden_item(
+    db: &db::Db,
+    item: &ItemRef,
+    from: Option<(resolve::Pkg, u32)>,
+    span: Span,
+) -> Option<Diagnostic> {
+    let scope = db.get::<ModuleItems>(&(item.pkg, item.module));
+    let decl = &scope.find(&item.name)?.decl;
+    if visible(db, decl.vis, item.pkg, item.module, from) {
+        return None;
+    }
+    let owner = from.map_or(item.pkg, |f| f.0);
+    let shown = resolve::imports::module_name(db, item.pkg, item.module, owner);
+    let why = hidden(decl.vis, &shown);
+    let msg = format!("{} `{}` {why}", decl.kind.describe(), item.name);
+    Some(Diagnostic::error(codes::E1202, span, msg).secondary(decl.name_span, "declared here"))
+}
+
 /// A parameter, as a call sees it.
 struct Formal {
     /// The number of the parameter, or nothing, when it has no name.
@@ -1364,25 +1383,8 @@ impl Checker<'_> {
     }
 
     pub(super) fn check_item_visible(&mut self, item: &ItemRef, span: Span) {
-        let scope = self.db.get::<ModuleItems>(&(item.pkg, item.module));
-        let Some(decl) = scope.find(&item.name) else {
-            return;
-        };
         let from = self.lower.scope.owner.map(|o| (o.pkg, o.module));
-        if !visible(self.db, decl.decl.vis, item.pkg, item.module, from) {
-            let owner = from.map_or(item.pkg, |f| f.0);
-            let shown = resolve::imports::module_name(self.db, item.pkg, item.module, owner);
-            let d = Diagnostic::error(
-                codes::E1202,
-                span,
-                format!(
-                    "{} `{}` {}",
-                    decl.decl.kind.describe(),
-                    item.name,
-                    hidden(decl.decl.vis, &shown)
-                ),
-            )
-            .secondary(decl.decl.name_span, "declared here");
+        if let Some(d) = hidden_item(self.db, item, from, span) {
             self.push(d);
         }
     }
