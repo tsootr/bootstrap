@@ -3810,13 +3810,13 @@ impl Checker<'_> {
                 }
                 bool_ty
             }
-            "+" | "-" | "*" | "/" | "%" | "+%" | "-%" | "*%" => {
+            "+" | "-" | "*" | "/" | "%" => {
                 // The type that is expected is the one of the result. Only for
                 // numbers it is also the one of the left side.
                 let l = self.read(*lhs, expected.filter(|t| self.may_be_number(*t)));
                 self.arith(&op, l, *rhs, self.span(*rhs))
             }
-            "&" | "|" | "^" | "<<" | ">>" => {
+            "+%" | "-%" | "*%" | "&" | "|" | "^" | "<<" | ">>" => {
                 let l = self.read(*lhs, expected.filter(|t| self.may_be_whole(*t)));
                 if self.is_never(l) {
                     self.read(*rhs, None);
@@ -3863,7 +3863,11 @@ impl Checker<'_> {
         }
         if numeric(self, l) {
             let r = self.read(rhs, Some(l));
-            if r == duration && op == "*" && self.infer.var_kind(l) != Some(VarKind::Float) {
+            let is_whole = match self.kind(l) {
+                TyKind::Scalar(s) => s.is_integer(),
+                _ => self.infer.var_kind(l) != Some(VarKind::Float),
+            };
+            if r == duration && op == "*" && is_whole {
                 return duration;
             }
             self.coerce(r, l, span);

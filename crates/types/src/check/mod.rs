@@ -1496,11 +1496,13 @@ impl<'a> Checker<'a> {
             self.check_not_shared(*place);
             let bin = &op[..op.len() - 1];
             match bin {
-                "&" | "|" | "^" | "<<" | ">>" => {
+                "+%" | "-%" | "*%" | "&" | "|" | "^" | "<<" | ">>" => {
                     self.bits(bin, place_ty, self.span(*place), *value);
                 }
                 _ => {
-                    self.arith(bin, place_ty, *value, self.span(*value));
+                    // `d /= 2s` gives a number, which isn't stored in a `Duration`.
+                    let found = self.arith(bin, place_ty, *value, self.span(*value));
+                    self.coerce(found, place_ty, self.span(*value));
                 }
             }
         }

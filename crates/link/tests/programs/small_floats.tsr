@@ -82,10 +82,10 @@ fn whole(x: Float16) -> () with Stdio {
         err(e) => say(e.message),
     }
 }
-val TABLE: List<Float16> = [0.1, 65504.0, 1e-8, 6e-8, -0.0, 1e9];
-val SMALL: [F8E4M3; 4] = [448.0, 1000.0, 0.001, -3.3];
-val BRAIN: [BFloat16; 3] = [1e-40, 3.4e38, 0.7];
-val FIVE: [F8E5M2; 4] = [57344.0, 1e-5, 1.1, -1e9];
+val TABLE: List<Float16> = [0.1, 65504.0, 1e-8, 6e-8, -0.0, Float16(1e9)];
+val SMALL: [F8E4M3; 4] = [448.0, F8E4M3(1000.0), 0.001, -3.3];
+val BRAIN: [BFloat16; 3] = [1e-40, BFloat16(3.4e38), 0.7];
+val FIVE: [F8E5M2; 4] = [57344.0, 1e-5, 1.1, F8E5M2(-1e9)];
 fn main() -> () {
     println("{TABLE} {SMALL:?} {BRAIN:?} {FIVE:?}");
     mut r = R { s: 88172645463325252 };

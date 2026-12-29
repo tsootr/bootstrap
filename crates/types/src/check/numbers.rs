@@ -228,6 +228,12 @@ impl Checker<'_> {
                 continue;
             };
             let large = match s {
+                // Each is the middle between the largest number of the type and the next
+                // that there would be. From there on, it is rounded up.
+                Scalar::F8E4M3 => f.value.abs() >= 464.0,
+                Scalar::F8E5M2 => f.value.abs() >= 61440.0,
+                Scalar::Float16 => f.value.abs() >= 65520.0,
+                Scalar::BFloat16 => f.value.abs() >= 3.3961775292304601e38,
                 Scalar::Float32 => (f.value as f32).is_infinite(),
                 _ => f.value.is_infinite(),
             };
