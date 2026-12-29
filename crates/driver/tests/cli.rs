@@ -560,9 +560,11 @@ fn main() -> () {
     val five = 5 catch { _ => 6 }; // needless-catch
     val more = g3(1, 2, 3) catch 6; // needless-catch
     val may = may_fail(five) catch why { why.n };
+    val tried = try g3(1, 2, 3); // needless-try
+    val twice = applied(fn(x) => (try may_fail(x)) + try 1) catch 6; // needless-try
     val passed = applied(fn(x) => x + 1) catch 6; // needless-catch
     val other = applied(fn(x) => try may_fail(x)) catch 6;
-    println("{more} {may} {passed} {other}");
+    println("{more} {may} {passed} {other} {tried} {twice}");
 }
 @derive(Error, Debug) @{ msg: "small" } struct Small { n: Int }
 fn may_fail(n: Int) -> Int fails Small { if n == 0 { fail Small { n }; } n }

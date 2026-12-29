@@ -416,13 +416,15 @@ impl<'t> Decl<'t> {
         };
         let show = format!("fn show(self) -> Str {{ {} }}", all(&message));
         let mut out = self.block("Show", &show) + lends + &self.block("Error", &body);
-        for (name, fields, variant) in sources {
-            let Some(f) = fields.iter().find(|f| f.name.as_deref() == name.as_deref()) else {
+        for (_, fields, variant) in sources {
+            // With another field, nothing says what that one is.
+            let [f] = &fields[..] else {
                 continue;
             };
             let made = f.with("x".into());
             let made = match variant {
                 Some(v) => format!(".{}({made})", v.name),
+                None if f.name.is_none() => format!("Self({made})"),
                 None => format!("Self {{ {made} }}"),
             };
             let from = format!("fn from(own x: {}) -> Self {{ {made} }}", f.ty);

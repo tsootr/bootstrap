@@ -149,7 +149,11 @@ impl<'a> Ctx<'a> {
                 let of = Rc::new(func.clone());
                 let c = self.checker(&FnRef::Default { of, index }, v, None, param.ty);
                 let c = c.with_caps_of(sig);
-                merge(out, c.check_value(v, Some(param.ty), &names, self_ty));
+                merge(
+                    out,
+                    c.as_default()
+                        .check_value(v, Some(param.ty), &names, self_ty),
+                );
             }
         }
     }
@@ -180,7 +184,10 @@ impl<'a> Ctx<'a> {
             if let Some(v) = value.filter(|_| field.has_default) {
                 let item = item.clone();
                 let c = self.checker(&FnRef::FieldDefault { item, index }, v, None, field.ty);
-                merge(out, c.check_value(v, Some(field.ty), &names, None));
+                merge(
+                    out,
+                    c.as_default().check_value(v, Some(field.ty), &names, None),
+                );
             }
         }
     }

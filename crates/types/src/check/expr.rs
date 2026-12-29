@@ -90,6 +90,11 @@ pub(crate) fn is_expr(kind: K) -> bool {
     )
 }
 
+/// Whether a method of an `impl` block is one of the library.
+fn is_of_library(from: &FnFrom) -> bool {
+    matches!(&from.func, FnRef::Method { imp, .. } if imp.pkg == resolve::Pkg::Std)
+}
+
 /// Whether a call is one of an assertion of the prelude.
 fn is_assertion(from: &FnFrom) -> bool {
     matches!(&from.func, FnRef::Item(i) if i.pkg == resolve::Pkg::Std)
@@ -514,17 +519,6 @@ impl Checker<'_> {
             // Compile-time code later.
             _ => Ty::ERROR,
         }
-    }
-
-    /// The type of `try e` for an `e` of type `t` that can't fail: the
-    /// value of an `Option` in a function that returns an `Option`.
-    pub(crate) fn try_of(&self, t: Ty) -> Ty {
-        if let Some(args) = self.as_lang(t, "Option")
-            && self.as_lang(self.ret, "Option").is_some()
-        {
-            return args[0];
-        }
-        t
     }
 
     fn literal(&mut self, node: Node, expected: Option<Ty>) -> Ty {
@@ -2602,7 +2596,12 @@ impl Checker<'_> {
                     )));
                 }
                 if sig.receiver == Some(Receiver::Mut) {
-                    self.check_root_mutable(recv_node);
+                    // After `?.`, the value in the `Option` can be a shared one.
+                    let inside = self.through.iter().find(|t| t.0 == strip(through).id());
+                    match inside.and_then(|t| t.2) {
+                        Some(ty) if through.id() != recv_node.id() => self.shared(recv_node, ty),
+                        _ => self.check_root_mutable(recv_node),
+                    }
                 }
                 let mut res = Res::Fn {
                     sig,
@@ -2752,7 +2751,7 @@ impl Checker<'_> {
                 let compiling = self.compiling;
                 self.compiling |= only;
                 self.need_caps(&sig, span, &name);
-                let capture = self.is_capture_fn(&name, ret);
+                let capture = is_of_library(&from) && self.is_capture_fn(&name, ret);
                 let captures = is_assertion(&from) && super::assert::CAPTURES.contains(&&*name);
                 let mark = self.raised.len();
                 let outer = std::mem::replace(&mut self.capturing, capture);
@@ -4000,19 +3999,8 @@ impl Checker<'_> {
                     return Vec::new();
                 };
                 self.effect_in_contract(self.span(node), "uses `try`");
-                let mark = self.raised.len();
-                let found = self.expr(e, None);
-                let raised = self.take_raised(mark);
-                let t = if raised.is_empty() {
-                    let t = self.try_of(found);
-                    self.note_try(node, t != found, Vec::new());
-                    t
-                } else {
-                    let span = self.span(node);
-                    let from = self.propagate_all(&raised, node, span);
-                    self.note_try(node, false, from);
-                    found
-                };
+                let (found, raised) = self.failing(e, None);
+                let t = self.tried(node, found, raised);
                 match is.child_nodes().find(|n| super::pat::is_pat(n.kind())) {
                     Some(p) => self.test(p, t, LocalKind::Part(true)).1,
                     None => Vec::new(),

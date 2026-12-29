@@ -679,6 +679,12 @@ impl<'a> Checker<'a> {
         self
     }
 
+    /// The value is a default one: no error can leave it.
+    pub fn as_default(mut self) -> Self {
+        self.sink = fails::Sink::Default;
+        self
+    }
+
     /// Where every error can go: it fails the test or the constant.
     pub(crate) fn any_error(&mut self) -> fails::Sink {
         let error = self.lang_trait("Error", &[]);

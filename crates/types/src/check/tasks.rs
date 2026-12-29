@@ -145,13 +145,10 @@ impl Checker<'_> {
         self.unhandled(mark);
         // The errors of the tasks leave the block by themselves.
         let span = self.span(node);
-        let from = self.propagate_all(&of_tasks, node, span);
-        self.note_try(node, false, from);
+        self.leave_with(&of_tasks, node, span);
         let members = self.members_of(&of_tasks);
-        let fails = match self.leave_body(saved) {
-            Sink::Set(f) => f,
-            Sink::Collect(errs) => self.infer.pool.error_set(errs),
-        };
+        let sink = self.leave_body(saved);
+        let fails = self.set_of(sink);
         let own = self.infer.pool.members(fails);
         if let Some(f) = &mut self.facts {
             f.caught.push((node.id(), members));
@@ -327,8 +324,7 @@ impl Checker<'_> {
                     span,
                     callee: what.into(),
                 }];
-                let from = self.propagate_all(&all, node, span);
-                self.note_try(node, false, from);
+                self.leave_with(&all, node, span);
             }
         }
     }
@@ -364,10 +360,8 @@ impl Checker<'_> {
         let mark = self.raised.len();
         self.block(body, Some(Ty::UNIT));
         self.unhandled(mark);
-        let fails = match self.leave_body(saved) {
-            Sink::Set(f) => f,
-            Sink::Collect(errs) => self.infer.pool.error_set(errs),
-        };
+        let sink = self.leave_body(saved);
+        let fails = self.set_of(sink);
         let raised = Raised {
             set: fails,
             span: self.span(node),
@@ -421,13 +415,10 @@ impl Checker<'_> {
         } else {
             // `spawn f()`: the task fails with its call.
             let raised = self.take_raised(mark);
-            let from = self.propagate_all(&raised, node, self.span(node));
-            self.note_try(node, false, from);
+            self.leave_with(&raised, node, self.span(node));
         }
-        let fails = match self.leave_body(saved) {
-            Sink::Set(f) => f,
-            Sink::Collect(errs) => self.infer.pool.error_set(errs),
-        };
+        let sink = self.leave_body(saved);
+        let fails = self.set_of(sink);
 
         let id = node.id();
         let joined = match scope {

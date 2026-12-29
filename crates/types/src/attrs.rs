@@ -260,6 +260,19 @@ struct Read {
     /// Whether it can be on a field: those of an error are on the struct or
     /// the variant.
     on_fields: bool,
+    /// Whether it can be on a whole enum: those of an error are on each variant.
+    on_enum: bool,
+}
+
+impl Read {
+    /// Whether it can be on a `target`.
+    fn is_for(&self, target: Target) -> bool {
+        match target {
+            Target::Field => self.on_fields,
+            Target::Enum => self.on_enum,
+            _ => true,
+        }
+    }
 }
 
 /// What the derives of a type allow: the attributes they read; `None` when a derive isn't known, so that
@@ -270,24 +283,26 @@ fn derive_attrs(db: &Db, file: FileId, node: Node) -> Option<Vec<Read>> {
         .into_iter()
         .map(|(n, _)| n)
         .collect();
-    for name in names {
-        let declared = find_derive(db, file, &name).map(|(home, decl)| {
+    for name_of_derive in names {
+        let name = &*name_of_derive;
+        let declared = find_derive(db, file, name).map(|(home, decl)| {
             let parsed = db.get::<ParseFile>(&home);
             let std = db.get::<FileScopeQuery>(&home).owner.map(|o| o.pkg) == Some(Pkg::Std);
             (declared_attrs(parsed.parse.node(decl)), std)
         });
         let (attrs, std): (Vec<(String, bool)>, bool) = declared.or_else(|| {
-            let known = std_derive_attrs(&name)?;
+            let known = std_derive_attrs(name)?;
             Some((
                 known.iter().map(|(n, r)| (n.to_string(), *r)).collect(),
                 true,
             ))
         })?;
-        let on_fields = !(std && matches!(&*name, "Error" | "Problem"));
+        let on_fields = !(std && matches!(name, "Error" | "Problem"));
         out.extend(attrs.into_iter().map(|(name, required)| Read {
             name,
             required,
             on_fields,
+            on_enum: !(std && name_of_derive == "Error"),
         }));
     }
     Some(out)
@@ -424,7 +439,7 @@ fn check_decl(
         }
         // A derive may read a name the compiler reads elsewhere, as `skip` on
         // a field.
-        let reads = |r: &Read| r.name == a.name && (r.on_fields || target != Target::Field);
+        let reads = |r: &Read| r.name == a.name && r.is_for(target);
         let derive_reads = matches!(allowed, Some(Some(list)) if list.iter().any(reads));
         if let Some(targets) = compiler_attr(&a.name).filter(|_| !derive_reads) {
             if !targets.contains(&target) {
@@ -462,7 +477,7 @@ fn check_decl(
             _ => {
                 let mut valid: Vec<&str> = match allowed {
                     Some(Some(list)) => {
-                        let here = |r: &&Read| r.on_fields || target != Target::Field;
+                        let here = |r: &&Read| r.is_for(target);
                         list.iter().filter(here).map(|r| r.name.as_str()).collect()
                     }
                     _ => Vec::new(),

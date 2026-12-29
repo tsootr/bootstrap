@@ -1833,6 +1833,32 @@ fn main() -> () {
     assert_snapshot!("nested_variants", check(source));
 }
 
+/// Errors that can't leave, stand twice or never match, and a `try` after another error.
+#[test]
+fn errors_that_do_not_fit() {
+    let source = r#"
+@derive(Error, Debug) @{ msg: "a" } struct A { n: Int }
+@derive(Error, Debug) @{ msg: "load", source: cause } struct Load { cause: A, n: Int }
+@derive(Error, Debug) @{ msg: "fetch", source: 0 } struct Fetch(A);
+@derive(Error, Debug) @{ msg: "whole" } enum Whole { @{ msg: "x" } X }
+fn a() -> Int fails A => 1;
+fn twice() -> () fails A, A {}
+fn default(n: Int = try a()) -> Int fails A => n;
+fn no_from() -> Int fails Load => try a();
+fn positional() -> Int fails Fetch => try a();
+fn dead() -> Int => a() catch { A { n: 1 } | A { n: 1 } => 1, _ => 2 };
+fn in_text() -> Int fails Error => try a() context "x {a()}";
+fn no_error() -> Int fails Error => fail 1;
+fn not_listed() -> Int fails A => fail 1;
+fn unknown() -> Int fails Missing => 1;
+fn after_unknown() -> Int => (try unknown()) + (unknown() catch 1);
+fn needless() -> Int fails A => try 1;
+fn both(own r: Result<Int, A, Fetch>) -> Int fails A, Fetch => match r { ok(n) => n, err(e) => fail e };
+fn main() -> () { val o = some(1); val f = fn() => try o; }
+"#;
+    assert_snapshot!("errors_that_do_not_fit", check(source));
+}
+
 /// Names of associated types that a type doesn't have.
 #[test]
 fn no_such_associated_type() {

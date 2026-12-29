@@ -20,6 +20,13 @@ error[E0410]: `sum` is not known at compile time
  9 |     comptime [1, 2].iter().for_each(fn(x) { sum += x; });
    |                                             ^^^
 
+error[E0201]: `try` on an `Option` needs a function that returns an `Option`
+  --> src/main.tsr:11:15
+   |
+11 |     println("{try m["b"] is none}");
+   |               ^^^^^^^^^^^^^^^^^^
+   = help: use `??` or `match` for the case that there is no value
+
 error[E0604]: `D` doesn't implement `Copy`
   --> src/main.tsr:11:19
    |

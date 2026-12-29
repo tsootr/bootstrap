@@ -740,7 +740,7 @@ pub fn read_attrs(node: Node, fields: &[Rc<str>]) -> ErrorAttrs {
     ErrorAttrs {
         msg: value("msg").map(pieces),
         code: value("code").and_then(|v| literal::pieces(v).first().cloned()),
-        source: source.and_then(|at| fields.iter().position(|f| **f == *at)),
+        source: source.and_then(|at| field_at(fields, at)),
     }
 }
 

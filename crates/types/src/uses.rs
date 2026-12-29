@@ -4,7 +4,7 @@
 
 use crate::attrs::{attr_name, attr_nodes};
 use crate::body::{BodyFacts, CheckFile};
-use crate::check::facts::{Def, Facts, FnUse};
+use crate::check::facts::{Def, Facts, FnUse, TryFact};
 use crate::fnref::FnRef;
 use crate::lower::{Found, Lower, with_item_node};
 use crate::signature::{FnSig, ItemSignature, ModuleImpls, SigKind};
@@ -13,7 +13,7 @@ use crate::ty::{ItemRef, Ty, TyKind, pool};
 use base::diag::{Diagnostic, codes};
 use base::source::{FileId, Span};
 use db::{Db, Query};
-use resolve::lints::{DEPRECATED, NEEDLESS_CATCH, UNNAMED_LITERAL_ARG};
+use resolve::lints::{DEPRECATED, NEEDLESS_CATCH, NEEDLESS_TRY, UNNAMED_LITERAL_ARG};
 use resolve::{Modules, ParseFile, Pkg};
 use std::rc::Rc;
 use syntax::{Element, Node, SyntaxKind as K};
@@ -42,6 +42,7 @@ impl Query for UseChecks {
                 if !checked.diagnostics.iter().any(Diagnostic::is_error) {
                     for n in parsed.parse.root().all_nodes() {
                         needless_catch(file, &facts, n, &mut out);
+                        needless_try(file, &facts, n, &mut out);
                     }
                 }
                 if any {
@@ -176,6 +177,26 @@ fn needless_catch(file: FileId, facts: &Facts, node: Node, out: &mut Vec<Diagnos
     let msg = "this can't fail, so its `catch` never runs";
     let d = Diagnostic::warning(NEEDLESS_CATCH, Span::new(file, lo, hi), msg);
     out.push(d.help("remove the `catch`"));
+}
+
+/// Looks at a `try` before something that can't fail: `try 5`.
+fn needless_try(file: FileId, facts: &Facts, node: Node, out: &mut Vec<Diagnostic>) {
+    let Some(e) = node
+        .child_nodes()
+        .next()
+        .filter(|_| node.kind() == K::TRY_EXPR)
+    else {
+        return;
+    };
+    let can_fail = |t: &Ty| *t != Ty::NEVER;
+    let needed = |t: &TryFact| t.option || t.errors.iter().any(can_fail);
+    if facts.tried(node).is_none_or(needed) || facts.ty(e).is_none_or(|t| t == Ty::ERROR) {
+        return;
+    }
+    let (lo, hi) = node.range();
+    let msg = "nothing here can fail, so this `try` does nothing";
+    let d = Diagnostic::warning(NEEDLESS_TRY, Span::new(file, lo, hi), msg);
+    out.push(d.help("remove the `try`"));
 }
 
 /// The most parameters of a function whose arguments need no names.

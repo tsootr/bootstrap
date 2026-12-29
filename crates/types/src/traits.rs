@@ -325,48 +325,20 @@ fn derives_of(db: &Db, file: FileId, pkg: Pkg, module: u32, index: &mut TraitInd
     }
 }
 
-/// The types of the fields named by the `source` attributes of an error
-/// type: above a struct, or on each variant of an enum.
+/// The types that an error is made from by itself: those of the fields named by
+/// `source`, above a struct or on a variant that has no other field.
 fn source_fields<'t>(node: Node<'t>) -> Vec<Node<'t>> {
-    let source_of = |owner: Node| {
-        use crate::derives::{Written, attribute, written};
-        match written(attribute(owner, "source")?) {
-            Written::Value(v) => Some(v.text().trim().to_string()),
-            _ => None,
-        }
-    };
-    fn field_ty<'t>(fields: Node<'t>, name: &str) -> Option<Node<'t>> {
-        fields
-            .child_nodes()
-            .filter(|f| matches!(f.kind(), SyntaxKind::FIELD | SyntaxKind::VARIANT_FIELD))
-            .find(|f| {
-                f.children()
-                    .any(|c| matches!(c, Element::Token(t) if t.kind() == SyntaxKind::IDENT && t.text() == name))
-            })
-            .and_then(|f| f.child_nodes().find(|n| crate::check::is_type_child(*n)))
-    }
-    let mut out = Vec::new();
-    if let Some(name) = source_of(node)
-        && let Some(list) = node
-            .child_nodes()
-            .find(|n| n.kind() == SyntaxKind::FIELD_LIST)
-        && let Some(t) = field_ty(list, &name)
-    {
-        out.push(t);
-    }
-    for variant in node
+    let lists = node
         .child_nodes()
-        .filter(|n| n.kind() == SyntaxKind::VARIANT_LIST)
+        .filter(|n| n.kind() == SyntaxKind::VARIANT_LIST);
+    let variants = lists
         .flat_map(|l| l.child_nodes())
-        .filter(|v| v.kind() == SyntaxKind::VARIANT)
-    {
-        if let Some(name) = source_of(variant)
-            && let Some(fields) = variant
-                .child_nodes()
-                .find(|n| n.kind() == SyntaxKind::VARIANT_FIELDS)
-            && let Some(t) = field_ty(fields, &name)
-        {
-            out.push(t);
+        .filter(|v| v.kind() == SyntaxKind::VARIANT);
+    let mut out = Vec::new();
+    for owner in std::iter::once(node).chain(variants) {
+        let has_source = crate::derives::attribute(owner, "source").is_some();
+        if has_source && let [only] = field_types(owner)[..] {
+            out.push(only);
         }
     }
     out

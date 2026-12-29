@@ -85,12 +85,17 @@ impl Checker<'_> {
     pub(crate) fn dead_alternative(&mut self, node: Node, alts: &[Pat], ty: Ty) {
         let rows: Vec<Row> = alts.iter().map(|p| vec![p.clone()]).collect();
         let dead = (1..alts.len()).find(|i| !self.adds(&rows[..*i], &rows[*i], &[ty], 0));
-        let parts = node.child_nodes().filter(|n| super::pat::is_pat(n.kind()));
-        if let Some(part) = dead.and_then(|i| parts.into_iter().nth(i)) {
-            let msg = "this alternative can never match";
-            let d = Diagnostic::error(codes::E0220, self.span(part), msg);
-            self.push(d.help("the ones before it match all of its values: remove it"));
+        let mut parts = node.child_nodes().filter(|n| super::pat::is_pat(n.kind()));
+        if let Some(part) = dead.and_then(|i| parts.nth(i)) {
+            self.never_matches(part);
         }
+    }
+
+    /// `E0220`: the alternative `part` of a pattern has no values of its own.
+    pub(crate) fn never_matches(&mut self, part: Node) {
+        let msg = "this alternative can never match";
+        let d = Diagnostic::error(codes::E0220, self.span(part), msg);
+        self.push(d.help("the ones before it match all of its values: remove it"));
     }
 
     /// `E0220`: the range pattern `node` has no values.

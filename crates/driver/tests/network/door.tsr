@@ -57,7 +57,7 @@ fn main() -> () fails Error {
                 while try from.read_line() is some(line) { last = line; }
                 last
             };
-            try server.serve(Router.new().get("/", fn[tell]() => slow(tell))) catch {
+            server.serve(Router.new().get("/", fn[tell]() => slow(tell))) catch {
                 e => println("no more: {e}"),
             };
             println(try asks.join());

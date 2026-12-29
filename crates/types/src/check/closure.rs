@@ -312,9 +312,9 @@ impl Checker<'_> {
         if capture {
             // `Result.of(fn() => f())`: the closure fails with its calls.
             let raised = self.take_raised(mark);
-            let span = self.span(node);
-            let from = self.propagate_all(&raised, node, span);
-            self.note_try(node, false, from);
+            let body = expr::body_expr(node).unwrap_or(node);
+            let span = self.span(body);
+            self.leave_with(&raised, node, span);
         } else {
             self.unhandled(mark);
         }
@@ -327,10 +327,7 @@ impl Checker<'_> {
         self.fn_name = saved_name;
         self.hidden = hidden;
         self.pop_scope();
-        let fails = match sink {
-            Sink::Set(f) => f,
-            Sink::Collect(errs) => self.infer.pool.error_set(errs),
-        };
+        let fails = self.set_of(sink);
         self.intern(TyKind::Fn(tys.into(), ret, fails))
     }
 }

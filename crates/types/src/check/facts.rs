@@ -81,6 +81,8 @@ pub struct CallFact {
 pub struct TryFact {
     /// `try` on an `Option`: `none` leaves the function.
     pub option: bool,
+    /// The error sets of what can fail here.
+    pub errors: Vec<Ty>,
     /// The errors that convert through `From`: the type, and the member of
     /// the error set it becomes.
     pub from: Vec<(Ty, Ty)>,
@@ -314,6 +316,9 @@ impl Checker<'_> {
             *t = self.final_ty(*t);
         }
         for (_, t) in &mut f.tries {
+            for e in &mut t.errors {
+                *e = self.final_ty(*e);
+            }
             for (a, b) in &mut t.from {
                 *a = self.final_ty(*a);
                 *b = self.final_ty(*b);
@@ -369,7 +374,11 @@ stable_hash_fields!(CallFact {
     ret,
     fails
 });
-stable_hash_fields!(TryFact { option, from });
+stable_hash_fields!(TryFact {
+    option,
+    errors,
+    from
+});
 stable_hash_fields!(Body {
     func,
     node,

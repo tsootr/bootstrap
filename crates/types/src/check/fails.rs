@@ -46,6 +46,8 @@ pub(crate) enum Sink {
     Set(Ty),
     /// A closure whose error set is inferred: errors are collected.
     Collect(Vec<Ty>),
+    /// A default value: no error can leave it.
+    Default,
 }
 
 impl Checker<'_> {
@@ -64,6 +66,18 @@ impl Checker<'_> {
             span,
             callee: callee.to_string(),
         });
+    }
+
+    /// Checks `e`, and gives the calls in it that can fail and that nothing in it handles.
+    /// `None` when that isn't known, because of another error.
+    pub(crate) fn failing(&mut self, e: Node, expected: Option<Ty>) -> (Ty, Option<Vec<Raised>>) {
+        let mark = self.raised.len();
+        let outer = std::mem::replace(&mut self.lost_error, false);
+        let t = self.expr(e, expected);
+        let raised = self.take_raised(mark);
+        let is_lost = std::mem::replace(&mut self.lost_error, outer);
+        self.lost_error |= is_lost;
+        (t, (!is_lost || !raised.is_empty()).then_some(raised))
     }
 
     /// Whether nothing can be said about an error set.
@@ -201,6 +215,16 @@ impl Checker<'_> {
                 }
             }
             Sink::Collect(_) => None,
+            Sink::Default => Some(Vec::new()),
+        }
+    }
+
+    /// The error set of a body whose errors went to `sink`.
+    pub(crate) fn set_of(&mut self, sink: Sink) -> Ty {
+        match sink {
+            Sink::Set(set) => set,
+            Sink::Collect(errors) => self.infer.pool.error_set(errors),
+            Sink::Default => Ty::NEVER,
         }
     }
 
@@ -242,6 +266,12 @@ impl Checker<'_> {
         }
         if let Sink::Collect(v) = &mut self.sink {
             v.push(err);
+            return None;
+        }
+        if matches!(self.sink, Sink::Default) {
+            let msg = format!("{} can't leave a default value", self.show(err));
+            let d = Diagnostic::error(codes::E0702, span, msg);
+            self.push(d.help("handle the error with `catch`"));
             return None;
         }
         let set = self.current_set()?;
@@ -351,19 +381,19 @@ impl Checker<'_> {
     }
 
     /// Records what a `try`, a `fail` or a captured closure does.
-    pub(crate) fn note_try(&mut self, node: Node, option: bool, from: Vec<(Ty, Ty)>) {
+    fn note_leaving(&mut self, node: Node, option: bool, errors: Vec<Ty>, from: Vec<(Ty, Ty)>) {
+        let fact = TryFact {
+            option,
+            errors,
+            from,
+        };
         if let Some(f) = &mut self.facts {
-            f.tries.push((node.id(), TryFact { option, from }));
+            f.tries.push((node.id(), fact));
         }
     }
 
     /// Sends every type of `sets` out of the body: the conversions needed.
-    pub(crate) fn propagate_all(
-        &mut self,
-        sets: &[Raised],
-        node: Node,
-        span: Span,
-    ) -> Vec<(Ty, Ty)> {
+    fn propagate_all(&mut self, sets: &[Raised], node: Node, span: Span) -> Vec<(Ty, Ty)> {
         let mut from = Vec::new();
         for r in sets {
             for m in self.infer.pool.members(r.set) {
@@ -389,7 +419,6 @@ impl Checker<'_> {
             return Ty::ERROR;
         };
         self.effect_in_contract(self.span(node), "uses `try`");
-        let mark = self.raised.len();
         self.handles(e);
         // An unknown type says nothing about `e`, and `e` would decide it: with
         // the `Option`, and not with the value in it.
@@ -400,33 +429,62 @@ impl Checker<'_> {
             Some(_) => known.map(|t| self.lang_ty("Option", &[t])),
             None => known,
         };
-        let t = self.expr(e, known);
+        let (t, raised) = self.failing(e, known);
         // `try e context "text"`.
-        for c in parts.iter().skip(1) {
+        if let Some(c) = parts.get(1) {
+            let is_option = self.as_lang(t, "Option").is_some();
+            match &raised {
+                Some(r) if r.is_empty() && is_option => {
+                    let msg = "`context` adds to an error, and an `Option` has none";
+                    self.err(codes::E0201, self.span(*c), msg);
+                }
+                Some(r) if !r.is_empty() => self.adds_context(r, self.span(*c)),
+                _ => {}
+            }
+            // A call in the text that can fail has a mark of its own.
             let s = self.lang_ty("Str", &[]);
             self.check(*c, s);
         }
-        let raised = self.take_raised(mark);
-        if raised.is_empty() {
-            let value = self.try_of(t);
-            if value != t
-                && let Some(c) = parts.get(1)
-            {
-                let msg = "`context` adds to an error, and an `Option` has none";
-                self.err(codes::E0201, self.span(*c), msg);
+        self.tried(node, t, raised)
+    }
+
+    /// The type of `try e` at `node`, for an `e` of type `t` in which the calls `raised` can
+    /// fail: their errors leave the body.
+    pub(crate) fn tried(&mut self, node: Node, t: Ty, raised: Option<Vec<Raised>>) -> Ty {
+        match raised {
+            Some(raised) if raised.is_empty() => self.try_option(node, t),
+            Some(raised) => {
+                self.leave_with(&raised, node, self.span(node));
+                t
             }
-            if value != t {
-                self.stays_in_defer("a `none`", self.span(node));
+            // Another error hides what can fail.
+            None => t,
+        }
+    }
+
+    /// The errors `raised` leave the body at `node`, which is noted.
+    pub(crate) fn leave_with(&mut self, raised: &[Raised], node: Node, span: Span) {
+        let from = self.propagate_all(raised, node, span);
+        let errors = raised.iter().map(|r| r.set).collect();
+        self.note_leaving(node, false, errors, from);
+    }
+
+    /// The type of `try e` at `node` for an `e` of type `t` that can't fail: that of the value
+    /// of an `Option`, in a function that returns one. Elsewhere, it is an error (`E0201`).
+    fn try_option(&mut self, node: Node, t: Ty) -> Ty {
+        let inside = self.as_lang(t, "Option").map(|args| args[0]);
+        if let Some(value) = inside {
+            if self.as_lang(self.ret, "Option").is_none() {
+                let msg = "`try` on an `Option` needs a function that returns an `Option`";
+                let d = Diagnostic::error(codes::E0201, self.span(node), msg);
+                return self
+                    .push(d.help("use `??` or `match` for the case that there is no value"));
             }
-            self.note_try(node, value != t, Vec::new());
+            self.stays_in_defer("a `none`", self.span(node));
+            self.note_leaving(node, true, Vec::new(), Vec::new());
             return value;
         }
-        if let Some(c) = parts.get(1) {
-            self.adds_context(&raised, self.span(*c));
-        }
-        let span = self.span(node);
-        let from = self.propagate_all(&raised, node, span);
-        self.note_try(node, false, from);
+        self.note_leaving(node, false, Vec::new(), Vec::new());
         t
     }
 
@@ -443,7 +501,9 @@ impl Checker<'_> {
             }
             None => return,
         };
-        if set.iter().any(|t| self.infer.pool.has_error(*t))
+        // Without a `fails` clause, nothing can fail here: `propagate` says it.
+        if set.is_empty()
+            || set.iter().any(|t| self.infer.pool.has_error(*t))
             || matches!(set[..], [t] if self.is_dyn_error(t))
         {
             return;
@@ -512,28 +572,41 @@ impl Checker<'_> {
                 return Ty::NEVER;
             }
         }
-        let t = self.expr(e, None);
-        self.is_error(t, span);
-        let to = self.propagate(t, node.id(), span);
-        self.note_try(node, false, to.map(|to| (t, to)).into_iter().collect());
+        let set = self.expr(e, None);
+        if self.is_error(set, span) {
+            // Each error of `err(e) => fail e`, where a `Result` has several.
+            let raised = Raised {
+                set,
+                span,
+                callee: String::new(),
+            };
+            self.leave_with(&[raised], node, span);
+        }
         Ty::NEVER
     }
 
-    /// `fail` takes an error (`E0604`). The declaration of the function says
-    /// it for the types of its error set.
-    fn is_error(&mut self, t: Ty, span: Span) {
+    /// Whether `fail` takes a value of type `t`: any error where the function fails with
+    /// `Error`, or says nothing. If not, it is reported (`E0604`).
+    fn is_error(&mut self, t: Ty, span: Span) -> bool {
         let t = self.normalize(t);
         if self.infer.pool.of_param(self.infer.resolve(t)) || self.is_dyn_error(t) {
-            return;
+            return true;
         }
-        let set = self.current_set().unwrap_or_default();
-        if set.contains(&t) || matches!(self.kind(t), TyKind::Never | TyKind::Error) {
-            return;
+        // Where not every error can leave, `propagate` reports what isn't in the set.
+        let set = self.current_set();
+        if set.is_some_and(|s| !s.iter().any(|t| self.is_dyn_error(*t)))
+            || matches!(self.kind(t), TyKind::Never | TyKind::Error)
+        {
+            return true;
         }
-        if let Some(error) = self.lang_trait("Error", &[]) {
-            let note = "a function can fail only with errors";
-            self.require(t, error, span, Some(note.into()));
-        }
+        let Some(error) = self.lang_trait("Error", &[]) else {
+            return true;
+        };
+        let note = "a function can fail only with errors";
+        self.require(t, error, span, Some(note.into()));
+        // The type of a number is one, whichever it will be.
+        self.infer.var_kind(t).is_none_or(|k| k == VarKind::Any)
+            && self.implements(t, error) != Answer::No
     }
 
     /// The type of the error bound by `catch e`: the one type of the set,
@@ -554,16 +627,16 @@ impl Checker<'_> {
         let Some(e) = expr::exprs(node).first().copied() else {
             return Ty::ERROR;
         };
-        let mark = self.raised.len();
         self.handles(e);
-        let t = self.expr(e, expected);
-        let raised = self.take_raised(mark);
+        let (t, raised) = self.failing(e, expected);
+        let is_known = raised.is_some();
+        let raised = raised.unwrap_or_default();
         let members: Vec<Ty> = {
             let sets: Vec<Ty> = raised.iter().map(|r| r.set).collect();
             let set = self.infer.pool.error_set(sets);
             self.infer.pool.members(set)
         };
-        if let Some(f) = &mut self.facts {
+        if let Some(f) = self.facts.as_mut().filter(|_| is_known) {
             f.caught.push((node.id(), members.clone()));
         }
         let after: Vec<Node> = node
@@ -677,7 +750,8 @@ impl Checker<'_> {
                     "a guard on `{}`, which names every error, isn't built yet",
                     b.name
                 );
-                let d = Diagnostic::error(codes::E0003, self.span(g), msg);
+                let at = expr::exprs(g).first().copied().unwrap_or(g);
+                let d = Diagnostic::error(codes::E0003, self.span(at), msg);
                 self.push(d.help("write an arm for each type of error, or an `if` in the arm"));
             }
             if let Some(g) = guard
@@ -697,6 +771,8 @@ impl Checker<'_> {
             if sure && !can_run {
                 self.dead_arm(p);
                 sure = false;
+            } else if sure {
+                self.dead_error(p, &pats, members);
             }
             for (target, rest, pat) in pats {
                 match target {
@@ -731,6 +807,27 @@ impl Checker<'_> {
                 self.push(d);
                 return;
             }
+        }
+    }
+
+    /// `E0220`: an alternative of the arm `p` for an error that those before it match.
+    fn dead_error(&mut self, p: Node, pats: &[(Option<usize>, bool, Pat)], members: &[Ty]) {
+        let dead = (1..pats.len()).find(|n| {
+            let (target, rest, pat) = &pats[*n];
+            // The rest is an error of any type.
+            let all = members.iter().enumerate();
+            !all.filter(|(i, _)| *rest || *target == Some(*i))
+                .any(|(i, m)| {
+                    let before = pats[..*n].iter().filter(|b| b.1 || b.0 == Some(i));
+                    let before = before.map(|b| (if b.1 { Pat::Wild } else { b.2.clone() }, false));
+                    let before: Vec<_> = before.collect();
+                    let pat = if *rest { &Pat::Wild } else { pat };
+                    self.can_run(&before, pat, *m)
+                })
+        });
+        let mut parts = p.child_nodes().filter(|n| super::pat::is_pat(n.kind()));
+        if let Some(part) = dead.and_then(|n| parts.nth(n)) {
+            self.never_matches(part);
         }
     }
 

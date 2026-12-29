@@ -532,13 +532,16 @@ impl<'a> Lower<'a> {
 
     /// The error set of a `fails` clause: the union of its types.
     pub fn error_set(&mut self, clause: Node) -> Ty {
-        let tys: Vec<Ty> = clause
-            .child_nodes()
-            .filter(|n| is_type_node(n.kind()))
-            .collect::<Vec<_>>()
-            .into_iter()
-            .map(|n| self.lower(n, Expect::Fails))
-            .collect();
+        let nodes = clause.child_nodes().filter(|n| is_type_node(n.kind()));
+        let mut tys: Vec<Ty> = Vec::new();
+        for n in nodes {
+            let t = self.lower(n, Expect::Fails);
+            if t != Ty::ERROR && tys.contains(&t) {
+                let msg = format!("`{}` is written twice in this `fails`", n.text().trim());
+                self.error(Diagnostic::error(codes::E0702, self.span(n), msg));
+            }
+            tys.push(t);
+        }
         self.pool.error_set(tys)
     }
 

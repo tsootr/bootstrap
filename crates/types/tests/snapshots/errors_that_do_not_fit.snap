@@ -1,0 +1,70 @@
+error[E1301]: unknown attribute `msg` on enum `Whole`
+  --> src/main.tsr:5:26
+   |
+ 5 | @derive(Error, Debug) @{ msg: "whole" } enum Whole { @{ msg: "x" } X }
+   |                          ^^^
+   = help: write it above the struct or the variant: `@{ msg: … }`
+
+error[E0702]: `A` is written twice in this `fails`
+  --> src/main.tsr:7:27
+   |
+ 7 | fn twice() -> () fails A, A {}
+   |                           ^
+
+error[E0702]: `A` can't leave a default value
+  --> src/main.tsr:8:21
+   |
+ 8 | fn default(n: Int = try a()) -> Int fails A => n;
+   |                     ^^^^^^^
+   = help: handle the error with `catch`
+
+error[E0702]: `A` isn't in the error set of `no_from`
+  --> src/main.tsr:9:35
+   |
+ 9 | fn no_from() -> Int fails Load => try a();
+   |                                   ^^^^^^^
+   = help: add it to the `fails` clause, or implement `From` for a type of the set
+   = note: `no_from` fails with `Load`
+
+error[E0220]: this alternative can never match
+  --> src/main.tsr:11:46
+   |
+11 | fn dead() -> Int => a() catch { A { n: 1 } | A { n: 1 } => 1, _ => 2 };
+   |                                              ^^^^^^^^^^
+   = help: the ones before it match all of its values: remove it
+
+error[E0701]: unhandled failure: `a` fails with `A`
+  --> src/main.tsr:12:56
+   |
+12 | fn in_text() -> Int fails Error => try a() context "x {a()}";
+   |                                                        ^
+   = help: mark the call with `try`, or handle the error with `catch`
+
+error[E0604]: `Int` doesn't implement `Error`
+  --> src/main.tsr:13:42
+   |
+13 | fn no_error() -> Int fails Error => fail 1;
+   |                                          ^
+   = note: a function can fail only with errors
+
+error[E0702]: an integer literal isn't in the error set of `not_listed`
+  --> src/main.tsr:14:40
+   |
+14 | fn not_listed() -> Int fails A => fail 1;
+   |                                        ^
+   = help: add it to the `fails` clause, or implement `From` for a type of the set
+   = note: `not_listed` fails with `A`
+
+error[E0124]: no type `Missing` in scope
+  --> src/main.tsr:15:27
+   |
+15 | fn unknown() -> Int fails Missing => 1;
+   |                           ^^^^^^^
+
+error[E0201]: `try` on an `Option` needs a function that returns an `Option`
+  --> src/main.tsr:19:52
+   |
+19 | fn main() -> () { val o = some(1); val f = fn() => try o; }
+   |                                                    ^^^^^
+   = help: use `??` or `match` for the case that there is no value
+
