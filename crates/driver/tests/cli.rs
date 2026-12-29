@@ -114,6 +114,13 @@ fn fmt_formats_and_checks() {
 
     let (code, _, _) = tsootr(&["fmt", "--check", d]);
     assert_eq!(code, 0);
+
+    // The same code and help as from `check`.
+    std::fs::write(&file, "fn main() -> () { let x = 1; }\n").unwrap();
+    let (code, _, err) = tsootr(&["fmt", d]);
+    assert_eq!(code, 1);
+    assert!(err.contains("error[E0001]: Tsootr has no `let`"), "{err}");
+    assert!(err.contains("= help: write `val x"), "{err}");
     std::fs::remove_dir_all(&dir).unwrap();
 }
 

@@ -62,8 +62,17 @@ impl Query for ParseFile {
     }
 }
 
-/// Query: the syntax errors of a file (`E0002`), and the constructs of other
-/// languages in it (`E0001`).
+/// The message for a syntax error (`E0002`), or for a construct of another
+/// language (`E0001`).
+pub fn syntax_error(file: FileId, e: &syntax::ParseError) -> Diagnostic {
+    let span = Span::new(file, e.lo, e.hi);
+    match &e.instead {
+        Some(help) => Diagnostic::error(codes::E0001, span, e.message.clone()).help(help.clone()),
+        None => Diagnostic::error(codes::E0002, span, e.message.clone()),
+    }
+}
+
+/// Query: the syntax errors of a file, as [`syntax_error`] makes them.
 #[derive(Debug)]
 pub struct SyntaxErrors;
 impl Query for SyntaxErrors {
@@ -74,18 +83,7 @@ impl Query for SyntaxErrors {
     fn execute(db: &Db, file: &FileId) -> Self::Value {
         let parsed = db.get::<ParseFile>(file);
         let errors = parsed.parse.errors.iter();
-        Rc::new(
-            errors
-                .map(|e| {
-                    let span = Span::new(*file, e.lo, e.hi);
-                    match &e.instead {
-                        Some(help) => Diagnostic::error(codes::E0001, span, e.message.clone())
-                            .help(help.clone()),
-                        None => Diagnostic::error(codes::E0002, span, e.message.clone()),
-                    }
-                })
-                .collect(),
-        )
+        Rc::new(errors.map(|e| syntax_error(*file, e)).collect())
     }
 }
 

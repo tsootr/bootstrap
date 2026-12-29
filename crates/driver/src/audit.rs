@@ -2,9 +2,10 @@
 //! code of a package and of those it depends on, for a review.
 
 use crate::check;
-use base::diag::{Code, DiagId, Diagnostic, codes};
+use base::diag::{DiagId, Diagnostic, codes};
 use base::source::{FileId, SourceMap};
 use db::Db;
+use resolve::items::syntax_error;
 use resolve::{Modules, PackageManifest, ParseFile, Pkg, WorkspaceInput, loader};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -161,9 +162,7 @@ fn unreadable(db: &Db, pkg: Pkg) -> Vec<Diagnostic> {
     }
     for file in files(db, pkg) {
         for e in &db.get::<ParseFile>(&file).parse.errors {
-            let at = base::source::Span::new(file, e.lo, e.hi);
-            let code: Code = codes::E0002;
-            out.push(Diagnostic::error(code, at, e.message.clone()));
+            out.push(syntax_error(file, e));
         }
     }
     out

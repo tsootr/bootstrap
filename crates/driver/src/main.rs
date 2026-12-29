@@ -15,8 +15,9 @@ mod rights;
 mod run;
 mod test;
 
-use base::diag::{Code, Diagnostic};
-use base::source::{SourceMap, Span};
+use base::diag::Code;
+use base::source::SourceMap;
+use resolve::items::syntax_error;
 use std::process::ExitCode;
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -151,11 +152,7 @@ fn parse(args: &[String]) -> ExitCode {
         let file = map.add(path.as_str(), text);
         for e in &parse.errors {
             failed = true;
-            let d = Diagnostic::error(
-                base::diag::codes::E0002,
-                Span::new(file, e.lo, e.hi),
-                e.message.clone(),
-            );
+            let d = syntax_error(file, e);
             if json {
                 println!("{}", d.to_json(&map));
             } else {
@@ -222,12 +219,8 @@ fn format(args: &[String]) -> ExitCode {
             Err(errors) => {
                 failed = true;
                 let file = map.add(name.as_str(), text);
-                for e in errors {
-                    let span = Span::new(file, e.lo, e.hi);
-                    eprintln!(
-                        "{}",
-                        Diagnostic::error(base::diag::codes::E0002, span, e.message).render(&map)
-                    );
+                for e in &errors {
+                    eprintln!("{}", syntax_error(file, e).render(&map));
                 }
             }
         }
