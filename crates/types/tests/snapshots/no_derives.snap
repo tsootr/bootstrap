@@ -1,0 +1,24 @@
+error[E0124]: `List<Int>` isn't a derive
+  --> src/main.tsr:2:9
+   |
+ 2 | @derive(List<Int>, Debug) struct A {}
+   |         ^^^^^^^^^
+
+error[E0124]: `5` isn't a derive
+  --> src/main.tsr:3:9
+   |
+ 3 | @derive(5) struct B {}
+   |         ^
+
+error[E0124]: `Debug<Int>` isn't a derive
+  --> src/main.tsr:4:9
+   |
+ 4 | @derive(Debug<Int>, a.B) enum C { D }
+   |         ^^^^^^^^^^
+
+error[E0124]: `a.B` isn't a derive
+  --> src/main.tsr:4:21
+   |
+ 4 | @derive(Debug<Int>, a.B) enum C { D }
+   |                     ^^^
+

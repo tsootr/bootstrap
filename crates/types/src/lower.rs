@@ -329,9 +329,9 @@ pub struct Lower<'a> {
     visiting: Vec<ItemRef>,
     /// Set when an alias expansion came back to `visiting[0]`.
     pub alias_cycle: bool,
-    /// The last alias that was expanded, with its arguments: the type itself
-    /// doesn't show it.
-    pub(crate) expanded: Option<(ItemRef, Vec<Ty>)>,
+    /// The last alias that was expanded, with its place and its arguments: the
+    /// type itself doesn't show it.
+    pub(crate) expanded: Option<(Span, ItemRef, Vec<Ty>)>,
     /// Lowering inside a body, where the value of a constant can be asked
     /// for. A declaration keeps its name: the value may need the declaration.
     in_body: bool,
@@ -1198,7 +1198,7 @@ impl<'a> Lower<'a> {
                 let Some(args) = self.check_arity(&item, args, args_node, span, false) else {
                     return Ty::ERROR;
                 };
-                self.expand_alias(item, args)
+                self.expand_alias(item, args, span)
             }
             ItemKind::Trait => {
                 let Some(args) = self.check_arity(&item, args, args_node, span, true) else {
@@ -1283,14 +1283,14 @@ impl<'a> Lower<'a> {
         None
     }
 
-    fn expand_alias(&mut self, item: ItemRef, args: Vec<Ty>) -> Ty {
+    fn expand_alias(&mut self, item: ItemRef, args: Vec<Ty>, span: Span) -> Ty {
         if let Some(i) = self.visiting.iter().position(|v| *v == item) {
             if i == 0 {
                 self.alias_cycle = true;
             }
             return Ty::ERROR;
         }
-        self.expanded = Some((item.clone(), args.clone()));
+        self.expanded = Some((span, item.clone(), args.clone()));
         let db = self.db;
         let visiting = self.visiting.clone();
         let result = with_item_node(db, &item, |file, node| {

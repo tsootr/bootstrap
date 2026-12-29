@@ -1,0 +1,28 @@
+error[E0604]: `No` doesn't implement `Show`
+  --> src/main.tsr:7:14
+   |
+ 7 | fn behind(a: Many<No>, b: Many<Int>) -> () {}
+   |              ^^^^^^^^
+   = note: `Shown` requires it of its type argument
+
+error[E0604]: `List<No>` doesn't implement `Show`
+  --> src/main.tsr:8:14
+   |
+ 8 | fn around(a: Shown<All<No>>) -> () {}
+   |              ^^^^^^^^^^^^^^
+   = note: `Shown` requires it of its type argument
+
+error[E0604]: `No` doesn't implement `Show`
+  --> src/main.tsr:9:17
+   |
+ 9 | fn once(a: List<Only<No>>, b: (Only<No>, Int)) -> () {}
+   |                 ^^^^^^^^
+   = note: `Only` requires it of its type argument
+
+error[E0604]: `No` doesn't implement `Show`
+  --> src/main.tsr:9:32
+   |
+ 9 | fn once(a: List<Only<No>>, b: (Only<No>, Int)) -> () {}
+   |                                ^^^^^^^^
+   = note: `Only` requires it of its type argument
+

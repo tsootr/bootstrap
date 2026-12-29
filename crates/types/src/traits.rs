@@ -374,28 +374,37 @@ fn source_fields<'t>(node: Node<'t>) -> Vec<Node<'t>> {
 
 /// The names in the `@derive(…)` attributes of a declaration.
 pub fn derive_names(file: FileId, node: Node) -> Vec<(String, Span)> {
-    let mut out = Vec::new();
-    for attr in node
-        .child_nodes()
-        .filter(|a| a.kind() == SyntaxKind::ATTRIBUTE)
-    {
-        let is_derive = attr
-            .children()
-            .any(|c| matches!(c, Element::Token(t) if t.text() == "derive"));
-        if !is_derive {
-            continue;
-        }
-        for arg in attr
-            .child_nodes()
-            .filter(|a| a.kind() == SyntaxKind::ATTR_ARG)
-        {
-            if let Some(n) = arg.child_nodes().find(|n| n.kind() == SyntaxKind::NAME_REF) {
-                let (lo, hi) = n.range();
-                out.push((n.text().trim().to_string(), Span::new(file, lo, hi)));
-            }
-        }
-    }
-    out
+    let names = derive_args(node)
+        .into_iter()
+        .filter_map(|arg| arg.child_nodes().find(|n| n.kind() == SyntaxKind::NAME_REF));
+    names.map(|n| written(file, n)).collect()
+}
+
+/// What stands in the `@derive(…)` attributes of a declaration and isn't a
+/// name, such as `List<Int>`.
+pub(crate) fn no_derive_names(file: FileId, node: Node) -> Vec<(String, Span)> {
+    let is_name = |arg: &Node| arg.child_nodes().any(|n| n.kind() == SyntaxKind::NAME_REF);
+    let others = derive_args(node).into_iter().filter(|arg| !is_name(arg));
+    others.map(|arg| written(file, arg)).collect()
+}
+
+/// The arguments of the `@derive(…)` attributes of a declaration.
+fn derive_args(node: Node) -> Vec<Node> {
+    let is_derive = |a: &Node| {
+        a.kind() == SyntaxKind::ATTRIBUTE
+            && a.children()
+                .any(|c| matches!(c, Element::Token(t) if t.text() == "derive"))
+    };
+    let attrs = node.child_nodes().filter(is_derive);
+    attrs
+        .flat_map(|a| a.child_nodes().filter(|a| a.kind() == SyntaxKind::ATTR_ARG))
+        .collect()
+}
+
+/// A node as it is written, and its place.
+fn written(file: FileId, n: Node) -> (String, Span) {
+    let (lo, hi) = n.range();
+    (n.text().trim().to_string(), Span::new(file, lo, hi))
 }
 
 /// Whether `trait_` is declared with `capability trait`.

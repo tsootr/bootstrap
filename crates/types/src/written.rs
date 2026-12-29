@@ -153,9 +153,13 @@ impl Walk<'_> {
         self.lower.expanded = None;
         let ty = self.lower.lower(n, Expect::Type);
         self.lower.diagnostics.clear();
-        if let Some((alias, args)) = self.lower.expanded.take()
-            && self.args(n, &alias, &args, ty)
-        {
+        // One that stands further inside is checked at its own place.
+        let start = self.lower.span(n).lo;
+        let alias = self.lower.expanded.take();
+        if let Some((_, alias, args)) = alias.filter(|(at, ..)| at.lo == start) {
+            if !self.args(n, &alias, &args, ty) {
+                self.behind_alias(n, ty);
+            }
             return;
         }
         match self.lower.pool.kind(ty) {
@@ -171,6 +175,34 @@ impl Walk<'_> {
             }
             TyKind::Assoc(base, name) => self.assoc(n, ty, base, &name),
             _ => {}
+        }
+    }
+
+    /// Checks the type that an alias stands for, and all types in it: none of
+    /// them is written at `n`.
+    fn behind_alias(&mut self, n: Node, ty: Ty) {
+        let mut inside = Vec::new();
+        match self.lower.pool.kind(ty) {
+            TyKind::Adt(item, args) => {
+                if self.args(n, &item, &args, ty) {
+                    return;
+                }
+                inside.extend(args.iter().copied());
+            }
+            TyKind::Dyn(traits) => {
+                for t in traits.iter() {
+                    if let TyKind::Trait(item, args) = self.lower.pool.kind(*t) {
+                        self.args(n, &item, &args, ty);
+                    }
+                }
+            }
+            TyKind::Tuple(all) => inside.extend(all.iter().copied()),
+            TyKind::Array(t, _) => inside.push(t),
+            TyKind::Assoc(base, name) => self.assoc(n, ty, base, &name),
+            _ => {}
+        }
+        for t in inside {
+            self.behind_alias(n, t);
         }
     }
 

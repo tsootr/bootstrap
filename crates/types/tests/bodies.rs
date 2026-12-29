@@ -1531,6 +1531,34 @@ fn main() -> () {
     assert_snapshot!("found_at_random", check(source));
 }
 
+/// Only the name of a derive can stand in `@derive(…)`.
+#[test]
+fn no_derives() {
+    let source = r#"
+@derive(List<Int>, Debug) struct A {}
+@derive(5) struct B {}
+@derive(Debug<Int>, a.B) enum C { D }
+"#;
+    assert_snapshot!("no_derives", check(source));
+}
+
+/// The arguments of a type are checked wherever the type stands: in an alias
+/// that has it further inside, around an alias, and only once.
+#[test]
+fn bounds_and_aliases() {
+    let source = r#"
+struct No {}
+struct Shown<T: Show> { value: T }
+type Many<T> = List<Option<Shown<T>>>;
+type All<T> = List<T>;
+type Only<T: Show> = (T, Int);
+fn behind(a: Many<No>, b: Many<Int>) -> () {}
+fn around(a: Shown<All<No>>) -> () {}
+fn once(a: List<Only<No>>, b: (Only<No>, Int)) -> () {}
+"#;
+    assert_snapshot!("bounds_and_aliases", check(source));
+}
+
 /// The program has no types as values when it runs.
 #[test]
 fn types_at_run_time() {

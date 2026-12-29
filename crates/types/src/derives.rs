@@ -487,6 +487,11 @@ fn check_error_attrs(cx: &Ctx, decl: Node, out: &mut Vec<Diagnostic>) {
 pub(crate) fn check_attributes(cx: &Ctx, decl: Node, out: &mut BodyResult) {
     let (db, file) = (cx.db, cx.file);
     let mut known: Vec<Declared> = Vec::new();
+    for (other, span) in crate::traits::no_derive_names(file, decl) {
+        let msg = format!("`{other}` isn't a derive");
+        out.diagnostics
+            .push(Diagnostic::error(codes::E0124, span, msg));
+    }
     for (name, span) in derive_names(file, decl) {
         match find_derive(db, file, &name) {
             Some((home, node)) => known.extend(declared(db, home, node)),
