@@ -374,6 +374,11 @@ impl Query for AttrChecks {
                 let parsed = db.get::<ParseFile>(&file);
                 for node in parsed.parse.root().child_nodes() {
                     check_decl(db, file, node, None, &mut out);
+                    // Functions that are declared in a body.
+                    let statements = node.all_nodes().filter(|n| n.kind() == K::ITEM_STMT);
+                    for f in statements.flat_map(|n| n.child_nodes()) {
+                        check_decl(db, file, f, None, &mut out);
+                    }
                 }
             }
         }

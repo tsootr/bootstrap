@@ -423,6 +423,35 @@ fn main() -> () { outer(); }
     assert_snapshot!("nested_function", errors(&db, &sources, Pkg::Local(0)));
 }
 
+/// A function inside another one sees neither the type parameters nor the
+/// functions around it, knows its own bounds, and is there from its declaration
+/// to the end of its block.
+#[test]
+fn what_a_nested_function_sees() {
+    let main = r#"
+struct S { n: Int }
+impl S { fn f(self) -> Int { fn g(s: Self) -> Int => s.n; g(self) } }
+fn outer<T: Show>(own x: T) -> Str {
+    fn same(own y: T) -> T => y;
+    fn shown<U: Show>(own y: U, end: Str = "!") -> Str => "{y}{end}";
+    fn wrong(a: Int, b: Int = a) -> Int => shown(a);
+    val early = late();
+    fn late() -> Int => 1;
+    val f = fn[late]() => 1;
+    { fn inner() -> Int => 1; }
+    inner();
+    shown(x)
+}
+fn later() -> () {
+    val s: S;
+    s.n = 1;
+}
+fn main() -> () { outer(1); later(); }
+"#;
+    let (db, sources) = load(&[("src/main.tsr", main)]);
+    assert_snapshot!("nested_scope", errors(&db, &sources, Pkg::Local(0)));
+}
+
 /// Tasks share the implementation of a capability.
 #[test]
 fn shared_implementations() {

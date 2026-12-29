@@ -1,0 +1,64 @@
+error[E0124]: `Self` is only allowed in an `impl` block or a trait
+  --> src/main.tsr:3:38
+   |
+ 3 | impl S { fn f(self) -> Int { fn g(s: Self) -> Int => s.n; g(self) } }
+   |                                      ^^^^
+
+error[E0124]: no type `T` in scope
+  --> src/main.tsr:5:20
+   |
+ 5 |     fn same(own y: T) -> T => y;
+   |                    ^
+   = help: did you mean `S`?
+
+error[E0124]: no type `T` in scope
+  --> src/main.tsr:5:26
+   |
+ 5 |     fn same(own y: T) -> T => y;
+   |                          ^
+   = help: did you mean `S`?
+
+error[E0124]: no value `a` in scope
+  --> src/main.tsr:7:31
+   |
+ 7 |     fn wrong(a: Int, b: Int = a) -> Int => shown(a);
+   |                               ^
+   = help: did you mean `x`?
+
+error[E0201]: expected `Int`, found `Str`
+  --> src/main.tsr:7:44
+   |
+ 7 |     fn wrong(a: Int, b: Int = a) -> Int => shown(a);
+   |                                            ^^^^^^^^
+
+error[E0121]: `late` is not in scope here
+  --> src/main.tsr:8:17
+   |
+ 8 |     val early = late();
+   |                 ^^^^
+ 9 |     fn late() -> Int => 1;
+   |        ---- it exists from the end of its declaration
+
+error[E0124]: `late` is a function, not a variable
+  --> src/main.tsr:10:16
+   |
+10 |     val f = fn[late]() => 1;
+   |                ^^^^
+
+error[E0121]: `inner` is not in scope here
+  --> src/main.tsr:12:5
+   |
+11 |     { fn inner() -> Int => 1; }
+   |          ----- declared in a block that has ended
+12 |     inner();
+   |     ^^^^^
+
+error[E0120]: `s` is a `val`
+  --> src/main.tsr:17:5
+   |
+16 |     val s: S;
+   |         - declared here
+17 |     s.n = 1;
+   |     ^
+   = help: declare it with `mut s = …`
+

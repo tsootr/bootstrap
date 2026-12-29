@@ -47,6 +47,11 @@ pub fn check(db: &Db, f: &Function, root: Node, out: &mut Vec<Diagnostic>) {
         let Some(at) = declared(root, local.span, name) else {
             continue;
         };
+        // What a `defer` does is there once for each way out of its scope.
+        let is_known = |d: &Diagnostic| d.primary.as_ref().is_some_and(|p| p.span == at.name);
+        if out.iter().any(is_known) {
+            continue;
+        }
         if !u.read {
             // It is there for what happens at the end.
             if types::shape::has_drop(db, local.ty) {

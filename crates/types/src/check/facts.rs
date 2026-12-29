@@ -88,6 +88,13 @@ pub struct TryFact {
     pub from: Vec<(Ty, Ty)>,
 }
 
+impl TryFact {
+    /// Whether an error or a `none` can leave the function here.
+    pub fn leaves(&self) -> bool {
+        self.option || self.errors.iter().any(|t| *t != Ty::NEVER)
+    }
+}
+
 /// A template literal, such as `term"…"`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TemplateFact {

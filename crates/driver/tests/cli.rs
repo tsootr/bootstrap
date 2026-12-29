@@ -569,6 +569,20 @@ fn main() -> () {
 @derive(Error, Debug) @{ msg: "small" } struct Small { n: Int }
 fn may_fail(n: Int) -> Int fails Small { if n == 0 { fail Small { n }; } n }
 fn applied<E>(f: fn(Int) -> Int fails E) -> Int fails E => (try f(1)) catch 2; // needless-catch
+fn undone(n: Int) -> Int fails Small {
+    errdefer { _ = n; }
+    defer { errdefer { _ = n; } } // needless-errdefer
+    val run = fn() => try may_fail(n);
+    val other = fn() { errdefer { _ = n; } }; // needless-errdefer
+    other();
+    fn alone(n: Int) -> () { errdefer { _ = n; } } // needless-errdefer
+    alone(1);
+    try run()
+}
+fn all_well(n: Int) -> () fails Small {
+    errdefer { _ = n; } // needless-errdefer
+    _ = undone(1) catch 1;
+}
 struct Three(Int, Int, Int);
 bench "b" { nowhere(); } // unchecked-block
 fuzz "f" (b: Bytes) { nowhere(); } // unchecked-block

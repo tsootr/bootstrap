@@ -31,6 +31,7 @@ pub const COMMITTED_ONLY: &str = "committed-only";
 pub const DEPRECATED: &str = "deprecated";
 pub const LARGE_PLAIN: &str = "large-plain";
 pub const NEEDLESS_CATCH: &str = "needless-catch";
+pub const NEEDLESS_ERRDEFER: &str = "needless-errdefer";
 pub const NEEDLESS_TRY: &str = "needless-try";
 pub const PREFER_VAL: &str = "prefer-val";
 pub const PUB_ERROR_TYPE: &str = "pub-error-type";
@@ -47,6 +48,7 @@ pub const LINTS: &[Lint] = &[
     lint(PREFER_VAL, LintLevel::Warn, true),
     lint(NEEDLESS_CATCH, LintLevel::Warn, true),
     lint(NEEDLESS_TRY, LintLevel::Warn, true),
+    lint(NEEDLESS_ERRDEFER, LintLevel::Warn, true),
     lint(LARGE_PLAIN, LintLevel::Deny, true),
     // `Deny` on a computer that sets `CI`.
     lint(COMMITTED_ONLY, LintLevel::Allow, true),

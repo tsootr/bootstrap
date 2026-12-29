@@ -89,10 +89,7 @@ pub struct Local {
 
 impl Local {
     fn assignable(&self) -> bool {
-        matches!(
-            self.kind,
-            LocalKind::Mut | LocalKind::Param(true) | LocalKind::Deferred
-        )
+        matches!(self.kind, LocalKind::Mut | LocalKind::Param(true))
     }
 }
 
@@ -1293,8 +1290,18 @@ impl<'a> Checker<'a> {
         let mut diverges = false;
         let mut value = None;
         let coming = self.coming.len();
-        for s in stmts.iter().filter(|s| s.kind() == SyntaxKind::LET_STMT) {
-            self.will_bind(*s);
+        for s in stmts {
+            match s.kind() {
+                SyntaxKind::LET_STMT => self.will_bind(*s),
+                SyntaxKind::ITEM_STMT | SyntaxKind::FN_DECL => {
+                    for f in functions_in(*s) {
+                        if let Some(t) = crate::builtins::item_name(f) {
+                            self.coming.push((t.text().into(), self.token_span(t)));
+                        }
+                    }
+                }
+                _ => {}
+            }
         }
         for (i, s) in stmts.iter().enumerate() {
             let last = i + 1 == stmts.len();
@@ -1521,6 +1528,7 @@ impl<'a> Checker<'a> {
     /// assigned: its root variable is `mut` (`E0120`), and declared
     /// (`E0122`). A constant and a computed value can't be (`E0120`).
     fn place(&mut self, node: Node) -> Ty {
+        let node = expr::strip(node);
         if node.kind() == SyntaxKind::NAME_REF {
             let name = node.text().trim().to_string();
             match self.lookup_local(&name).cloned() {
@@ -1528,7 +1536,7 @@ impl<'a> Checker<'a> {
                     if self.only_running(&l, self.span(node)) {
                         return Ty::ERROR;
                     }
-                    if !l.assignable() {
+                    if !l.assignable() && l.kind != LocalKind::Deferred {
                         self.not_mutable(&l, self.span(node));
                     }
                     return l.ty;
@@ -1635,7 +1643,7 @@ impl<'a> Checker<'a> {
     /// `E0120`: `local` can't be changed.
     pub(crate) fn not_mutable(&mut self, local: &Local, span: Span) {
         let (msg, help) = match local.kind {
-            LocalKind::Val => (
+            LocalKind::Val | LocalKind::Deferred => (
                 format!("`{}` is a `val`", local.name),
                 Some(format!("declare it with `mut {} = …`", local.name)),
             ),
@@ -1670,7 +1678,7 @@ impl<'a> Checker<'a> {
                 self.effect_in_contract(span, &format!("changes `{}`", local.name));
                 return;
             }
-            LocalKind::Mut | LocalKind::Deferred => return,
+            LocalKind::Mut => return,
         };
         let mut d = Diagnostic::error(base::diag::codes::E0120, span, msg)
             .secondary(local.span, "declared here");
@@ -1706,15 +1714,13 @@ impl<'a> Checker<'a> {
     /// Functions declared inside a body: their names are in scope, and their
     /// bodies see the functions declared before them, but no variables.
     fn nested_items(&mut self, node: Node) {
-        let fns: Vec<Node> = if node.kind() == SyntaxKind::FN_DECL {
-            vec![node]
-        } else {
-            node.child_nodes()
-                .filter(|n| n.kind() == SyntaxKind::FN_DECL)
-                .collect()
-        };
-        for f in fns {
+        for f in functions_in(node) {
             crate::interop::nested(self.lower.file, f, &mut self.diags);
+            // It sees the names of the file, and no type parameters around it.
+            let generics = std::mem::take(&mut self.lower.generics);
+            let self_ty = self.lower.self_ty.take();
+            let equal = std::mem::take(&mut self.lower.equal);
+            let outer_bounds = std::mem::take(&mut self.bounds);
             let sig = Rc::new(crate::signature::fn_sig(&mut self.lower, f));
             let fn_ty = sig.value_ty(&self.infer.pool, |t| t);
             self.declare(Local {
@@ -1731,7 +1737,7 @@ impl<'a> Checker<'a> {
             };
             if let Some(facts) = &mut self.facts {
                 facts.bodies.push(facts::Body {
-                    func,
+                    func: func.clone(),
                     node: f.id(),
                     sig: Some(sig.clone()),
                     ty: sig.ret,
@@ -1750,13 +1756,16 @@ impl<'a> Checker<'a> {
             let lends = std::mem::take(&mut self.in_subscript);
             // It can be called where the variables around it don't exist.
             let hidden = std::mem::replace(&mut self.hidden, self.scopes.len());
-            let outer = self.lower.generics.len();
-            self.lower
-                .generics
-                .extend(sig.generics.iter().map(|g| g.name.clone()));
+            let coming = std::mem::take(&mut self.coming);
+            let gone = std::mem::take(&mut self.gone);
+            self.lower.generics = sig.generics.iter().map(|g| g.name.clone()).collect();
+            let bounds = Self::bounds_of(&sig.generics, &sig.wheres, &self.infer.pool);
+            self.learn(bounds);
+            self.nested_defaults(&func, &sig, f);
             self.fn_body(&sig, f, None);
             self.hidden = hidden;
-            self.lower.generics.truncate(outer);
+            self.coming = coming;
+            self.gone = gone;
             self.loops = saved_loops;
             self.in_subscript = lends;
             self.ret = saved_ret;
@@ -1767,6 +1776,43 @@ impl<'a> Checker<'a> {
             self.caps = caps;
             self.real = real;
             self.is_main = is_main;
+            self.lower.generics = generics;
+            self.lower.self_ty = self_ty;
+            self.lower.equal = equal;
+            self.bounds = outer_bounds;
+        }
+    }
+
+    /// The default values of the parameters of the nested function `func`,
+    /// declared by `node`.
+    fn nested_defaults(&mut self, func: &crate::FnRef, sig: &FnSig, node: Node) {
+        let lists = node.child_nodes();
+        let params = lists
+            .filter(|n| n.kind() == SyntaxKind::PARAM_LIST)
+            .flat_map(|l| l.child_nodes())
+            .filter(|n| n.kind() == SyntaxKind::PARAM);
+        for ((p, param), index) in params.zip(&sig.params).zip(0..) {
+            let value = p.child_nodes().find(|n| expr::is_expr(n.kind()));
+            let Some(v) = value.filter(|_| param.has_default) else {
+                continue;
+            };
+            if let Some(facts) = &mut self.facts {
+                let of = Rc::new(func.clone());
+                facts.bodies.push(facts::Body {
+                    func: crate::FnRef::Default { of, index },
+                    node: v.id(),
+                    sig: None,
+                    ty: param.ty,
+                });
+            }
+            self.sink = fails::Sink::Default;
+            self.fn_name = sig.name.clone();
+            self.compiling = sig.comptime;
+            self.cap_owner = caps::CapOwner::Fn(sig.name.clone());
+            self.caps = sig.caps.clone();
+            self.no_return("the value of a declaration");
+            self.check(v, param.ty);
+            self.loops.pop();
         }
     }
 
@@ -1917,4 +1963,13 @@ pub fn is_pat_node(n: Node) -> bool {
 
 pub(crate) fn is_type_child(n: Node) -> bool {
     is_type_node(n.kind())
+}
+
+/// The functions that a statement declares.
+fn functions_in(node: Node) -> Vec<Node> {
+    if node.kind() == SyntaxKind::FN_DECL {
+        return vec![node];
+    }
+    let is_fn = |n: &Node| n.kind() == SyntaxKind::FN_DECL;
+    node.child_nodes().filter(is_fn).collect()
 }

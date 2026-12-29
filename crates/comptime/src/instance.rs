@@ -591,7 +591,7 @@ impl Machine<'_> {
         }
         let files = match func {
             FnRef::At { file, .. } => vec![*file],
-            FnRef::Default { of, .. } if matches!(**of, FnRef::At { .. }) => return None,
+            FnRef::Default { of, .. } if let FnRef::At { file, .. } = **of => vec![file],
             _ => {
                 let (pkg, module) = home(func)?;
                 let modules = self.db.get::<Modules>(&pkg);

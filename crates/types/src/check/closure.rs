@@ -26,7 +26,12 @@ impl Checker<'_> {
             let span = self.token_span(name);
             let ty = match expr::exprs(c).first() {
                 Some(e) => self.expr(*e, None),
+                // A function that is declared around it needs no capture.
                 None => match self.lookup_local(name.text()).cloned() {
+                    Some(l) if l.sig.is_some() => {
+                        let msg = format!("`{}` is a function, not a variable", name.text());
+                        self.err(codes::E0124, span, msg)
+                    }
                     Some(l) if self.only_running(&l, span) => Ty::ERROR,
                     Some(l) => l.ty,
                     None => {

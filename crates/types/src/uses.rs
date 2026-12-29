@@ -13,7 +13,9 @@ use crate::ty::{ItemRef, Ty, TyKind, pool};
 use base::diag::{Diagnostic, codes};
 use base::source::{FileId, Span};
 use db::{Db, Query};
-use resolve::lints::{DEPRECATED, NEEDLESS_CATCH, NEEDLESS_TRY, UNNAMED_LITERAL_ARG};
+use resolve::lints::{
+    DEPRECATED, NEEDLESS_CATCH, NEEDLESS_ERRDEFER, NEEDLESS_TRY, UNNAMED_LITERAL_ARG,
+};
 use resolve::{Modules, ParseFile, Pkg};
 use std::rc::Rc;
 use syntax::{Element, Node, SyntaxKind as K};
@@ -44,6 +46,7 @@ impl Query for UseChecks {
                         needless_catch(file, &facts, n, &mut out);
                         needless_try(file, &facts, n, &mut out);
                     }
+                    needless_errdefer(file, &facts, parsed.parse.root(), &mut out);
                 }
                 if any {
                     let mut l = Lower::new(db, file);
@@ -188,15 +191,62 @@ fn needless_try(file: FileId, facts: &Facts, node: Node, out: &mut Vec<Diagnosti
     else {
         return;
     };
-    let can_fail = |t: &Ty| *t != Ty::NEVER;
-    let needed = |t: &TryFact| t.option || t.errors.iter().any(can_fail);
-    if facts.tried(node).is_none_or(needed) || facts.ty(e).is_none_or(|t| t == Ty::ERROR) {
+    if facts.tried(node).is_none_or(TryFact::leaves) || facts.ty(e).is_none_or(|t| t == Ty::ERROR) {
         return;
     }
     let (lo, hi) = node.range();
     let msg = "nothing here can fail, so this `try` does nothing";
     let d = Diagnostic::warning(NEEDLESS_TRY, Span::new(file, lo, hi), msg);
     out.push(d.help("remove the `try`"));
+}
+
+/// Looks for an `errdefer` in code that no error and no `none` can leave.
+/// `root` is a file, or the code of a function, a closure or a task.
+fn needless_errdefer(file: FileId, facts: &Facts, root: Node, out: &mut Vec<Diagnostic>) {
+    let mut waiting = Vec::new();
+    let mut fails = false;
+    let mut open = vec![root];
+    while let Some(n) = open.pop() {
+        fails |= n.kind() == K::FAIL_EXPR || facts.tried(n).is_some_and(TryFact::leaves);
+        if n.kind() == K::DEFER_STMT && has_word(n, K::ERRDEFER_KW) {
+            waiting.push(n);
+        }
+        for c in n.child_nodes() {
+            match is_alone(n, c) {
+                true => needless_errdefer(file, facts, c, out),
+                false => open.push(c),
+            }
+        }
+    }
+    if fails {
+        return;
+    }
+    for n in waiting {
+        let (lo, hi) = n.range();
+        let msg = "nothing here can fail, so this `errdefer` never runs";
+        let d = Diagnostic::warning(NEEDLESS_ERRDEFER, Span::new(file, lo, hi), msg);
+        out.push(d.help("remove it, or write `defer`"));
+    }
+}
+
+/// Whether the errors of `part`, which is directly in `node`, don't leave the
+/// function around it: it is a function, a closure, a task, or in a `defer`.
+fn is_alone(node: Node, part: Node) -> bool {
+    match node.kind() {
+        K::SOURCE_FILE | K::DEFER_STMT | K::SPAWN_EXPR | K::CLOSURE => true,
+        K::SCOPE_EXPR => {
+            let word = node.tokens().find(|t| !t.kind().is_trivia());
+            part.kind() == K::BLOCK && word.is_some_and(|t| t.text() != "scope")
+        }
+        K::FOR_EXPR => part.kind() == K::BLOCK && has_word(node, K::PARALLEL_KW),
+        _ => matches!(part.kind(), K::FN_DECL | K::SUBSCRIPT_DECL | K::TEST_DECL),
+    }
+}
+
+/// Whether `node` itself has the keyword `word`, and not only a part of it.
+fn has_word(node: Node, word: K) -> bool {
+    let is_word = |c| matches!(c, Element::Token(t) if t.kind() == word);
+    node.children().any(is_word)
 }
 
 /// The most parameters of a function whose arguments need no names.

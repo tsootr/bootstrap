@@ -474,13 +474,15 @@ impl Checker<'_> {
     fn try_option(&mut self, node: Node, t: Ty) -> Ty {
         let inside = self.as_lang(t, "Option").map(|args| args[0]);
         if let Some(value) = inside {
+            if self.stays_in_defer("a `none`", self.span(node)) {
+                return Ty::ERROR;
+            }
             if self.as_lang(self.ret, "Option").is_none() {
                 let msg = "`try` on an `Option` needs a function that returns an `Option`";
                 let d = Diagnostic::error(codes::E0201, self.span(node), msg);
                 return self
                     .push(d.help("use `??` or `match` for the case that there is no value"));
             }
-            self.stays_in_defer("a `none`", self.span(node));
             self.note_leaving(node, true, Vec::new(), Vec::new());
             return value;
         }
