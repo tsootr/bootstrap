@@ -3,7 +3,7 @@
 //! pattern, and have rules of their own.
 
 use super::pat::{Ctor, Pat, is_pat};
-use super::{Checker, LocalKind};
+use super::{Checker, Local, LocalKind};
 use crate::lower::{Found, item_in, prelude_module};
 use crate::ty::{Ty, TyKind};
 use base::diag::{Diagnostic, codes};
@@ -104,11 +104,11 @@ impl Checker<'_> {
         }
         let ty = self.captured(e, None);
         let ty = self.infer.shallow(ty);
-        self.scopes.push(Vec::new());
+        let mut names = Vec::new();
         if name == "expect_match" {
-            self.test(p, ty, LocalKind::Val);
+            names = self.test(p, ty, LocalKind::Val).1;
         } else if let Some(args) = self.as_lang(ty, "Result") {
-            let error = self.error_pattern(p, args[1]);
+            let error = self.error_pattern(p, args[1], &mut names);
             // `err` is the second variant of `Result`.
             let whole = Pat::Ctor(Ctor::Variant(1), vec![error]);
             self.note_pat(p, ty, &whole);
@@ -117,13 +117,19 @@ impl Checker<'_> {
             let d = Diagnostic::error(codes::E0201, self.span(e), msg);
             self.push(d.help("`expect_err` takes a call that can fail, or a `Result`"));
         }
-        self.pop_scope();
+        // They are new variables, as in every pattern, but no code can use them. So a later use
+        // is an unknown name, and not one that has ended.
+        self.scopes.push(Vec::new());
+        for l in names {
+            self.declare(l);
+        }
+        self.scopes.pop();
         Ty::UNIT
     }
 
     /// The pattern `p` for an error of the set `set`: like the arm of a
-    /// `catch`, it can name one of its types.
-    fn error_pattern(&mut self, p: Node, set: Ty) -> Pat {
+    /// `catch`, it can name one of its types. Its names go to `out`.
+    fn error_pattern(&mut self, p: Node, set: Ty, out: &mut Vec<Local>) -> Pat {
         let set = self.infer.resolve(set);
         let members = self.infer.pool.members(set);
         let [_, _, ..] = members[..] else {
@@ -135,17 +141,33 @@ impl Checker<'_> {
                 self.no_such_error(p, &members);
                 return Pat::Wild;
             }
-            return self.test(p, set, LocalKind::Val).0;
+            let (pat, names) = self.test(p, set, LocalKind::Val);
+            out.extend(names);
+            return pat;
         };
         if p.kind() == K::OR_PAT {
-            let alts = p.child_nodes().filter(|n| is_pat(n.kind()));
-            return Pat::Or(alts.map(|a| self.error_pattern(a, set)).collect());
+            let mut alts = Vec::new();
+            let mut first: Option<Vec<Local>> = None;
+            for a in p.child_nodes().filter(|n| is_pat(n.kind())) {
+                let mut names = Vec::new();
+                alts.push(self.error_pattern(a, set, &mut names));
+                match &first {
+                    None => first = Some(names),
+                    Some(f) => self.same_names(f, &names, self.span(a)),
+                }
+            }
+            out.extend(first.unwrap_or_default());
+            return Pat::Or(alts);
         }
         match self.arm_target(p, &members) {
             Some(i) => {
                 let inside = match self.named_member(p, &members) {
                     Some(_) => Pat::Wild,
-                    None => self.test(p, members[i], LocalKind::Val).0,
+                    None => {
+                        let (pat, names) = self.test(p, members[i], LocalKind::Val);
+                        out.extend(names);
+                        pat
+                    }
                 };
                 Pat::Ctor(Ctor::Variant(i), vec![inside])
             }

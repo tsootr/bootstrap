@@ -189,6 +189,7 @@ fn errors_in_declarations() {
     let source = r#"
 test "twice" {}
 test group "g" { test "twice" {} test "twice" {} }
+test group "h" { fn one() -> Int => 1; fn one() -> Int => 2; test group "i" { fn one() -> Int => 3; } }
 test "twice" {}
 test "holds" with Stdio { println("x") }
 @integration
@@ -197,6 +198,27 @@ test "holds nothing" { println("x") }
 test "filter" for x in [1] where x {}
 "#;
     assert_snapshot!("errors_in_declarations", test(source));
+}
+
+/// The names in the pattern of an assertion are new variables.
+#[test]
+fn names_in_assertions() {
+    let source = r#"
+@derive(Error, Debug)
+enum P { @msg("a") A(Int), @msg("b") B(Int) }
+@derive(Error, Debug)
+@msg("q")
+struct Q { n: Int }
+fn f() -> Int fails P, Q { fail P.A(1) }
+test "right" {
+    expect_err(f(), .A(n) | .B(n));
+    expect_err(f(), .A(n) | Q { n });
+    expect_match(some(1), some(n));
+}
+test "exists" { val n = 1; expect_match(some(2), some(n)); expect_err(f(), .A(n)); }
+test "one alternative" { expect_err(f(), .A(n) | Q { .. }); }
+"#;
+    assert_snapshot!("names_in_assertions", test(source));
 }
 
 #[test]

@@ -1,0 +1,21 @@
+error[E0123]: `n` is already declared in this function
+  --> src/main.tsr:13:55
+   |
+13 | test "exists" { val n = 1; expect_match(some(2), some(n)); expect_err(f(), .A(n)); }
+   |                     - declared here
+   |                                                       ^
+   = help: choose another name, or assign to it without `val`
+
+error[E0123]: `n` is already declared in this function
+  --> src/main.tsr:13:79
+   |
+13 | test "exists" { val n = 1; expect_match(some(2), some(n)); expect_err(f(), .A(n)); }
+   |                     - declared here
+   |                                                                               ^
+   = help: choose another name, or assign to it without `val`
+
+error[E0209]: `n` is bound in one alternative of the pattern but not in the other
+  --> src/main.tsr:14:50
+   |
+14 | test "one alternative" { expect_err(f(), .A(n) | Q { .. }); }
+   |                                                  ^^^^^^^^
