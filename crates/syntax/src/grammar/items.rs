@@ -1,6 +1,6 @@
 //! Files, imports, attributes and declarations.
 
-use super::types::{bounds, effects, fails_and_effects, type_};
+use super::types::{bounds, effects, fails_and_effects, result, type_};
 use super::{exprs, foreign, member_name, name, patterns, skip_balanced};
 use crate::kind::SyntaxKind::{self, *};
 use crate::parser::{Marker, Parser};
@@ -335,10 +335,7 @@ pub(crate) fn fn_decl(p: &mut Parser) {
     }
     param_list(p);
     if p.at(ARROW) {
-        let r = p.start();
-        p.bump();
-        type_(p);
-        r.complete(p, RET_TYPE);
+        result(p);
     } else {
         p.error_expected("the return type, `-> ()` if there is no result");
     }

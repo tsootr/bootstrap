@@ -1,0 +1,23 @@
+error[E1002]: a method of a capability can't have `mut self`
+  --> src/main.tsr:2:53
+   |
+ 2 | capability trait Num { fn get(self) -> Int; fn next(mut self) -> Int; }
+   |                                                     ^^^^^^^^
+   = help: tasks share the implementation: keep what changes in an `Atomic` or a `Mutex`
+
+error[E0604]: `Counted` doesn't implement `Send`
+  --> src/main.tsr:5:1
+   |
+ 5 | impl One for Counted { fn one(self) -> Int => self.n.count(); }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   = help: a type is `Send` if all its fields are, such as `Arc`, `Atomic` and `Mutex`
+   = note: `One` requires `Send`
+
+error[E0604]: `Held<T>` doesn't implement `Send`
+  --> src/main.tsr:7:1
+   |
+ 7 | impl<T> One for Held<T> { fn one(self) -> Int => 1; }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   = help: a type is `Send` if all its fields are, such as `Arc`, `Atomic` and `Mutex`
+   = note: `One` requires `Send`
+

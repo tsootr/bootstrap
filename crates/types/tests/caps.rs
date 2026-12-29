@@ -422,3 +422,62 @@ fn main() -> () { outer(); }
     let (db, sources) = load(&[("src/main.tsr", main)]);
     assert_snapshot!("nested_function", errors(&db, &sources, Pkg::Local(0)));
 }
+
+/// Tasks share the implementation of a capability.
+#[test]
+fn shared_implementations() {
+    let main = r#"
+capability trait Num { fn get(self) -> Int; fn next(mut self) -> Int; }
+capability trait One { fn one(self) -> Int; }
+struct Counted { n: Rc<Int> }
+impl One for Counted { fn one(self) -> Int => self.n.count(); }
+struct Held<T> { n: T }
+impl<T> One for Held<T> { fn one(self) -> Int => 1; }
+struct Sent<T> { n: T }
+impl<T: Send> One for Sent<T> { fn one(self) -> Int => 1; }
+fn in_a_task(own x: One) -> Int => scope { spawn { x.one() }.join() };
+"#;
+    let (db, sources) = load(&[("src/main.tsr", main)]);
+    assert_snapshot!(
+        "shared_implementations",
+        errors(&db, &sources, Pkg::Local(0))
+    );
+}
+
+/// The type of a `catch` on a value that never comes.
+#[test]
+fn a_catch_without_a_value() {
+    let main = r#"
+@derive(Error, Debug)
+@{ msg: "bad" }
+struct Bad {}
+fn never() -> Never fails Bad { fail Bad {}; }
+fn main() -> () {
+    val a = never() catch 1;
+    val b: Str = never() catch "b";
+    val c = never() catch {};
+    val d: Option<Int> = never() catch 1;
+    timeout(1s) { loop {} } catch { TimedOut => 5 };
+    val e: Str = never() catch 1;
+    val f: (Int, Str, (), Option<Int>) = (a, b, c, 1);
+    val g: Int = never() catch {};
+}
+"#;
+    let (db, sources) = load(&[("src/main.tsr", main)]);
+    assert_snapshot!("catch_without_a_value", errors(&db, &sources, Pkg::Local(0)));
+}
+
+/// The `with` behind a function type that is the result of a function.
+#[test]
+fn a_clause_behind_a_function_type() {
+    let main = r#"
+trait Made { fn make(self) -> fn() -> () with Stdio; }
+fn one() -> fn() -> () with Stdio { println("a"); fn() => () }
+fn two() -> fn() -> fn() -> () with Stdio { println("a"); fn() => fn() => () }
+fn inside() -> List<fn() -> () with Stdio> => [];
+fn param(f: fn() -> fn() -> () with Stdio) -> () {}
+fn none_of_it() -> () { one()(); }
+"#;
+    let (db, sources) = load(&[("src/main.tsr", main)]);
+    assert_snapshot!("clause_behind_a_type", errors(&db, &sources, Pkg::Local(0)));
+}

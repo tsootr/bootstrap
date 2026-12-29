@@ -505,9 +505,7 @@ impl<'a> Lower<'a> {
                             let at = type_child(n).unwrap_or(n);
                             let msg = "a function type has no `with`";
                             let d = Diagnostic::error(codes::E1002, self.span(at), msg);
-                            self.error(d.help(
-                                "a closure keeps what it needs; for the function itself, name its result with `type`",
-                            ));
+                            self.error(d.help("a closure keeps what it needs"));
                         }
                         Element::Node(n) if is_type_node(n.kind()) => {
                             let t = self.lower(n, Expect::Type);

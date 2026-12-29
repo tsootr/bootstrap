@@ -1,0 +1,22 @@
+error[E1002]: a function type has no `with`
+  --> src/main.tsr:5:37
+   |
+ 5 | fn inside() -> List<fn() -> () with Stdio> => [];
+   |                                     ^^^^^
+   = help: a closure keeps what it needs
+
+error[E1002]: a function type has no `with`
+  --> src/main.tsr:6:37
+   |
+ 6 | fn param(f: fn() -> fn() -> () with Stdio) -> () {}
+   |                                     ^^^^^
+   = help: a closure keeps what it needs
+
+error[E1001]: `none_of_it` requires capability `Stdio`
+  --> src/main.tsr:7:25
+   |
+ 7 | fn none_of_it() -> () { one()(); }
+   |                         ^^^
+   |                         --- `one` uses `Stdio`
+   = help: add `with Stdio` to the signature of `none_of_it`
+

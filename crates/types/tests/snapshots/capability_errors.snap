@@ -657,7 +657,7 @@ error[E1002]: a function type has no `with`
    |
 19 | fn takes(f: fn() -> Int with Db) -> Int => f();
    |                              ^^
-   = help: a closure keeps what it needs; for the function itself, name its result with `type`
+   = help: a closure keeps what it needs
 
 error[E1001]: creating `Made` requires capability `Db`
   --> src/main.tsr:20:9

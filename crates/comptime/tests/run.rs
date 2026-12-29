@@ -1729,11 +1729,12 @@ fn streams() {
             r##"
 import std/io;
 import std/io.{Read, Write, Reader, Writer, IoError, Stdio};
-struct Rec { out: Rc<Cell<Str>> }
+import std/sync.{Mutex};
+struct Rec { out: Arc<Mutex<Str>> }
 impl Stdio for Rec {
     fn read(self, max: Int) -> Bytes fails IoError => "in";
     fn write(self, data: Bytes) -> () fails IoError {
-        val t = "<{Str.from_utf8_lossy(data).trim_end()}>"; self.out.update(fn(mut s) => { s += t; });
+        val t = "<{Str.from_utf8_lossy(data).trim_end()}>"; self.out.lock(fn(mut s) => { s += t; });
     }
     fn write_err(self, data: Bytes) -> () fails IoError { fail .BrokenPipe; }
 }
@@ -1759,14 +1760,14 @@ fn main() -> () fails Error {
     println((try out.finish()).finish().len());
     mut from = Slow { left: 3 }; mut to = io.to_bytes();
     println("{try io.copy(&from, &to)} {to.finish().len()} {count(&from) catch { _ => -1 }}");
-    val seen = Rc.new(Cell.new(""));
+    val seen = Arc.new(Mutex.new(""));
     using Stdio = Rec { out: seen } {
         println("hi"); print(3); eprintln("lost");
         mut w = io.stdout(); try w.writeln("buffered"); try w.write("!");
         discard(w);
         println(try io.stdin().read_exact(1)[0]);
     }
-    seen.read(fn(t) => println(t));
+    seen.lock(fn(mut t) => println(t));
     mut w = io.stderr(); try w.writeln("to stderr");
     mut e = io.empty(); println(try e.read_line());
     mut abc = io.from_bytes("abc"); println("{Result.of(fn() => try abc.read_exact(9)):?}");

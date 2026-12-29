@@ -1,34 +1,38 @@
 // `using` with values of a trait type: whoever owns them, also with tasks.
+import std/sync.{Mutex};
+
 capability trait Store {
-    fn put(mut self, k: Str, n: Int128) -> Int128;
+    fn put(self, k: Str, n: Int128) -> Int128;
     fn all(self) -> List<Str>;
     fn last(self) -> Float32;
 }
-struct Mem { items: List<Str>, sum: Int128, tag: Str }
+struct Kept { items: List<Str>, sum: Int128 }
+struct Mem { kept: Mutex<Kept>, tag: Str }
 impl Store for Mem {
-    fn put(mut self, k: Str, n: Int128) -> Int128 {
-        self.items.push(k);
-        self.sum += n;
-        self.sum
-    }
-    fn all(self) -> List<Str> => self.items.copy();
+    fn put(self, k: Str, n: Int128) -> Int128 => self.kept.lock(fn(mut kept) => {
+        kept.items.push(k.copy());
+        kept.sum += n;
+        kept.sum
+    });
+    fn all(self) -> List<Str> => self.kept.lock(fn(mut kept) => kept.items.copy());
     fn last(self) -> Float32 {
-        if self.sum > 100 { panic("too much in {self.tag}"); }
-        Float32(self.sum) / 4.0
+        val sum = self.kept.lock(fn(mut kept) => kept.sum);
+        if sum > 100 { panic("too much in {self.tag}"); }
+        Float32(sum) / 4.0
     }
 }
-struct Loud { inner: Str }
+struct Loud { inner: Mutex<Str> }
 impl Drop for Loud {
     fn drop(mut self) -> () {
-        discard(self.inner);
+        discard(self.inner.lock(fn(mut s) => s.len()));
     }
 }
 impl Store for Loud {
-    fn put(mut self, k: Str, n: Int128) -> Int128 {
-        self.inner = "{self.inner}{k}";
+    fn put(self, k: Str, n: Int128) -> Int128 {
+        self.inner.lock(fn(mut s) => { s = "{s}{k}"; });
         n
     }
-    fn all(self) -> List<Str> => [self.inner];
+    fn all(self) -> List<Str> => [self.inner.lock(fn(mut s) => s.copy())];
     fn last(self) -> Float32 => 0.5;
 }
 fn fill(n: Int) -> () with Store {
@@ -46,16 +50,16 @@ impl Keeper {
     fn new(name: Str) -> Keeper => Keeper { name };
 }
 fn choose(n: Int) -> Store => if n % 2 == 0 {
-    Mem { items: [], sum: 0, tag: "m{n}" }
+    Mem { kept: Mutex.new(Kept { items: [], sum: 0 }), tag: "m{n}" }
 } else {
-    Loud { inner: "<" }
+    Loud { inner: Mutex.new("<") }
 };
 fn borrowed(s: Store) -> () with Stdio {
     using Store = s { show(); }
 }
 fn main() -> () {
     for n in 0..4 {
-        mut s = choose(n);
+        val s = choose(n);
         using Store = s {
             fill(3);
             show();

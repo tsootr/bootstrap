@@ -1,0 +1,19 @@
+error[E0201]: expected `()`, found an integer literal
+  --> src/main.tsr:11:49
+   |
+11 |     timeout(1s) { loop {} } catch { TimedOut => 5 };
+   |                                                 ^
+
+error[E0201]: expected `Str`, found an integer literal
+  --> src/main.tsr:12:32
+   |
+12 |     val e: Str = never() catch 1;
+   |                                ^
+
+error[E0202]: this `catch` doesn't cover `Bad`
+  --> src/main.tsr:14:18
+   |
+14 |     val g: Int = never() catch {};
+   |                  ^^^^^^^^^^^^^^^^
+   = help: add an arm for it, or `e => …` for every remaining error
+

@@ -743,6 +743,9 @@ fn impl_needs(db: &Db, index: &TraitIndex, imp: &Impl, c: &mut Checker, out: &mu
         };
         out.push(match derived || index.of(&needed).iter().any(same_head) {
             true => e.help("add the bounds that it needs to this `impl`"),
+            false if needed.pkg == Pkg::Std && &*needed.name == "Send" => e.help(
+                "a type is `Send` if all its fields are, such as `Arc`, `Atomic` and `Mutex`",
+            ),
             false => {
                 let (t, of) = (display(db, t), display(db, of));
                 let derive = match needed.pkg == Pkg::Std && DERIVES.contains(&&*needed.name) {

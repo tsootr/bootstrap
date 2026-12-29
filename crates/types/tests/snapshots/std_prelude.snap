@@ -17,7 +17,7 @@ struct CharIndices { text: Str, at: Int }
 struct Chars { text: Str, at: Int }
 struct ChunksExact { bytes: Bytes, at: Int, size: Int }
 struct ChunksIter<I> { it: I, size: Int }
-trait Clock
+trait Clock: Send
     fn now(self) -> Time
     fn timeline(self) -> Timeline
 struct Closed;
@@ -117,10 +117,10 @@ trait Iterator
     fn partition<E>(own self, f: fn(Self.Item) -> Bool fails E) -> (List<Self.Item>, List<Self.Item>) fails E { … }
     fn group_by<K: Hash, E>(own self, f: fn(Self.Item) -> K fails E) -> Map<K, List<Self.Item>> fails E { … }
 struct List<T>;
-trait Log
+trait Log: Send
 struct Map<K, V> { keys: List<K>, values: List<V>, hashes: List<Int>, numbers: List<Int>, next: Int, table: List<Int> }
 struct MapIter<I: Iterator, U> { it: I, f: fn(own I.Item) -> U }
-trait Metrics
+trait Metrics: Send
 trait Mul<R = Self>
     type Output = Self
     fn mul(self, other: R) -> Self.Output
@@ -165,7 +165,7 @@ trait Show
 struct SkipIter<I> { it: I, left: Int }
 struct SkipWhileIter<I: Iterator> { it: I, f: fn(I.Item) -> Bool, started: Bool }
 struct Spawner;
-trait Std
+trait Std: Send
 trait Step
 struct StepIter<I> { it: I, step: Int, started: Bool }
 struct Str;

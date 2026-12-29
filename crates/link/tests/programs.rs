@@ -1887,8 +1887,7 @@ fn borrowed_implementation() {
         ),
         // Nothing keeps it.
         (
-            "type Act = fn() -> ();
-fn keep(v: Loud) -> Act with Stdio { using Voice = v { using Voice = v { Voice.say(); } } fn() => () }",
+            "fn keep(v: Loud) -> fn() -> () with Stdio { using Voice = v { using Voice = v { Voice.say(); } } fn() => () }",
             None,
         ),
     ];

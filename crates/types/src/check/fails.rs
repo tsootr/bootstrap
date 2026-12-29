@@ -629,6 +629,11 @@ impl Checker<'_> {
         };
         self.handles(e);
         let (t, raised) = self.failing(e, expected);
+        // If there is never a value, the handler says what the type is.
+        let t = match self.infer.resolve(t) {
+            Ty::NEVER => expected.unwrap_or_else(|| self.infer.fresh(VarKind::Any)),
+            _ => t,
+        };
         let is_known = raised.is_some();
         let raised = raised.unwrap_or_default();
         let members: Vec<Ty> = {
@@ -650,6 +655,10 @@ impl Checker<'_> {
         let span = self.span(node);
         match after.as_slice() {
             [arms] if arms.kind() == K::CATCH_ARMS => {
+                let is_open = self.infer.var_kind(t) == Some(VarKind::Any);
+                if is_open && !arms.child_nodes().any(|n| n.kind() == K::MATCH_ARM) {
+                    self.infer.unify(t, Ty::UNIT);
+                }
                 let noted = |c: &Self| c.facts.as_ref().map_or(0, |f| f.types.len());
                 let from = noted(self);
                 self.catch_arms(*arms, &members, t, span);
@@ -670,6 +679,10 @@ impl Checker<'_> {
                 self.check(*default, t);
             }
             _ => {}
+        }
+        // The handler has no value either.
+        if self.infer.var_kind(t) == Some(VarKind::Any) {
+            self.infer.unify(t, Ty::NEVER);
         }
         t
     }

@@ -35,7 +35,7 @@ fn one_type(p: &mut Parser) -> Option<CompletedMarker> {
         super::foreign::dyn_word(p);
     }
     let done = match p.current() {
-        IDENT if p.at_word("extern") && p.nth_at(1, FN_KW) => Some(fn_type(p)),
+        IDENT if at_fn_type(p) => Some(fn_type(p, false)),
         IDENT => Some(path_type(p)),
         SELF_TYPE_KW if p.nth_at(1, DOT) => Some(path_type(p)),
         SELF_TYPE_KW => {
@@ -64,7 +64,7 @@ fn one_type(p: &mut Parser) -> Option<CompletedMarker> {
             p.expect(R_BRACK);
             Some(m.complete(p, ARRAY_TYPE))
         }
-        FN_KW => Some(fn_type(p)),
+        FN_KW => Some(fn_type(p, false)),
         _ => {
             p.error_expected("a type");
             None
@@ -74,8 +74,26 @@ fn one_type(p: &mut Parser) -> Option<CompletedMarker> {
     done
 }
 
-/// `fn(T, mut U) -> R fails E with C`, or `extern fn(…) -> R`.
-fn fn_type(p: &mut Parser) -> CompletedMarker {
+/// `-> R` of a function. A `with` behind a function type in it is the one of the function.
+pub(crate) fn result(p: &mut Parser) {
+    let r = p.start();
+    p.bump();
+    if at_fn_type(p) {
+        fn_type(p, true);
+    } else {
+        type_(p);
+    }
+    r.complete(p, RET_TYPE);
+}
+
+/// Whether a function type begins here.
+fn at_fn_type(p: &mut Parser) -> bool {
+    p.at(FN_KW) || p.at_word("extern") && p.nth_at(1, FN_KW)
+}
+
+/// `fn(T, mut U) -> R fails E with C`, or `extern fn(…) -> R`. The type checker refuses the
+/// `with`; for the result of a function (`is_result`), it isn't a part of the type.
+fn fn_type(p: &mut Parser, is_result: bool) -> CompletedMarker {
     let m = p.start();
     if p.at_word("extern") {
         p.bump();
@@ -93,9 +111,16 @@ fn fn_type(p: &mut Parser) -> CompletedMarker {
     }
     p.expect(R_PAREN);
     if p.expect(ARROW) {
-        type_(p);
+        if is_result && at_fn_type(p) {
+            fn_type(p, true);
+        } else {
+            type_(p);
+        }
     }
-    fails_and_effects(p);
+    fails(p);
+    if !is_result {
+        effects(p);
+    }
     m.complete(p, FN_TYPE)
 }
 

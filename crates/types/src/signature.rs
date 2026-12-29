@@ -663,7 +663,8 @@ pub fn fn_sig(l: &mut Lower, node: Node) -> FnSig {
 }
 
 /// Reports what a capability can't have, because the code that uses it doesn't say which
-/// implementation it is: type parameters and associated types (`E1002`).
+/// implementation it is: type parameters and associated types; and a method that changes the
+/// implementation, because tasks share it (`E1002`).
 fn one_type_for_all(l: &mut Lower, node: Node) {
     let inside = |list: SyntaxKind, part: SyntaxKind| {
         let lists = node.child_nodes().filter(move |n| n.kind() == list);
@@ -680,6 +681,22 @@ fn one_type_for_all(l: &mut Lower, node: Node) {
         let d = Diagnostic::error(codes::E1002, Span::new(l.file, lo, hi), msg);
         l.diagnostics
             .push(d.help("code that uses a capability can't say which type it means"));
+    }
+    let methods = node
+        .child_nodes()
+        .filter(|n| n.kind() == SyntaxKind::ITEM_LIST)
+        .flat_map(|n| n.child_nodes())
+        .filter(|n| n.kind() == SyntaxKind::FN_DECL);
+    let lists = methods.flat_map(|n| n.child_nodes());
+    let params = lists.flat_map(|n| n.child_nodes());
+    for receiver in params.filter(|n| n.kind() == SyntaxKind::SELF_PARAM) {
+        if has_word(receiver, SyntaxKind::MUT_KW) {
+            let msg = "a method of a capability can't have `mut self`";
+            let d = Diagnostic::error(codes::E1002, l.span(receiver), msg);
+            l.diagnostics.push(d.help(
+                "tasks share the implementation: keep what changes in an `Atomic` or a `Mutex`",
+            ));
+        }
     }
 }
 
@@ -921,7 +938,16 @@ impl Query for ItemSignature {
                     SigKind::Alias(ty)
                 }
                 SyntaxKind::TRAIT_DECL => {
-                    let supertraits = l.bounds(node);
+                    let mut supertraits = l.bounds(node);
+                    // A task gets the implementations of the code that starts it.
+                    if has_word(node, SyntaxKind::CAPABILITY_KW)
+                        && let Some((send, _)) = crate::lower::prelude_item(db, "Send")
+                    {
+                        let send = l.pool.intern(TyKind::Trait(send, Rc::new([])));
+                        if !supertraits.contains(&send) {
+                            supertraits.push(send);
+                        }
+                    }
                     let mut assoc = Vec::new();
                     let mut consts = Vec::new();
                     let mut methods = Vec::new();
