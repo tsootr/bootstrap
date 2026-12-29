@@ -9,7 +9,7 @@ The same rules apply to code blocks inside `///` doc comments in source files ([
 ```console
 $ tsootr test --docs                 # every .md file under docs/ and examples/
 $ tsootr test --docs docs/book       # one folder
-$ tsootr test --docs docs/std/json.md
+$ tsootr test --docs lang/docs/std/json.md
 $ tsootr test --docs src/slug.tsr    # the doc comments of a source file
 ```
 
@@ -79,11 +79,11 @@ Examples are run as tests, with reproducible capabilities:
 | `Rand` | `SeededRand.new(0)` |
 | `Fs` | `MemFs.new()`: an empty in-memory file system, so examples can create and read files |
 | `Env` | an empty `MapEnv` |
-| `Gpu` | `CpuGpu.new()`: kernels run on the CPU, with race checks ([gpu](https://github.com/tsootr/std-docs/blob/main/gpu.md)) |
+| `Gpu` | `CpuGpu.new()`: kernels run on the CPU, with race checks ([gpu](https://github.com/tsootr/lang/blob/main/docs/std/gpu.md)) |
 | `Net`, `Process` | unavailable: a call fails with an error naming the capability. Examples that need them are `no_run`, or provide a fake with `using` |
 | `Log`, `Metrics` | discarded |
 
-The fakes are those of [std/testing](https://github.com/tsootr/std-docs/blob/main/testing.md#fakes).
+The fakes are those of [std/testing](https://github.com/tsootr/lang/blob/main/docs/std/testing.md#fakes).
 
 Each block runs in a fresh environment, after the page's fixture `setup`.
 

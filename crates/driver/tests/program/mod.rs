@@ -53,7 +53,7 @@ impl Program {
         std::fs::copy(tests.join("names.tsr"), dir.join("src/main.tsr")).unwrap();
         let manifest = "[package]\nname = \"names\"\nversion = \"0.1.0\"\nedition = \"2026\"\n";
         std::fs::write(dir.join("tsootr.toml"), manifest).unwrap();
-        let std = base::folders::repo().join("std/net/names.tsr");
+        let std = base::folders::std().join("net/names.tsr");
         let code = std::fs::read_to_string(std).unwrap();
         let types = "import std/net.{IpAddr, NetError, SocketAddr, TcpStream, UdpSocket};\n";
         let code = code.replacen("import std/io", &format!("{types}import std/io"), 1);

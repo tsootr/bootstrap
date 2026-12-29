@@ -37,7 +37,7 @@ fn lower(source: &str) -> String {
     std::fs::write(dir.join("src/shared.tsr"), SHARED).unwrap();
     std::fs::write(dir.join("src/test.tsr"), source).unwrap();
     let (mut db, mut sources) = (Db::new(), SourceMap::new());
-    let std = base::folders::repo().join("std");
+    let std = base::folders::std();
     loader::load(&mut db, &mut sources, &dir, Some(&std), &dir).unwrap();
     std::fs::remove_dir_all(&dir).unwrap();
     let errors = db.get::<types::PackageCheck>(&0);
@@ -385,7 +385,7 @@ fn each(f: fn() -> ()) -> () { f(); }
 #[test]
 fn every_adapter_is_known() {
     // What a chain of iterators borrows ends with the first other method.
-    let file = concat!(env!("CARGO_MANIFEST_DIR"), "/../../std/prelude/traits.tsr");
+    let file = base::folders::std().join("prelude/traits.tsr");
     let text = std::fs::read_to_string(file).unwrap();
     let from = text.find("pub trait Iterator {").unwrap();
     let body = &text[from..from + text[from..].find("\n}").unwrap()];

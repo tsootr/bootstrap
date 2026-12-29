@@ -30,7 +30,7 @@ impl Output for Recorder {
 }
 
 pub fn std_dir() -> PathBuf {
-    base::folders::repo().join("std")
+    base::folders::std()
 }
 
 /// The steps that a test may take.

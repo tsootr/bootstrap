@@ -4,7 +4,7 @@ The Tsootr compiler and tools, written in Rust. This compiler builds the first c
 
 ## Building and testing
 
-The standard library, the examples, the tests for the rules and the documentation are repositories of their own, and submodules here. The compiler doesn't build without them:
+The examples, the tests for the rules, the documentation and [lang](https://github.com/tsootr/lang), which has the standard library, are repositories of their own, and submodules here. The compiler doesn't build without them:
 
 ```console
 $ git clone --recurse-submodules https://github.com/tsootr/bootstrap
@@ -32,19 +32,33 @@ The tests for debuggers and for programs without an operating system need `gdb` 
 
 Snapshot tests store their expected output under `crates/*/tests/snapshots/`. After an intended change, run `UPDATE_SNAPSHOTS=1 cargo test` and review the difference.
 
+### Testing another standard library
+
+The standard library is changed in a clone of `lang`, not in the submodule. `TSOOTR_STD` tells the tests, the build and the finished `tsootr` to use another folder:
+
+```console
+$ TSOOTR_STD=/path/to/lang/std cargo test
+```
+
+The pages come from the submodule. To test a commit with its pages, check it out there:
+
+```console
+$ git -C lang fetch /path/to/lang HEAD && git -C lang checkout FETCH_HEAD
+```
+
 ## Folders
 
 | Folder | Repository | What is in it |
 |---|---|---|
 | `crates/` | this one | the compiler and the tools |
-| `std/` | [std](https://github.com/tsootr/std) | the standard library, written in Tsootr |
+| `lang/` | [lang](https://github.com/tsootr/lang) | the standard library, written in Tsootr, in `lang/std`, and its pages in `lang/docs/std`. The compiler in Tsootr there isn't used here |
 | `examples/` | [examples](https://github.com/tsootr/examples) | example programs |
 | `tests/` | [tests](https://github.com/tsootr/tests) | a test for each rule of the reference |
-| `docs/book/`, `docs/reference/`, `docs/std/` | [book](https://github.com/tsootr/book), [reference](https://github.com/tsootr/reference), [std-docs](https://github.com/tsootr/std-docs) | the documentation of the language |
+| `docs/book/`, `docs/reference/` | [book](https://github.com/tsootr/book), [reference](https://github.com/tsootr/reference) | the documentation of the language |
 | [`docs/`](docs/README.md) | this one | how the compiler is built, the plan, the style guide |
 | `tools/` | this one | `repos.sh` |
 
-A change often touches several repositories. `tools/repos.sh` works on all of them: `status`, `branch`, `commit "text"` and `push`. Run `tools/repos.sh branch` before you change a file in a submodule, or the commit belongs to no branch.
+A change often touches several repositories. `tools/repos.sh` works on all of them: `status`, `branch`, `commit "text"` and `push`. Run `tools/repos.sh branch` before you change a file in a submodule, or the commit belongs to no branch. It leaves `lang/` alone, which only names the commit that this compiler uses.
 
 ## Crates
 
@@ -69,7 +83,7 @@ A change often touches several repositories. `tools/repos.sh` works on all of th
 
 The other crates of the [architecture](docs/internals/specs/compiler-architecture.md#parts-of-the-compiler) are created when their phase starts.
 
-The standard library's sources are in `std/`, one directory per module, and the `tsootr` binary contains them. The compiler finds the items it implements there by the attribute `@builtin` ([built-in types](https://github.com/tsootr/reference/blob/main/builtin-types.md#types-the-compiler-implements)).
+The standard library's sources are in `lang/std/`, one directory per module, and the `tsootr` binary contains them. The compiler finds the items it implements there by the attribute `@builtin` ([built-in types](https://github.com/tsootr/reference/blob/main/builtin-types.md#types-the-compiler-implements)).
 
 The tests for the rules of the reference are in `tests/rules/`. The crate `testrun` runs them.
 

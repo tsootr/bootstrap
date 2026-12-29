@@ -32,6 +32,7 @@ impl Built {
             .args(["build", "app.tsr"])
             .args(flags)
             .current_dir(&built.0)
+            .env_remove("TSOOTR_STD")
             .output()
             .unwrap();
         assert!(out.status.success(), "{out:?}");

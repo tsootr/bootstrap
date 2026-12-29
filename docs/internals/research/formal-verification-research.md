@@ -59,7 +59,7 @@ fn transfer(mut from: Account, mut to: Account, amount: Money) -> () fails Trans
 
 The verifier never asks whether `from` and `to` overlap: the language already proved they don't. Research tools for Rust reach the same point by translating safe Rust into functional code (Aeneas, Creusot). Tsootr needs less machinery to get there, because its borrows are second-class: there are no references in data structures, and no "backward functions" are needed to put a borrowed value back.
 
-Shared mutable state exists only in a few explicit types: `Cell`, `Mutex`, `RwLock`, `Atomic`, reached through `Rc` or `Arc` ([std/sync](https://github.com/tsootr/std-docs/blob/main/sync.md)). The verifier knows from the types alone where heap reasoning is needed, and everywhere else it isn't.
+Shared mutable state exists only in a few explicit types: `Cell`, `Mutex`, `RwLock`, `Atomic`, reached through `Rc` or `Arc` ([std/sync](https://github.com/tsootr/lang/blob/main/docs/std/sync.md)). The verifier knows from the types alone where heap reasoning is needed, and everywhere else it isn't.
 
 ### A closed list of panics
 
@@ -371,7 +371,7 @@ The search shares some of these costs: it needs the solver, and floating point a
 
 - **Concepts.** Tsootr's first principle is "as few concepts as possible" ([reference](https://github.com/tsootr/reference/blob/main/README.md)). The sketch adds `invariant` and `decreases` on loops, ghost code, lemmas and models. They are confined to specifications and invisible to code that doesn't use them, but they are still things to learn.
 - **The solver.** An SMT solver is a large external program, against the goal of one self-contained toolchain. Proofs can also be brittle: a change in an unrelated part of a function, or a new solver version, can make a proof fail. This is the most common complaint of verification users.
-- **The standard library.** Every type needs a model and every function a contract. For a library as large as Tsootr's ([std](https://github.com/tsootr/std-docs/blob/main/README.md)), this is years of work, and the models must stay in step with the code.
+- **The standard library.** Every type needs a model and every function a contract. For a library as large as Tsootr's ([std](https://github.com/tsootr/lang/blob/main/docs/std/README.md)), this is years of work, and the models must stay in step with the code.
 - **Floating point and text.** Both are common in services and hard for solvers. A first version would treat them as opaque values.
 - **Error messages.** "Couldn't prove" is a worse message than "fails for this input". Counterexamples help, but a solver that returns *unknown* gives the user nothing to act on.
 - **The grammar.** Version 0 is frozen. Every addition above is a deliberate language change, made in the reference first.

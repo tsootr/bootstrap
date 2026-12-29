@@ -2,7 +2,7 @@
 //! written types.
 
 use base::assert_snapshot;
-use base::folders::repo;
+use base::folders::{self, repo};
 use base::source::SourceMap;
 use db::Db;
 use resolve::{FileScopeQuery, ModuleItems, Modules, Pkg, Vis, loader};
@@ -11,7 +11,7 @@ use types::lower::prelude_module;
 use types::{ItemRef, Scalar, Ty, TyKind, TypeDiagnostics, builtins, display, pool, signature};
 
 fn std_dir() -> PathBuf {
-    repo().join("std")
+    folders::std()
 }
 
 fn temp_dir(name: &str, files: &[(&str, &str)]) -> PathBuf {

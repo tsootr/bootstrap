@@ -46,7 +46,7 @@ pub fn own(source: &str) -> (Vec<String>, String) {
     std::fs::write(dir.join("src/shared.tsr"), SHARED).unwrap();
     std::fs::write(dir.join("src/test.tsr"), source).unwrap();
     let (mut db, mut sources) = (Db::new(), SourceMap::new());
-    let std = base::folders::repo().join("std");
+    let std = base::folders::std();
     loader::load(&mut db, &mut sources, &dir, Some(&std), &dir).unwrap();
     std::fs::remove_dir_all(&dir).unwrap();
     let checked = db.get::<types::PackageCheck>(&0);

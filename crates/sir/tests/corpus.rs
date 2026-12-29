@@ -5,7 +5,7 @@
 //! and those that aren't supported yet, by reason.
 
 use base::assert_snapshot;
-use base::folders::repo;
+use base::folders::{self, repo};
 use base::source::{FileId, SourceMap};
 use corpus::{Corpus, Kind, PageFile, without_clashes};
 use db::Db;
@@ -100,7 +100,7 @@ fn load_package(scratch: &Path, files: &[PageFile]) -> (Db, SourceMap) {
         std::fs::write(scratch.join("src").join(name), text).unwrap();
     }
     let (mut db, mut sources) = (Db::new(), SourceMap::new());
-    let std = repo().join("std");
+    let std = folders::std();
     loader::load(&mut db, &mut sources, scratch, Some(&std), scratch).unwrap();
     let modules = db.get::<Modules>(&Pkg::Local(0));
     for f in modules.modules.iter().flat_map(|m| m.files.clone()) {
@@ -144,7 +144,7 @@ fn summary(rows: &[(&str, &Tally)]) -> String {
 #[test]
 fn std_and_examples() {
     let corpus = Corpus::load(&corpus::default_root()).unwrap();
-    let std_dir = repo().join("std");
+    let std_dir = folders::std();
     let mut std = Tally::default();
     let mut examples = Tally::default();
     for p in &corpus.projects {

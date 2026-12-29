@@ -1,16 +1,20 @@
 #!/usr/bin/env bash
-# Works on this repository and its submodules together: std, examples, tests
-# and the documentation. A change often touches several of them.
+# Works on this repository and its submodules together: examples, tests and the
+# documentation. A change often touches several of them.
 #
 #   tools/repos.sh status          what has changed, in all of them
 #   tools/repos.sh branch          puts every submodule on its branch main
 #   tools/repos.sh commit "text"   commits the submodules first, then this one
 #   tools/repos.sh push            pushes the submodules first, then this one
+#
+# The submodule `lang` is left alone.
 
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-mapfile -t modules < <(git config -f .gitmodules --get-regexp '\.path$' | cut -d' ' -f2)
+mapfile -t modules < <(git config -f .gitmodules --get-regexp '\.path$' | cut -d' ' -f2 | grep -vx lang)
+# `lang` is changed in a clone of its own. Here it is only a version.
+named=("${modules[@]}" lang)
 
 fail() {
     echo "error: $*" >&2
@@ -72,6 +76,7 @@ commit() {
 }
 
 push() {
+    git -C lang fetch -q origin
     for m in "${modules[@]}"; do
         git -C "$m" fetch -q origin
         if ! on_github "$m" HEAD; then
@@ -80,7 +85,7 @@ push() {
         fi
     done
     # Who clones this repository needs the versions that it names.
-    for m in "${modules[@]}"; do
+    for m in "${named[@]}"; do
         on_github "$m" "$(git rev-parse "HEAD:$m")" ||
             fail "$m: the version that bootstrap names isn't on GitHub"
     done

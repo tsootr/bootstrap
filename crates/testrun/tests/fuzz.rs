@@ -16,7 +16,7 @@
 //! `target/fuzz/`.
 
 use base::diag::Diagnostic;
-use base::folders::repo;
+use base::folders::{self, repo};
 use base::source::SourceMap;
 use comptime::ending::panic_text;
 use comptime::run::Contracts;
@@ -460,7 +460,7 @@ impl Store {
     fn check(&mut self, text: &str, block: bool) -> Result<Reached, String> {
         let path = self.dir.join("main.tsr");
         std::fs::write(&path, text).unwrap();
-        let std = repo().join("std");
+        let std = folders::std();
         let std = match self.used {
             0 => StdSource::Dir(&std),
             _ => StdSource::Loaded,

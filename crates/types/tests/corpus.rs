@@ -11,7 +11,7 @@
 
 use base::assert_snapshot;
 use base::diag::{DiagId, Diagnostic};
-use base::folders::repo;
+use base::folders::{self, repo};
 use base::source::SourceMap;
 use corpus::{Corpus, Kind, without_clashes};
 use db::Db;
@@ -40,7 +40,7 @@ fn check_files(scratch: &Path, files: &[(String, String, bool)]) -> (Vec<Diagnos
         &mut db,
         &mut sources,
         scratch,
-        Some(&repo().join("std")),
+        Some(&folders::std()),
         scratch,
     )
     .unwrap();
@@ -317,14 +317,7 @@ fn corpus_checks() {
         let root = repo().join(p);
         let mut db = Db::new();
         let mut sources = SourceMap::new();
-        loader::load(
-            &mut db,
-            &mut sources,
-            &root,
-            Some(&repo().join("std")),
-            &root,
-        )
-        .unwrap();
+        loader::load(&mut db, &mut sources, &root, Some(&folders::std()), &root).unwrap();
         let ds = db.get::<PackageCheck>(&0);
         for d in &ds[..] {
             *blocks.by_code.entry(category(d)).or_default() += 1;
@@ -337,7 +330,7 @@ fn corpus_checks() {
         ));
     }
     // The other example files, each a program of its own.
-    let std_dir = repo().join("std");
+    let std_dir = folders::std();
     let mut example_files = 0;
     let mut examples_clean = Vec::new();
     for f in &corpus.sources {

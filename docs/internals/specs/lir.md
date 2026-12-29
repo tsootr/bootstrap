@@ -309,7 +309,7 @@ At a fixed time, the clock moves on to the next timer only when nothing came fro
 
 ## Terminals
 
-A stream is a terminal when the system knows terminal settings for it. The size is that of standard output, or 80 columns and 24 rows when the terminal doesn't know it. The variables that say how many colours there are ([std/term](https://github.com/tsootr/std-docs/blob/main/term.md#terminal-detection)) are read each time.
+A stream is a terminal when the system knows terminal settings for it. The size is that of standard output, or 80 columns and 24 rows when the terminal doesn't know it. The variables that say how many colours there are ([std/term](https://github.com/tsootr/lang/blob/main/docs/std/term.md#terminal-detection)) are read each time.
 
 ## Clocks
 

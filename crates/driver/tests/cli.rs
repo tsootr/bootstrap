@@ -1115,7 +1115,7 @@ fn errors_of_the_standard_library() {
     let files = [("tsootr.toml", MANIFEST), ("src/main.tsr", text)];
     let dir = temp_files("std_errors", &files);
     let std = dir.join("std");
-    copy(&base::folders::repo().join("std"), &std);
+    copy(&base::folders::std(), &std);
     let build = || {
         let mut c = Command::new(env!("CARGO_BIN_EXE_tsootr"));
         c.arg("build").current_dir(&dir).env("TSOOTR_STD", &std);

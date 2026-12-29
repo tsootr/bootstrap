@@ -8,7 +8,7 @@ How the Tsootr documentation is written. Every page follows these rules; a chang
 |---|---|---|---|
 | [book/](https://github.com/tsootr/book/blob/main/README.md) | someone learning Tsootr | teach, in order, with motivation and examples | only the earlier chapters |
 | [reference/](https://github.com/tsootr/reference/blob/main/README.md) | someone checking an exact rule | state the rules completely and precisely | the book |
-| [std/](https://github.com/tsootr/std-docs/blob/main/README.md) | someone using a module | describe every type and function, with examples | the book up to chapter 9 |
+| [std/](https://github.com/tsootr/lang/blob/main/docs/std/README.md) | someone using a module | describe every type and function, with examples | the book up to chapter 9 |
 
 [examples/](https://github.com/tsootr/examples/blob/main/README.md) holds complete programs, and [specs/](internals/specs/README.md) describes how the compiler is built, and [plans/](internals/plans/core-self-hosting-os.md) what is built next.
 
@@ -80,7 +80,7 @@ The last part of the book builds complete programs. A project chapter follows th
 
 ## Standard library pages
 
-Every page in `std/` has these parts, in this order. Parts that don't apply are left out, never left empty.
+Every page of the standard library has these parts, in this order. Parts that don't apply are left out, never left empty.
 
 1. `# Title: \`std/module\``, then one sentence on what the module is for.
 2. The `import` line.
@@ -117,10 +117,10 @@ Example rules:
 ## Links
 
 - Book chapters are linked with their two-digit number as the label: `[06](06-memory.md)`, or "[chapter 6](https://github.com/tsootr/book/blob/main/06-memory.md)" in a sentence (from inside `book/`, without the folder).
-- Reference and std pages are linked with their name: `[runtime](https://github.com/tsootr/reference/blob/main/runtime.md)`, `[json](https://github.com/tsootr/std-docs/blob/main/json.md)`.
+- Reference and std pages are linked with their name: `[runtime](https://github.com/tsootr/reference/blob/main/runtime.md)`, `[json](https://github.com/tsootr/lang/blob/main/docs/std/json.md)`.
 - Link to the most specific heading that answers the question (`06-memory.md#parameter-conventions`), not only to the page.
 - Every std page links to its guide chapter, and the book links to the std page of each module it introduces.
-- `book`, `reference`, `std` (the repository `std-docs`), `examples` and `tests` are repositories of their own. A link to a file of the same repository is relative. A file of another one has its full address: `https://github.com/tsootr/reference/blob/main/memory.md#moves`, or `https://github.com/tsootr/examples/tree/main/projects/shorty` for a folder. The same holds for comments in source files.
+- `book`, `reference`, `lang` (with the pages of the standard library), `examples` and `tests` are repositories of their own. A link to a file of the same repository is relative. A file of another one has its full address: `https://github.com/tsootr/reference/blob/main/memory.md#moves`, or `https://github.com/tsootr/examples/tree/main/projects/shorty` for a folder. The same holds for comments in source files.
 - The link checker must pass: `cargo run -p corpus --bin tsootr-corpus`. It looks up every relative link, every such address and every heading they name.
 
 ## Glossary and terms

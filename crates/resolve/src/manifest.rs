@@ -33,7 +33,7 @@ pub struct Manifest {
     /// `[lints]`: lint names and levels.
     pub lints: Vec<(String, LintLevel)>,
     /// `[workspace] members`, if the file has a `[workspace]` section.
-    pub workspace: Option<Vec<String>>,
+    pub workspace: Option<Vec<(String, Span)>>,
 }
 
 /// `[package]`.
@@ -289,10 +289,19 @@ impl Checker {
     }
 
     fn strings(&mut self, item: &Item, field: &str) -> Vec<String> {
+        let all = self.placed_strings(item, field).into_iter();
+        all.map(|s| s.0).collect()
+    }
+
+    /// The strings of a list, each with its place.
+    fn placed_strings(&mut self, item: &Item, field: &str) -> Vec<(String, Span)> {
         match &item.value {
             Value::Array(items) => items
                 .iter()
-                .filter_map(|i| self.string(i, &format!("every item of `{field}`")))
+                .filter_map(|i| {
+                    let text = self.string(i, &format!("every item of `{field}`"))?;
+                    Some((text, self.span(i.lo, i.hi)))
+                })
                 .collect(),
             _ => {
                 self.wrong_type(item, "a list of strings", field);
@@ -431,7 +440,9 @@ impl Checker {
                         let mut members = Vec::new();
                         for f in &t.entries {
                             match f.key.as_str() {
-                                "members" => members = self.strings(&f.item, "members"),
+                                "members" => {
+                                    members = self.placed_strings(&f.item, "members");
+                                }
                                 _ => self.unknown(f, &["members"], "`[workspace]`"),
                             }
                         }

@@ -1,4 +1,5 @@
-//! Puts the sources of the standard library (`std/`) into the `tsootr`
+//! Puts the sources of the standard library (`lang/std`, or the folder that
+//! `TSOOTR_STD` names) into the `tsootr`
 //! binary, as a list of `(path, text)` in `$OUT_DIR/std_files.rs`.
 
 use std::env;
@@ -7,7 +8,11 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 fn main() {
-    let root = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap()).join("../../std");
+    println!("cargo::rerun-if-env-changed=TSOOTR_STD");
+    let root = env::var_os("TSOOTR_STD").map_or_else(
+        || PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap()).join("../../lang/std"),
+        PathBuf::from,
+    );
     // Cargo watches everything below a directory it is given.
     println!("cargo::rerun-if-changed={}", root.display());
     let mut files = Vec::new();

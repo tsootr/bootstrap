@@ -2,7 +2,7 @@
 //! patterns and the exhaustiveness of `match`.
 
 use base::assert_snapshot;
-use base::folders::repo;
+use base::folders;
 use base::source::SourceMap;
 use db::Db;
 use resolve::{Modules, PackageDiagnostics, Pkg, loader};
@@ -11,7 +11,7 @@ use types::check::Pat;
 use types::{CheckDiagnostics, CheckFile, Def, FnRef, display};
 
 fn std_dir() -> PathBuf {
-    repo().join("std")
+    folders::std()
 }
 
 fn temp_dir(name: &str, files: &[(&str, &str)]) -> PathBuf {

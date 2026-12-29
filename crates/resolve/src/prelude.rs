@@ -1,5 +1,5 @@
 //! The names of the prelude, which every file can use without an import
-//! (`https://github.com/tsootr/std-docs/blob/main/prelude.md`).
+//! (`https://github.com/tsootr/lang/blob/main/docs/std/prelude.md`).
 //!
 //! The list is fixed by the edition (`https://github.com/tsootr/reference/blob/main/modules.md`, editions),
 //! so it is written here; the declarations are in the standard library's

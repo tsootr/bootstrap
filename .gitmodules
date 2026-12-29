@@ -1,7 +1,3 @@
-[submodule "std"]
-	path = std
-	url = ../std
-	branch = main
 [submodule "examples"]
 	path = examples
 	url = ../examples
@@ -18,7 +14,7 @@
 	path = docs/reference
 	url = ../reference
 	branch = main
-[submodule "docs/std"]
-	path = docs/std
-	url = ../std-docs
+[submodule "lang"]
+	path = lang
+	url = ../lang
 	branch = main

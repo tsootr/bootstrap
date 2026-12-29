@@ -24,7 +24,8 @@ fn write(name: &str, files: &str) -> PathBuf {
 /// What `tsootr` prints, and whether it succeeds.
 fn tsootr(dir: &Path, args: &[&str]) -> (bool, String) {
     let mut c = Command::new(env!("CARGO_BIN_EXE_tsootr"));
-    c.args(args).current_dir(dir).env_remove("CI");
+    c.args(args).current_dir(dir);
+    c.env_remove("CI").env_remove("TSOOTR_STD");
     let out = c.output().unwrap();
     let text = [out.stdout, out.stderr].concat();
     (out.status.success(), String::from_utf8(text).unwrap())
@@ -289,6 +290,30 @@ pub fn one() -> Int => 1;
         tsootr(&dir.join("app"), &["check"]),
         (true, "no errors\n".into())
     );
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// A member that has no package is an error, also if the workspace is a package itself.
+#[test]
+fn a_member_that_does_not_exist() {
+    let files = r#"
+== tsootr.toml
+[package]
+name = "app"
+VERSION
+[workspace]
+members = ["nowhere", "none/*"]
+== src/main.tsr
+fn main() -> () {}
+"#;
+    let dir = write("no-member", files);
+    let (right, out) = tsootr(&dir, &["check"]);
+    assert!(!right);
+    for (member, at) in [("nowhere", "6:12"), ("none/*", "6:23")] {
+        let error = format!("error[E1204]: there is no package in the directory `{member}`");
+        assert!(out.contains(&error), "{out}");
+        assert!(out.contains(&format!("tsootr.toml:{at}")), "{out}");
+    }
     std::fs::remove_dir_all(&dir).unwrap();
 }
 

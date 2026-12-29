@@ -240,7 +240,7 @@ mod tests {
     fn generated_package_checks() {
         let dir = std::env::temp_dir().join(format!("tsootr-bench-check-{}", std::process::id()));
         generate(&dir, 5_000).unwrap();
-        let std_dir = base::folders::repo().join("std");
+        let std_dir = base::folders::std();
         let mut db = db::Db::new();
         let mut sources = base::source::SourceMap::new();
         resolve::loader::load(&mut db, &mut sources, &dir, Some(&std_dir), &dir).unwrap();

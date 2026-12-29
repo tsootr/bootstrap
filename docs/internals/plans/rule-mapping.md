@@ -74,7 +74,7 @@ The rules of the language move to the [rule registry](https://github.com/tsootr/
 | Functions that don't allocate, 8 | R2057 |
 | Parameter conventions, the table | R0336, R0337, R0338 |
 | the entry of `E0302` in diagnostics | R0379 |
-| `make_mut` in [std/sync](https://github.com/tsootr/std-docs/blob/main/sync.md#rct-and-arct) | R2058 |
+| `make_mut` in [std/sync](https://github.com/tsootr/lang/blob/main/docs/std/sync.md#rct-and-arct) | R2058 |
 
 ## names-and-bindings.md
 
@@ -951,5 +951,5 @@ The rules of the language move to the [rule registry](https://github.com/tsootr/
 | `tsootr fmt` | R2928 |
 | Environment variables | R2801, R2805, R2929 |
 | no old place: what the compiler does with a call of a function value | R0463 |
-| no old place: what the compiler and std-docs say about a derive in general | R2222 |
+| no old place: what the compiler and the pages of `std` say about a derive in general | R2222 |
 | no old place: what the compiler does with the arms of a `select` | R0977, R0978 |

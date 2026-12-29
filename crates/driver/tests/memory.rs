@@ -69,7 +69,7 @@ fn the_watch_reads_no_task() {
                 }\n    }\n    println(\"done\");\n}\n";
     let dir = package("watch", "", &[("src/main.tsr", main)]);
     let std = dir.0.join("std");
-    copy(&base::folders::repo().join("std"), &std);
+    copy(&base::folders::std(), &std);
     let workers = std.join("runtime/workers.tsr");
     let text_of = std::fs::read_to_string(&workers).unwrap();
     let often = text_of.replace("SHORT + 1, 10000000)", "SHORT + 1, 1000)");

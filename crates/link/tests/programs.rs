@@ -196,7 +196,7 @@ impl Loaded {
         let dir = directory();
         let file = dir.join("main.tsr");
         std::fs::write(&file, text).unwrap();
-        let std = base::folders::repo().join("std");
+        let std = base::folders::std();
         let (mut db, mut sources) = (Db::new(), SourceMap::new());
         comptime::install(&db);
         let std = loader::StdSource::Dir(&std);

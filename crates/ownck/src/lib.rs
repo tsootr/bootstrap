@@ -279,7 +279,7 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("m.tsr");
         std::fs::write(&path, "fn next(n: Int) -> Int => n + 1;\n").unwrap();
-        let std = base::folders::repo().join("std");
+        let std = base::folders::std();
         let std = resolve::loader::StdSource::Dir(&std);
         let (mut db, mut sources) = (Db::new(), SourceMap::new());
         resolve::loader::load_file(&mut db, &mut sources, &path, std, &dir).unwrap();

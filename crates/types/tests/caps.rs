@@ -2,7 +2,7 @@
 //! 2.7 of the development plan).
 
 use base::assert_snapshot;
-use base::folders::repo;
+use base::folders;
 use base::source::SourceMap;
 use db::Db;
 use resolve::{PackageDiagnostics, Pkg, loader};
@@ -10,7 +10,7 @@ use std::path::PathBuf;
 use types::CheckDiagnostics;
 
 fn std_dir() -> PathBuf {
-    repo().join("std")
+    folders::std()
 }
 
 fn temp_dir(name: &str, files: &[(&str, &str)]) -> PathBuf {

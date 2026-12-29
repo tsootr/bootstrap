@@ -2,7 +2,7 @@
 //! and the mistakes that the checker of SIR finds.
 
 use base::assert_snapshot;
-use base::folders::repo;
+use base::folders;
 use base::source::SourceMap;
 use db::Db;
 use resolve::{Modules, Pkg, loader};
@@ -67,7 +67,7 @@ fn load() -> Db {
     let file = dir.join("m.tsr");
     std::fs::write(&file, SOURCE).unwrap();
     let (mut db, mut sources) = (Db::new(), SourceMap::new());
-    let std = repo().join("std");
+    let std = folders::std();
     let std = loader::StdSource::Dir(&std);
     loader::load_file(&mut db, &mut sources, &file, std, &dir).unwrap();
     std::fs::remove_dir_all(&dir).unwrap();

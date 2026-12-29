@@ -74,7 +74,7 @@ impl Output for Streams {
 }
 
 /// The colours of a stream, by the variables of the environment
-/// (`https://github.com/tsootr/std-docs/blob/main/term.md`, terminal detection).
+/// (`https://github.com/tsootr/lang/blob/main/docs/std/term.md`, terminal detection).
 fn color_level(is_terminal: bool, var: &dyn Fn(&str) -> Option<String>) -> u8 {
     let forced = var("CLICOLOR_FORCE").is_some_and(|v| v == "1");
     let term = var("TERM").unwrap_or_default();

@@ -130,6 +130,9 @@ pub struct Stats {
     pub fixtures: usize,
 }
 
+/// The pages of the standard library, in the submodule `lang`.
+pub const STD_PAGES: &str = "lang/docs/std";
+
 /// The repository root: the nearest ancestor of `start` with `docs/STYLE.md`.
 pub fn find_root(start: &Path) -> Option<PathBuf> {
     start
@@ -144,9 +147,10 @@ pub fn default_root() -> PathBuf {
 }
 
 impl Corpus {
-    /// Reads every page and source file under `root/docs` and `root/examples`.
+    /// Reads every page and source file under `root/docs` and `root/examples`,
+    /// and the pages of the standard library.
     pub fn load(root: &Path) -> std::io::Result<Corpus> {
-        Corpus::load_paths(root, &["docs".into(), "examples".into()])
+        Corpus::load_paths(root, &["docs".into(), "examples".into(), STD_PAGES.into()])
     }
 
     /// Reads the pages and the source files among `paths`: files and

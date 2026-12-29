@@ -134,3 +134,19 @@ error[E0126]: `same` isn't in the style of a type, which is `UpperCamel`
    = help: call it `Same`
 
 2 errors
+== a list that names nothing
+error[E1208]: unused import: the list names nothing
+  --> src/main.tsr:1:1
+   |
+ 1 | import ~/a.{};
+   | ^^^^^^^^^^^^^^
+   = fix: remove `import ~/a.{};` (1:1)
+
+error[E1208]: unused import: the list names nothing
+  --> src/main.tsr:3:1
+   |
+ 3 | import ~/a.{} as c;
+   | ^^^^^^^^^^^^^^^^^^^
+   = fix: remove `import ~/a.{} as c;` (3:1)
+
+2 errors

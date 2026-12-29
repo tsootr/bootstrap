@@ -1,5 +1,5 @@
 //! Format specifiers, the `:.2` of `"{x:.2}"`: how they are read and which
-//! types they are for (`https://github.com/tsootr/std-docs/blob/main/str.md`, interpolation and formatting).
+//! types they are for (`https://github.com/tsootr/lang/blob/main/docs/std/str.md`, interpolation and formatting).
 
 use crate::ty::{ItemRef, Ty, TyKind, display, pool};
 use base::diag::{Diagnostic, codes};

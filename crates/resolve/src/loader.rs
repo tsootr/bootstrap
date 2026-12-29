@@ -11,7 +11,7 @@ use crate::manifest;
 use crate::package::{
     Dir, DirListing, FileEntry, FileText, Link, VPath, Workspace, WorkspaceInput,
 };
-use base::diag::Diagnostic;
+use base::diag::{Diagnostic, codes};
 use base::source::{FileId, SourceMap};
 use db::Db;
 use std::collections::BTreeMap;
@@ -103,8 +103,13 @@ pub fn load_with(
         packages.push(root.clone());
         diagnostics.clear();
     }
-    for member in m.workspace.iter().flatten() {
-        for dir in expand_member(&root, member) {
+    for (member, at) in m.workspace.iter().flatten() {
+        let found = expand_member(&root, member);
+        if found.is_empty() {
+            let msg = format!("there is no package in the directory `{member}`");
+            diagnostics.push(Diagnostic::error(codes::E1204, *at, msg));
+        }
+        for dir in found {
             if !packages.contains(&dir) {
                 packages.push(dir);
             }
@@ -217,7 +222,8 @@ pub fn load_std(
     Ok(())
 }
 
-/// `services/*` is every directory of `services` that has a `tsootr.toml`.
+/// The packages that a member of a workspace names: `services/*` is every directory
+/// of `services` that has a `tsootr.toml`.
 fn expand_member(root: &Path, member: &str) -> Vec<PathBuf> {
     match member.strip_suffix("/*") {
         Some(parent) => {
@@ -233,8 +239,9 @@ fn expand_member(root: &Path, member: &str) -> Vec<PathBuf> {
         }
         // Without `..`, so that it is the same as a dependency in this directory.
         None => {
-            let dir = root.join(member);
-            vec![dir.canonicalize().unwrap_or(dir)]
+            let dir = root.join(member).canonicalize();
+            let dir = dir.ok().filter(|d| d.join("tsootr.toml").is_file());
+            dir.into_iter().collect()
         }
     }
 }

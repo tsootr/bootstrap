@@ -117,3 +117,11 @@ fn main() -> () { same(); }
 fn same() -> () {}
 -- src/other.tsr
 struct same {}
+== a list that names nothing
+-- src/main.tsr
+import ~/a.{};
+import ~/a.{} as b;
+import ~/a.{} as c;
+fn main() -> () { println(b.one()); }
+-- src/a/a.tsr
+pub fn one() -> Int => 1;

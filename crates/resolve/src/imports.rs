@@ -535,6 +535,13 @@ impl Query for UnusedImports {
                         )));
                     }
                 }
+                Some(list)
+                    if list.is_empty()
+                        && imp.alias.as_ref().is_none_or(|a| !used.contains(&a.name)) =>
+                {
+                    let msg = "unused import: the list names nothing";
+                    out.push(remove(Diagnostic::error(codes::E1208, imp.span, msg)));
+                }
                 Some(list) => {
                     let unused: Vec<_> = list
                         .iter()

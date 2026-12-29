@@ -42,7 +42,7 @@ The *core* is the grammar, types, memory, errors, traits and generics, capabilit
   - Done: `match` on an array knows its length; `.copy()` on a function value is an error; `impl<T: Shape> Named for T` covers the trait type `Shape`; the bounds of a struct or an enum are checked where the type is only written; a literal in the range of an earlier arm is reported.
   - Done: the answers of `@derive(Problem)` have a base URI for `type`, and a request id from 500 on ([errors](https://github.com/tsootr/reference/blob/main/errors.md#http-responses), found by S1).
   - Done: the lints `pub-error-type` ([errors](https://github.com/tsootr/reference/blob/main/errors.md#error-types)) and `unnamed-literal-arg` ([functions](https://github.com/tsootr/reference/blob/main/functions.md#arguments)).
-  - Done: `FakeClock` and `SeededRand` ([std/testing](https://github.com/tsootr/std-docs/blob/main/testing.md#fakes), found by S1), with the methods of `Clock` and `Rand` and the functions of `rand`. `CaptureLog` and `FakeProcess` are marked *planned*: they come with `std/log` and `Command`, when the work on the standard library goes on.
+  - Done: `FakeClock` and `SeededRand` ([std/testing](https://github.com/tsootr/lang/blob/main/docs/std/testing.md#fakes), found by S1), with the methods of `Clock` and `Rand` and the functions of `rand`. `CaptureLog` and `FakeProcess` are marked *planned*: they come with `std/log` and `Command`, when the work on the standard library goes on.
   - Done: black-box tests in `tests/` ([modules](https://github.com/tsootr/reference/blob/main/modules.md#visibility), found by S1). The methods, functions, constants and subscripts of a type have a visibility: the check used to accept private ones everywhere.
   - Done: a `subscript` can lend what a pattern names, such as the value inside an `Option` ([memory](https://github.com/tsootr/reference/blob/main/memory.md#projections)), and a test that only copies ends its access. It can't lend a value of its own any more, and nothing changes a read-only argument or a shared value through it.
   - Done: `T.try_from(x)` and `x.truncate<T>()` between number types, and `comptime.embed_file` with `comptime.embed_bytes`.
@@ -195,14 +195,14 @@ The compiler has about 75,000 lines of Rust, without the test tools for the docu
 | structs that borrow (about 600 lines name such a borrow) | positions in a table, `Rc`, or a parameter |
 | `RefCell` and `Cell` | `Cell<T>`, in few places |
 | answers of any type in the query engine | a new design, such as one enum of all queries and answers |
-| starting another program | `Command` of [std/os](https://github.com/tsootr/std-docs/blob/main/os.md), which doesn't exist yet |
-| files that can be executed | permissions in [std/fs](https://github.com/tsootr/std-docs/blob/main/fs.md), which don't exist yet |
+| starting another program | `Command` of [std/os](https://github.com/tsootr/lang/blob/main/docs/std/os.md), which doesn't exist yet |
+| files that can be executed | permissions in [std/fs](https://github.com/tsootr/lang/blob/main/docs/std/fs.md), which don't exist yet |
 | deep recursion | a larger stack for one task, or loops |
 
 The new compiler is designed again and not translated. It has to be easy to extend, and documented so well that a newcomer can learn from its source. Decided on 28 December 2026:
 
 1. **The rules** of the language get numbers, one claim for each (`R0326`), in a registry that is the only place that states them. The reference explains them.
-2. **`lang` owns the documents**: the reference, the rules and the errors, in `lang/docs`. `bootstrap` stays on the versions that its submodules name. The [mapping](rule-mapping.md) says where each old paragraph went.
+2. **`lang` owns the documents and the standard library**: the reference, the rules, the errors and the pages of the library in `lang/docs`, and its sources in `lang/std`. `bootstrap` has `lang` as a submodule. `bootstrap` stays on the versions that its submodules name. The [mapping](rule-mapping.md) says where each old paragraph went.
 3. **A skeleton comes first**: a very small language goes through every stage to a program. It is reviewed before anything else is built.
 4. **What a user sees is compared**, and not `tsootr dump`: accepted or refused, code and position of each error, formatted text, output and exit codes. Equal intermediate code would force the old design on the new compiler.
 
@@ -233,14 +233,15 @@ examples/wire/                 needs derives
 - [x] **H0.1** The registry for one concern, memory. The form is reviewed before the rest follows. (S)
 - [x] **H0.2** The registry for every concern, and a program that checks numbers, tests and links. (L)
 - [x] **H0.3** `Command`, and permissions of files, in `std`. (M)
-- [ ] **H0.4** The skeleton, and its review. (L)
-- [ ] **H1** `base`, `diag` and `syntax`: the whole grammar. (L)
-- [ ] **H2** `fmt`. (S)
-- [ ] **H3** `package`, `names` and `query`. (L)
+- [x] **H0.4** The skeleton, and its review. (L)
+- [x] **H1** `base`, `diag` and `syntax`: the whole grammar. (L)
+- [x] **H2** `fmt`. (S)
+- [x] **H3** `package` and `names`. `query` comes when something needs an answer on demand. (L)
 - [ ] **H4** `types`, `check` and `rules`, concern by concern. (XL)
 - [ ] **H5** `lower` and `own`. (L)
 - [ ] **H6** `collect`, `lir`, `opt`, `x64` and `link`. O4 and O5 are decided here. (L)
 - [ ] **H7** `interpret`, `testrun` and the commands. (L)
+  - The compiler finds the standard library beside itself: `bin/tsootr` and `std/` are in `<install_dir>/tsootr/<version>/`. `TSOOTR_STD` is stronger. This needs a function in `std/os` for the path of the running program, with links followed. Until then, `lang` needs `TSOOTR_STD`.
 
 **Exit criteria:**
 - [ ] the Rust compiler builds compiler A, A builds B, and B builds C. B and C are the same, byte for byte;

@@ -5,7 +5,7 @@
 //! doesn't exist yet: the list gets shorter as it grows.
 
 use base::assert_snapshot;
-use base::folders::repo;
+use base::folders::{self, repo};
 use base::source::SourceMap;
 use comptime::run::Contracts;
 use comptime::{Ending, Fault, Machine, Output};
@@ -22,7 +22,7 @@ use testrun::native::{self, End, Given, Native};
 use testrun::{Options, Runner, Status, report};
 
 fn check(root: &Path, corpus: &Corpus, native: bool) -> Vec<Checked> {
-    let std = repo().join("std");
+    let std = folders::std();
     let options = DocOptions {
         root,
         std: loader::StdSource::Dir(&std),
@@ -82,7 +82,7 @@ fn both_ways_are_compared() {
     let file = dir.join("main.tsr");
     let text = "fn half(n: Int) -> Int => n / 2;\nfn main() -> () { if half(7) == 3 { panic(\"three\"); } }\n";
     std::fs::write(&file, text).unwrap();
-    let std = repo().join("std");
+    let std = folders::std();
     let std = loader::StdSource::Dir(&std);
     loader::load_file(&mut db, &mut sources, &file, std, &dir).unwrap();
     std::fs::remove_dir_all(&dir).unwrap();
@@ -429,7 +429,7 @@ fn access_log() -> Vec<u8> {
 /// Runs `main` and the tests of these projects.
 #[test]
 fn programs() {
-    let std = repo().join("std");
+    let std = folders::std();
     let mut out = String::new();
     for (name, shown) in PROGRAMS {
         let root = repo().join("examples/projects").join(name);
@@ -502,7 +502,7 @@ fn programs() {
 fn example(file: &Path) -> String {
     let (mut db, mut sources) = (Db::new(), SourceMap::new());
     comptime::install(&db);
-    let std = repo().join("std");
+    let std = folders::std();
     let std = loader::StdSource::Dir(&std);
     let path = repo().join(file);
     loader::load_file(&mut db, &mut sources, &path, std, &repo()).unwrap();

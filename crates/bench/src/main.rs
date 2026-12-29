@@ -517,7 +517,7 @@ fn collect_tsr(dir: &Path, out: &mut Vec<PathBuf>) -> std::io::Result<()> {
 
 /// The standard library's sources.
 fn std_dir() -> PathBuf {
-    base::folders::repo().join("std")
+    base::folders::std()
 }
 
 fn default_dir() -> PathBuf {

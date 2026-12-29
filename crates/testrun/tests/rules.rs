@@ -57,7 +57,7 @@ fn rules_hold() {
     }
     out += &format!("all: {} rules, {} open\n", sum.rules, sum.open);
 
-    let std = root.join("std");
+    let std = base::folders::std();
     let options = DocOptions {
         root: &root,
         std: StdSource::Dir(&std),

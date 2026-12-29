@@ -5,7 +5,7 @@
 //! full address, `https://github.com/tsootr/reference/blob/main/memory.md`,
 //! which is looked up in the folder of that repository, without the network.
 
-use crate::Problem;
+use crate::{Problem, STD_PAGES};
 use std::collections::HashMap;
 use std::path::{Component, Path, PathBuf};
 use std::{fs, io};
@@ -13,25 +13,26 @@ use std::{fs, io};
 pub(crate) const HOST: &str = "https://github.com/tsootr/";
 
 /// The repositories, and the folder of each. Those without a folder can't be
-/// looked up.
+/// looked up. `std-docs` is an address that the older `reference` uses.
 const FOLDERS: [(&str, &str); 6] = [
     ("book", "docs/book"),
     ("reference", "docs/reference"),
-    ("std-docs", "docs/std"),
-    ("std", "std"),
+    ("lang", "lang"),
+    ("std-docs", STD_PAGES),
     ("examples", "examples"),
     ("tests", "tests"),
 ];
-const OTHERS: [&str; 4] = ["ages", "editors", "lang", "tsootr"];
+const OTHERS: [&str; 3] = ["ages", "editors", "tsootr"];
 
-/// What has no text of its own.
-const SKIPPED: [&str; 6] = [
+/// What has no text of its own, and `lang`, which checks its links itself.
+const SKIPPED: [&str; 7] = [
     ".git",
     "node_modules",
     "private",
     "snapshots",
     "target",
     "ages",
+    "lang",
 ];
 
 /// The repository of a file, whose path is relative to the root.
@@ -258,15 +259,15 @@ mod tests {
         let root = std::env::temp_dir().join(format!("tsootr-links-{}", std::process::id()));
         let page = format!(
             "# Page\n[a](other.md) [b](other.md#there) [c](#page) `[d](no.md)`\n\
-             [e](no.md)\n[f](other.md#no)\n[g](../../std/a.tsr)\n[h](../../../../x)\n\
-             {HOST}std/blob/main/a.tsr, {HOST}std/tree/main/a.tsr\n{HOST}std/blob/main/b.tsr\n\
-             {HOST}book/blob/main/other.md#there\n{HOST}nothing/blob/main/a\n{HOST}std/a.tsr\n\
-             {HOST}lang/blob/main/README.md and {HOST}std\n"
+             [e](no.md)\n[f](other.md#no)\n[g](../../lang/a.tsr)\n[h](../../../../x)\n\
+             {HOST}lang/blob/main/a.tsr, {HOST}lang/tree/main/a.tsr\n{HOST}lang/blob/main/b.tsr\n\
+             {HOST}book/blob/main/other.md#there\n{HOST}nothing/blob/main/a\n{HOST}lang/a.tsr\n\
+             {HOST}tsootr/blob/main/README.md and {HOST}lang\n"
         );
         for (name, text) in [
             ("docs/book/page.md", page.as_str()),
             ("docs/book/other.md", "## There\n"),
-            ("std/a.tsr", ""),
+            ("lang/a.tsr", ""),
         ] {
             let path = root.join(name);
             fs::create_dir_all(path.parent().unwrap()).unwrap();
@@ -283,7 +284,7 @@ mod tests {
             [
                 "3 there is no such file",
                 "4 the page has no heading `#no`",
-                "5 write the address of the file in `std`",
+                "5 write the address of the file in `lang`",
                 "6 there is no such file",
                 "7 `blob` is for files, and `tree` for folders",
                 "8 there is no such file",

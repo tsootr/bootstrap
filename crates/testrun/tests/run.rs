@@ -10,7 +10,7 @@ use std::time::Duration;
 use testrun::{Options, Runner, report};
 
 fn std_dir() -> PathBuf {
-    base::folders::repo().join("std")
+    base::folders::std()
 }
 
 const MANIFEST: &str = "[package]\nname = \"app\"\nversion = \"0.1.0\"\nedition = \"2026\"\n";
