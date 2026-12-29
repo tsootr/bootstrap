@@ -1,0 +1,12 @@
+error[E1903]: `f` has no body
+  --> src/main.tsr:2:8
+   |
+ 2 |     fn f() -> ();
+   |        ^
+
+error[E1903]: `@extern` doesn't apply to a function in a test group
+  --> src/main.tsr:3:6
+   |
+ 3 |     @extern(c, "g")
+   |      ^^^^^^
+

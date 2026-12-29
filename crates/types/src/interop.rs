@@ -228,6 +228,7 @@ impl Query for InteropChecks {
                 let parsed = db.get::<ParseFile>(&file);
                 for node in parsed.parse.root().child_nodes() {
                     match node.kind() {
+                        K::TEST_GROUP => in_group(file, node, &mut out),
                         K::FN_DECL => check(db, *pkg, module as u32, file, node, &mut out),
                         K::IMPL_DECL | K::TRAIT_DECL if *pkg != Pkg::Std => {
                             let in_impl = node.kind() == K::IMPL_DECL;
@@ -250,6 +251,19 @@ impl Query for InteropChecks {
             }
         }
         Rc::new(out)
+    }
+}
+
+/// Checks the functions of a test group.
+fn in_group(file: FileId, group: Node, out: &mut Vec<Diagnostic>) {
+    for node in group.child_nodes() {
+        match node.kind() {
+            K::TEST_GROUP => in_group(file, node, out),
+            K::FN_DECL if !outside_module(file, node, "a test group", out) => {
+                no_body(file, node, out);
+            }
+            _ => {}
+        }
     }
 }
 
@@ -333,6 +347,7 @@ fn types(db: &Db, file: FileId, node: Node, sig: &FnSig, out: &mut Vec<Diagnosti
     }
     if result(db, sig.ret).is_none() && wrong(sig.ret) {
         let at = node.child_nodes().find(|n| n.kind() == K::RET_TYPE);
+        let at = at.and_then(|n| n.child_nodes().next());
         let at = at.map_or(sig.name_span, |n| at_node(file, n));
         let msg = format!("a C function can't return a `{}`", display(db, sig.ret));
         let mut d = Diagnostic::error(codes::E1904, at, msg);

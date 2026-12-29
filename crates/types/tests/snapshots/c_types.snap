@@ -29,10 +29,10 @@ error[E1904]: a C function can't take a `Thing`
    |                                                                       ^^^^^^^^
 
 error[E1904]: a C function can't return a `Str`
-  --> src/main.tsr:4:81
+  --> src/main.tsr:4:84
    |
  4 | @extern(c, "a") fn a(x: List<Int>, y: Int128, z: Char, u: (Int, Int), v: Thing) -> Str;
-   |                                                                                 ^^^^^^
+   |                                                                                    ^^^
 
 error[E1904]: a C function can't take a `own Bytes`
   --> src/main.tsr:5:22
@@ -63,10 +63,10 @@ error[E1904]: a C function can't take a `mut Handle<Thing>`
    = help: C can set a handle to the null address: write `mut Option<Handle<…>>`
 
 error[E1904]: a C function can't return a `CStr`
-  --> src/main.tsr:5:89
+  --> src/main.tsr:5:92
    |
  5 | @extern(c, "b") fn b(own x: Bytes, mut y: Bytes, z: BytesBuilder, mut u: Handle<Thing>) -> CStr;
-   |                                                                                         ^^^^^^^
+   |                                                                                            ^^^^
    = help: C can return the null address: write `Option<…>`
 
 error[E1904]: a C function can't take a `fn(Int) -> Int`
@@ -88,15 +88,15 @@ error[E1904]: a C function can't take a `Option<Str>`
    |                                                         ^^^^^^^^^^^^^^
 
 error[E1904]: a C function can't return a `Handle<Thing>`
-  --> src/main.tsr:6:73
+  --> src/main.tsr:6:76
    |
  6 | @extern(c, "c") fn c(f: fn(Int) -> Int, x: Option<Int>, y: Option<Str>) -> Handle<Thing>;
-   |                                                                         ^^^^^^^^^^^^^^^^
+   |                                                                            ^^^^^^^^^^^^^
    = help: C can return the null address: write `Option<…>`
 
 error[E1904]: a C function can't return a `Option<Int>`
-  --> src/main.tsr:7:34
+  --> src/main.tsr:7:37
    |
  7 | @extern(c, "d") fn d(x: Missing) -> Option<Int>;
-   |                                  ^^^^^^^^^^^^^^
+   |                                     ^^^^^^^^^^^
 

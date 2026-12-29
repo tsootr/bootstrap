@@ -374,6 +374,31 @@ fn e(x: Handle<Thing>, y: Option<Handle<Thing>>, mut z: Option<Handle<Thing>>) -
     assert_eq!(interop("c_functions", INTEROP, text), "");
 }
 
+/// The functions of a test group have bodies, and aren't those of C.
+#[test]
+fn functions_of_a_group() {
+    let text = "test group \"a\" {\n    fn f() -> ();\n    @extern(c, \"g\")\n    fn g() -> ();\n    fn h() -> () {}\n}\n";
+    assert_snapshot!("c_groups", interop("c_groups", INTEROP, text));
+}
+
+/// What the marks of system code were wrong about: attributes in a block, addresses in the
+/// bounds of a function, and a promise for one length.
+#[test]
+fn marks_of_system_code() {
+    let text = "import std/sys.{Ptr};\n/// Safety: a.\n@{ system }\nfn f() -> () {}\npub fn g<T: From<Ptr<Int>>>(x: T) -> () {}\nstruct A<comptime N: Int> { p: Ptr<[Int; N]> }\n// Safety: a.\n@system\nimpl Send for A<3> {}\n";
+    let manifest = format!("{MANIFEST}\n[system]\ncode = true\n");
+    let dir = temp_dir(
+        "marks",
+        &[("tsootr.toml", &manifest), ("src/main.tsr", text)],
+    );
+    let (db, sources) = load(&dir, &std_dir());
+    let marks = db.get::<types::system::SystemChecks>(&Pkg::Local(0));
+    let promises = db.get::<types::traits::ImplChecks>(&Pkg::Local(0));
+    let all = marks.iter().chain(promises.iter());
+    let found: String = all.map(|d| d.render(&sources) + "\n").collect();
+    assert_snapshot!("system_marks", found);
+}
+
 #[test]
 fn c_functions_outside_interop() {
     let text = "@extern(c, \"abs\")\nfn abs(x: Int32) -> Int32;\n";

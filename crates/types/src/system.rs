@@ -300,6 +300,10 @@ fn has_pub(node: Node) -> bool {
 
 /// The mark of a declaration: what it applies to, and its `Safety:` text.
 fn mark(file: FileId, node: Node, out: &mut Vec<Diagnostic>) {
+    // Its attributes are those of the declaration around it.
+    if node.kind() == K::ATTRIBUTE_BLOCK {
+        return;
+    }
     let mut attrs = attr_nodes(node);
     let is_system = |a: &Node| attr_name(file, *a).is_some_and(|(n, _)| n == "system");
     let Some(attr) = attrs.find(is_system) else {
@@ -402,9 +406,10 @@ pub(crate) fn check_promise(db: &Db, imp: &Impl, out: &mut Vec<Diagnostic>) {
     let shown = display(db, imp.self_ty);
     let own = &db.get::<ItemSignature>(&item).generics;
     // A use of the type looks only at the bounds `Send`.
-    let general = args.iter().enumerate().all(|(n, a)| {
-        matches!(pool.kind(*a), TyKind::Param(_) | TyKind::Value(_)) && !args[..n].contains(a)
-    });
+    let general = args
+        .iter()
+        .enumerate()
+        .all(|(n, a)| matches!(pool.kind(*a), TyKind::Param(_)) && !args[..n].contains(a));
     let bounds = Checker::bounds_of(&imp.generics, &imp.wheres, &pool);
     let is_known = |(t, b): &(Ty, Ty)| {
         let at = args.iter().position(|a| a == t);
@@ -449,6 +454,7 @@ fn signature(db: &Db, in_sys: bool, sig: &FnSig, out: &mut Vec<Diagnostic>) {
         .wheres
         .iter()
         .flat_map(|w| [w.0].into_iter().chain(w.1.iter().copied()));
+    let bounds = bounds.chain(sig.generics.iter().flat_map(|g| g.bounds.iter().copied()));
     let params = sig.params.iter().map(|p| p.ty);
     let mut all = params.chain([sig.ret, sig.fails]).chain(bounds);
     if all.any(|t| has_address(db, t)) {

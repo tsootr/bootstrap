@@ -1,0 +1,14 @@
+error[E1902]: the signature of the public function `g` has an address
+  --> src/main.tsr:5:8
+   |
+ 5 | pub fn g<T: From<Ptr<Int>>>(x: T) -> () {}
+   |        ^
+   = help: hide the address in a type with private fields, or mark the function with `@system`
+
+error[E0609]: `@system impl Send` has to be for every `A`
+  --> src/main.tsr:8:1
+   |
+ 8 | @system
+   | ^^^^^^^
+   = help: give it the type parameters of the type, with no other bound than `Send`
+
