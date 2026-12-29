@@ -464,7 +464,10 @@ fn main() -> () {
 }
 "#;
     let (db, sources) = load(&[("src/main.tsr", main)]);
-    assert_snapshot!("catch_without_a_value", errors(&db, &sources, Pkg::Local(0)));
+    assert_snapshot!(
+        "catch_without_a_value",
+        errors(&db, &sources, Pkg::Local(0))
+    );
 }
 
 /// The `with` behind a function type that is the result of a function.

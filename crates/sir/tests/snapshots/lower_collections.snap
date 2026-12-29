@@ -166,17 +166,14 @@ bb0:
 bb1(v0: Bool):
     return v0
 bb2:
-    v8 = const false : Bool
-    goto bb1(v8)
+    v7 = const false : Bool
+    goto bb1(v7)
 bb3:
     v2 = const 0 : Int
     v3 = const 9 : Int
     v4 = const true : Bool
     v5 = make (v2, v3, v4) : Range<Int>
     v6 = call std/prelude.Contains.contains<Int> for Range<Int>(v5, read x) : Bool
-    branch v6 ? bb4 : bb2
-bb4:
-    v7 = const true : Bool
-    goto bb1(v7)
+    goto bb1(v6)
 }
 

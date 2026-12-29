@@ -507,7 +507,30 @@ impl<'t> Lowerer<'_, 't> {
             .collect();
         let op = op.as_str();
         match op {
-            "&&" => self.test_value(n),
+            "&&" => {
+                // The right side is the value, so a call there can be a jump.
+                let done = self.join(BOOL);
+                let no = self.b.new_block();
+                let mark = self.open();
+                self.cond(*lhs, no, mark);
+                // Parentheses in a condition have no type of their own.
+                let mut right = *rhs;
+                while right.kind() == K::PAREN_EXPR
+                    && let Some(e) = exprs(right).first()
+                {
+                    right = *e;
+                }
+                let v = match is_condition(right) {
+                    true => self.test_value(right),
+                    false => self.scoped(|l| l.expr(right, BOOL)),
+                };
+                self.close(mark);
+                self.give(done, v);
+                self.b.switch_to(no);
+                let v = self.b.constant(Const::Bool(false), BOOL);
+                self.give(done, v);
+                self.land(done)
+            }
             "||" => {
                 let a = self.expr(*lhs, BOOL);
                 let (yes, no) = (self.b.new_block(), self.b.new_block());
@@ -809,5 +832,15 @@ pub(super) fn strip(n: Node) -> Node {
     match n.kind() {
         K::PAREN_EXPR => exprs(n).first().map_or(n, |e| strip(*e)),
         _ => n,
+    }
+}
+
+/// Whether `cond` takes `n` apart: only a condition knows what it is.
+fn is_condition(n: Node) -> bool {
+    match n.kind() {
+        K::IS_EXPR => true,
+        K::BIN_EXPR => has_token(n, K::AMP2),
+        K::TRY_EXPR => exprs(n).first().is_some_and(|e| e.kind() == K::IS_EXPR),
+        _ => false,
     }
 }

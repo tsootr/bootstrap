@@ -51,6 +51,9 @@ fn gen<T>(x: T, n: Int) -> Int {
 @tailrec
 fn gcd(a: Int, b: Int) -> Int => if b == 0 { a } else { gcd(b, a % b) };
 @tailrec
+fn below(n: Int, o: Option<Int>) -> Bool => o is some(m) && n < m && (n < 0 || below(n - 1, o));
+
+@tailrec
 fn loud(own a: Loud, n: Int) -> Int with Stdio {
     if n == 0 { return a.n; }
     val b = Loud { n: a.n + 1 };
@@ -98,6 +101,7 @@ fn overflows(s: Option<Str>, n: Int) -> Int {
     }
 }
 fn main() -> () {
+    println("{below(100_000, some(100_001))} {below(3, some(3))} {below(3, none)}");
     println(isolate(fn() => overflows(some("a"), 3)).is_err());
     println("{climb([3, 9, 4], 0)} {take(some([1, 2]), 0)}");
     println(down(1_000_000, 0));
