@@ -663,7 +663,7 @@ impl Checker<'_> {
                 pats.push((target, rest, pat));
             }
             self.declare_all(first.unwrap_or_default());
-            sure &= !self.guessed && self.diags.len() == known;
+            sure &= self.known_since(known);
             let guard = arm.child_nodes().find(|n| n.kind() == K::MATCH_GUARD);
             // The name is a `dyn Error`, made of the error itself: the arms
             // after a guard that fails would find nothing.

@@ -375,6 +375,7 @@ impl Checker<'_> {
                     }
                     self.note_pattern(&toks, ty);
                 }
+                self.empty_range(node);
                 Pat::Ctor(Ctor::Lit(node.text().trim().to_string()), Vec::new())
             }
             K::NONE_PAT => self.variant_pat(node, ty, "none", &[], kind, out),
@@ -488,6 +489,7 @@ impl Checker<'_> {
             K::OR_PAT => {
                 let mut alts = Vec::new();
                 let mut first: Option<Vec<Local>> = None;
+                let before = self.diags.len();
                 for p in sub_pats(node) {
                     let mut locals = Vec::new();
                     alts.push(self.pat(p, ty, kind, &mut locals));
@@ -497,6 +499,9 @@ impl Checker<'_> {
                     }
                 }
                 out.extend(first.unwrap_or_default());
+                if ty != Ty::ERROR && self.known_since(before) {
+                    self.dead_alternative(node, &alts, ty);
+                }
                 Pat::Or(alts)
             }
             _ => Pat::Wild,
@@ -709,8 +714,12 @@ impl Checker<'_> {
                 ty = t;
             }
         }
+        let parens = tokens(node).iter().any(|t| t.kind() == K::L_PAREN);
+        if self.other_enum(node, ty) {
+            self.bind_unknown(fields, kind, out);
+            return Pat::Wild;
+        }
         let Some((index, _)) = self.variant_index(ty, name) else {
-            let parens = tokens(node).iter().any(|t| t.kind() == K::L_PAREN);
             if parens
                 && let TyKind::Adt(item, _) = self.kind(ty)
                 && *item.name == *name
@@ -755,7 +764,14 @@ impl Checker<'_> {
         else {
             return Pat::Wild;
         };
+        if parens && vfields.is_empty() {
+            self.bind_unknown(fields, kind, out);
+            let msg = format!("variant `{name}` has no fields: write it without `(…)`");
+            self.err(codes::E0201, self.span(node), msg);
+            return Pat::Wild;
+        }
         let mut args = vec![Pat::Wild; vfields.len()];
+        let mut seen = vec![false; vfields.len()];
         let rest = fields.iter().any(|f| matches!(f, FieldPat::Rest));
         let positional = fields
             .iter()
@@ -801,6 +817,12 @@ impl Checker<'_> {
                     let sub = self.pat(*p, t, kind, out);
                     if next < args.len() {
                         args[next] = sub;
+                        self.once(
+                            &mut seen,
+                            next,
+                            vfields[next].name.as_deref(),
+                            self.span(*p),
+                        );
                     }
                     next += 1;
                 }
@@ -811,6 +833,7 @@ impl Checker<'_> {
                     {
                         Some(i) => {
                             let t = vfields[i].ty;
+                            self.once(&mut seen, i, Some(n.text()), self.token_span(*n));
                             args[i] = match sub {
                                 Some(p) => self.pat(*p, t, kind, out),
                                 None => self.bind(*n, t, kind, out),
@@ -821,6 +844,8 @@ impl Checker<'_> {
                             if sub.is_none() && next < vfields.len() && !named_only(fields) {
                                 let t = vfields.get(next).map_or(Ty::ERROR, |f| f.ty);
                                 args[next] = self.bind(*n, t, kind, out);
+                                let name = vfields[next].name.as_deref();
+                                self.once(&mut seen, next, name, self.token_span(*n));
                                 next += 1;
                                 continue;
                             }
@@ -832,6 +857,36 @@ impl Checker<'_> {
             }
         }
         Pat::Ctor(Ctor::Variant(index), args)
+    }
+
+    /// `E0210`: a pattern has one pattern for each field.
+    fn once(&mut self, seen: &mut [bool], i: usize, name: Option<&str>, span: base::source::Span) {
+        if std::mem::replace(&mut seen[i], true) {
+            let name = name.map_or(i.to_string(), str::to_string);
+            let msg = format!("field `{name}` stands twice in the pattern");
+            self.err(codes::E0210, span, msg);
+        }
+    }
+
+    /// `E0201`: whether the path of a variant pattern names another type than
+    /// `ty`, as `Shape` in `Shape.Circle`.
+    fn other_enum(&mut self, node: Node, ty: Ty) -> bool {
+        let Some(path) = node.child_nodes().find(|n| super::is_type_child(*n)) else {
+            return false;
+        };
+        let Some(of) = self.lower.type_of_variant(path) else {
+            return false;
+        };
+        match (self.kind(of), self.kind(ty)) {
+            (TyKind::Error, _) => true,
+            (TyKind::Adt(a, _), TyKind::Adt(b, _)) if a == b => false,
+            (_, TyKind::Infer(_) | TyKind::Error) => false,
+            _ => {
+                let what = self.show(of);
+                self.pat_mismatch(node, ty, &what);
+                true
+            }
+        }
     }
 
     fn variant_res(&mut self, ty: Ty, name: &str) -> Option<super::expr::Res> {
@@ -977,7 +1032,7 @@ impl Checker<'_> {
                             {
                                 self.unsafe_field(ty, n.text(), span);
                             }
-                            seen[i] = true;
+                            self.once(&mut seen, i, Some(n.text()), span);
                             let t = sfields[i].ty;
                             args[i] = match sub {
                                 Some(p) => self.pat(*p, t, kind, out),

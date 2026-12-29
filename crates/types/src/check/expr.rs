@@ -4161,7 +4161,7 @@ impl Checker<'_> {
             let before = self.diags.len();
             self.guessed = false;
             let (pat, locals) = self.arm(p, st, LocalKind::Part(changes));
-            sure &= !self.guessed && self.diags.len() == before;
+            sure &= self.known_since(before);
             if unchecked && (self.matched_shared.is_some() || arm.id() == arms[0].id()) {
                 unchecked = self.check_matched(scrutinee);
             }

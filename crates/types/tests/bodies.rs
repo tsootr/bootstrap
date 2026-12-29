@@ -1675,6 +1675,50 @@ fn main() -> () {}
     assert_snapshot!("matches_without_an_arm", check(source));
 }
 
+/// Patterns, alternatives and ranges that never match, and fields that a
+/// pattern names in a wrong way.
+#[test]
+fn patterns_without_a_meaning() {
+    let source = r#"
+enum Pay { Cash, Two(Int, Int), Card(name: Str, cents: Int) }
+enum Coin { Cash, Paper }
+struct P { x: Int, y: Int }
+fn alternatives(n: Int, s: Str, own o: Option<Int>) -> Bool =>
+    n is 1 | 1 || n is 1..=9 | 4 || s is "a" | "\u{61}" || o is some(2 | _ | 3) || n is _ | _;
+fn both(n: Int) -> Int => match n { 1 | 1 => 1, 1 => 2, _ => 3 };
+fn ranges(n: Int, c: Char) -> Bool =>
+    n is 5..1 || n is 5..5 || n is 5..=5 || c is 'b'..='a' || n is -1..=-2;
+fn texts(s: Str) -> Int => match s { "a" => 1, "\u{61}" => 2, _ => 3 };
+fn parentheses(own p: Pay) -> Bool => p is .Cash() || p is Cash() || p is Pay.Cash();
+fn other(own p: Pay) -> Bool => p is Coin.Cash || p is Coin.Paper || p is Pay.Cash;
+fn twice(own p: Pay, q: P) -> Int {
+    if q is P { x: a, x: b, .. } { return a; }
+    if p is .Card(name: _, name: _, ..) { return 1; }
+    if p is .Card(_, name: _, ..) { 2 } else { 3 }
+}
+fn main() -> () {}
+"#;
+    assert_snapshot!("patterns_without_a_meaning", check(source));
+}
+
+/// The patterns of a `match` that cover every value together.
+#[test]
+fn patterns_that_cover_all() {
+    let source = r#"
+fn bytes(b: UInt8) -> Int => match b { 0..=99 => 1, 100..=255 => 2 };
+fn one_missing(b: UInt8) -> Int => match b { 0..=99 => 1, 101..=255 => 2 };
+fn signed(b: Int8) -> Int => match b { -128..0 => 1, 0..=127 => 2 };
+fn chars(c: Char) -> Int => match c { '\0'..='\u{D7FF}' => 1, '\u{E000}'..='\u{10FFFF}' => 2 };
+fn pairs(p: (UInt8, Bool)) -> Int => match p { (0..=99, _) => 1, (100..=255, true) => 2 };
+fn lists(xs: List<Bool>) -> Int =>
+    match xs { [] | [_] | [true, false] | [_, true, ..] | [.., false, _] => 1 };
+fn both_ends(xs: List<Bool>) -> Int =>
+    match xs { [] | [_] => 0, [true, ..] => 1, [.., false] => 2, [false, .., true] => 3 };
+fn main() -> () {}
+"#;
+    assert_snapshot!("patterns_that_cover_all", check(source));
+}
+
 /// Messages that were hard to understand in the trial of the memory model.
 #[test]
 fn clearer_messages() {

@@ -1054,6 +1054,33 @@ impl<'a> Lower<'a> {
         }
     }
 
+    /// The type whose variant the path `node` of a pattern names: `Shape` in
+    /// `Shape.Circle` and in `geo.Shape.Circle`. `None` if it can't be told.
+    pub(crate) fn type_of_variant(&mut self, node: Node) -> Option<Ty> {
+        let path = node.child_nodes().find(|n| n.kind() == SyntaxKind::PATH)?;
+        let names: Vec<syntax::Token> = path
+            .tokens()
+            .filter(|t| matches!(t.kind(), SyntaxKind::IDENT | SyntaxKind::SELF_TYPE_KW))
+            .collect();
+        let (first, second) = (names.first()?, names.get(1)?);
+        let span = span_of(self.file, first.range());
+        Some(match self.find(first.text()) {
+            None => {
+                let msg = format!("no type `{}` in scope", first.text());
+                self.error(Diagnostic::error(codes::E0124, span, msg))
+            }
+            Some(Found::Item(item, kind)) => {
+                self.item_type(item, kind, None, span, Expect::Pattern)
+            }
+            Some(Found::SelfTy) => self.self_type(path),
+            Some(Found::Module(Some((pkg, module)))) if names.len() > 2 => {
+                let (item, kind) = item_in(self.db, pkg, module, second.text())?;
+                self.item_type(item, kind, None, span, Expect::Pattern)
+            }
+            Some(_) => return None,
+        })
+    }
+
     /// The error for a prelude name of a module that the standard library
     /// doesn't have yet. What else stands for nothing has its error already.
     pub(crate) fn missing_module(&mut self, name: &str, span: Span) -> Ty {

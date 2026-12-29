@@ -8,7 +8,7 @@ use super::pat::{Ctor, Pat, range_ends};
 use crate::infer::VarKind;
 use crate::signature::{ItemSignature, SigKind};
 use crate::ty::{Scalar, Ty, TyKind};
-use base::diag::{Diagnostic, codes};
+use base::diag::{DiagId, Diagnostic, codes};
 use std::rc::Rc;
 use syntax::{Node, literal};
 
@@ -63,11 +63,65 @@ impl Checker<'_> {
         self.adds(&rows, &vec![p.clone()], &[ty], 0)
     }
 
+    /// Whether it is known what the patterns match that were checked since
+    /// there were `before` errors. A part that is never reached doesn't make
+    /// them unknown.
+    pub(crate) fn known_since(&self, before: usize) -> bool {
+        !self.guessed
+            && self.diags[before..]
+                .iter()
+                .all(|d| d.id == Some(DiagId::Code(codes::E0220)))
+    }
+
     /// `E0220`: an arm with the pattern `p` can never run.
     pub(crate) fn dead_arm(&mut self, p: Node) {
         let d = Diagnostic::error(codes::E0220, self.span(p), "this arm can never run")
             .help("the arms before it match all of its values: remove it or move it up");
         self.push(d);
+    }
+
+    /// `E0220`: the ones before an alternative of `node` match all of its
+    /// values.
+    pub(crate) fn dead_alternative(&mut self, node: Node, alts: &[Pat], ty: Ty) {
+        let rows: Vec<Row> = alts.iter().map(|p| vec![p.clone()]).collect();
+        let dead = (1..alts.len()).find(|i| !self.adds(&rows[..*i], &rows[*i], &[ty], 0));
+        let parts = node.child_nodes().filter(|n| super::pat::is_pat(n.kind()));
+        if let Some(part) = dead.and_then(|i| parts.into_iter().nth(i)) {
+            let msg = "this alternative can never match";
+            let d = Diagnostic::error(codes::E0220, self.span(part), msg);
+            self.push(d.help("the ones before it match all of its values: remove it"));
+        }
+    }
+
+    /// `E0220`: the range pattern `node` has no values.
+    pub(crate) fn empty_range(&mut self, node: Node) {
+        if Interval::of(node.text().trim()).is_some_and(|i| i.0 > i.1) {
+            let msg = "this range is empty, so no value matches it";
+            let d = Diagnostic::error(codes::E0220, self.span(node), msg);
+            self.push(d.help("the smaller value comes first: `1..5`"));
+        }
+    }
+
+    /// The smallest and the largest value of a type whose values are in order,
+    /// if patterns can name them all.
+    fn all_values(&mut self, ty: Ty) -> Option<Interval> {
+        let ty = self.infer.shallow(ty);
+        let TyKind::Scalar(s) = self.kind(ty) else {
+            return None;
+        };
+        Some(match s {
+            Scalar::Char => Interval(0, place(char::MAX)),
+            Scalar::Int8 => Interval(i8::MIN.into(), i8::MAX.into()),
+            Scalar::Int16 => Interval(i16::MIN.into(), i16::MAX.into()),
+            Scalar::Int32 => Interval(i32::MIN.into(), i32::MAX.into()),
+            Scalar::Int64 => Interval(i64::MIN.into(), i64::MAX.into()),
+            Scalar::Int128 => Interval(i128::MIN, i128::MAX),
+            Scalar::UInt8 => Interval(0, u8::MAX.into()),
+            Scalar::UInt16 => Interval(0, u16::MAX.into()),
+            Scalar::UInt32 => Interval(0, u32::MAX.into()),
+            Scalar::UInt64 => Interval(0, u64::MAX.into()),
+            _ => return None,
+        })
     }
 
     /// Whether some value matches `row` and none of `rows`. True when that
@@ -89,21 +143,8 @@ impl Checker<'_> {
             && let Some(mine) = Interval::of(text)
         {
             // The parts of the range that the other rows tell apart.
-            let theirs = rows.iter().filter_map(|r| match &r[0] {
-                Pat::Ctor(Ctor::Lit(t), _) => Interval::of(t),
-                _ => None,
-            });
-            return mine.split(theirs.collect()).into_iter().any(|part| {
-                let rest: Vec<Row> = rows
-                    .iter()
-                    .filter(|r| match &r[0] {
-                        Pat::Ctor(Ctor::Lit(t), _) => {
-                            Interval::of(t).is_some_and(|i| i.holds(part))
-                        }
-                        h => matches!(h, Pat::Wild),
-                    })
-                    .map(|r| r[1..].to_vec())
-                    .collect();
+            return mine.split(intervals(&rows)).into_iter().any(|part| {
+                let rest = Self::within(&rows, part);
                 self.adds(&rest, &row[1..].to_vec(), &tys[1..], depth + 1)
             });
         }
@@ -203,6 +244,13 @@ impl Checker<'_> {
                         out.extend(Self::expand(&[nr]));
                     }
                 }
+                // Two texts are the same if they stand for the same characters.
+                Some(Pat::Ctor(Ctor::Lit(text), _)) if quoted(text).is_some() => {
+                    let same = quoted(text).unwrap_or_default();
+                    let mut nr = vec![Pat::Ctor(Ctor::Lit(same), Vec::new())];
+                    nr.extend_from_slice(&r[1..]);
+                    out.push(nr);
+                }
                 Some(Pat::Bind(_, p)) => {
                     let mut nr = vec![(**p).clone()];
                     nr.extend_from_slice(&r[1..]);
@@ -237,6 +285,19 @@ impl Checker<'_> {
                 w.insert(0, "_".into());
                 w
             });
+        }
+        // Ranges that have all values of the type together.
+        if let Some(whole) = self.all_values(tys[0]) {
+            let theirs = intervals(&rows);
+            let parts = whole.split(theirs.clone());
+            if parts.iter().all(|p| theirs.iter().any(|i| i.holds(*p))) {
+                return parts.into_iter().find_map(|part| {
+                    let rest = Self::within(&rows, part);
+                    let mut w = self.useful(&rest, &tys[1..], depth + 1)?;
+                    w.insert(0, "_".into());
+                    Some(w)
+                });
+            }
         }
         let ctors = ctors_of(&space, &heads);
         let complete = ctors
@@ -277,6 +338,15 @@ impl Checker<'_> {
         Some(w)
     }
 
+    /// The rows that match every value of `part`, without their first column.
+    fn within(rows: &[Row], part: Interval) -> Vec<Row> {
+        let matching = rows.iter().filter(|r| match &r[0] {
+            Pat::Ctor(Ctor::Lit(t), _) => Interval::of(t).is_some_and(|i| i.holds(part)),
+            h => matches!(h, Pat::Wild),
+        });
+        matching.map(|r| r[1..].to_vec()).collect()
+    }
+
     /// The rows that match constructor `c`, with its fields in place of the
     /// first column.
     fn specialize(rows: &[Row], c: &Ctor, arity: usize) -> Vec<Row> {
@@ -306,6 +376,25 @@ impl Checker<'_> {
     }
 }
 
+/// The ranges in the first column of `rows`.
+fn intervals(rows: &[Row]) -> Vec<Interval> {
+    let of = |r: &Row| match &r[0] {
+        Pat::Ctor(Ctor::Lit(t), _) => Interval::of(t),
+        _ => None,
+    };
+    rows.iter().filter_map(of).collect()
+}
+
+/// The value of a text or of bytes, written in one way: `"a"` and `"\u{61}"`
+/// have the same one.
+fn quoted(text: &str) -> Option<String> {
+    if text.starts_with("b\"") {
+        return Some(format!("bytes {:?}", literal::bytes(text)));
+    }
+    text.starts_with(['"', 'r'])
+        .then(|| format!("text {:?}", literal::text(text)))
+}
+
 /// Whether the pattern `h` matches values of the constructor `c`.
 fn covers(h: &Pat, c: &Ctor) -> bool {
     match (h, c) {
@@ -331,28 +420,35 @@ fn ctors_of(space: &Space, heads: &[&Pat]) -> Option<Vec<(Ctor, Vec<Ty>)>> {
         ]),
         Space::Single(fs, _) => Some(vec![(Ctor::Single, fs.clone())]),
         Space::Wrapper(t) => Some(vec![(Ctor::Deref, vec![*t])]),
-        Space::List(elem) => {
-            let max = heads
-                .iter()
-                .filter_map(|h| match h {
-                    Pat::Ctor(Ctor::List(n), _) => Some(*n),
-                    Pat::Ctor(Ctor::ListRest(p, s), _) => Some(p + s),
-                    _ => None,
-                })
-                .max()
-                .unwrap_or(0);
-            Some(
-                (0..=max + 1)
-                    .map(|n| (Ctor::List(n), vec![*elem; n]))
-                    .collect(),
-            )
-        }
+        Space::List(elem) => Some(
+            (0..=longest(heads))
+                .map(|n| (Ctor::List(n), vec![*elem; n]))
+                .collect(),
+        ),
         Space::Array(elem, len) => {
             let n = array_items(*len, heads).0;
             Some(vec![(Ctor::List(n), vec![*elem; n])])
         }
         Space::Infinite | Space::Unknown => None,
     }
+}
+
+/// The length that stands for all lists with this many items or more. No
+/// pattern of `heads` has this length exactly, and the items that they name at
+/// the start and at the end don't overlap.
+fn longest(heads: &[&Pat]) -> usize {
+    let (mut exact, mut start, mut end) = (0, 0, 0);
+    for h in heads {
+        match h {
+            Pat::Ctor(Ctor::List(n), _) => exact = exact.max(*n),
+            Pat::Ctor(Ctor::ListRest(p, s), _) => {
+                start = start.max(*p);
+                end = end.max(*s);
+            }
+            _ => {}
+        }
+    }
+    (exact + 1).max(start + end)
 }
 
 /// How many items of an array of length `len` the patterns `heads` tell
@@ -383,12 +479,11 @@ fn open_at(space: &Space, c: &Ctor, heads: &[&Pat]) -> Option<usize> {
         let (items, front) = array_items(*len, heads);
         return (items < *len).then_some(front);
     }
-    let max = heads.iter().filter_map(|h| match h {
-        Pat::Ctor(Ctor::List(k), _) => Some(*k),
-        Pat::Ctor(Ctor::ListRest(p, s), _) => Some(p + s),
+    let end = heads.iter().filter_map(|h| match h {
+        Pat::Ctor(Ctor::ListRest(_, s), _) => Some(*s),
         _ => None,
     });
-    (*n > max.max().unwrap_or(0)).then_some(*n)
+    (*n == longest(heads)).then(|| n - end.max().unwrap_or(0))
 }
 
 /// A constructor with its fields, written as a pattern.
@@ -485,6 +580,13 @@ impl Interval {
     }
 }
 
+/// The place of a character among all of them. The numbers from D800 to DFFF
+/// aren't characters.
+fn place(c: char) -> i128 {
+    let n = i128::from(u32::from(c));
+    if n > 0xDFFF { n - 0x800 } else { n }
+}
+
 /// The value of a number, character or duration, and whether it is a float.
 fn number(text: &str) -> Option<(i128, bool)> {
     let (sign, digits) = match text.strip_prefix('-') {
@@ -492,7 +594,7 @@ fn number(text: &str) -> Option<(i128, bool)> {
         None => (1, text),
     };
     if digits.starts_with("b'") || digits.starts_with('\'') {
-        return literal::char(digits).map(|c| (c as i128, false));
+        return literal::char(digits).map(|c| (place(c), false));
     }
     if !digits.starts_with(|c: char| c.is_ascii_digit()) {
         return None;

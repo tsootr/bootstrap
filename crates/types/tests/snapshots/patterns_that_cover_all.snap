@@ -1,0 +1,21 @@
+error[E0202]: this `match` doesn't cover `_`
+  --> src/main.tsr:3:36
+   |
+ 3 | fn one_missing(b: UInt8) -> Int => match b { 0..=99 => 1, 101..=255 => 2 };
+   |                                    ^^^^^
+   = help: add an arm for it, or `_ => …` for every remaining case
+
+error[E0202]: this `match` doesn't cover `(_, false)`
+  --> src/main.tsr:6:38
+   |
+ 6 | fn pairs(p: (UInt8, Bool)) -> Int => match p { (0..=99, _) => 1, (100..=255, true) => 2 };
+   |                                      ^^^^^
+   = help: add an arm for it, or `_ => …` for every remaining case
+
+error[E0202]: this `match` doesn't cover `[false, false, .., true, false]`
+  --> src/main.tsr:8:5
+   |
+ 8 |     match xs { [] | [_] | [true, false] | [_, true, ..] | [.., false, _] => 1 };
+   |     ^^^^^
+   = help: add an arm for it, or `_ => …` for every remaining case
+

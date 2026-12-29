@@ -1,0 +1,132 @@
+error[E0220]: this alternative can never match
+  --> src/main.tsr:6:14
+   |
+ 6 |     n is 1 | 1 || n is 1..=9 | 4 || s is "a" | "\u{61}" || o is some(2 | _ | 3) || n is _ | _;
+   |              ^
+   = help: the ones before it match all of its values: remove it
+
+error[E0220]: this alternative can never match
+  --> src/main.tsr:6:32
+   |
+ 6 |     n is 1 | 1 || n is 1..=9 | 4 || s is "a" | "\u{61}" || o is some(2 | _ | 3) || n is _ | _;
+   |                                ^
+   = help: the ones before it match all of its values: remove it
+
+error[E0220]: this alternative can never match
+  --> src/main.tsr:6:48
+   |
+ 6 |     n is 1 | 1 || n is 1..=9 | 4 || s is "a" | "\u{61}" || o is some(2 | _ | 3) || n is _ | _;
+   |                                                ^^^^^^^^
+   = help: the ones before it match all of its values: remove it
+
+error[E0220]: this alternative can never match
+  --> src/main.tsr:6:78
+   |
+ 6 |     n is 1 | 1 || n is 1..=9 | 4 || s is "a" | "\u{61}" || o is some(2 | _ | 3) || n is _ | _;
+   |                                                                              ^
+   = help: the ones before it match all of its values: remove it
+
+error[E0220]: this alternative can never match
+  --> src/main.tsr:6:93
+   |
+ 6 |     n is 1 | 1 || n is 1..=9 | 4 || s is "a" | "\u{61}" || o is some(2 | _ | 3) || n is _ | _;
+   |                                                                                             ^
+   = help: the ones before it match all of its values: remove it
+
+error[E0220]: this alternative can never match
+  --> src/main.tsr:7:41
+   |
+ 7 | fn both(n: Int) -> Int => match n { 1 | 1 => 1, 1 => 2, _ => 3 };
+   |                                         ^
+   = help: the ones before it match all of its values: remove it
+
+error[E0220]: this arm can never run
+  --> src/main.tsr:7:49
+   |
+ 7 | fn both(n: Int) -> Int => match n { 1 | 1 => 1, 1 => 2, _ => 3 };
+   |                                                 ^
+   = help: the arms before it match all of its values: remove it or move it up
+
+error[E0220]: this range is empty, so no value matches it
+  --> src/main.tsr:9:10
+   |
+ 9 |     n is 5..1 || n is 5..5 || n is 5..=5 || c is 'b'..='a' || n is -1..=-2;
+   |          ^^^^
+   = help: the smaller value comes first: `1..5`
+
+error[E0220]: this range is empty, so no value matches it
+  --> src/main.tsr:9:23
+   |
+ 9 |     n is 5..1 || n is 5..5 || n is 5..=5 || c is 'b'..='a' || n is -1..=-2;
+   |                       ^^^^
+   = help: the smaller value comes first: `1..5`
+
+error[E0220]: this range is empty, so no value matches it
+  --> src/main.tsr:9:50
+   |
+ 9 |     n is 5..1 || n is 5..5 || n is 5..=5 || c is 'b'..='a' || n is -1..=-2;
+   |                                                  ^^^^^^^^^
+   = help: the smaller value comes first: `1..5`
+
+error[E0220]: this range is empty, so no value matches it
+  --> src/main.tsr:9:68
+   |
+ 9 |     n is 5..1 || n is 5..5 || n is 5..=5 || c is 'b'..='a' || n is -1..=-2;
+   |                                                                    ^^^^^^^
+   = help: the smaller value comes first: `1..5`
+
+error[E0220]: this arm can never run
+  --> src/main.tsr:10:48
+   |
+10 | fn texts(s: Str) -> Int => match s { "a" => 1, "\u{61}" => 2, _ => 3 };
+   |                                                ^^^^^^^^
+   = help: the arms before it match all of its values: remove it or move it up
+
+error[E0201]: variant `Cash` has no fields: write it without `(…)`
+  --> src/main.tsr:11:44
+   |
+11 | fn parentheses(own p: Pay) -> Bool => p is .Cash() || p is Cash() || p is Pay.Cash();
+   |                                            ^^^^^^^
+
+error[E0201]: variant `Cash` has no fields: write it without `(…)`
+  --> src/main.tsr:11:60
+   |
+11 | fn parentheses(own p: Pay) -> Bool => p is .Cash() || p is Cash() || p is Pay.Cash();
+   |                                                            ^^^^^^
+
+error[E0201]: variant `Cash` has no fields: write it without `(…)`
+  --> src/main.tsr:11:75
+   |
+11 | fn parentheses(own p: Pay) -> Bool => p is .Cash() || p is Cash() || p is Pay.Cash();
+   |                                                                           ^^^^^^^^^^
+
+error[E0201]: this pattern matches `Coin`, not `Pay`
+  --> src/main.tsr:12:38
+   |
+12 | fn other(own p: Pay) -> Bool => p is Coin.Cash || p is Coin.Paper || p is Pay.Cash;
+   |                                      ^^^^^^^^^
+
+error[E0201]: this pattern matches `Coin`, not `Pay`
+  --> src/main.tsr:12:56
+   |
+12 | fn other(own p: Pay) -> Bool => p is Coin.Cash || p is Coin.Paper || p is Pay.Cash;
+   |                                                        ^^^^^^^^^^
+
+error[E0210]: field `x` stands twice in the pattern
+  --> src/main.tsr:14:23
+   |
+14 |     if q is P { x: a, x: b, .. } { return a; }
+   |                       ^
+
+error[E0210]: field `name` stands twice in the pattern
+  --> src/main.tsr:15:28
+   |
+15 |     if p is .Card(name: _, name: _, ..) { return 1; }
+   |                            ^^^^
+
+error[E0210]: field `name` stands twice in the pattern
+  --> src/main.tsr:16:22
+   |
+16 |     if p is .Card(_, name: _, ..) { 2 } else { 3 }
+   |                      ^^^^
+

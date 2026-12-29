@@ -136,7 +136,11 @@ fn atom(p: &mut Parser) {
         }
         L_BRACK => {
             p.bump();
+            let mut rest = false;
             while !p.at(R_BRACK) && !p.at(EOF) {
+                if p.at(DOT2) && std::mem::replace(&mut rest, true) {
+                    p.error("the pattern of a list has only one `..`");
+                }
                 pattern(p);
                 if !p.eat(COMMA) {
                     break;
@@ -176,6 +180,7 @@ fn field_pats(p: &mut Parser) {
     p.bump();
     while !p.at(R_PAREN) && !p.at(EOF) {
         let f = p.start();
+        rest_is_last(p, R_PAREN);
         if (p.at(IDENT) || p.current().is_keyword()) && p.nth_at(1, COLON) {
             p.bump();
             p.bump();
@@ -189,11 +194,19 @@ fn field_pats(p: &mut Parser) {
     p.expect(R_PAREN);
 }
 
+/// Reports a `..` before other fields.
+fn rest_is_last(p: &mut Parser, close: SyntaxKind) {
+    if p.at(DOT2) && p.nth_at(1, COMMA) && !p.nth_at(2, close) {
+        p.error("`..` stands at the end, after the other fields");
+    }
+}
+
 /// `{ x, y: 0, .. }`
 fn struct_fields(p: &mut Parser) {
     p.bump();
     while !p.at(R_BRACE) && !p.at(EOF) {
         let f = p.start();
+        rest_is_last(p, R_BRACE);
         if p.at(DOT2) {
             p.bump();
             f.complete(p, REST_PAT);
