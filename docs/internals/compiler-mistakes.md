@@ -37,8 +37,12 @@ The page starts on 27 December 2026. Earlier mistakes are in the history of the 
 | 27 | `p.x += eat(p)` reported a move "in the previous pass of the loop", without a loop. A panic in `a + (if c { 1 } else { 2 })` was reported in the last branch, even if it didn't run | lowering to SIR | comparing with the compiler in Tsootr | a test of the places of errors. The tests compared the messages | A step gets the place of its own part of the source, and a test compares the places |
 | 28 | `build`, `run` and `test` didn't show what the lints found (R2942) | the tool | comparing with the compiler in Tsootr | a test of the lints with a command other than `check` | A test with each command |
 | 29 | `tsootr fmt` and `tsootr audit` reported `let x = 1` as `E0002`, without the help of `E0001` | the tool | comparing with the compiler in Tsootr | a test of a syntax error with a command other than `check` | One function makes the message for all commands, and a test with `fmt` |
+| 30 | `tsootr fmt` damaged code: after a `/* … */` with several lines, it counted the lines wrongly, and put the spaces before a `// …` into the middle of another line | the formatter | comparing with the formatter in Tsootr | the tests of the formatter, which had each kind of comment only in its usual place | A test puts comments of five kinds between any two tokens of all examples. The code, the comments and a second pass have to stay the same |
+| 31 | `tsootr fmt` wrote `pub(pkg,)`, which isn't valid, when a comment was inside | the formatter | comparing the trees before and after | as for 30 | As for 30 |
+| 32 | Two comments that met on one line became one, as in `f(a // b`, then `, // c` | the formatter | comparing with the formatter in Tsootr | as for 30 | As for 30 |
+| 33 | A second `tsootr fmt` changed some files again, with a `/* … */` at the start of a line or a blank line behind a comment | the formatter | as for 32 | as for 30 | As for 30 |
 
 ## What the table shows
 
-- **Five of the twenty-nine were wrong SIR** (1, 4, 5, 8, 10), and one was a mistake of the check itself (6). The check existed, but ran in too few places.
-- **Nineteen were gaps in tests** (2, 3, 7, 10, 11, 12, 13, 14, 15, 17, 19, 20, 21, 23, 24, 25, 26, 28, 29) that had one form of a rule and not the others. When a rule holds for several forms, its test goes through all of them.
+- **Five of the thirty-three were wrong SIR** (1, 4, 5, 8, 10), and one was a mistake of the check itself (6). The check existed, but ran in too few places.
+- **Twenty-three were gaps in tests** (2, 3, 7, 10, 11, 12, 13, 14, 15, 17, 19, 20, 21, 23, 24, 25, 26, 28, 29, 30, 31, 32, 33) that had one form of a rule and not the others. When a rule holds for several forms, its test goes through all of them.

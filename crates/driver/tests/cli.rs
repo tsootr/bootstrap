@@ -115,12 +115,20 @@ fn fmt_formats_and_checks() {
     let (code, _, _) = tsootr(&["fmt", "--check", d]);
     assert_eq!(code, 0);
 
+    // A link to a directory isn't followed, not even in a circle.
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(&dir, dir.join("src/circle")).unwrap();
+    let (code, out, err) = tsootr(&["fmt", "--check", d]);
+    assert_eq!((code, out.as_str()), (0, ""), "{err}");
+
     // The same code and help as from `check`.
     std::fs::write(&file, "fn main() -> () { let x = 1; }\n").unwrap();
     let (code, _, err) = tsootr(&["fmt", d]);
     assert_eq!(code, 1);
     assert!(err.contains("error[E0001]: Tsootr has no `let`"), "{err}");
     assert!(err.contains("= help: write `val x"), "{err}");
+    let text = std::fs::read_to_string(&file).unwrap();
+    assert_eq!(text, "fn main() -> () { let x = 1; }\n");
     std::fs::remove_dir_all(&dir).unwrap();
 }
 

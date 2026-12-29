@@ -123,6 +123,36 @@ fn f() -> () {
 === binary chains break before operators
 val ready = configuration_is_loaded && connection_pool.size() > minimum_pool_size && !shutting_down;
 
+=== alternatives of a pattern break before each `|`
+val a = match shape {
+    .Circle(_)
+        | .Rectangle(_, _)
+        | .Triangle(_, _, _)
+        | .Polygon(_)
+        | .Ellipse(_, _)
+        | .Line(_) => 1,
+    .A | .B => 2,
+};
+
+=== comments beside the code they are about
+struct A { /* a */ b: Int }
+pub(  // a
+    pkg
+) fn f(
+    a: Int,  // b
+    // c
+    b: Int,
+) -> () {}
+/* a
+ b */
+first();  // c
+c();      // d
+/* a */ g(
+    /* b */ 1,
+
+    /* c */ 2,
+);
+
 === method chains of three calls or more
 val names = self.users
     .iter()

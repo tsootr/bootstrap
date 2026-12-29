@@ -3,6 +3,7 @@
 //! documentation example.
 
 use base::assert_snapshot;
+use syntax::SyntaxKind::COMMA;
 
 const CASES: &str = r#"
 fn main()->(){println( "hi" ) ;}
@@ -67,6 +68,21 @@ fn f() -> () {
 }
 --- binary chains break before operators
 val ready = configuration_is_loaded && connection_pool.size() > minimum_pool_size && !shutting_down;
+--- alternatives of a pattern break before each `|`
+val a = match shape { .Circle(_) | .Rectangle(_, _) | .Triangle(_, _, _) | .Polygon(_) | .Ellipse(_, _) | .Line(_) => 1, .A | .B => 2 };
+--- comments beside the code they are about
+struct A { /* a */ b: Int }
+pub( // a
+pkg) fn f(a: Int // b
+, // c
+b: Int) -> () {}
+/* a
+ b */
+first(); // c
+c(); // d
+/* a */ g(/* b */ 1,
+
+/* c */ 2);
 --- method chains of three calls or more
 val names = self.users.iter().filter(fn(u) => u.active && u.verified).map(fn(u) => u.name.copy()).collect();
 val r = Router.new().get("/a", a_handler).get("/b", b_handler).post("/c", c_handler).put("/d", d_handler);
@@ -125,6 +141,62 @@ fn format_cases() -> String {
         out.push('\n');
     }
     out
+}
+
+/// The words of a case without spaces, comments and commas. The order of the imports
+/// changes, so the words are sorted.
+fn words(text: &str) -> Vec<&str> {
+    let lexed = syntax::lex(text);
+    let mut all: Vec<&str> = (0..lexed.len())
+        .filter(|&i| !lexed.kind(i).is_trivia() && lexed.kind(i) != COMMA)
+        .map(|i| lexed.text(text, i))
+        .collect();
+    all.sort_unstable();
+    all
+}
+
+/// The code stays the same, the comment stays there, and a second pass changes
+/// nothing.
+#[test]
+fn a_comment_can_stand_between_any_two_tokens() {
+    let comments = [
+        " /* c */ ",
+        " // c\n",
+        "\n// c\n",
+        "\n\n// c\n\n",
+        "\n/* c\n c */ ",
+    ];
+    let mut failures = Vec::new();
+    for case in CASES.split("\n---") {
+        let code = case.split_once('\n').map_or("", |(_, code)| code);
+        let written = words(code);
+        let lexed = syntax::lex(code);
+        let mut end = 0;
+        for i in 0..lexed.len() {
+            end += lexed.text(code, i).len();
+            for comment in comments {
+                let text = format!("{}{comment}{}", &code[..end], &code[end..]);
+                // In a text, it isn't a comment, and between two characters of an
+                // operator, the code is another one.
+                if words(&text) != written || fmt::format_doc_block(&text).is_err() {
+                    continue;
+                }
+                let once = fmt::format_doc_block(&text).unwrap();
+                let again = fmt::format_doc_block(&once);
+                if !once.contains(comment.trim()) || words(&once) != written {
+                    failures.push(format!("something is lost: {comment:?}\n{text}"));
+                } else if again.as_ref() != Ok(&once) {
+                    failures.push(format!("not stable: {comment:?}\n{once}\n{again:?}"));
+                }
+            }
+        }
+    }
+    assert!(
+        failures.is_empty(),
+        "{} failure(s):\n{}",
+        failures.len(),
+        failures.join("\n")
+    );
 }
 
 #[test]

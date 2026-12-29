@@ -14,7 +14,9 @@ fn sh(script: Str) -> Command => Command.new("sh").arg("-c").arg(script);
 
 fn open_files() -> Int fails Error with Fs => (try fs.read_dir("/proc/self/fd")).len();
 
-fn main() -> () fails Error {
+/// The argument is the number of open files that a program sees if this one passes
+/// on none of its own.
+fn main(args: List<Str>) -> () fails Error {
     val o = try Command.new("echo").args(["a", "b c", ""]).output();
     println("{o.status} {o.stdout_str():?} {o.stderr_str():?}");
     // Nothing is parsed by a shell.
@@ -88,5 +90,5 @@ fn main() -> () fails Error {
     println(slow is err(_));
     discard(try Command.new("sleep").arg("100").spawn ());
     println((try open_files()) - before);
-    println((try sh("ls /proc/self/fd | wc -l").output()).stdout_str().trim());
+    println((try sh("ls /proc/self/fd | wc -l").output()).stdout_str().trim() == args[0]);
 }

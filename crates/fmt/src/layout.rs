@@ -17,16 +17,22 @@ struct Tok {
     parent: SyntaxKind,
 }
 
+#[derive(Clone)]
 struct Comment<'t> {
     text: &'t str,
     /// A `//` comment, which ends its line.
     line: bool,
+    /// A `///` comment.
+    doc: bool,
     /// Nothing but spaces before it on its line.
+    starts_line: bool,
+    /// Nothing behind it on its line either. A `/* … */` before code stays there.
     own_line: bool,
     blank_before: bool,
 }
 
 /// A significant child of a node, with the comments around it.
+#[derive(Clone)]
 struct Piece<'t> {
     elem: Element<'t>,
     /// A blank line before the piece (before its leading comments, if any).
@@ -48,6 +54,34 @@ impl Piece<'_> {
     fn has_comments(&self) -> bool {
         !self.leading.is_empty() || !self.trailing.is_empty()
     }
+}
+
+/// The pieces of a list, with each comment at the part it is about. The one in
+/// `f(/* why */ a)` is about the `a`, and so is one that follows a comma at the start
+/// of a line, because the comma moves up to the part before it.
+fn beside_their_parts<'t>(ps: &[Piece<'t>]) -> Vec<Piece<'t>> {
+    let mut ps = ps.to_vec();
+    for i in 0..ps.len().saturating_sub(2) {
+        let is_comma = ps[i].kind() == COMMA;
+        let starts_line = is_comma
+            && (ps[i - 1].trailing.iter().any(|c| c.line)
+                || ps[i].leading.iter().any(|c| c.line || c.own_line));
+        // A `///` before the comma comes to stand above the next part, and no blank
+        // line is behind documentation.
+        let last = ps[i].trailing.last().or(ps[i].leading.last());
+        if is_comma && last.is_some_and(|c| c.doc) {
+            ps[i + 1].blank_before = false;
+        }
+        if (i == 0 || starts_line) && !ps[i].trailing.iter().any(|c| c.line) {
+            let mut moved = std::mem::take(&mut ps[i].trailing);
+            if !moved.is_empty() && ps[i + 1].leading.is_empty() {
+                ps[i + 1].elem_blank = ps[i + 1].blank_before;
+            }
+            moved.append(&mut ps[i + 1].leading);
+            ps[i + 1].leading = moved;
+        }
+    }
+    ps
 }
 
 pub(crate) struct Layout<'t> {
@@ -127,15 +161,19 @@ impl<'t> Layout<'t> {
             match child {
                 Element::Token(t) if t.kind() == WHITESPACE || t.kind() == EOF => {}
                 Element::Token(t) if is_comment(t.kind()) => {
-                    let lo = t.range().0 as usize;
+                    let (lo, hi) = (t.range().0 as usize, t.range().1 as usize);
+                    let behind = self.src[hi..].split('\n').next().unwrap_or("");
+                    let starts_line = self.own_line(lo);
                     let c = Comment {
                         text: t.text().trim_end(),
                         line: t.kind() != BLOCK_COMMENT,
-                        own_line: self.own_line(lo),
+                        doc: t.kind() == DOC_COMMENT,
+                        starts_line,
+                        own_line: starts_line && behind.trim().is_empty(),
                         blank_before: self.blank_before(lo),
                     };
                     match out.last_mut() {
-                        Some(p) if !c.own_line && leading.is_empty() => p.trailing.push(c),
+                        Some(p) if !c.starts_line && leading.is_empty() => p.trailing.push(c),
                         _ => leading.push(c),
                     }
                 }
@@ -185,10 +223,11 @@ impl<'t> Layout<'t> {
 
     fn comments(&mut self, out: &mut Vec<Doc>, cs: &[Comment], keep_blanks: bool) {
         for (i, c) in cs.iter().enumerate() {
+            if keep_blanks && i > 0 && c.blank_before {
+                out.push(Doc::Newlines(2));
+                self.last = None;
+            }
             if c.own_line {
-                if keep_blanks && i > 0 && c.blank_before {
-                    out.push(Doc::Newlines(2));
-                }
                 out.push(Doc::OwnLine(c.text.to_string()));
                 self.last = None;
             } else if c.line {
@@ -230,6 +269,7 @@ impl<'t> Layout<'t> {
         self.comments(out, &p.leading, keep_blanks);
         if keep_blanks && p.elem_blank {
             out.push(Doc::Newlines(2));
+            self.last = None;
         }
         self.elem(out, p.elem, parent, first);
         self.comments(out, &p.trailing, false);
@@ -253,6 +293,7 @@ impl<'t> Layout<'t> {
                 return group(out);
             }
             BIN_EXPR => self.binary(n, &mut out),
+            OR_PAT => self.alternatives(n, &mut out),
             k if is_postfix(k) => self.chain(n, &mut out),
             _ => self.generic(n, &mut out),
         }
@@ -319,6 +360,7 @@ impl<'t> Layout<'t> {
     // ----- Lists -----
 
     fn list(&mut self, parent: SyntaxKind, ps: &[Piece<'t>], out: &mut Vec<Doc>, first: bool) {
+        let ps = beside_their_parts(ps);
         let (open, close) = (&ps[0], &ps[ps.len() - 1]);
         let open_kind = open.kind();
         self.comments(out, &open.leading, false);
@@ -385,7 +427,7 @@ impl<'t> Layout<'t> {
             && matches!(parent, PAREN_EXPR | TUPLE_EXPR | TUPLE_TYPE | TUPLE_PAT);
         let last_comma = if keep_comma {
             if trailing_comma { "," } else { "" }
-        } else if single_semi || only_colon {
+        } else if single_semi || only_colon || parent == VISIBILITY {
             ""
         } else {
             "if-broken"
@@ -446,14 +488,16 @@ impl<'t> Layout<'t> {
             self.last = None;
             let last_trailing = it.pieces.last().map(|p| &p.trailing);
             for (k, p) in it.pieces.iter().enumerate() {
-                self.comments(&mut inner, &p.leading, true);
+                // A blank line stays between two items, and not inside one.
+                self.comments(&mut inner, &p.leading, k == 0);
+                if k == 0 && p.elem_blank {
+                    inner.push(Doc::Newlines(2));
+                    self.last = None;
+                }
                 self.elem(&mut inner, p.elem, parent, k == 0);
                 if k + 1 < it.pieces.len() {
                     self.comments(&mut inner, &p.trailing, false);
                 }
-            }
-            if let Some(c) = it.comma {
-                self.comments(&mut inner, &c.leading, false);
             }
             if i + 1 < n_items {
                 self.raw(&mut inner, ",", COMMA);
@@ -466,6 +510,7 @@ impl<'t> Layout<'t> {
                 self.comments(&mut inner, t, false);
             }
             if let Some(c) = it.comma {
+                self.comments(&mut inner, &c.leading, false);
                 self.comments(&mut inner, &c.trailing, false);
             }
             // A struct or enum body with an invariant or with attributes on
@@ -478,7 +523,10 @@ impl<'t> Layout<'t> {
             }
         }
         if !close.leading.is_empty() {
-            inner.push(Doc::Line);
+            if !items.is_empty() {
+                inner.push(Doc::Line);
+            }
+            self.last = None;
             self.comments(&mut inner, &close.leading, true);
         }
         let mut g = vec![indent(inner), pad()];
@@ -580,6 +628,7 @@ impl<'t> Layout<'t> {
         if !dangling_inner.is_empty() {
             let blank = dangling_inner[0].blank_before && !elems.is_empty();
             inner.push(Doc::Newlines(if blank { 2 } else { 1 }));
+            self.last = None;
             self.comments(&mut inner, dangling_inner, true);
         }
         let mut v = vec![indent(inner)];
@@ -632,6 +681,10 @@ impl<'t> Layout<'t> {
                 self.last = None;
                 if !std::ptr::eq(*p, &ps[0]) {
                     self.comments(out, &p.leading, false);
+                    if !p.leading.is_empty() {
+                        out.push(Doc::Newlines(1));
+                        self.last = None;
+                    }
                 }
                 self.elem(out, p.elem, SOURCE_FILE, false);
                 self.comments(out, &p.trailing, false);
@@ -650,6 +703,7 @@ impl<'t> Layout<'t> {
         if !dangling.is_empty() {
             if any {
                 out.push(Doc::Newlines(if dangling[0].blank_before { 2 } else { 1 }));
+                self.last = None;
             }
             self.comments(out, &dangling, true);
         }
@@ -683,15 +737,15 @@ impl<'t> Layout<'t> {
             .iter()
             .any(|p| matches!(p.kind(), WHERE_CLAUSE | CONTRACT_CLAUSES));
 
-        // Attributes go before the group, each on its own line.
+        // Attributes go before the group, each on its own line, and so does `pub`.
         let attrs = ps[..first_clause]
             .iter()
-            .take_while(|p| matches!(p.kind(), ATTRIBUTE | ATTRIBUTE_BLOCK))
+            .take_while(|p| matches!(p.kind(), ATTRIBUTE | ATTRIBUTE_BLOCK | VISIBILITY))
             .count();
         self.seq(FN_DECL, &ps[..attrs], out, true);
         // Doc comments before the `fn` stay outside the group.
         if let Some(p) = ps.get(attrs) {
-            self.comments(out, &p.leading, true);
+            self.comments(out, &p.leading, false);
         }
 
         let mut g = Vec::new();
@@ -736,11 +790,13 @@ impl<'t> Layout<'t> {
     fn clause(&mut self, c: Node<'t>, pad: usize, out: &mut Vec<Doc>) {
         let (ps, dangling) = self.pieces(c);
         if let Some(word) = ps.first() {
-            self.piece(out, word, c.kind(), true, false);
+            self.comments(out, &word.leading, false);
+            self.elem(out, word.elem, c.kind(), true);
             let len = elem_text(word.elem).len();
-            if pad > len {
+            if pad > len && !word.trailing.iter().any(|c| c.line) {
                 out.push(Doc::IfBreak(" ".repeat(pad - len)));
             }
+            self.comments(out, &word.trailing, false);
         }
         self.seq(c.kind(), ps.get(1..).unwrap_or(&[]), out, false);
         self.comments(out, &dangling, false);
@@ -775,6 +831,28 @@ impl<'t> Layout<'t> {
         }
         first.push(indent(rest));
         out.push(group(first));
+    }
+
+    /// `A | B | C`: a line can end before each `|`.
+    fn alternatives(&mut self, n: Node<'t>, out: &mut Vec<Doc>) {
+        let (ps, dangling) = self.pieces(n);
+        if !dangling.is_empty() || ps.iter().any(Piece::has_comments) {
+            return self.generic(n, out);
+        }
+        let mut g = Vec::new();
+        let mut rest = Vec::new();
+        for (i, p) in ps.iter().enumerate() {
+            if i == 0 {
+                self.elem(&mut g, p.elem, OR_PAT, true);
+            } else if p.kind() == PIPE {
+                rest.extend([Doc::Line, Doc::Text("|".into()), Doc::Space]);
+                self.last = None;
+            } else {
+                self.elem(&mut rest, p.elem, OR_PAT, false);
+            }
+        }
+        g.push(indent(rest));
+        out.push(group(g));
     }
 
     /// Flattens a chain of operators of one level; `false` when it has

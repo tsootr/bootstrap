@@ -235,7 +235,8 @@ impl Printer {
     }
 
     fn trailing(&mut self, ind: usize, c: &str) {
-        if self.line_is_blank() {
+        // A line has one comment: a second one would become a part of the first.
+        if self.pending || self.line_is_blank() {
             return self.own_line(ind, c);
         }
         self.trim_spaces();
@@ -255,8 +256,8 @@ impl Printer {
         } else {
             self.newlines(ind, 1);
         }
-        self.out.push_str(c);
-        self.col += chars(c);
+        // A block comment can have several lines, which `text` counts.
+        self.text(ind, c);
         self.pending = true;
     }
 

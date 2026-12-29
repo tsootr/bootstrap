@@ -236,7 +236,8 @@ fn format(args: &[String]) -> ExitCode {
 }
 
 /// The `.tsr` files under `path`, skipping hidden directories and `target`,
-/// which holds build output, except under `src`, where it is a module.
+/// which holds build output, except under `src`, where it is a module. A link to a
+/// directory isn't followed, because it can lead out of the package or in a circle.
 fn collect_sources(
     path: &std::path::Path,
     out: &mut Vec<std::path::PathBuf>,
@@ -248,7 +249,7 @@ fn collect_sources(
     for entry in std::fs::read_dir(path)? {
         let p = entry?.path();
         let name = p.file_name().and_then(|n| n.to_str()).unwrap_or("");
-        if p.is_dir() {
+        if p.is_dir() && !p.is_symlink() {
             let is_module = || {
                 let full = std::path::absolute(&p).unwrap_or_default();
                 resolve::loader::find_package_root(&full)

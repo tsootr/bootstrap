@@ -83,7 +83,12 @@ fn signals() {
 /// Other programs: their streams, codes, directories and errors.
 #[test]
 fn programs() {
-    base::assert_snapshot!("programs", same("programs", &[]));
+    // What started the tests can pass on open files of its own, as a CI machine does.
+    let files = Command::new("sh")
+        .args(["-c", "ls /proc/self/fd | wc -l"])
+        .output();
+    let files = text(&files.unwrap());
+    base::assert_snapshot!("programs", same("programs", &[files.trim()]));
 }
 
 /// A `main` that holds only `Programs`: what it starts reads files and writes.

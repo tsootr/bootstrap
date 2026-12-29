@@ -28,7 +28,7 @@
 - A comment that starts a line (an *own-line* comment) stays on its own line, indented like the code that follows it.
 - A comment that follows code on the same line (a *trailing* comment) stays on that line. It always ends the line, so the code around it is laid out on several lines.
 - Trailing comments on consecutive lines are aligned: in each run of consecutive lines that all end with a trailing comment, the comments start in the same column, two spaces after the longest code of the run. A run of one line also leaves two spaces.
-- Doc comments (`///`, `//!`) are own-line comments. Block comments (`/* … */`) stay where they are, with one space on each side.
+- Doc comments (`///`, `//!`) are own-line comments. Block comments (`/* … */`) stay where they are, with one space on each side. One that starts a line stays before the code that follows it on this line.
 - The text of a comment is never changed, except that trailing spaces are removed.
 
 ## Spacing within a line
@@ -71,6 +71,7 @@ Arguments, parameters, generic parameters, type arguments, tuples, list and map 
   ];
   ```
 
+- `pub(pkg)` isn't a list, and never gets a comma.
 - A list that has a blank line between two of its elements is always broken, and the blank line is kept.
 - **Hugging.** A list of arguments whose last argument is a closure with a block body, or a string written on several lines, isn't broken around its elements: the closure's block or the string is broken instead. The same holds for an only argument that is a struct, list or map literal, or a call.
 
@@ -104,6 +105,8 @@ val ready = config.loaded
     && pool.size() > 0
     && !shutting_down;
 ```
+
+The alternatives of a pattern break before each `|` in the same way.
 
 ### Method chains
 
