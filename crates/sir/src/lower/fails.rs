@@ -58,9 +58,12 @@ impl<'t> Lowerer<'_, 't> {
                 let mut e = self.error(node, e, from, fact);
                 if let Some(c) = context {
                     if self.is_dyn(self.fails) {
-                        // The rest of the function has its own handlers.
+                        // The text isn't in the `try`: its errors go where those of the
+                        // code around it go.
+                        let own = self.handlers.pop();
                         let str_ty = self.ty(c);
                         let text = self.scoped(|l| l.expr(c, str_ty));
+                        self.handlers.extend(own);
                         let args = vec![Arg::Own(e), Arg::Lend(text)];
                         e = self.prelude_call("add_context", &[], args, self.fails);
                     } else {
