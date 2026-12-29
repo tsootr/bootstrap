@@ -738,6 +738,9 @@ fn contract_decl(p: &mut Parser) -> SyntaxKind {
         clause(p);
         p.expect(SEMI);
     } else if p.expect(L_BRACE) {
+        if p.at(R_BRACE) {
+            p.error("a contract needs a condition");
+        }
         while !p.at(R_BRACE) && !p.at(EOF) {
             clause(p);
             if !p.eat(SEMI) && !p.at(R_BRACE) {

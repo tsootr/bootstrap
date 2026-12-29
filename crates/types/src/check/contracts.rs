@@ -77,7 +77,8 @@ impl Checker<'_> {
             self.restricted(what, |c| {
                 c.scopes.push(Vec::new());
                 if ensures {
-                    let span = c.span(list);
+                    let first = list.child_nodes().find(|n| n.kind() == K::CLAUSE);
+                    let span = c.span(first.unwrap_or(list));
                     c.declare(Local {
                         name: "result".into(),
                         ty: ret,
@@ -182,12 +183,13 @@ impl Checker<'_> {
                 at: 0,
             });
         }
-        for p in &sig.params {
+        let spans = super::param_spans(self.lower.file, node);
+        for (i, p) in sig.params.iter().enumerate() {
             self.declare(Local {
                 name: p.name.clone(),
                 ty: p.ty,
                 kind: LocalKind::Frozen,
-                span: sig.name_span,
+                span: spans.get(i).copied().unwrap_or(sig.name_span),
                 sig: None,
                 at: 0,
             });

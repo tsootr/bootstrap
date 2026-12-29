@@ -287,10 +287,10 @@ error[E0124]: no value `width` in scope
    |               ^^^^^
 
 error[E1704]: `impl Shape for Square` adds `requires` to `area`
-  --> src/main.tsr:47:28
+  --> src/main.tsr:47:37
    |
 47 |     fn area(self) -> Float requires self.side >= 0.0 => self.side * self.side;
-   |                            ^^^^^^^^^^^^^^^^^^^^^^^^^
+   |                                     ^^^^^^^^^^^^^^^^
    = help: put the requirement on the trait's method, or check it in the body
 
 =====

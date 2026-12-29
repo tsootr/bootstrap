@@ -348,7 +348,11 @@ fn added_requires(file: FileId, imp: Node, m: Node, out: &mut BodyResult) {
             && n.children()
                 .any(|c| matches!(c, Element::Token(t) if t.text() == "requires"))
     });
-    let Some(r) = requires else { return };
+    let Some(requires) = requires else { return };
+    let mut parts = requires.child_nodes();
+    let Some(r) = parts.find(|n| n.kind() == SyntaxKind::CLAUSE) else {
+        return;
+    };
     let tys: Vec<String> = imp
         .child_nodes()
         .filter(|n| is_type_node(n.kind()))
@@ -457,6 +461,7 @@ fn check_item(cx: &Ctx, node: Node, out: &mut BodyResult) {
             let func = cx.item(node).map_or(cx.at(node), FnRef::Item);
             let c = cx.checker(&func, node, Some(&sig), sig.ret);
             merge(out, c.check_contract(&sig, node, &[], None));
+            cx.defaults(&func, &sig, node, &[], None, out);
         }
         SyntaxKind::STRUCT_DECL => {
             let has_invariant = node
@@ -607,9 +612,11 @@ fn check_impl(cx: &Ctx, node: Node, out: &mut BodyResult) {
             }
             SyntaxKind::CONTRACT_DECL => {
                 let sig = quiet_contract(db, file, m, &generics, Some(self_ty));
-                let c = cx.checker(&method(&sig.name), m, Some(&sig), sig.ret);
+                let func = method(&sig.name);
+                let c = cx.checker(&func, m, Some(&sig), sig.ret);
                 let c = c.with_bounds(bounds.clone());
                 merge(out, c.check_contract(&sig, m, &generics, Some(self_ty)));
+                cx.defaults(&func, &sig, m, &generics, Some(self_ty), out);
             }
             SyntaxKind::CONST_DECL => {
                 let func = match (key, crate::builtins::item_name(m)) {

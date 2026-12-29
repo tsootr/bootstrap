@@ -1850,6 +1850,23 @@ fn main() -> () {
     assert_snapshot!("nested_variants", check(source));
 }
 
+/// The parameters of a contract, and what a condition can't do.
+#[test]
+fn conditions() {
+    let source = r#"
+contract twice(n: Int, n: Int) = n > 0;
+contract above(n: Int, least: Int = "a") = n > least;
+contract tried(o: Option<Bool>) = try o;
+struct S { n: Int }
+impl S { contract has(self, least: Int = "a") = self.n > least; }
+trait T { fn f(self, n: Int) -> Int; }
+impl T for S { fn f(self, n: Int) -> Int requires n > 0 => n; }
+fn g(result: Int) -> Int ensures result > 0 => 1;
+fn main() -> () {}
+"#;
+    assert_snapshot!("conditions", check(source));
+}
+
 /// Errors that can't leave, stand twice or never match, and a `try` after another error.
 #[test]
 fn errors_that_do_not_fit() {

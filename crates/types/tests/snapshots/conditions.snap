@@ -1,0 +1,41 @@
+error[E0123]: `n` is already declared in this function
+  --> src/main.tsr:2:24
+   |
+ 2 | contract twice(n: Int, n: Int) = n > 0;
+   |                - declared here
+   |                        ^
+   = help: choose another name, or assign to it without `val`
+
+error[E0201]: expected `Int`, found `Str`
+  --> src/main.tsr:3:37
+   |
+ 3 | contract above(n: Int, least: Int = "a") = n > least;
+   |                                     ^^^
+
+error[E1701]: the contract `tried` uses `try`
+  --> src/main.tsr:4:35
+   |
+ 4 | contract tried(o: Option<Bool>) = try o;
+   |                                   ^^^^^
+
+error[E0201]: expected `Int`, found `Str`
+  --> src/main.tsr:6:42
+   |
+ 6 | impl S { contract has(self, least: Int = "a") = self.n > least; }
+   |                                          ^^^
+
+error[E1704]: `impl T for S` adds `requires` to `f`
+  --> src/main.tsr:8:51
+   |
+ 8 | impl T for S { fn f(self, n: Int) -> Int requires n > 0 => n; }
+   |                                                   ^^^^^
+   = help: put the requirement on the trait's method, or check it in the body
+
+error[E0123]: `result` is already declared in this function
+  --> src/main.tsr:9:34
+   |
+ 9 | fn g(result: Int) -> Int ensures result > 0 => 1;
+   |      ------ declared here
+   |                                  ^^^^^^^^^^
+   = help: choose another name, or assign to it without `val`
+

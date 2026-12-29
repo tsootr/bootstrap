@@ -477,6 +477,10 @@ impl Checker<'_> {
             if self.stays_in_defer("a `none`", self.span(node)) {
                 return Ty::ERROR;
             }
+            if self.contract_ctx.is_some() {
+                // It was reported with its `try`.
+                return Ty::ERROR;
+            }
             if self.as_lang(self.ret, "Option").is_none() {
                 let msg = "`try` on an `Option` needs a function that returns an `Option`";
                 let d = Diagnostic::error(codes::E0201, self.span(node), msg);
