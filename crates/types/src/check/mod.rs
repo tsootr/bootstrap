@@ -1482,10 +1482,12 @@ impl<'a> Checker<'a> {
         self.entry = None;
         // `_ = e` discards the value; `_ += e` would read `_`.
         let discards = op == "=" && place.text().trim() == "_";
-        let place_ty = match discards {
-            true => self.infer.fresh(VarKind::Any),
-            false => self.place(*place),
-        };
+        if discards {
+            let found = self.expr(*value, None);
+            self.assigned_task(*place, found, self.span(*value));
+            return;
+        }
+        let place_ty = self.place(*place);
         // `map[key]` is an `Option` when it is read; an entry is written.
         let entry = self.entry.take();
         if op == "=" {

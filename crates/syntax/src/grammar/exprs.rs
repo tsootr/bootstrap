@@ -784,14 +784,17 @@ fn list_or_map(p: &mut Parser) -> CompletedMarker {
             expr(p);
             break;
         }
-        if p.at(COLON) {
+        // The first item says whether it is a map.
+        let is_entry = p.at(COLON);
+        if *is_map.get_or_insert(is_entry) != is_entry {
+            p.error_expected(if is_entry { "`,` or `]`" } else { "`:`" });
+        }
+        if is_entry {
             p.bump();
             expr(p);
             e.complete(p, MAP_ENTRY);
-            is_map.get_or_insert(true);
         } else {
             e.abandon(p);
-            is_map.get_or_insert(false);
         }
         if !p.eat(COMMA) {
             break;

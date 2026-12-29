@@ -178,7 +178,7 @@ fn natural_type(node: Node) -> Option<&'static str> {
             K::FLOAT => Some("Float"),
             K::DURATION => Some("Duration"),
             K::CHAR => Some("Char"),
-            K::BYTE => Some("Byte"),
+            K::BYTE => Some("UInt8"),
             K::TRUE_KW | K::FALSE_KW => Some("Bool"),
             K::STRING => Some("Str"),
             K::BYTES => Some("Bytes"),
@@ -267,6 +267,13 @@ pub(crate) enum Res {
     },
     /// A type, as the start of a path: `Shape.Circle`, `List.new`.
     Type(Ty),
+    /// The name of a type alias, with the types chosen for its type
+    /// parameters. After [`Checker::resolve`], it is the type.
+    Alias {
+        ty: Ty,
+        item: ItemRef,
+        args: Vec<Ty>,
+    },
     /// A trait, as the start of a path: `Show.show(x)`, `Into<Int>.into(x)`,
     /// with the type arguments that are written.
     Trait(ItemRef, Option<Rc<[Ty]>>),
@@ -641,7 +648,15 @@ impl Checker<'_> {
             }
             ItemKind::Enum => Res::Type(self.item_ty(&item)),
             ItemKind::TypeAlias => match self.db.get::<ItemSignature>(&item).kind {
-                SigKind::Alias(t) => Res::Type(t),
+                SigKind::Alias(t) => {
+                    let params = self.db.get::<crate::lower::ItemGenerics>(&item);
+                    let map = self.fresh_map(params.iter().map(|(n, _)| n.clone()));
+                    Res::Alias {
+                        ty: self.settled(t, &map),
+                        item,
+                        args: map.into_iter().map(|(_, t)| t).collect(),
+                    }
+                }
                 _ => Res::Silent,
             },
             ItemKind::Trait => Res::Trait(item, None),
@@ -689,6 +704,13 @@ impl Checker<'_> {
 
     /// What a name, a path or a generic path refers to.
     pub(crate) fn resolve(&mut self, node: Node, expected: Option<Ty>) -> Res {
+        match self.resolve_noted(node, expected) {
+            Res::Alias { ty, .. } => Res::Type(ty),
+            res => res,
+        }
+    }
+
+    fn resolve_noted(&mut self, node: Node, expected: Option<Ty>) -> Res {
         self.noted = None;
         let res = self.resolve_node(node, expected);
         let noted = self.noted.take();
@@ -872,7 +894,7 @@ impl Checker<'_> {
             Res::Variant { enum_ty, name, .. } => {
                 Def::Variant(self.variant_index(*enum_ty, name)?.0 as u32)
             }
-            Res::TupleStruct { .. } | Res::Type(_) => Def::Struct,
+            Res::TupleStruct { .. } | Res::Type(_) | Res::Alias { .. } => Def::Struct,
             _ => return None,
         })
     }
@@ -889,7 +911,7 @@ impl Checker<'_> {
                 let Some(inner) = inner else {
                     return Res::Silent;
                 };
-                let res = self.resolve(inner, None);
+                let res = self.resolve_noted(inner, None);
                 self.apply_type_args(res, &args, self.span(inner))
             }
             K::FIELD_EXPR => self.resolve_field(node, expected),
@@ -1019,6 +1041,10 @@ impl Checker<'_> {
                 }
             }
             Res::Type(ty) | Res::TupleStruct { ty, .. } => {
+                if let TyKind::Scalar(s) = self.kind(ty) {
+                    let msg = format!("`{}` takes no type arguments", s.name());
+                    self.err(codes::E0201, span, msg);
+                }
                 if let TyKind::Adt(item, vars) = self.kind(ty) {
                     let (n, found) = (vars.len(), args.len());
                     if n != found {
@@ -1035,6 +1061,25 @@ impl Checker<'_> {
                     }
                 }
                 res
+            }
+            Res::Alias {
+                ty,
+                item,
+                args: vars,
+            } => {
+                let (n, found) = (vars.len(), args.len());
+                if n != found {
+                    let s = if n == 1 { "" } else { "s" };
+                    let msg = format!("`{}` takes {n} type argument{s}, found {found}", item.name);
+                    self.err(codes::E0201, span, msg);
+                }
+                let params = self.db.get::<crate::lower::ItemGenerics>(&item);
+                let lengths = self.db.get::<crate::lower::ItemLengths>(&item);
+                let params = params.iter().zip(&*lengths);
+                for (((param, _), length), (v, a)) in params.zip(vars.iter().zip(args)) {
+                    self.give_arg(&item.name, param, *length, *v, *a);
+                }
+                Res::Type(ty)
             }
             Res::Trait(item, _) => {
                 let params = self.db.get::<crate::lower::ItemGenerics>(&item);
@@ -1325,10 +1370,12 @@ impl Checker<'_> {
                     Res::Silent
                 }
             },
-            Res::Type(ty) | Res::TupleStruct { ty, .. } => match self.assoc_type(ty, &name) {
-                Some(t) => Res::Type(t),
-                None => self.assoc(ty, &name, span, expected),
-            },
+            Res::Type(ty) | Res::Alias { ty, .. } | Res::TupleStruct { ty, .. } => {
+                match self.assoc_type(ty, &name) {
+                    Some(t) => Res::Type(t),
+                    None => self.assoc(ty, &name, span, expected),
+                }
+            }
             Res::Trait(item, given) => {
                 match self.trait_path_fn(&item, given.as_deref(), &name, span) {
                     Some(m) if crate::traits::is_capability(self.db, &item) => {
@@ -2222,7 +2269,7 @@ impl Checker<'_> {
                 let params = fields.iter().map(|f| (Convention::Own, f.ty)).collect();
                 self.intern(TyKind::Fn(params, ty, Ty::NEVER))
             }
-            Res::Type(ty) => {
+            Res::Type(ty) | Res::Alias { ty, .. } => {
                 // A struct without fields is its own value: `Marker`.
                 if let Some((_, fields)) = self.struct_fields(ty)
                     && fields.is_empty()
@@ -2779,7 +2826,7 @@ impl Checker<'_> {
                 self.note_call(node, def, None, given, &params, ty);
                 ty
             }
-            Res::Type(ty) => {
+            Res::Type(ty) | Res::Alias { ty, .. } => {
                 // `Int(x)`, `Float(n)`: a conversion between numbers.
                 if let TyKind::Scalar(s) = self.kind(ty)
                     && (s.is_integer() || s.is_float())

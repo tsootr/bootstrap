@@ -233,7 +233,7 @@ impl Checker<'_> {
                 Scalar::F8E4M3 => f.value.abs() >= 464.0,
                 Scalar::F8E5M2 => f.value.abs() >= 61440.0,
                 Scalar::Float16 => f.value.abs() >= 65520.0,
-                Scalar::BFloat16 => f.value.abs() >= 3.3961775292304601e38,
+                Scalar::BFloat16 => f.value.abs() >= 3.396_177_529_230_46e38,
                 Scalar::Float32 => (f.value as f32).is_infinite(),
                 _ => f.value.is_infinite(),
             };
