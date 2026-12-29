@@ -62,6 +62,12 @@ impl Checker<'_> {
         }
     }
 
+    /// Whether `.name` looks like the function in `comptime.name(…)`: their names are written
+    /// in lower case.
+    pub(crate) fn like_comptime_fn(&self, name: &str) -> bool {
+        self.compiling && name.starts_with(char::is_lowercase)
+    }
+
     /// `.Red` where no type is expected. What follows can't decide it.
     pub(crate) fn open_variant(&mut self, name: &str, args: Option<Node>, span: Span) -> Ty {
         // In `.Many([.Leaf])`, only the first one is reported.
@@ -69,9 +75,7 @@ impl Checker<'_> {
         self.args_as(args, None);
         self.open.truncate(inside);
         let ty = self.infer.fresh(VarKind::Any);
-        // The names of functions are written in lower case.
-        let function = self.compiling && name.starts_with(char::is_lowercase);
-        let what = match function {
+        let what = match self.like_comptime_fn(name) {
             true => What::Comptime(name.into()),
             false => What::Variant(name.into()),
         };
@@ -211,11 +215,7 @@ impl Checker<'_> {
             let d = |msg: String| Diagnostic::error(codes::E0218, o.span, msg);
             let d = match o.what {
                 What::Value(_) | What::Pattern => continue,
-                What::Comptime(name) => {
-                    let msg = format!("`comptime` has no function `{name}`");
-                    Diagnostic::error(codes::E0204, o.span, msg)
-                        .help("it has `embed_file` and `embed_bytes`, which read a file")
-                }
+                What::Comptime(name) => no_comptime_fn(&name, o.span),
                 What::Variant(name) => d(format!("nothing says which enum `.{name}` belongs to"))
                     .help(format!(
                         "write the enum before the dot: `Color.{name}`, for example"
@@ -244,4 +244,11 @@ impl Checker<'_> {
             self.push(d);
         }
     }
+}
+
+/// `E0204`: `comptime.name` that doesn't exist.
+pub(crate) fn no_comptime_fn(name: &str, span: Span) -> Diagnostic {
+    let msg = format!("`comptime` has no function `{name}`");
+    Diagnostic::error(codes::E0204, span, msg)
+        .help("it has `embed_file` and `embed_bytes`, which read a file")
 }

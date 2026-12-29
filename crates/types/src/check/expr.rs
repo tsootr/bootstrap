@@ -3298,6 +3298,9 @@ impl Checker<'_> {
                     }
                     return self.push(d);
                 }
+                if self.like_comptime_fn(&name) {
+                    return self.push(super::undecided::no_comptime_fn(&name, span));
+                }
                 let msg = format!("`.{name}` needs an enum here, found {}", self.show(e));
                 self.err(codes::E0201, span, msg)
             }

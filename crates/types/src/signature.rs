@@ -634,6 +634,16 @@ pub fn fn_sig(l: &mut Lower, node: Node) -> FnSig {
         None if is_main => crate::lower::std_capabilities(l.db),
         None => Vec::new(),
     };
+    let comptime = has_word(node, SyntaxKind::COMPTIME_KW);
+    if let Some(w) = clause.filter(|_| comptime) {
+        let d = Diagnostic::error(
+            codes::E1001,
+            l.span(w),
+            "a `comptime fn` can't have a `with` clause",
+        )
+        .help("code that runs during compilation has no capabilities");
+        l.diagnostics.push(d);
+    }
     l.generics.truncate(outer.0);
     l.equal.truncate(outer.1);
     FnSig {
@@ -646,7 +656,7 @@ pub fn fn_sig(l: &mut Lower, node: Node) -> FnSig {
         wheres: preds,
         builtin: builtin_attr(node).is_some(),
         has_body: has_body(node),
-        comptime: has_word(node, SyntaxKind::COMPTIME_KW),
+        comptime,
         requires: has_clauses(node, "requires"),
         ensures: has_clauses(node, "ensures"),
         vis: written_vis(node),
