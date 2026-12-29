@@ -65,7 +65,7 @@ impl<'a> Body<'a> {
         self.paths.names[l.index()].is_some()
     }
 
-    /// Whether a load does nothing: its value isn't used.
+    /// Whether the value of a load isn't used. Then nothing is given away.
     pub fn is_idle(&self, op: &Op, result: Option<ValueId>) -> bool {
         matches!(op, Op::Load(..)) && result.is_some_and(|v| !self.used[v])
     }
@@ -83,8 +83,16 @@ impl<'a> Body<'a> {
         for (id, block) in self.f.blocks.iter_enumerated() {
             let from = steps.list.len();
             for (i, inst) in block.insts.iter().enumerate() {
-                if !self.is_idle(&inst.op, inst.result) {
-                    self.effects(i as u32, &inst.op, &mut steps.list);
+                match &inst.op {
+                    // `a;` isn't a use of `a`. But in `[a, panic("b")]` it is
+                    // one (R0323), although the list is never made.
+                    Op::Load(_, p) if self.is_idle(&inst.op, inst.result) => {
+                        if inst.result.is_some_and(|v| !self.f.values[v].discarded) {
+                            let p = self.resolve(p);
+                            self.touch(i as u32, &p, Effect::Read, &mut steps.list);
+                        }
+                    }
+                    op => self.effects(i as u32, op, &mut steps.list),
                 }
                 if !borrows.is_empty() {
                     self.keep(i as u32, &inst.op, &borrows, &mut steps.list);
@@ -332,7 +340,8 @@ impl Body<'_> {
     }
 }
 
-/// The loads that need ownership of what they load.
+/// The loads that need ownership of what they load, also when what would get
+/// the value never runs.
 fn moves<'f>(
     kinds: &'f Kinds,
     f: &'f Function,
@@ -341,7 +350,8 @@ fn moves<'f>(
     let insts = f.blocks.iter().flat_map(|b| &b.insts);
     insts.filter_map(move |i| match (&i.op, i.result) {
         (Op::Load(Load::Use, p), Some(v))
-            if used[v] && kinds.kind(f.values[v].ty) == Kind::Unique =>
+            if (used[v] || !f.values[v].discarded)
+                && kinds.kind(f.values[v].ty) == Kind::Unique =>
         {
             Some((p, v, i.span))
         }

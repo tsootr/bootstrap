@@ -5,3 +5,11 @@ Pair { a: 7, b: 9 }
 1 2
 8 9
 abcd
+warning[unnamed-literal-arg]: nothing says what `1` is for
+  --> src/main.tsr:32:51
+   |
+32 |             "{sys.atomic_compare_swap<UInt64>(at, 1, 2, .Acquire)} {sys.atomic_load<UInt64>(at)}",
+   |                                                   ^
+   = help: give it a name: `expected: 1, new: 2, order: .Acquire`
+
+1 warning

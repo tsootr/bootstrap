@@ -3748,6 +3748,8 @@ impl Checker<'_> {
                 bool_ty
             }
             "??" => {
+                // Where nothing uses the value, any type is right.
+                let expected = expected.filter(|t| *t != Ty::UNIT);
                 let l = self.expr(*lhs, expected.map(|e| self.lang_ty("Option", &[e])));
                 match self.as_lang(l, "Option") {
                     Some(a) => {
@@ -3784,6 +3786,10 @@ impl Checker<'_> {
             }
             "==" | "!=" | "<" | "<=" | ">" | ">=" => {
                 let l = self.read(*lhs, None);
+                if self.is_never(l) {
+                    self.read(*rhs, None);
+                    return bool_ty;
+                }
                 self.check_read(*rhs, l);
                 let ls = self.infer.shallow(l);
                 // Numbers, `Bool` and `Char` compare without a lookup.
@@ -3797,17 +3803,23 @@ impl Checker<'_> {
             "in" => {
                 let l = self.read(*lhs, None);
                 let r = self.read(*rhs, None);
-                self.contains(l, r, self.span(node));
+                if !self.is_never(l) {
+                    self.contains(l, r, self.span(node));
+                }
                 bool_ty
             }
             "+" | "-" | "*" | "/" | "%" | "+%" | "-%" | "*%" => {
-                // In `"a" + x`, only the sum has the type that is expected.
-                let number = matches!(natural_type(*lhs), Some("Int" | "Float") | None);
-                let l = self.read(*lhs, expected.filter(|_| number));
+                // The type that is expected is the one of the result. Only for
+                // numbers it is also the one of the left side.
+                let l = self.read(*lhs, expected.filter(|t| self.may_be_number(*t)));
                 self.arith(&op, l, *rhs, self.span(*rhs))
             }
             "&" | "|" | "^" | "<<" | ">>" => {
                 let l = self.read(*lhs, expected.filter(|t| self.may_be_whole(*t)));
+                if self.is_never(l) {
+                    self.read(*rhs, None);
+                    return l;
+                }
                 self.bits(&op, l, self.span(*lhs), *rhs)
             }
             _ => {
@@ -3816,6 +3828,12 @@ impl Checker<'_> {
                 Ty::ERROR
             }
         }
+    }
+
+    /// Whether an operand of this type leaves before its operator runs. It
+    /// fits every type (R0202), so it says nothing about the other operand.
+    fn is_never(&self, ty: Ty) -> bool {
+        matches!(self.kind(self.infer.shallow(ty)), TyKind::Never)
     }
 
     /// The type of `l op rhs` for an arithmetic operator.
@@ -3874,7 +3892,7 @@ impl Checker<'_> {
                 b
             }
             Some(K::MINUS) => {
-                let t = self.read(e, expected);
+                let t = self.read(e, expected.filter(|t| self.may_be_number(*t)));
                 self.negate_number(node, e);
                 match self.kind(t) {
                     // `-1` is a number of its own, which has to fit its type.

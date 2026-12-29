@@ -1,0 +1,19 @@
+error[E0201]: expected `Never`, found an integer literal
+  --> src/main.tsr:1:44
+   |
+ 1 | fn into() -> () { mut a = { return; }; a = 1; }
+   |                                            ^
+
+error[E0219]: 1000 doesn't fit `Int8`
+  --> src/main.tsr:2:37
+   |
+ 2 | fn wide(c: Bool) -> Int8 => (if c { 1000 } else { 1 }) + 2;
+   |                                     ^^^^
+   = help: `Int8` holds -128 to 127
+
+error[E0201]: expected an integer literal, found `Str`
+  --> src/main.tsr:3:54
+   |
+ 3 | fn mixed(c: Bool) -> () { (if c { 10 } else { 1 }) + "a"; }
+   |                                                      ^^^
+

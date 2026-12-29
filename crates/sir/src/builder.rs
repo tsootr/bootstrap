@@ -157,7 +157,11 @@ impl<'a> Builder<'a> {
     }
 
     fn value(&mut self, ty: Ty, kind: ValueKind) -> ValueId {
-        self.f.values.push(Value { ty, kind })
+        self.f.values.push(Value {
+            ty,
+            kind,
+            discarded: false,
+        })
     }
 
     /// Adds an instruction without a result. After the end of a block it is
@@ -234,6 +238,11 @@ impl<'a> Builder<'a> {
         let place = place.into();
         let ty = self.place_ty(&place);
         self.push_value(Op::Load(how, place), ty)
+    }
+
+    /// The program computes `v` and uses it for nothing, as in `a;`.
+    pub fn discard(&mut self, v: ValueId) {
+        self.f.values[v].discarded = true;
     }
 
     pub fn store(&mut self, how: Store, place: impl Into<Place>, v: ValueId) {

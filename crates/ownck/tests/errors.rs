@@ -39,6 +39,48 @@ macro_rules! errors {
 }
 
 errors! {
+    never_reached, "errors_never_reached", r#"
+struct Paper { id: Int }
+struct Two { n: Int, f: Paper }
+fn eat(own f: Paper) -> Int => f.id;
+fn literal(own f: Paper) -> Int {
+    val g = f;
+    val p = Two {
+        n: f.id, // E0301
+        f: { return 3; },
+    };
+    1
+}
+fn operator(own f: Paper) -> Int {
+    val g = f;
+    f.id + { return 3; } // E0301
+}
+fn list(own f: Paper) -> List<Int> {
+    val g = f;
+    [
+        f.id, // E0301
+        panic("no"),
+    ]
+}
+fn borrowed(f: Paper) -> Two {
+    Two {
+        f, // E0303
+        n: { return Two { n: 1, f: Paper { id: 1 } }; },
+    }
+}
+fn compound(own f: Paper) -> () {
+    mut a = f;
+    a.id // E0301
+        += eat(a);
+}
+fn discarded(own f: Paper, c: Bool) -> () {
+    val g = f;
+    f;
+    { f }
+    if c { f } else { g };
+    _ = g;
+}
+"#;
     kept, "errors_kept", r#"
 struct Router { routes: List<fn(Int) -> Int> }
 impl Router { fn add(mut self, own f: fn(Int) -> Int) -> () { self.routes.push(f); } }

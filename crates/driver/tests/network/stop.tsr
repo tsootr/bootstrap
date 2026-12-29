@@ -58,14 +58,14 @@ fn main() -> () fails Error {
     }
     // Writing to an end that is gone.
     val c = try TcpStream.connect(addr);
-    { val (d, _) = try listener.accept(); }
+    { val (_d, _) = try listener.accept(); }
     println(gone(c));
     println(connect("127.0.0.1:1"));
     println(connect("nowhere"));
     println(connect(":80"));
 }
 fn bind(a: Str) -> Str with Net {
-    val l = TcpListener.bind(a) catch { e => return "{e}" };
+    val _l = TcpListener.bind(a) catch { e => return "{e}" };
     "bound"
 }
 fn gone(own c: TcpStream) -> Str {

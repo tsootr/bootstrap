@@ -56,6 +56,16 @@ pub(crate) struct Whole {
 }
 
 impl Checker<'_> {
+    /// Whether a type that is expected can be the one of a number. A type of
+    /// which nothing is known says nothing.
+    pub(crate) fn may_be_number(&self, ty: Ty) -> bool {
+        let ty = self.infer.shallow(ty);
+        match self.kind(ty) {
+            TyKind::Scalar(s) => s.is_integer() || s.is_float(),
+            _ => self.infer.var_kind(ty).is_some_and(|k| k != VarKind::Any),
+        }
+    }
+
     /// Whether a type that is expected can be the one of a whole number.
     pub(crate) fn may_be_whole(&self, ty: Ty) -> bool {
         let ty = self.infer.shallow(ty);

@@ -1,0 +1,9 @@
+error: expected `Str`, found `Int`
+t: T
+a: List<Int>
+b: Int
+c: List<Int>
+wrong: List<Str>
+a: List<Int>
+c: Bool
+a: Int

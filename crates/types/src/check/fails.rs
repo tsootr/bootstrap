@@ -391,7 +391,16 @@ impl Checker<'_> {
         self.effect_in_contract(self.span(node), "uses `try`");
         let mark = self.raised.len();
         self.handles(e);
-        let t = self.expr(e, expected);
+        // An unknown type says nothing about `e`, and `e` would decide it: with
+        // the `Option`, and not with the value in it.
+        let known = expected.filter(|t| self.infer.var_kind(*t).is_none());
+        let known = match self.as_lang(self.ret, "Option") {
+            // `e` can be an `Option`, or something that fails.
+            Some(_) if self.current_set().is_some() => None,
+            Some(_) => known.map(|t| self.lang_ty("Option", &[t])),
+            None => known,
+        };
+        let t = self.expr(e, known);
         // `try e context "text"`.
         for c in parts.iter().skip(1) {
             let s = self.lang_ty("Str", &[]);

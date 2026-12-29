@@ -578,6 +578,28 @@ fn lints_find_mistakes() {
     assert_eq!(lints("", LINTED, false), marked.collect::<Vec<_>>());
 }
 
+/// Every command that checks a program shows what the lints found, and goes on
+/// (R2942).
+#[test]
+fn lints_in_every_command() {
+    let text = "fn main() -> () {\n    val a = 1;\n    println(\"done\");\n}\n\n\
+                test \"one\" { expect(1 == 1); }\n";
+    let files = [("tsootr.toml", MANIFEST), ("src/main.tsr", text)];
+    let dir = temp_files("lints-everywhere", &files);
+    for command in ["check", "build", "run", "test"] {
+        let (code, out, err) = tsootr_in(&dir, &[command]);
+        assert_eq!(code, 0, "{command}: {err}");
+        assert_eq!(
+            err.matches("warning[unread-variable]").count(),
+            1,
+            "{command}: {err}"
+        );
+        assert!(err.contains("1 warning\n"), "{command}: {err}");
+        assert_eq!(out.contains("done"), command == "run", "{out}");
+    }
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
 /// The code that a help shows can be used as it is.
 #[test]
 fn helps_that_name_arguments_and_programs() {

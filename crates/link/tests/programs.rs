@@ -598,6 +598,32 @@ fn panics() {
     }
 }
 
+/// A panic of an operator is at its right side, also when that is a block or
+/// has branches of which one didn't run.
+#[test]
+fn places_of_panics() {
+    let at = |right: &str, column: usize| {
+        let line = format!("    val x = id(9223372036854775807) + {right};");
+        let text = format!("fn id(n: Int) -> Int => n;\nfn main() -> () {{\n{line}\n}}\n");
+        same(
+            &text,
+            101,
+            Some("overflow: the result of `+` doesn't fit `Int`"),
+        );
+        let (_, found) = both(&text);
+        let trace = found.unwrap().1;
+        assert!(
+            trace.contains(&format!(":3:{column} in")),
+            "{right}\n{trace}"
+        );
+    };
+    at("1", 39);
+    at("(1 + 1)", 40);
+    at("id(1)", 39);
+    at("(if id(1) == 1 { 5 } else { 1 })", 40);
+    at("{ val a = 1; a }", 39);
+}
+
 /// Operators with constants at the limits of each kind, on both sides. In a
 /// release build the constant is a part of the instruction if it fits.
 #[test]

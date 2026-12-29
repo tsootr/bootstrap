@@ -1,0 +1,38 @@
+error[E0301]: `f` was moved on line 6
+  --> src/test.tsr:8:12
+   |
+ 6 |     val g = f;
+   |             - moved here
+ 8 |         n: f.id, // E0301
+   |            ^ used here
+
+error[E0301]: `f` was moved on line 14
+  --> src/test.tsr:15:5
+   |
+14 |     val g = f;
+   |             - moved here
+15 |     f.id + { return 3; } // E0301
+   |     ^ used here
+
+error[E0301]: `f` was moved on line 18
+  --> src/test.tsr:20:9
+   |
+18 |     val g = f;
+   |             - moved here
+20 |         f.id, // E0301
+   |         ^ used here
+
+error[E0303]: cannot move out of `f`: it is borrowed
+  --> src/test.tsr:26:9
+   |
+26 |         f, // E0303
+   |         ^
+   = help: declare the parameter as `own f`
+
+error[E0301]: `a` was moved on line 33
+  --> src/test.tsr:32:5
+   |
+32 |     a.id // E0301
+   |     ^ used here
+33 |         += eat(a);
+   |                - moved here

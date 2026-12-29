@@ -57,15 +57,16 @@ fn check(path: Option<&Path>, json: bool) -> Result<bool, String> {
     Ok(fine)
 }
 
-/// Prints what is wrong with the loaded packages, if anything; returns
-/// whether there is no error.
+/// Prints the errors and warnings of the loaded packages, if there are any
+/// (R2942); returns whether there is no error.
 pub fn quiet(db: &Db, sources: &SourceMap, loaded: &Loaded, json: bool) -> bool {
     let packages = 0..(loaded.packages.len() + loaded.used.len()) as u32;
     let clean = loaded.diagnostics.is_empty()
         && std_errors(db).is_empty()
         && packages.into_iter().all(|n| {
             let found = db.get::<comptime::PackageCheck>(&n);
-            !found.iter().any(Diagnostic::is_error)
+            let own = (n as usize) < loaded.packages.len();
+            !found.iter().any(|d| own || d.is_error())
         });
     clean || report(db, sources, loaded, json)
 }

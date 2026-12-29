@@ -1,0 +1,6 @@
+error[E0201]: expected `Str`, found `Int`
+  --> src/main.tsr:8:29
+   |
+ 8 |     val wrong: List<Str> = [try number()];
+   |                             ^^^^^^^^^^^^
+

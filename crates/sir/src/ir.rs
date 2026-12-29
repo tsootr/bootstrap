@@ -63,6 +63,9 @@ pub enum ValueKind {
 pub struct Value {
     pub ty: Ty,
     pub kind: ValueKind,
+    /// The program uses it for nothing, as in `a;`. A value that nothing uses
+    /// and that isn't discarded belongs to an operation that never runs.
+    pub discarded: bool,
 }
 
 /// Where a place starts.

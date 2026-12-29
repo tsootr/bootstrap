@@ -39,7 +39,8 @@ impl<'t> Lowerer<'_, 't> {
             let access = self.b.begin_access(false, place);
             self.hold(access, false);
         } else {
-            self.value(n);
+            let v = self.value(n);
+            self.b.discard(v);
         }
     }
 
@@ -55,6 +56,7 @@ impl<'t> Lowerer<'_, 't> {
             return v;
         }
         if want == Ty::UNIT {
+            self.b.discard(v);
             return self.b.unit();
         }
         // `want` may name associated types that `from` has worked out.
@@ -362,7 +364,12 @@ impl<'t> Lowerer<'_, 't> {
                 ty,
             )
         } else {
-            self.arith(op, Operand::Place(place.clone(), ty), *e, ty)
+            self.arith(
+                op,
+                Operand::Place(place.clone(), ty, self.span_of(target)),
+                *e,
+                ty,
+            )
         };
         self.at(n);
         self.b.store(Store::Any, place, v);
@@ -525,15 +532,19 @@ impl<'t> Lowerer<'_, 't> {
             }
             _ => {
                 let l = self.ty(*lhs);
+                // The operator never runs, so it doesn't matter which it is.
+                if l == Ty::NEVER {
+                    return self.value(*lhs);
+                }
                 let result = self.ty(n);
                 let a = if self.is_place(*lhs) {
-                    Operand::Place(self.place(*lhs, false), l)
+                    Operand::Place(self.place(*lhs, false), l, self.span_of(*lhs))
                 } else {
                     Operand::Value(self.value(*lhs), l)
                 };
                 // A plain operand is read before the other one runs.
                 let a = match a {
-                    Operand::Place(p, t) if matches!(self.pool.kind(t), TyKind::Scalar(_)) => {
+                    Operand::Place(p, t, _) if matches!(self.pool.kind(t), TyKind::Scalar(_)) => {
                         Operand::Value(self.b.load(Load::Use, p), t)
                     }
                     a => a,
@@ -582,14 +593,19 @@ impl<'t> Lowerer<'_, 't> {
             };
             let a = match lhs {
                 Operand::Value(v, _) => v,
-                Operand::Place(p, _) => self.b.load(Load::Use, p),
+                Operand::Place(p, _, target) => {
+                    self.b.set_span(target);
+                    self.b.load(Load::Use, p)
+                }
             };
+            // A panic is reported at the right side, whatever ran last in it.
+            self.at(strip(rhs));
             return self.b.binary(bin, a, b);
         }
         let b = self.lend(rhs, r);
         let a = match lhs {
             Operand::Value(v, _) => Arg::Lend(v),
-            Operand::Place(p, _) => Arg::Read(p),
+            Operand::Place(p, ..) => Arg::Read(p),
         };
         if mixed {
             let duration = Ty::scalar(Scalar::Duration);
@@ -616,7 +632,11 @@ impl<'t> Lowerer<'_, 't> {
     }
 
     fn compare(&mut self, n: Node<'t>, op: &str, lhs: Node<'t>, rhs: Node<'t>) -> ValueId {
-        let ty = self.ty(lhs);
+        // A left side that leaves fits the type of the other one (R0202).
+        let ty = match self.ty(lhs) {
+            Ty::NEVER => self.ty(rhs),
+            ty => ty,
+        };
         if matches!(self.pool.kind(ty), TyKind::Scalar(_)) {
             // Like that of `+`, a part of a temporary is read before `rhs`
             // runs, and the temporary is destroyed after the operator.
@@ -760,13 +780,15 @@ impl<'t> Lowerer<'_, 't> {
 #[derive(Clone, Debug)]
 pub(super) enum Operand {
     Value(ValueId, Ty),
-    Place(Place, Ty),
+    /// The place, its type, and the target of the assignment that it is. Its
+    /// value is read after the right side has run (R0208).
+    Place(Place, Ty, Span),
 }
 
 impl Operand {
     fn ty(&self) -> Ty {
         match self {
-            Operand::Value(_, t) | Operand::Place(_, t) => *t,
+            Operand::Value(_, t) | Operand::Place(_, t, _) => *t,
         }
     }
 }

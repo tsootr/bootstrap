@@ -200,11 +200,13 @@ fn compares_with_a_c_compiler() {
             write!(at_a, " {{sys.offset_of<S{s}>(\"f{f}\")}}").unwrap();
             write!(at_b, " printf(\" %zu\", offsetof(S{s}, f{f}));").unwrap();
         }
+        // A struct without a field that is set doesn't change.
+        let word = if set_a.is_empty() { "val" } else { "mut" };
         write!(
             ours,
             "@repr({form})\nstruct S{s} {{\n{a}}}\n\
              @repr(C, overlay)\nstruct V{s} {{ s: S{s}, bytes: [Byte; sys.size_of<S{s}>()] }}\n\
-             fn show{s}() -> () with Stdio {{\n    mut v = V{s} {{ bytes: [0; sys.size_of<S{s}>()] }};\n   \
+             fn show{s}() -> () with Stdio {{\n    {word} v = V{s} {{ bytes: [0; sys.size_of<S{s}>()] }};\n   \
              {set_a}\n    print(\"{s}: {{sys.size_of<S{s}>()}} {{sys.align_of<S{s}>()}}{at_a} \");\n    \
              // Safety: any bytes are right for numbers.\n    \
              @system {{ show(v.bytes); }}\n}}\n"

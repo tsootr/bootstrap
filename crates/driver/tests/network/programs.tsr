@@ -36,6 +36,10 @@ fn main() -> () fails Error {
     tell("signal", Result.of(fn() => try sh("kill -9 $$").status()));
     tell("input", Result.of(fn() => try sh("read x; exit $x").stdin(b"7\n").status()));
     tell("output", Result.of(fn() => (try sh("echo no >&2; exit 4").output()).status));
+    match Result.of(fn() => try sh("echo a; echo b; echo no >&2; exit 4").output()) {
+        err(.Failed(_, code, stdout, stderr)) => println("{code} {stdout:?} {stderr:?}"),
+        _ => println("it didn't fail"),
+    }
 
     // Programs that don't start.
     tell("missing", Result.of(fn() => try Command.new("no-such-program").status()));

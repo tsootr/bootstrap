@@ -374,6 +374,7 @@ fn rewrite(f: &mut Function, jumps: Vec<Jump>) {
     for (p, l) in &own {
         let ty = f.locals[*p].ty;
         let v = f.values.push(Value {
+            discarded: false,
             ty,
             kind: ValueKind::Owned,
         });
@@ -402,6 +403,7 @@ fn rewrite(f: &mut Function, jumps: Vec<Jump>) {
                     }
                     let ty = f.locals[p].ty;
                     let v = f.values.push(Value {
+                        discarded: false,
                         ty,
                         kind: ValueKind::Owned,
                     });

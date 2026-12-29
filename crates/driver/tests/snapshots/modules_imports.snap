@@ -90,6 +90,14 @@ a false false
 == hidden prelude
 mine
 3
+warning[unread-variable]: nothing reads the variable `m`
+  --> src/main.tsr:3:74
+   |
+ 3 | fn main() -> () { println(max(1, 2)); val print = 3; println(print); val m = Map {}; }
+   |                                                                          ^
+   = help: remove it, or call it `_m` if it is there on purpose
+
+1 warning
 == names with a dash [check]
 error[E1211]: `two-words` isn't a name a module can be bound to
   --> src/main.tsr:1:8

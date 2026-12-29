@@ -331,7 +331,11 @@ impl<'a> Writer<'a> {
 
     fn value(&mut self, op: Op, ty: Ty) -> ValueId {
         let kind = ValueKind::Owned;
-        let v = self.f.values.push(Value { ty, kind });
+        let v = self.f.values.push(Value {
+            ty,
+            kind,
+            discarded: false,
+        });
         self.push(op, Some(v), None);
         v
     }

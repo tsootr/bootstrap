@@ -1897,3 +1897,61 @@ fn named(c: Rgb) -> Int { val Rgb(red: r, ..) = c; r }
 "#;
     assert_snapshot!("tuple_struct_patterns", check(bad));
 }
+
+/// `try e` for an `Option` is the value in it, also where nothing else says
+/// which type is wanted.
+#[test]
+fn try_without_a_known_type() {
+    let source = r#"
+fn number() -> Option<Int> => some(1);
+fn same<T>(own t: T) -> T => t;
+fn first() -> Option<Int> {
+    val a = [try number()];
+    val b = same(try number());
+    val c = same([try number(), try same(number())]);
+    val wrong: List<Str> = [try number()];
+    some(a[0] + b + c[1])
+}
+fn second() -> Int fails Error => 1;
+fn third() -> Int fails Error {
+    val a = [try second()];
+    a[0] + same(try second())
+}
+fn both(c: Bool) -> Option<Int> fails Error {
+    val a: Int = if c { try same(number()) } else { try same(second()) };
+    some(a)
+}
+"#;
+    assert_snapshot!("try_without_a_known_type", check(source));
+    assert_snapshot!("try_without_a_known_type_types", bindings(source));
+}
+
+/// An operator whose left side leaves says nothing about its right side, and
+/// what is expected of the result says nothing about the left side.
+#[test]
+fn operands_and_what_is_expected() {
+    let good = r#"struct Money { cents: Int }
+impl Add for Money {
+    type Output = Str;
+    fn add(self, other: Money) -> Str => "{self.cents + other.cents}";
+}
+fn leaves() -> () { val a = { return; } == 1; }
+fn less() -> () { val a = { return; } < "a"; }
+fn plus() -> () { val a = { return; } + 1; }
+fn bits() -> () { val a = { return; } & 1; }
+fn inside() -> () { val a = { return; } in [1]; }
+fn unused(c: Bool) -> () { (if c { 10 } else { 1 }) + 2; ({ 1 }) * 2; -(if c { 7 } else { 1 }); }
+fn other(c: Bool) -> () { (if c { some(1) } else { none }) ?? 2; }
+fn negative(c: Bool) -> Int8 => -(if c { 7 } else { 1 });
+fn sum(c: Bool, a: Money, b: Money) -> Str => (if c { a.copy() } else { b.copy() }) + b;
+fn small(c: Bool) -> Int8 => (if c { 10 } else { 1 }) + 2;
+fn half(c: Bool) -> Float => (if c { 10.5 } else { 1.0 }) / 2.0;
+"#;
+    let good = good.replace("struct Money", "@derive(Copy)\nstruct Money");
+    assert_eq!(check(&good), "");
+    let bad = r#"fn into() -> () { mut a = { return; }; a = 1; }
+fn wide(c: Bool) -> Int8 => (if c { 1000 } else { 1 }) + 2;
+fn mixed(c: Bool) -> () { (if c { 10 } else { 1 }) + "a"; }
+"#;
+    assert_snapshot!("operands_and_what_is_expected", check(bad));
+}

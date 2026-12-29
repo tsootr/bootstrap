@@ -8,6 +8,7 @@ status: 3
 signal: 137
 input: 7
 output: sh exited with code 4: no
+4 "a\nb\n" "no"
 missing: program "no-such-program" not found
 empty: program "" not found
 path: program "./no" not found

@@ -56,7 +56,7 @@ fn main() -> () fails Error {
         };
         scope {
             spawn {
-                val (c, peer) = try l.accept();
+                val (c, _peer) = try l.accept();
                 try hello(c);
             };
             mut (input, output) = (try TcpStream.connect("mail.test:25")).split();
@@ -73,7 +73,7 @@ fn main() -> () fails Error {
         val c = try TcpStream.connect("time.test:80");
         val (d, from) = try any.accept();
         println("{c.local_addr() == from} {d.local_addr()}");
-        { val gone = any; }
+        { val _gone = any; }
         println(failure("time.test:80"));
         val u = try UdpSocket.bind("localhost:53");
         val v = try UdpSocket.bind(":0");
