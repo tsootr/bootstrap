@@ -1119,6 +1119,8 @@ fn matching(ps: &[Piece], i: usize, parent: SyntaxKind) -> Option<usize> {
 /// whether `b` is the first token of its node.
 fn space(a: Tok, b: Tok, b_first: bool) -> bool {
     let generic = |k: SyntaxKind| matches!(k, TYPE_ARGS | GENERIC_PARAMS);
+    // The name of a function or behind a `.` can be a keyword: `child.spawn()`.
+    let named = matches!(a.parent, FN_DECL | FIELD_EXPR | OPT_FIELD_EXPR);
     // After `a`.
     match a.kind {
         L_PAREN | L_BRACK | DOT | QUESTION_DOT => return false,
@@ -1164,10 +1166,12 @@ fn space(a: Tok, b: Tok, b_first: bool) -> bool {
                     | STRING
                     | PARALLEL_KW
             ) || (a.kind == GT && generic(a.parent))
-                || a.parent == ATTRIBUTE)
+                || a.parent == ATTRIBUTE
+                || named)
         }
         L_BRACK => {
-            !(matches!(a.kind, IDENT | R_PAREN | R_BRACK | FN_KW | SELF_KW | STRING)
+            !(named
+                || matches!(a.kind, IDENT | R_PAREN | R_BRACK | FN_KW | SELF_KW | STRING)
                 || (a.kind == GT && generic(a.parent)))
         }
         _ => true,

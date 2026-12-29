@@ -1294,7 +1294,12 @@ pub(crate) fn statement(p: &mut Parser) {
     };
     let Some(e) = e else {
         m.abandon(p);
-        p.err_and_bump(format!("expected a statement, found {}", p.found()));
+        let message = if p.at(PUB_KW) {
+            items::PUB_IN_BLOCK.to_string()
+        } else {
+            format!("expected a statement, found {}", p.found())
+        };
+        p.err_and_bump(message);
         return;
     };
 

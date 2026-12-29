@@ -15,6 +15,13 @@ val v = f(.Red, a >= b);
 @inline
 pub(pkg) fn f<T: Show>(x: List<Map<Str, T>>, y: [Byte; 32]) -> () {}
 
+=== keywords as names
+fn none(a: Int) -> () {
+    child.spawn(1);
+    list.in[0];
+    return (a);
+}
+
 === blank lines: kept, at most one, removed at block ends
 fn f() -> () {
     a();

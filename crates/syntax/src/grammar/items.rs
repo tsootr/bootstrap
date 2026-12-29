@@ -144,10 +144,15 @@ pub(crate) fn item(p: &mut Parser) -> bool {
     item_in(p, Within::Module)
 }
 
+/// The error for `pub` in a function (R1249).
+pub(crate) const PUB_IN_BLOCK: &str =
+    "`pub` can't stand in a function: nothing outside sees what is declared here";
+
 /// What an item is written in.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Within {
     Module,
+    Block,
     Trait,
     Impl,
 }
@@ -155,6 +160,9 @@ enum Within {
 fn item_in(p: &mut Parser, within: Within) -> bool {
     let m = p.start();
     let has_attrs = attributes(p);
+    if within == Within::Block && p.at(PUB_KW) {
+        p.error(PUB_IN_BLOCK);
+    }
     let has_vis = visibility(p);
     foreign::modifiers(p);
     let kind = match p.current() {
@@ -686,7 +694,7 @@ fn const_decl(p: &mut Parser, within: Within) -> SyntaxKind {
 fn const_rest(p: &mut Parser, within: Within) -> SyntaxKind {
     name(p);
     let typed = match within {
-        Within::Module => p.eat(COLON),
+        Within::Module | Within::Block => p.eat(COLON),
         Within::Trait | Within::Impl => p.expect(COLON),
     };
     if typed {
@@ -818,7 +826,7 @@ pub(crate) fn item_in_block(p: &mut Parser) -> bool {
         return false;
     }
     let m: Marker = p.start();
-    item(p);
+    item_in(p, Within::Block);
     m.complete(p, ITEM_STMT);
     true
 }

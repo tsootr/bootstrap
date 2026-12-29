@@ -69,13 +69,13 @@ fn main(args: List<Str>) -> () fails Error {
     try fs.remove("tool");
 
     // One that talks with this program.
-    mut c = try Command.new("cat").spawn ();
+    mut c = try Command.new("cat").spawn();
     for word in ["one", "two"] {
         try c.stdin.writeln(word);
         println(try c.stdout.read_line());
     }
     println("{c.wait()} {c.wait()}");
-    mut k = try Command.new("sleep").arg("100").spawn ();
+    mut k = try Command.new("sleep").arg("100").spawn();
     k.kill();
     println(k.wait());
 
@@ -88,7 +88,7 @@ fn main(args: List<Str>) -> () fails Error {
         fn() => try timeout(50ms) { discard(try Command.new("sleep").arg("100").output()); },
     );
     println(slow is err(_));
-    discard(try Command.new("sleep").arg("100").spawn ());
+    discard(try Command.new("sleep").arg("100").spawn());
     println((try open_files()) - before);
     println((try sh("ls /proc/self/fd | wc -l").output()).stdout_str().trim() == args[0]);
 }

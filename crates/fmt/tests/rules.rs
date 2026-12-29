@@ -11,6 +11,8 @@ fn main()->(){println( "hi" ) ;}
 val x=-a+b*c..=d;val y=xs[1..n];val z=&shape;val w=! done&&a||b;val b=~ x&m|a>>2^b<<n;val v=f(.Red,a>=b);
 --- spacing in types and attributes
 @inline pub ( pkg ) fn f < T : Show > ( x : List < Map < Str , T > > , y : [ Byte ; 32 ] ) -> ( ) { }
+--- keywords as names
+fn none ( a: Int ) -> ( ) { child.spawn ( 1 ) ; list.in [ 0 ]; return ( a ); }
 --- blank lines: kept, at most one, removed at block ends
 fn f() -> () {
 

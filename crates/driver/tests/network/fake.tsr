@@ -31,7 +31,7 @@ fn main() -> () fails Error {
             output.write_str("{q ?? "?"} 12:00\n") catch { _ => return };
         })
         .serve("quiet.test:1", fn(conn) => {})
-        .fail ("down.test", NetError.Reset);
+        .fail("down.test", NetError.Reset);
     using Net = fake {
         println(try ask("time.test:13", "now?"));
         println(try ask("TIME.test:13", "again?"));
