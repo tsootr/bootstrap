@@ -148,6 +148,9 @@ pub(crate) fn item(p: &mut Parser) -> bool {
 pub(crate) const PUB_IN_BLOCK: &str =
     "`pub` can't stand in a function: nothing outside sees what is declared here";
 
+/// The error for any other declaration in a function (R0464).
+const ONLY_FUNCTIONS: &str = "only a function can be declared in a function; if this is meant to be outside, a `}` is missing before it";
+
 /// What an item is written in.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Within {
@@ -165,6 +168,25 @@ fn item_in(p: &mut Parser, within: Within) -> bool {
     }
     let has_vis = visibility(p);
     foreign::modifiers(p);
+    if within == Within::Block
+        && matches!(
+            p.current(),
+            STRUCT_KW
+                | ENUM_KW
+                | TRAIT_KW
+                | CAPABILITY_KW
+                | IMPL_KW
+                | TYPE_KW
+                | VAL_KW
+                | CONTRACT_KW
+                | DERIVE_KW
+                | TEST_KW
+                | BENCH_KW
+                | FUZZ_KW
+        )
+    {
+        p.error(ONLY_FUNCTIONS);
+    }
     let kind = match p.current() {
         FN_KW => {
             fn_decl(p);
@@ -816,7 +838,8 @@ fn test_name(p: &mut Parser) {
 pub(crate) fn item_in_block(p: &mut Parser) -> bool {
     let starts = match p.current() {
         AT if exprs::at_system_block(p) => false,
-        AT | STRUCT_KW | ENUM_KW | TRAIT_KW | IMPL_KW | CONTRACT_KW | DERIVE_KW | TEST_KW => true,
+        AT | STRUCT_KW | ENUM_KW | TRAIT_KW | CAPABILITY_KW | IMPL_KW | CONTRACT_KW | DERIVE_KW
+        | TEST_KW => true,
         FN_KW => p.nth_at(1, IDENT),
         TYPE_KW => p.nth_at(1, IDENT),
         IDENT => foreign::at_item(p),

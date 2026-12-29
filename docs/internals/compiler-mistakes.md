@@ -41,8 +41,10 @@ The page starts on 27 December 2026. Earlier mistakes are in the history of the 
 | 31 | `tsootr fmt` wrote `pub(pkg,)`, which isn't valid, when a comment was inside | the formatter | comparing the trees before and after | as for 30 | As for 30 |
 | 32 | Two comments that met on one line became one, as in `f(a // b`, then `, // c` | the formatter | comparing with the formatter in Tsootr | as for 30 | As for 30 |
 | 33 | A second `tsootr fmt` changed some files again, with a `/* … */` at the start of a line or a blank line behind a comment | the formatter | as for 32 | as for 30 | As for 30 |
+| 34 | `a?.spawn()` was refused, although a reserved word can be a name behind `?.` (R0119) | syntax | comparing with the compiler in Tsootr | the tests of R0119, which had such a name only behind `.` | The test has both |
+| 35 | A `struct` in a function was accepted, and nothing could use it. So was every other declaration, and a `test` there never ran | syntax | writing the test of another rule | no rule described these cases | It is an error (R0464). The tests go through all of them |
 
 ## What the table shows
 
-- **Five of the thirty-three were wrong SIR** (1, 4, 5, 8, 10), and one was a mistake of the check itself (6). The check existed, but ran in too few places.
-- **Twenty-three were gaps in tests** (2, 3, 7, 10, 11, 12, 13, 14, 15, 17, 19, 20, 21, 23, 24, 25, 26, 28, 29, 30, 31, 32, 33) that had one form of a rule and not the others. When a rule holds for several forms, its test goes through all of them.
+- **Five of the thirty-five were wrong SIR** (1, 4, 5, 8, 10), and one was a mistake of the check itself (6). The check existed, but ran in too few places.
+- **Twenty-four were gaps in tests** (2, 3, 7, 10, 11, 12, 13, 14, 15, 17, 19, 20, 21, 23, 24, 25, 26, 28, 29, 30, 31, 32, 33, 34) that had one form of a rule and not the others. When a rule holds for several forms, its test goes through all of them.

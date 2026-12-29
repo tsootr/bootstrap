@@ -381,7 +381,7 @@ fn postfix_ops(p: &mut Parser, mut lhs: CompletedMarker, r: R) -> CompletedMarke
                 if p.at(INT) {
                     p.bump();
                 } else {
-                    name(p);
+                    super::member_name(p);
                 }
                 m.complete(p, OPT_FIELD_EXPR)
             }
