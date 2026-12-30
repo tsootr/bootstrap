@@ -15,3 +15,7 @@ y 3
 panic: index 3 is out of bounds for length 0
   at test.tsr:9:5 in `main`
 
+== a part of an element that nothing uses is looked up too
+panic: index 3 is out of bounds for length 0
+  at test.tsr:9:1 in `main`
+

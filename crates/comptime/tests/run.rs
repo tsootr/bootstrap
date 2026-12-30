@@ -1155,6 +1155,10 @@ fn main() -> () {
             (
                 "an element that nothing uses is still looked up",
                 "val xs: List<Int> = [];\n_ = xs[3];"
+            ),
+            (
+                "a part of an element that nothing uses is looked up too",
+                "val xs: List<(Int, Int)> = [];\nxs[3].1;"
             )
         ])
     );

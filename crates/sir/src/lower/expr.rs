@@ -30,11 +30,11 @@ impl<'t> Lowerer<'_, 't> {
         });
     }
 
-    /// Runs `n`, whose value nothing uses. An element is still looked up, so
-    /// a position that doesn't exist panics.
+    /// Runs `n`, whose value nothing uses. An element is still looked up, also
+    /// for a part of it, so a position that doesn't exist panics.
     fn unused(&mut self, n: Node<'t>) {
         let n = strip(n);
-        if n.kind() == K::INDEX_EXPR && self.is_place(n) {
+        if through_index(n) && self.is_place(n) {
             let place = self.place(n, false);
             let access = self.b.begin_access(false, place);
             self.hold(access, false);
@@ -813,6 +813,16 @@ impl Operand {
         match self {
             Operand::Value(_, t) | Operand::Place(_, t, _) => *t,
         }
+    }
+}
+
+/// Whether `n` is an element or a part of one, as `xs[0].name` is.
+fn through_index(n: Node) -> bool {
+    let n = strip(n);
+    match n.kind() {
+        K::INDEX_EXPR => true,
+        K::FIELD_EXPR => exprs(n).first().is_some_and(|inner| through_index(*inner)),
+        _ => false,
     }
 }
 
