@@ -43,6 +43,7 @@ const HELPERS: &[&str] = &[
     "c_stack",
     "c_text",
     "check_moved",
+    "clause_panicked",
     "cut",
     "end_borrowed",
     "end_cleanup",

@@ -143,6 +143,7 @@ pub fn lower(m: &mut Machine<'_>, p: &mono::Program) -> Result<Program, Vec<Refu
     out.at_limit = helper("at_limit");
     out.go_on = helper("go_on");
     out.broken_contract = helper("broken_contract");
+    out.clause_panicked = helper("clause_panicked");
     let used = leave_out(&mut out);
     let start = p.helpers.get("start_task").map(|id| func_id(*id));
     out.tasks = shares || start.is_some_and(|f| used[f.index()]);
@@ -278,6 +279,9 @@ pub(crate) struct Lower<'c, 'm, 'a> {
     /// The blocks that report a panic, by their message, the block where it
     /// goes on, and the line.
     traps: FastMap<(String, Option<BlockId>, Option<DataId>), BlockId>,
+    /// The blocks where a panic in a clause goes first, by the number of the
+    /// clause and the block where the panic goes on.
+    in_clauses: FastMap<(usize, Option<BlockId>), BlockId>,
     pub span: Span,
     /// What a panic does at last, in a function that has to end something.
     last: Option<BlockId>,
@@ -410,6 +414,14 @@ impl Cx<'_, '_> {
                 }
                 l.span = i.span;
                 l.unwind = i.cleanup.map(|b| l.blocks[b.index()]).or(l.last);
+                if !sir.clauses.is_empty()
+                    && i.op.can_panic()
+                    && !matches!(i.op, sir::Op::Violated(..))
+                    && let Some(n) = clause_at(&code, i.span)
+                        .and_then(|c| sir.clauses.iter().position(|o| std::ptr::eq(o, c)))
+                {
+                    l.unwind = Some(l.in_clause(&sir.clauses[n], n)?);
+                }
                 l.inst(sir, i)?;
             }
             l.unwind = None;
@@ -427,6 +439,9 @@ impl Cx<'_, '_> {
             for n in first..l.f.blocks.len() {
                 l.f.blocks[BlockId::from_usize(n)].rare = rare[id.index()];
             }
+        }
+        for b in l.in_clauses.values() {
+            l.f.blocks[*b].rare = true;
         }
         l.place_variables(sir);
         let (rest, lends) = (l.rest.take(), l.lends);
@@ -520,6 +535,7 @@ impl<'c, 'm, 'a> Lower<'c, 'm, 'a> {
             context: Context::default(),
             result: None,
             traps: FastMap::default(),
+            in_clauses: FastMap::default(),
             span,
             last: None,
             unwind: None,
@@ -617,6 +633,42 @@ impl Lower<'_, '_, '_> {
         };
         self.call(result, Callee::Func(func_id(*id)), args);
         Ok(())
+    }
+
+    /// The block that makes a panic in this clause a violation of it (R1747).
+    /// The panic goes on where it would without it.
+    fn in_clause(&mut self, c: &sir::Clause, n: usize) -> Result<BlockId, Stop> {
+        let key = (n, self.unwind);
+        if let Some(b) = self.in_clauses.get(&key) {
+            return Ok(*b);
+        }
+        let at = self.pad();
+        let back = std::mem::replace(&mut self.cur, at);
+        self.unwind = None;
+        let text = self.text_at(&c.text);
+        let args = self.blaming(text, c.blame);
+        self.helper("clause_panicked", None, args)?;
+        match key.1 {
+            Some(b) => self.end(Term::Goto(b, Vec::new())),
+            None => self.resume()?,
+        }
+        (self.cur, self.unwind) = (back, key.1);
+        self.in_clauses.insert(key, at);
+        Ok(at)
+    }
+
+    /// What a report about a clause of this function needs: the text about
+    /// the clause, the place of the function, and who is to blame.
+    fn blaming(&mut self, text: Addr, blame: sir::Blame) -> Vec<Val> {
+        let here = self.cx.m.place_of(self.src.code.f.span);
+        let here = self.text_at(&here.unwrap_or_default());
+        let blame = match blame {
+            sir::Blame::Caller => 0,
+            sir::Blame::Function => 1,
+            sir::Blame::Type => 2,
+        };
+        let blame = self.num(Kind::I64, blame);
+        vec![self.address(text), self.address(here), blame]
     }
 
     /// The end of a cleanup block.
@@ -1665,15 +1717,7 @@ impl Lower<'_, '_, '_> {
                 let Loc::Mem(text) = self.loc(*text)? else {
                     return self.refuse("a report that isn't text");
                 };
-                let here = self.cx.m.place_of(self.src.code.f.span);
-                let here = self.text_at(&here.unwrap_or_default());
-                let blame = match blame {
-                    sir::Blame::Caller => 0,
-                    sir::Blame::Function => 1,
-                    sir::Blame::Type => 2,
-                };
-                let blame = self.num(Kind::I64, blame);
-                let args = vec![self.address(text), self.address(here), blame];
+                let args = self.blaming(text, *blame);
                 self.helper("broken_contract", None, args)?;
                 return Ok(());
             }

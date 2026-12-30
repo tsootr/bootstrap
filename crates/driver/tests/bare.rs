@@ -197,6 +197,10 @@ fn third(xs: [Int; 3], i: Int) -> Int => xs[i];
 fn half(n: Int) -> Int
     requires n % 2 == 0
 { n / 2 }
+fn whole(n: Int) -> Int requires 10 / n > 1 { n }
+fn sum(n: Int) -> Int requires whole(n) > 0 ensures 10 / (result - 9) > 1 { n + 4 }
+fn told(n: Int) -> Int requires allows(n) { n }
+fn allows(n: Int) -> Bool { if n == 0 { panic("a\n\nb"); } else { panic(LONG); } }
 
 fn main() -> Never {
     val n = Noisy { name: "dropped" };
@@ -217,6 +221,11 @@ fn main() -> Never {
         12 => todo("later"),
         13 => unreachable("really"),
         14 => assert(zero > 0, LONG),
+        15 => { _ = whole(zero + 85); }
+        16 => { _ = sum(zero + 84); }
+        17 => { _ = sum(zero + 88); }
+        18 => { _ = told(zero + 82); }
+        19 => { _ = told(zero + 82); }
         _ => {}
     }
     panic("the end\nof two lines")
@@ -226,7 +235,9 @@ fn main() -> Never {
 val LONG: Str = "\n{"x".repeat(200)}\n".repeat(4) + "{"y".repeat(197)}é.";
 "#;
     let p = Package::new("panics", main, &[("src/screen.tsr", SCREEN)]);
-    let shown = p.runs(&[0, 1, 2, 100, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+    let shown = p.runs(&[
+        0, 1, 2, 100, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19,
+    ]);
     assert_snapshot!("bare_panics", shown);
 }
 

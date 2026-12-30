@@ -133,6 +133,18 @@ impl State {
         }
     }
 
+    /// What is known about the paths in `r` alone.
+    pub fn only(&self, r: &Range<u32>) -> State {
+        let part = |row: &[u64]| {
+            let words = row.iter().enumerate();
+            words.map(|(w, x)| x & mask(w, r)).collect()
+        };
+        State {
+            full: part(&self.full),
+            empty: part(&self.empty),
+        }
+    }
+
     /// Follows one step. `copied` says that a `Take` copies.
     pub fn step(&mut self, s: &Step, copied: bool) {
         match s.effect {

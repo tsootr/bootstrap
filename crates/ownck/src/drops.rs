@@ -220,6 +220,8 @@ type Left = (Vec<ValueId>, Vec<Rest>, Option<BlockId>);
 #[derive(Clone, PartialEq, Eq, Hash)]
 enum Rest {
     Part(Place),
+    /// A followed path, with what it and the paths in it hold.
+    Path(u32, State),
     /// The implementations that the value here keeps.
     Kept(Place),
 }
@@ -476,7 +478,7 @@ impl<'a> Writer<'a> {
             );
         }
         // If destroying one part panics, the parts that follow are still
-        // destroyed: the state knows the followed ones, and `rest` the others.
+        // destroyed.
         at.state.assign(&one(n), false);
         let child = |proj: Proj| children.iter().copied().find(|c| step(*c) == proj);
         let before = self.rest.len();
@@ -485,14 +487,23 @@ impl<'a> Writer<'a> {
             self.rest.push(Rest::Kept(node.place.clone()));
         }
         for (proj, ty) in parts.iter().rev() {
-            if child(*proj).is_none() && self.b.kinds.kind(*ty) != Kind::Plain {
+            if let Some(c) = child(*proj) {
+                let r = paths.range(c);
+                if at.state.holds(&r) != Holds::Empty {
+                    self.rest.push(Rest::Path(c, at.state.only(&r)));
+                }
+            } else if self.b.kinds.kind(*ty) != Kind::Plain {
                 let part = node.place.clone().project(*proj);
                 self.rest.push(Rest::Part(part));
             }
         }
         for (proj, ty) in parts {
             match child(proj) {
-                Some(c) => self.drop_path(c, at),
+                Some(c) if at.state.holds(&paths.range(c)) == Holds::Empty => {}
+                Some(c) => {
+                    self.rest.pop().expect("pushed above");
+                    self.drop_path(c, at);
+                }
                 None if self.b.kinds.kind(ty) == Kind::Plain => {}
                 None => {
                     self.rest.pop().expect("pushed above");
@@ -550,17 +561,27 @@ impl<'a> Writer<'a> {
         let before = (self.at, std::mem::replace(&mut self.in_cleanup, true));
         let block = self.block();
         self.at = block;
+        // The value that is being destroyed comes first, as if it were whole.
+        for r in key.1.iter().rev() {
+            let op = match r.clone() {
+                Rest::Part(p) => Op::DropPlace(p),
+                Rest::Path(n, state) => {
+                    let mut at = Point {
+                        state,
+                        held: Vec::new(),
+                        scope: None,
+                    };
+                    self.drop_path(n, &mut at);
+                    continue;
+                }
+                Rest::Kept(p) => Op::LetGo(p),
+            };
+            self.push(op, None, None);
+        }
         for v in held.iter().rev() {
             let op = match self.is_access(*v) {
                 true => Op::EndAccess(*v),
                 false => Op::DropValue(*v),
-            };
-            self.push(op, None, None);
-        }
-        for r in key.1.iter().rev() {
-            let op = match r.clone() {
-                Rest::Part(p) => Op::DropPlace(p),
-                Rest::Kept(p) => Op::LetGo(p),
             };
             self.push(op, None, None);
         }

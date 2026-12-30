@@ -498,6 +498,8 @@ pub struct Program {
     pub go_on: Option<FuncId>,
     /// Reports a broken contract. It counts frames to find who is to blame.
     pub broken_contract: Option<FuncId>,
+    /// Makes a panic in a clause a broken contract. It counts frames too.
+    pub clause_panicked: Option<FuncId>,
     /// It has tasks: loops look whether they have to give way.
     pub tasks: bool,
     /// It runs without an operating system.

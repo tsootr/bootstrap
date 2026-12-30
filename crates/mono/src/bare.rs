@@ -10,6 +10,7 @@ const REPLACED: &[(&str, &str)] = &[
     ("caught", "bare_caught"),
     ("check_panicked", "bare_check_panicked"),
     ("chunk_for", "bare_chunk_for"),
+    ("clause_panicked", "bare_clause_panicked"),
     ("cleanups", "bare_cleanups"),
     ("end_cleanup", "bare_end_cleanup"),
     ("give_pages", "bare_give_pages"),

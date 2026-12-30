@@ -44,6 +44,7 @@ pub(crate) struct Small {
 pub(crate) struct Known {
     go_on: Option<FuncId>,
     broken_contract: Option<FuncId>,
+    clause_panicked: Option<FuncId>,
     bare: bool,
 }
 
@@ -52,6 +53,7 @@ impl Known {
         Known {
             go_on: p.go_on,
             broken_contract: p.broken_contract,
+            clause_panicked: p.clause_panicked,
             bare: p.bare.is_some(),
         }
     }
@@ -135,7 +137,13 @@ pub(crate) fn once(p: &Program) -> Vec<bool> {
             uses[f.index()] += n;
         }
     };
-    let roots = [p.entry, p.at_limit, p.go_on, p.broken_contract];
+    let roots = [
+        p.entry,
+        p.at_limit,
+        p.go_on,
+        p.broken_contract,
+        p.clause_panicked,
+    ];
     roots
         .iter()
         .flatten()
@@ -179,7 +187,8 @@ pub(crate) fn small(f: &Func, once: bool, known: Known, lines: &Lines<'_>) -> Op
         Inst::Call(c) if c.guarded || c.catches => true,
         // The report counts the frames.
         Inst::Call(c) => {
-            matches!(c.callee, Callee::Func(f) if known.broken_contract == Some(f))
+            let counts = [known.broken_contract, known.clause_panicked];
+            matches!(c.callee, Callee::Func(f) if counts.contains(&Some(f)))
                 || c.line.is_some_and(|l| lines.is_hidden(l))
         }
         Inst::Move(..) => known.bare,
