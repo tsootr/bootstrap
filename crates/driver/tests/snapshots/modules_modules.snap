@@ -1,2 +1,11 @@
 == shared namespace
 1 2 3
+== names in a stack trace (R1214)
+panic: division by zero
+  at src/deep/inner/inner.tsr:2:64 in `inner.P<T>.made`
+  at src/deep/inner/inner.tsr:4:49 in `inner.<Next for Int>.next_one`
+  at src/deep/inner/inner.tsr:7:31 in `inner.down.{closure 0}`
+  at src/deep/inner/inner.tsr:8:9 in `inner.down`
+  at src/deep/inner/inner.tsr:10:5 in `inner.go`
+  at src/main.tsr:2:44 in `low`
+  at src/main.tsr:2:65 in `main`

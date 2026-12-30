@@ -580,8 +580,9 @@ impl Machine<'_> {
     fn name(&self, func: &FnRef) -> String {
         let pkg = file_pkg(self.db, func).unwrap_or(Pkg::Local(0));
         let name = sir::print::fn_name(self.db, func, pkg);
-        let name = name.strip_prefix("~/").or(name.strip_prefix("~."));
-        name.map_or_else(|| sir::print::fn_name(self.db, func, pkg), str::to_string)
+        let owner = file_owner(self.db, func);
+        let module = owner.map(|o| resolve::imports::module_name(self.db, o.pkg, o.module, pkg));
+        in_backtrace(&name, module.as_deref())
     }
 
     /// The body of `func` before its types are put in.
@@ -745,17 +746,45 @@ fn home(func: &FnRef) -> Option<(Pkg, u32)> {
     }
 }
 
+/// A function of the program with the last part of its module (`R1214`):
+/// `~/deep/inner.f` is `inner.f`, and so is `{f at 50}`, an `f` in a function of
+/// `module`. Other names stay as they are.
+fn in_backtrace(name: &str, module: Option<&str>) -> String {
+    if let Some(name) = name.strip_prefix("~.") {
+        return name.to_string();
+    }
+    if let Some((module, name)) = name.strip_prefix("~/").and_then(|n| n.split_once('.')) {
+        let last = module.rsplit('/').next().unwrap_or(module);
+        return format!("{last}.{name}");
+    }
+    if let Some((of, rest)) = name.strip_prefix('{').and_then(|n| n.split_once('}'))
+        && let Some((of, node)) = of.split_once(" at ")
+        && node.bytes().all(|b| b.is_ascii_digit())
+        && let Some(module) = module
+    {
+        return in_backtrace(&format!("{module}.{of}{rest}"), None);
+    }
+    name.to_string()
+}
+
 /// The package that declares `func`.
 fn file_pkg(db: &db::Db, func: &FnRef) -> Option<Pkg> {
+    file_owner(db, func)
+        .map(|o| o.pkg)
+        .or_else(|| home(func).map(|h| h.0))
+}
+
+/// The module of a function that has only a place to be found by: a derive, or
+/// one in another function.
+fn file_owner(db: &db::Db, func: &FnRef) -> Option<resolve::Owner> {
     match func {
-        // A derive, which has no name to be found by.
-        FnRef::At { file, .. } => types::Lower::new(db, *file).scope.owner.map(|o| o.pkg),
+        FnRef::At { file, .. } => types::Lower::new(db, *file).scope.owner,
         FnRef::Closure { parent, .. }
         | FnRef::Default { of: parent, .. }
         | FnRef::Checked(parent)
         | FnRef::Direct(parent)
-        | FnRef::Why(parent) => file_pkg(db, parent),
-        _ => home(func).map(|h| h.0),
+        | FnRef::Why(parent) => file_owner(db, parent),
+        _ => None,
     }
 }
 

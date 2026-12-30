@@ -10,3 +10,19 @@ pub fn one() -> Int => helper();
 fn helper() -> Int => 1;
 -- src/a/deep/z.tsr
 pub fn two() -> Int => 2;
+== names in a stack trace (R1214)
+-- src/main.tsr
+import ~/deep/inner;
+fn main() -> () { fn low(n: Int) -> Int => inner.go(n); println(low(1)); }
+-- src/deep/inner/inner.tsr
+pub struct P<T> { x: T }
+impl<T> P<T> { pub fn made(own x: T, n: Int) -> P<T> { _ = 5 / n; P { x } } }
+trait Next { fn next_one(self) -> Int; }
+impl Next for Int { fn next_one(self) -> Int => P.made(self, self - 1).x; }
+pub fn go(n: Int) -> Int {
+    fn down(n: Int) -> Int {
+        val f = fn(x: Int) => x.next_one();
+        f(n)
+    }
+    down(n)
+}
