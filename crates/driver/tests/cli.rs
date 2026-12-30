@@ -542,6 +542,8 @@ fn main() -> () {
     xs.push(2);
     mut stored = [[1]]; // unread-variable
     stored[0] = [2];
+    val looked_at = [Q { n: 1 }];
+    looked_at[0].n;
     mut m = 0;
     [1, 2].iter().for_each(fn(x) => { m += x; });
     mut q = Q { n: 1 };

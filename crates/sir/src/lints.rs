@@ -29,10 +29,13 @@ pub fn check(db: &Db, f: &Function, root: Node, out: &mut Vec<Diagnostic>) {
     let mut uses = vec![Use::default(); f.locals.len()];
     for (at, b) in f.blocks.iter_enumerated() {
         for (n, i) in b.insts.iter().enumerate() {
-            // An access that ends at once reads nothing: it only asks whether
-            // the element for a new value exists.
-            let next = b.insts.get(n + 1).map(|i| i.op.inner());
-            if matches!(next, Some(Op::EndAccess(v)) if Some(*v) == i.result) {
+            // This access only asks whether the element for a new value exists.
+            // So it reads nothing.
+            let next = |k: usize| b.insts.get(n + k).map(|i| i.op.inner());
+            if let Op::BeginAccess { place, .. } = i.op.inner()
+                && matches!(next(1), Some(Op::EndAccess(v)) if Some(*v) == i.result)
+                && matches!(next(2), Some(Op::Store(_, to, _)) if to == place)
+            {
                 continue;
             }
             inst(i.op.inner(), at, &mut uses);
