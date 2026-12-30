@@ -372,6 +372,12 @@ impl<'t> Lowerer<'_, 't> {
             )
         };
         self.at(n);
+        if place.proj.iter().any(|p| matches!(p, Proj::Index(_))) && !self.is_plain(ty) {
+            // Whether the element exists is an instruction of its own, so that
+            // a panic still destroys the new value (R2010).
+            let a = self.b.begin_access(true, place.clone());
+            self.b.end_access(a);
+        }
         self.b.store(Store::Any, place, v);
     }
 
