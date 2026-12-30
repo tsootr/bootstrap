@@ -8,7 +8,7 @@ use base::diag::{Diagnostic, codes};
 use base::source::{FileId, Span};
 use db::Db;
 use resolve::ParseFile;
-use sir::{Base, LocalId, Place, Proj};
+use sir::{Base, FnRef, LocalId, Place, Proj};
 use std::collections::HashSet;
 use syntax::{Node, SyntaxKind as K};
 use types::shape::NotSend;
@@ -318,11 +318,8 @@ impl Report {
             }
         };
         let owned = match p.base {
-            // A contract has no `own` parameters.
-            Base::Local(l)
-                if b.f.locals[l].param == Some(Convention::Read)
-                    && !sir::declare::is_contract(b.kinds.db, &b.f.id) =>
-            {
+            // A condition takes nothing.
+            Base::Local(l) if b.f.locals[l].param == Some(Convention::Read) && !in_condition(b) => {
                 format!("declare the parameter as `own {root}`")
             }
             _ => String::new(),
@@ -808,8 +805,18 @@ pub struct Borrower {
     pub span: Span,
 }
 
+/// Whether the function computes conditions.
+fn in_condition(b: &Body) -> bool {
+    matches!(
+        b.f.id,
+        FnRef::Checked(_) | FnRef::Why(_) | FnRef::Invariant(_)
+    ) || sir::declare::is_contract(b.kinds.db, &b.f.id)
+}
+
 fn local_name(b: &Body, l: LocalId) -> String {
     match &b.f.locals[l].name {
+        // What `old` keeps has a name that no variable can have.
+        Some(n) if n.starts_with("old ") => "old(…)".into(),
         Some(n) => n.to_string(),
         None => "this value".into(),
     }
