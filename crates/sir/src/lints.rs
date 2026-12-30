@@ -28,7 +28,13 @@ struct Use {
 pub fn check(db: &Db, f: &Function, root: Node, out: &mut Vec<Diagnostic>) {
     let mut uses = vec![Use::default(); f.locals.len()];
     for (at, b) in f.blocks.iter_enumerated() {
-        for i in &b.insts {
+        for (n, i) in b.insts.iter().enumerate() {
+            // An access that ends at once reads nothing: it only asks whether
+            // the element for a new value exists.
+            let next = b.insts.get(n + 1).map(|i| i.op.inner());
+            if matches!(next, Some(Op::EndAccess(v)) if Some(*v) == i.result) {
+                continue;
+            }
             inst(i.op.inner(), at, &mut uses);
         }
         if let Some(Term::Yield { mutable, place, .. }) = &b.term {

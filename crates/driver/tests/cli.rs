@@ -540,6 +540,8 @@ fn main() -> () {
     val got = find: loop { break find 4; };
     mut xs = [1];
     xs.push(2);
+    mut stored = [[1]]; // unread-variable
+    stored[0] = [2];
     mut m = 0;
     [1, 2].iter().for_each(fn(x) => { m += x; });
     mut q = Q { n: 1 };
