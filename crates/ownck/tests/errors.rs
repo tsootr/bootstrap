@@ -268,6 +268,12 @@ fn lend_and_take(a: File, own b: File) -> () { keep(b); }
 fn same_call_moved(own f: File) -> () {
     lend_and_take(f, f); // E0301
 }
+fn deferred_after_a_change(own f: File, own g: File) -> () {
+    defer log(f.name);
+    val old = f;
+    f = g;
+    keep(old);
+}
 "#;
     owners, "errors_owners", r#"
 val TITLES: List<Str> = ["t"];
