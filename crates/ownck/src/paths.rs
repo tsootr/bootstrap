@@ -38,6 +38,9 @@ pub struct Paths {
     /// For a name that a pattern or a loop binds: the place it stands for,
     /// which may start at another such name.
     pub names: Vec<Option<Place>>,
+    /// For each name of a pattern: other names of it that stand for other
+    /// parts. Of two such names, one knows the other.
+    pub apart: Vec<Vec<LocalId>>,
 }
 
 /// Who owns the value of a local.
@@ -81,6 +84,16 @@ pub fn names(f: &Function) -> Result<Vec<Option<Place>>, LocalId> {
         }
     }
     Ok(names)
+}
+
+fn apart(f: &Function) -> Vec<Vec<LocalId>> {
+    let mut all = vec![Vec::new(); f.locals.len()];
+    for i in f.blocks.iter().flat_map(|b| &b.insts) {
+        if let Op::Bind { local, apart, .. } = &i.op {
+            all[local.index()].extend(apart.iter().copied());
+        }
+    }
+    all
 }
 
 /// `p` without the names of patterns and loops in it.
@@ -129,6 +142,7 @@ pub fn build(
         nodes,
         roots,
         names,
+        apart: apart(f),
     }
 }
 

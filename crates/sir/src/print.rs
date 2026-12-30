@@ -370,6 +370,7 @@ impl Printer<'_> {
                 local,
                 mutable,
                 place,
+                ..
             } => format!(
                 "bind {}{} = {}",
                 word(*mutable),

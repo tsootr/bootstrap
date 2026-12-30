@@ -139,18 +139,31 @@ fn at_once(b: &Body, loans: &Loans, op: &Op, span: base::source::Span, report: &
     if all.len() < 2 || !all.iter().any(|p| p.1) {
         return;
     }
-    let real: Vec<Option<Place>> = all.iter().map(|p| loans.real(b, p.0).0).collect();
+    let real: Vec<(Option<Place>, Vec<Holder>)> = all.iter().map(|p| loans.real(b, p.0)).collect();
     for (i, x) in all.iter().enumerate() {
         for (j, y) in all.iter().enumerate().skip(i + 1) {
             if (x.1 || y.1)
-                && let (Some(p), Some(q)) = (&real[i], &real[j])
+                && let ((Some(p), of_x), (Some(q), of_y)) = (&real[i], &real[j])
                 && overlap(p, q)
+                && !are_apart(b, of_x, of_y)
             {
                 let changed = if x.1 { x.0 } else { y.0 };
                 report.at_once(b, changed, x.1 && y.1, span);
             }
         }
     }
+}
+
+/// Whether a name in `x` and one in `y` stand for different parts of what one
+/// pattern matched.
+fn are_apart(b: &Body, x: &[Holder], y: &[Holder]) -> bool {
+    let apart = |a: &Holder, c: &Holder| match (a, c) {
+        (Holder::Name(a), Holder::Name(c)) => {
+            b.paths.apart[a.index()].contains(c) || b.paths.apart[c.index()].contains(a)
+        }
+        _ => false,
+    };
+    x.iter().any(|a| y.iter().any(|c| apart(a, c)))
 }
 
 impl Loans {
@@ -212,10 +225,11 @@ impl Loans {
             if via.contains(&loan.holder) {
                 continue;
             }
-            let Some(lent) = self.real(b, &loan.place).0 else {
+            let (Some(lent), mut names) = self.real(b, &loan.place) else {
                 continue;
             };
-            if !overlap(&lent, &real) {
+            names.push(loan.holder);
+            if !overlap(&lent, &real) || are_apart(b, &names, &via) {
                 continue;
             }
             if let Holder::Name(l) = loan.holder {
@@ -293,6 +307,7 @@ impl Loans {
                     local,
                     mutable,
                     place,
+                    ..
                 },
                 _,
             ) => {

@@ -374,6 +374,7 @@ fn valid(db: &Db) -> Vec<Function> {
             local: x,
             mutable: true,
             place: Place::from(xs).project(Proj::Index(one)),
+            apart: Vec::new(),
         });
         let old = b.load(Load::Use, x);
         let next = b.binary(BinOp::WrapMul, old, one);
@@ -496,6 +497,7 @@ fn mistakes() {
                     local: x,
                     mutable: true,
                     place: s0(),
+                    apart: Vec::new(),
                 });
                 b.push(Op::Dead(x));
                 let n = b.constant(Const::Int(1), int());
@@ -513,6 +515,7 @@ fn mistakes() {
                     local: x,
                     mutable: false,
                     place: s0(),
+                    apart: Vec::new(),
                 });
                 b.push(Op::Dead(x));
                 b.push(Op::DropPlace(s0()));

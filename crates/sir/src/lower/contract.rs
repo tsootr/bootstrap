@@ -153,6 +153,7 @@ impl<'t> Lowerer<'_, 't> {
                     local: id,
                     mutable: false,
                     place: Place::from(this).project(Proj::Field(i as u32)),
+                    apart: Vec::new(),
                 });
             }
         }

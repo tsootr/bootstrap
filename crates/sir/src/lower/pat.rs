@@ -105,6 +105,14 @@ struct Late {
     local: LocalId,
     mutable: bool,
     place: Place,
+    /// See [`Op::Bind`].
+    apart: Vec<LocalId>,
+}
+
+/// Whether two ways to a part lead to different ones: each goes on where the
+/// other one takes another step.
+fn part_ways(a: &Path, b: &Path) -> bool {
+    a.iter().zip(b).any(|(a, b)| a != b)
 }
 
 /// A block that several ways lead to, and the names it binds.
@@ -558,7 +566,18 @@ impl<'a, 't> Lowerer<'a, 't> {
                 let same = |a: &Step, b: &Step| a == b || in_list(a) && in_list(b);
                 let alike =
                     |a: &Path| a.len() == path.len() && a.iter().zip(path).all(|(a, b)| same(a, b));
-                if known.is_some_and(|k| !alike(&k.2)) {
+                // The names before this one that stand for other parts, in
+                // every alternative.
+                let apart: Vec<LocalId> = out
+                    .iter()
+                    .filter(|o| part_ways(&o.2, path))
+                    .map(|o| o.1)
+                    .collect();
+                let as_before = names.iter().flatten().take(i).all(|k| {
+                    let was = known.as_ref().is_some_and(|now| part_ways(&k.2, &now.2));
+                    was == apart.contains(&k.1)
+                });
+                if known.is_some_and(|k| !alike(&k.2)) || !as_before {
                     self.unsupported.get_or_insert(Unsupported {
                         what: "alternatives that give one name to different parts".into(),
                         span: b.span,
@@ -574,12 +593,14 @@ impl<'a, 't> Lowerer<'a, 't> {
                         local: id,
                         mutable,
                         place,
+                        apart,
                     });
                 } else {
                     self.b.push(Op::Bind {
                         local: id,
                         mutable,
                         place,
+                        apart,
                     });
                 }
             }
@@ -622,6 +643,7 @@ impl<'a, 't> Lowerer<'a, 't> {
                 local: l.local,
                 mutable: l.mutable,
                 place: l.place,
+                apart: l.apart,
             });
         }
     }

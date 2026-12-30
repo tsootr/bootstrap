@@ -316,6 +316,9 @@ pub enum Op {
         local: LocalId,
         mutable: bool,
         place: Place,
+        /// The names of the same pattern that are known to stand for other
+        /// parts, although two indices aren't known to be different.
+        apart: Vec<LocalId>,
     },
     Load(Load, Place),
     Store(Store, Place, ValueId),
@@ -563,6 +566,9 @@ impl Function {
             for inst in &mut block.insts {
                 if let Op::Live(l) | Op::Dead(l) | Op::Bind { local: l, .. } = &mut inst.op {
                     *l = f(*l);
+                }
+                if let Op::Bind { apart, .. } = &mut inst.op {
+                    apart.iter_mut().for_each(|l| *l = f(*l));
                 }
                 inst.op.each_place_mut(&mut place);
             }

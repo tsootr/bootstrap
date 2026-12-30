@@ -503,6 +503,7 @@ impl Verifier<'_> {
                 local,
                 mutable,
                 place,
+                ..
             } => {
                 let ty = self.place(place);
                 let named = self.f.locals[*local].ty;
