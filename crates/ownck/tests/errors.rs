@@ -607,6 +607,17 @@ fn nested(mut total: Int) -> () {
 }
 "#;
 
+    ranges, "errors_ranges", r#"
+fn twice(own r: Range<Int>) -> () {
+    for n in r.copy() { _ = n; }
+    for n in r { _ = n; } // E0302
+    for n in r { _ = n; }
+}
+fn lent(r: Range<Int>) -> () {
+    for n in r { _ = n; } // E0303
+}
+"#;
+
     task_gifts, "errors_task_gifts", r#"
 fn grow(mut f: File) -> () { f.name = "x"; }
 fn seen(own f: File) -> () {

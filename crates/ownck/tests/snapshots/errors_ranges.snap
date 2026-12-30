@@ -1,0 +1,17 @@
+error[E0302]: `r` is used later (line 5)
+  --> src/test.tsr:4:14
+   |
+ 4 |     for n in r { _ = n; } // E0302
+   |              ^ this use needs to own the value
+ 5 |     for n in r { _ = n; }
+   |              - used here
+   = help: write `r.copy()` to keep an independent copy
+   = fix: replace `r` (4:14) with `r.copy()`
+
+error[E0303]: cannot move out of `r`: it is borrowed
+  --> src/test.tsr:8:14
+   |
+ 8 |     for n in r { _ = n; } // E0303
+   |              ^
+   = help: write `r.copy()`, or declare the parameter as `own r`
+   = fix: replace `r` (8:14) with `r.copy()`

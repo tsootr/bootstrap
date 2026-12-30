@@ -96,44 +96,52 @@ bb13:
 }
 
 fn ~.over(r: Range<Int>) -> () [raw] {
-    mut _1: Int
+    mut _1: Range<Int>
+    mut _2: Int
     val i: Int
 bb0:
-    v0 = load.use r.start : Int
-    v1 = load.use r.end : Int
-    v2 = load.use r.inclusive : Bool
+    v0 = load.use r : Range<Int>
     live _1
-    store.any _1, v0
-    goto bb1
-bb1:
-    v3 = load.use _1 : Int
-    v4 = lt v3, v1 : Bool
-    branch v4 ? bb3 : bb4
-bb2:
+    store.any _1, v0 cleanup bb1
+    v1 = load.use _1.start : Int
+    v2 = load.use _1.end : Int
+    v3 = load.use _1.inclusive : Bool
+    live _2
+    store.any _2, v1 cleanup bb1
+    goto bb2
+bb1: cleanup
     dead _1
-    v13 = const () : ()
-    v14 = const () : ()
-    return v14
+    resume
+bb2:
+    v4 = load.use _2 : Int
+    v5 = lt v4, v2 : Bool
+    branch v5 ? bb4 : bb5
 bb3:
-    live i
-    store.any i, v3
-    v6 = call std/prelude.Show.show for Int(read i) : Str
-    v7 = call ~.log(v6) : ()
-    v8 = const () : ()
-    dead i
-    v9 = load.use _1 : Int
-    v10 = ne v9, v1 : Bool
-    branch v10 ? bb6 : bb2
+    dead _2
+    dead _1
+    v14 = const () : ()
+    v15 = const () : ()
+    return v15
 bb4:
-    v5 = eq v3, v1 : Bool
-    branch v5 ? bb5 : bb2
+    live i
+    store.any i, v4 cleanup bb1
+    v7 = call std/prelude.Show.show for Int(read i) : Str cleanup bb1
+    v8 = call ~.log(v7) : () cleanup bb1
+    v9 = const () : ()
+    dead i
+    v10 = load.use _2 : Int
+    v11 = ne v10, v2 : Bool
+    branch v11 ? bb7 : bb3
 bb5:
-    branch v2 ? bb3 : bb2
+    v6 = eq v4, v2 : Bool
+    branch v6 ? bb6 : bb3
 bb6:
-    v11 = const 1 : Int
-    v12 = wrapadd v9, v11 : Int
-    store.any _1, v12
-    goto bb1
+    branch v3 ? bb4 : bb3
+bb7:
+    v12 = const 1 : Int
+    v13 = wrapadd v10, v12 : Int
+    store.any _2, v13 cleanup bb1
+    goto bb2
 }
 
 fn ~.search(rows: List<List<Int>>) -> Int [raw] {

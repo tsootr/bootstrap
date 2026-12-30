@@ -443,7 +443,9 @@ impl<'t> Lowerer<'_, 't> {
                     inclusive,
                 });
             }
-            let range = self.place(e, false);
+            // Like every iterator, it is taken.
+            let v = self.expr(e, ty);
+            let range = Place::from(self.temp(v));
             let mut field = |i| {
                 self.b
                     .load(Load::Use, range.clone().project(Proj::Field(i)))
