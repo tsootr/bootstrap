@@ -304,12 +304,13 @@ impl<'a, 't> Lowerer<'a, 't> {
                     found.push(i);
                 }
             }
+            let unsigned = matches!(self.pool.kind(ty), TyKind::Scalar(Scalar::UInt128));
             let value = self.b.load(Load::Use, place);
             let start = self.b.current();
             let mut cases = Vec::new();
             for i in &found {
                 let rest = rows.iter().filter_map(|r| match lit_of(self, r) {
-                    Some(l) => holds(&l, *i).then(|| r.passed(path, Vec::new())),
+                    Some(l) => holds(&l, *i, unsigned).then(|| r.passed(path, Vec::new())),
                     None => Some(r.clone()),
                 });
                 let rest = rest.collect();
@@ -1099,23 +1100,28 @@ fn without<'p>(rows: &[Row<'p>], path: &Path) -> Vec<Row<'p>> {
     rows.cloned().collect()
 }
 
-/// The number that `switch` compares with.
+/// The number that `switch` compares with. A `UInt128` is the `i128` with its bits.
 fn number(c: &Const) -> Option<i128> {
     match c {
         Const::Int(i) => Some(*i),
+        Const::BigInt(n) => Some(*n as i128),
         Const::Char(c) => Some(*c as i128),
         _ => None,
     }
 }
 
-/// Whether the value `i` matches the literal or is in the range.
-fn holds(l: &Lit, i: i128) -> bool {
+/// Whether the value `i` matches the literal or is in the range. `unsigned` says that it is a
+/// `UInt128`.
+fn holds(l: &Lit, i: i128, unsigned: bool) -> bool {
+    // Turning the highest bit around brings unsigned numbers into the order of signed ones.
+    let order = |n: i128| if unsigned { n ^ i128::MIN } else { n };
     match l {
         Lit::One(c) => number(c) == Some(i),
         Lit::Range(lo, hi, inclusive) => {
             let lo = lo.as_ref().and_then(number);
             let hi = hi.as_ref().and_then(number);
-            lo.is_none_or(|lo| lo <= i) && hi.is_none_or(|hi| i < hi || *inclusive && i == hi)
+            lo.is_none_or(|lo| order(lo) <= order(i))
+                && hi.is_none_or(|hi| order(i) < order(hi) || *inclusive && i == hi)
         }
     }
 }

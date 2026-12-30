@@ -360,10 +360,17 @@ impl<'t> Lowerer<'_, 't> {
                 if let Some(t) = known.and_then(|n| u.targs.get(n)) {
                     return Arg::Lend(self.b.constant(Const::Of(*t), ty));
                 }
-                let default = FnRef::Default {
-                    of: Rc::new(u.func.clone()),
-                    index,
+                // Both forms of a `subscript` have the default values of the first one.
+                let of = match u.func.clone() {
+                    FnRef::Subscript { imp, index, .. } => FnRef::Subscript {
+                        imp,
+                        index,
+                        mutable: false,
+                    },
+                    of => of,
                 };
+                let of = Rc::new(of);
+                let default = FnRef::Default { of, index };
                 let c = Callee::Fn {
                     func: default,
                     self_ty: u.self_ty,
