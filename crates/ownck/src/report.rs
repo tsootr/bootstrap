@@ -28,8 +28,9 @@ pub struct Report {
 /// The syntax a span stands for.
 struct Written {
     span: Span,
-    /// `T { name }`: a copy needs the name of the field.
-    shorthand: bool,
+    /// What a copy needs before it: `T { name }` needs the name of the
+    /// field, and `fn[name]()` that of the captured variable.
+    before: String,
     /// Whether the span is that of the name.
     found: bool,
 }
@@ -76,7 +77,7 @@ impl Report {
         self.written_besides(db, name, span, None)
             .unwrap_or(Written {
                 span,
-                shorthand: false,
+                before: String::new(),
                 found: false,
             })
     }
@@ -89,7 +90,8 @@ impl Report {
         text.is_some_and(|t| t.starts_with('{'))
     }
 
-    /// Like [`written`](Self::written), but not inside `skip`.
+    /// Like [`written`](Self::written), but not inside `skip`. A name outside
+    /// of the closures in `span` comes first: they run later.
     fn written_besides(
         &self,
         db: &Db,
@@ -99,21 +101,30 @@ impl Report {
     ) -> Option<Written> {
         let parsed = db.get::<ParseFile>(&self.file);
         let first = name.split(['.', '[']).next().unwrap_or(name);
-        let mut best = None;
-        search(parsed.parse.root(), span, skip, first, name, &mut best);
-        best.map(|(lo, hi, shorthand)| Written {
-            span: Span::new(self.file, lo, hi),
-            shorthand,
-            found: true,
-        })
+        let find = |in_closures| {
+            let mut s = Search {
+                span,
+                skip,
+                in_closures,
+                first,
+                full: name,
+                best: None,
+            };
+            s.visit(parsed.parse.root());
+            s.best
+        };
+        find(false)
+            .or_else(|| find(true))
+            .map(|(lo, hi, before)| Written {
+                span: Span::new(self.file, lo, hi),
+                before,
+                found: true,
+            })
     }
 
     /// Adds the advice to copy, with the edit that does it.
     fn copy(&self, d: Diagnostic, name: &str, at: &Written, more: &str) -> Diagnostic {
-        let text = match at.shorthand {
-            true => format!("{name}: {name}.copy()"),
-            false => format!("{name}.copy()"),
-        };
+        let text = format!("{}{name}.copy()", at.before);
         let d = d.help(format!("write `{text}`{more}"));
         // Without the name in the source, the span is that of more code.
         if name.contains(['[', ' ']) || !at.found {
@@ -925,43 +936,60 @@ fn field_of<'a>(n: Node<'a>, name: &str) -> Option<&'a str> {
     )
 }
 
-/// Finds the first use of the variable `first` in `span`, as much of `full`
-/// around it as is written there, and whether it is `T { name }`. Leaves out
-/// what is inside `skip`.
-fn search(
-    n: Node,
+/// Looks for the place where a program writes a name.
+struct Search<'a> {
     span: Span,
     skip: Option<Span>,
-    first: &str,
-    full: &str,
-    best: &mut Option<(u32, u32, bool)>,
-) {
-    let (lo, hi) = n.range();
-    if best.is_some()
-        || hi <= span.lo
-        || lo >= span.hi
-        || skip.is_some_and(|s| s.lo <= lo && hi <= s.hi)
-    {
-        return;
-    }
-    let inside = lo >= span.lo && hi <= span.hi;
-    match n.kind() {
-        K::NAME_REF if inside && n.text() == first => *best = Some((lo, hi, false)),
-        K::STRUCT_LIT_FIELD if inside && n.text() == first => *best = Some((lo, hi, true)),
-        kind => {
-            for c in n.child_nodes() {
-                search(c, span, skip, first, full, best);
+    /// Whether it looks into the closures in the span.
+    in_closures: bool,
+    /// The variable, and the place that begins with it.
+    first: &'a str,
+    full: &'a str,
+    /// The start and the end, and what a copy needs before it.
+    best: Option<(u32, u32, String)>,
+}
+
+impl Search<'_> {
+    /// Finds the first place in `n`, with the fields after the name.
+    fn visit(&mut self, n: Node) {
+        let (lo, hi) = n.range();
+        let span = self.span;
+        if self.best.is_some()
+            || hi <= span.lo
+            || lo >= span.hi
+            || self.skip.is_some_and(|s| s.lo <= lo && hi <= s.hi)
+        {
+            return;
+        }
+        let inside = lo >= span.lo && hi <= span.hi;
+        let is_whole = (lo, hi) == (span.lo, span.hi);
+        match n.kind() {
+            K::CLOSURE if inside && !is_whole && !self.in_closures => {}
+            K::NAME_REF if inside && n.text() == self.first => {
+                self.best = Some((lo, hi, String::new()));
             }
-            let text = n.text();
-            if let Some(b) = best
-                && kind == K::FIELD_EXPR
-                && b.0 == lo
-                && inside
-                && full
-                    .strip_prefix(text)
-                    .is_some_and(|r| r.is_empty() || r.starts_with('.'))
-            {
-                *b = (lo, hi, false);
+            K::STRUCT_LIT_FIELD if inside && n.text() == self.first => {
+                self.best = Some((lo, hi, format!("{}: ", self.first)));
+            }
+            K::CAPTURE if inside && n.text() == self.first => {
+                self.best = Some((lo, hi, format!("{} = ", self.first)));
+            }
+            kind => {
+                for c in n.child_nodes() {
+                    self.visit(c);
+                }
+                let text = n.text();
+                if let Some(b) = &mut self.best
+                    && kind == K::FIELD_EXPR
+                    && b.0 == lo
+                    && inside
+                    && self
+                        .full
+                        .strip_prefix(text)
+                        .is_some_and(|r| r.is_empty() || r.starts_with('.'))
+                {
+                    *b = (lo, hi, String::new());
+                }
             }
         }
     }

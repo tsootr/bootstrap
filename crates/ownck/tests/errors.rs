@@ -885,6 +885,18 @@ fn moved(own b: Hard) -> Int {
     val plus = fn(x: Int) => b.n + x;
     plus(1) + b.file.len() // E0301
 }
+fn run_first(f: fn() -> Int, mut xs: List<Int>) -> () { f(); xs.clear(); }
+fn beside(own xs: List<Int>) -> () {
+    mut ys = xs;
+    run_first(fn() =>
+        ys.len(),
+        &ys); // E0310
+}
+fn listed(own xs: List<Int>) -> Int {
+    val f = fn[xs]() => // E0302
+        xs.len();
+    f() + xs.len()
+}
 "#;
 
     changed_in_patterns, "errors_changed_in_patterns", r#"

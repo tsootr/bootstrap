@@ -36,3 +36,21 @@ error[E0301]: `b` was moved on line 9
 10 |     plus(1) + b.file.len() // E0301
    |               ^ used here
    = help: the closure only reads `b.n`: write `val n = b.n;` before it, and use `n` inside
+
+error[E0310]: cannot mutate `ys` while it is borrowed by the closure (line 15)
+  --> src/test.tsr:17:10
+   |
+15 |     run_first(fn() =>
+   |               ------- borrowed here
+17 |         &ys); // E0310
+   |          ^^
+
+error[E0302]: `xs` is used later (line 22)
+  --> src/test.tsr:20:16
+   |
+20 |     val f = fn[xs]() => // E0302
+   |                ^^ this use needs to own the value
+22 |     f() + xs.len()
+   |           -- used here
+   = help: write `xs = xs.copy()` to keep an independent copy
+   = fix: replace `xs` (20:16) with `xs = xs.copy()`
