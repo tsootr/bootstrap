@@ -58,6 +58,7 @@ fn takes(own n: Node) -> File { match n { .Leaf(f) => f, .Two(_, b) => b, .Empty
 fn borrows(n: Node) -> Int { match n { .Leaf(f) => f.name.len(), .Two(a, b) => { log(a.name); b.name.len() }, .Empty => 0 } }
 fn then_used(own n: Node) -> Node { match n { .Leaf(f) => log(f.name), _ => {} } n }
 fn guard_borrows(own o: Option<File>) -> () { match o { some(f) if look(f) => keep(f), some(_) | none => {} } }
+fn guard_then_mut(own n: Node) -> () { match n { .Leaf(mut f) if look(f) => { f.name = "b"; }, .Leaf(f) => keep(f), _ => {} } }
 fn destructured(own p: (File, File)) -> () { val (a, b) = p; log(a.name); keep(b); }
 "#;
     drops, "own_drops", r#"

@@ -527,7 +527,7 @@ impl<'a, 't> Lowerer<'a, 't> {
         row: &Row,
         lens: &Lens,
         names: &mut Names,
-        view: bool,
+        (view, guarded): (bool, bool),
     ) -> Vec<Late> {
         let mut late = Vec::new();
         let order: Vec<Rc<str>> = match names {
@@ -546,7 +546,8 @@ impl<'a, 't> Lowerer<'a, 't> {
                 Some(k) => k.1,
                 None => self.variable(&name, ty, b.mutable, b.span.lo),
             };
-            if self.owns_part(b, base, ty, view) {
+            let waits = guarded && self.waits_for_guard(b, ty, view);
+            if self.owns_part(b, base, ty, view) && !waits {
                 let v = self.b.load(Load::Use, place);
                 self.start(id, Some(name.clone()), true);
                 self.b.store(Store::Any, id, v);
@@ -564,7 +565,7 @@ impl<'a, 't> Lowerer<'a, 't> {
                     });
                 }
                 let changes = self.is_changing_form() && self.can_change(base);
-                let mutable = b.mutable || self.lends_part(b, base) && changes;
+                let mutable = b.mutable && !waits || self.lends_part(b, base) && changes;
                 if !changes {
                     self.only_read.push(id);
                 }
@@ -586,6 +587,32 @@ impl<'a, 't> Lowerer<'a, 't> {
         }
         names.get_or_insert(out);
         late
+    }
+
+    /// Whether a `mut` name of an arm with a guard only names its part at
+    /// first, because the next arm needs the value if the guard is false
+    /// (R0335).
+    fn waits_for_guard(&self, b: &Binding, ty: Ty, view: bool) -> bool {
+        b.mutable && !view && !self.is_plain(ty)
+    }
+
+    /// After a guard was true: such names get their values, as variables of
+    /// their own.
+    fn take_guarded(&mut self, base: &Place, row: &Row, lens: &Lens, view: bool) {
+        for (b, path) in &row.binds {
+            let place = self.part(base, path, lens);
+            let ty = self.b.place_ty(&place);
+            if !self.waits_for_guard(b, ty, view) {
+                continue;
+            }
+            if let Some(lent) = self.bound.remove(&b.span.lo) {
+                self.homes.remove(&Base::Local(lent));
+            }
+            let id = self.variable(&b.name, ty, true, b.span.lo);
+            let v = self.b.load(Load::Use, place);
+            self.start(id, Some(b.name.clone()), true);
+            self.b.store(Store::Any, id, v);
+        }
     }
 
     /// Binds the names of `late` here: there is only one way to this block.
@@ -658,7 +685,7 @@ impl<'a, 't> Lowerer<'a, 't> {
             &Vec::new(),
             otherwise,
             &mut |l, row, lens| {
-                let late = l.bind_row(&at, row, lens, &mut names, view);
+                let late = l.bind_row(&at, row, lens, &mut names, (view, false));
                 entries = l.entries.split_off(mark);
                 l.set_cleanup();
                 l.land_row(&mut after, &at, late);
@@ -823,7 +850,7 @@ impl<'a, 't> Lowerer<'a, 't> {
                 true => &mut None,
                 false => &mut names[row.arm],
             };
-            let late = l.bind_row(place, row, lens, known, view);
+            let late = l.bind_row(place, row, lens, known, (view, guard.is_some()));
             if let Some(b) = &arm.whole {
                 if guard.is_some() {
                     l.missing(arm.node, "a guard on an arm that names every error");
@@ -841,6 +868,8 @@ impl<'a, 't> Lowerer<'a, 't> {
                 if let Some(c) = exprs(g).first() {
                     l.cond(*c, next, depth);
                 }
+                l.at(arm.node);
+                l.take_guarded(place, row, lens, view);
                 l.arm_with(arm.node, done, mark, depth);
                 l.entries.truncate(depth);
                 l.set_cleanup();

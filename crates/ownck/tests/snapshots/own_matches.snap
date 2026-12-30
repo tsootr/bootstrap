@@ -162,6 +162,63 @@ bb11: cleanup
     resume
 }
 
+fn ~.guard_then_mut(own n: Node) -> () [owned] {
+    mut f: File is n.(Leaf).0
+    mut f#2: File
+    val f#3: File is n.(Leaf).0
+    mut _4: Bool
+bb0:
+    live _4
+    v10 = const true : Bool
+    store.init _4, v10
+    v0 = tag n : Int
+    switch v0 { 0 => bb2, _ => bb5 }
+bb1:
+    v8 = const () : ()
+    v9 = const () : ()
+    v11 = load.copy _4 : Bool
+    branch v11 ? bb6 : bb7
+bb2:
+    live f
+    v1 = call ~.look(read n.(Leaf).0) : Bool cleanup bb9
+    branch v1 ? bb3 : bb4
+bb3:
+    v2 = load.move n.(Leaf).0 : File
+    v12 = const false : Bool
+    store.init _4, v12
+    live f#2
+    store.init f#2, v2
+    v3 = const "b" : Str
+    store.replace f#2.name, v3
+    v4 = const () : ()
+    drop f#2
+    dead f#2
+    dead f
+    goto bb1
+bb4:
+    dead f
+    live f#3
+    v5 = load.move n.(Leaf).0 : File
+    v13 = const false : Bool
+    store.init _4, v13
+    v6 = call ~.keep(own v5) : ()
+    dead f#3
+    goto bb1
+bb5:
+    v7 = const () : ()
+    goto bb1
+bb6:
+    drop n
+    goto bb8
+bb7:
+    goto bb8
+bb8:
+    return v9
+bb9: cleanup
+    drop n
+    resume
+}
+
 fn ~.destructured(own p: (File, File)) -> () [owned] {
     val a: File is p.0
     val b: File is p.1
