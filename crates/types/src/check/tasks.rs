@@ -185,7 +185,9 @@ impl Checker<'_> {
         let own_tasks = std::mem::replace(&mut self.own_tasks, self.tasks.len() - 1);
         // Only the value of the whole `race` becomes one of a trait type.
         let whole = |t: &Ty| matches!(self.infer.pool.kind(self.infer.shallow(*t)), TyKind::Dyn(_));
-        let mut ty = expected.filter(|t| !whole(t));
+        // A statement throws the value away, whatever it is.
+        let thrown_away = |t: &Ty| self.infer.shallow(*t) == Ty::UNIT;
+        let mut ty = expected.filter(|t| !whole(t) && !thrown_away(t));
         let mut fails = Vec::new();
         for (n, stmt) in racers.iter().zip(block.child_nodes()) {
             let Some(n) = n else {

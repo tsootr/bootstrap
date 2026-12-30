@@ -607,6 +607,38 @@ fn nested(mut total: Int) -> () {
 }
 "#;
 
+    task_gifts, "errors_task_gifts", r#"
+fn grow(mut f: File) -> () { f.name = "x"; }
+fn seen(own f: File) -> () {
+    scope { spawn { look(f); keep(f); } }
+    look(f); // E0301
+}
+fn element(own fs: List<File>) -> () {
+    scope { spawn keep(fs[0]); } // E0303
+    fs.len();
+}
+fn names(mut fs: List<File>) -> () {
+    match &fs {
+        [mut a, mut b] => scope { spawn grow(&a); spawn grow(&b); },
+        [mut a, ..] => scope { spawn grow(&a); spawn grow(&a); }, // E0901
+        _ => {}
+    }
+}
+fn chain(own f: File) -> () {
+    scope {
+        val n = (0..3).filter(fn(i) => look(f)).count();
+        spawn { try open("a"); };
+    } catch { _ => grow(&f) };
+}
+fn chain_in_use(own f: File) -> () {
+    scope {
+        for i in (0..3).filter(fn(i) => look(f)) {
+            grow(&f); // E0310
+            spawn { try open("a"); };
+        }
+    } catch { _ => {} };
+}
+"#;
     parallel_loops, "errors_parallel", r#"
 struct Two { a: List<Int>, b: List<Int> }
 fn show(n: Int) -> () {}

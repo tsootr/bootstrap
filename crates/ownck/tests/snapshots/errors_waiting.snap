@@ -25,7 +25,7 @@ error[E0301]: `f` was moved on line 15
   --> src/test.tsr:16:10
    |
 15 |     timeout(1s) { eat(f); } catch {};
-   |             -- moved here
+   |                       - moved here
 16 |     look(f); // E0301
    |          ^ used here
 

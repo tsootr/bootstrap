@@ -948,6 +948,7 @@ fn deadline() -> Int fails Bad, TimedOut with Clock {
 fn racing() -> Int fails Bad {
     val a = race { spawn text(); spawn { "x" } };
     val b = race { spawn even(1); spawn 2 } catch 0;
+    race { spawn text(); spawn { "x" } };
     try race { spawn even(1); spawn even(2) }
 }
 fn selecting() -> () fails Closed with Clock {

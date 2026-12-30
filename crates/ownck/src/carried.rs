@@ -2,7 +2,10 @@
 //! adapters, and with them what they borrow, until it is used up
 //! (`https://github.com/tsootr/reference/blob/main/functions.md`, closures in a chain).
 
-use sir::{ADAPTERS, Arg, Base, Callee, Function, Load, LocalId, Op, ValueId, iterator_method};
+use sir::{
+    ADAPTERS, Arg, Base, BlockId, Callee, Function, Load, LocalId, Op, Term, ValueId,
+    iterator_method,
+};
 use std::collections::HashMap;
 
 /// The values and variables that hold a closure that borrows.
@@ -66,6 +69,21 @@ impl Carried {
                     }
                 }
             }
+            for t in f.blocks.iter().filter_map(|b| b.term.as_ref()) {
+                each_given(f, t, &mut |_, from, to| {
+                    let found = out.values.get(&from).cloned().unwrap_or_default();
+                    if found.is_empty() {
+                        return;
+                    }
+                    let all = out.values.entry(to).or_default();
+                    for v in found {
+                        if !all.contains(&v) {
+                            all.push(v);
+                            changed = true;
+                        }
+                    }
+                });
+            }
         }
         out
     }
@@ -105,6 +123,34 @@ impl Carried {
         let mut used = false;
         op.each_use(&mut |v, _| used |= holds(self.values.get(&v)));
         used && !passed_on(op.inner()).any(|v| holds(self.values.get(&v)))
+    }
+
+    /// Whether a value held the closure `c` up to the end `t` of a block, and nothing holds it
+    /// in the block `to`: a call that was cut off gives nothing.
+    pub fn ends_before(&self, f: &Function, t: &Term, to: BlockId, c: ValueId) -> bool {
+        let holds = |v: ValueId| self.values.get(&v).is_some_and(|all| all.contains(&c));
+        let (mut used, mut given) = (false, false);
+        t.each_use(&mut |v, _| used |= holds(v));
+        t.each_target(&mut |_, args| used |= args.iter().any(|v| holds(*v)));
+        each_given(f, t, &mut |b, from, _| given |= b == to && holds(from));
+        used && !given
+    }
+}
+
+/// The values that the end `t` of a block gives to the next blocks: the block, the value, and the
+/// parameter that gets it or a part of it.
+fn each_given(f: &Function, t: &Term, give: &mut impl FnMut(BlockId, ValueId, ValueId)) {
+    match t {
+        Term::SwitchVariant { value, .. } => t.each_target(&mut |b, _| {
+            for to in &f.blocks[b].params {
+                give(b, *value, *to);
+            }
+        }),
+        _ => t.each_target(&mut |b, args| {
+            for (from, to) in args.iter().zip(&f.blocks[b].params) {
+                give(b, *from, *to);
+            }
+        }),
     }
 }
 

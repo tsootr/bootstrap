@@ -5,7 +5,7 @@
 //! A loop can start a task several times, so unlike the other borrows,
 //! those of tasks are followed around loops until nothing changes.
 
-use crate::access::{Holder, Loans, uses};
+use crate::access::{Holder, Loans, are_apart, uses};
 use crate::body::{Body, overlap};
 use crate::flow;
 use crate::kinds::Kind;
@@ -27,6 +27,8 @@ struct Lent {
     scope: ValueId,
     /// The storage behind it.
     real: Place,
+    /// The borrows that it is reached through.
+    via: Vec<Holder>,
     /// The `for` loops that it is an item of.
     items: Vec<ValueId>,
     /// A list whose items the passes of a `parallel for` share out: each
@@ -98,7 +100,7 @@ impl Tasks<'_> {
                         continue;
                     };
                     let mut items = Vec::new();
-                    for h in via {
+                    for h in via.iter().copied() {
                         if let Holder::Access(v) = h
                             && let Some(step) = self.step_of(place, v)
                         {
@@ -118,6 +120,7 @@ impl Tasks<'_> {
                         at: (id, n),
                         scope: *scope,
                         real,
+                        via,
                         items,
                         shared_out,
                         in_loop: matches!(how, TaskKind::Each(_)),
@@ -255,6 +258,9 @@ impl Tasks<'_> {
         for (l, past) in open {
             let lent = &self.lent[*l];
             if (how == Use::Look && !lent.borrower.mutable) || !overlap(&lent.real, &real) {
+                continue;
+            }
+            if are_apart(self.b, &lent.via, &via) {
                 continue;
             }
             // Another item of the same run of a loop.

@@ -74,12 +74,6 @@ error[E0904]: a `race` holds only `spawn` statements
    |            ^^^^^^^^^^^^^^^^^^^
    = help: do this work before the `race`, or in one of its tasks
 
-error[E0201]: expected `()`, found an integer literal
-  --> src/main.tsr:20:32
-   |
-20 |     race { println("no task"); spawn 1; }
-   |                                ^^^^^^^
-
 error[E0904]: a `race` holds only `spawn` statements
   --> src/main.tsr:21:12
    |

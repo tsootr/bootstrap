@@ -1,0 +1,29 @@
+error[E0301]: `f` was moved on line 4
+  --> src/test.tsr:5:10
+   |
+ 4 |     scope { spawn { look(f); keep(f); } }
+   |                                   - moved here
+ 5 |     look(f); // E0301
+   |          ^ used here
+
+error[E0303]: cannot move an element out of `fs`
+  --> src/test.tsr:8:24
+   |
+ 8 |     scope { spawn keep(fs[0]); } // E0303
+   |                        ^^
+
+error[E0901]: `a` is mutated by two tasks in the same scope
+  --> src/test.tsr:14:60
+   |
+14 |         [mut a, ..] => scope { spawn grow(&a); spawn grow(&a); }, // E0901
+   |                                -------------- the other task starts here
+   |                                                            ^
+   = help: use `Mutex<File>`, a channel, or return values with `join()`
+
+error[E0310]: cannot mutate `f` while it is borrowed by the closure (line 26)
+  --> src/test.tsr:27:19
+   |
+26 |         for i in (0..3).filter(fn(i) => look(f)) {
+   |                                ---------------- borrowed here
+27 |             grow(&f); // E0310
+   |                   ^

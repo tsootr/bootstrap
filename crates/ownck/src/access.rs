@@ -116,7 +116,12 @@ pub fn check(b: &Body, bodies: &[Rc<Function>], report: &mut Report) -> Loans {
         }
         flow::successors(term, &mut |to| {
             if !std::mem::replace(&mut seen[to.index()], true) {
-                work.push((to, open.clone()));
+                let mut open = open.clone();
+                open.retain(|n| match loans.all[*n as usize].holder {
+                    Holder::Closure(v) => !b.carried.ends_before(&b.f, term, to, v),
+                    _ => true,
+                });
+                work.push((to, open));
             }
         });
     }
@@ -156,7 +161,7 @@ fn at_once(b: &Body, loans: &Loans, op: &Op, span: base::source::Span, report: &
 
 /// Whether a name in `x` and one in `y` stand for different parts of what one
 /// pattern matched.
-fn are_apart(b: &Body, x: &[Holder], y: &[Holder]) -> bool {
+pub fn are_apart(b: &Body, x: &[Holder], y: &[Holder]) -> bool {
     let apart = |a: &Holder, c: &Holder| match (a, c) {
         (Holder::Name(a), Holder::Name(c)) => {
             b.paths.apart[a.index()].contains(c) || b.paths.apart[c.index()].contains(a)

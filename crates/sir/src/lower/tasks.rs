@@ -261,6 +261,8 @@ impl<'a, 't> Lowerer<'a, 't> {
         let own = self.error_set(block);
         let task_ty = self.prelude_ty("Task", &[ty, own]);
         let mark = self.open();
+        // Errors are about the block, and not about the time.
+        self.at(n);
         let value = self.open_scope(Ty::NEVER);
         let outside = self.scopes.last().map_or(0, |s| s.entry + 1);
         let task = self.start_task(
@@ -513,9 +515,15 @@ impl<'a, 't> Lowerer<'a, 't> {
         for (c, gives) in used.iter().zip(gives) {
             let ty = seen.b.function().locals[c.id].ty;
             let id = self.lookup(&c.name, c.mutable).expect("it was visible");
-            let borrows = self.home(id) < outside && !gives;
+            let borrows = self.home(id) < outside && gives.is_none();
             let (conv, arg) = match (borrows, c.mutable) {
-                (false, _) => (Convention::Own, Arg::Own(self.b.load(Load::Use, id))),
+                (false, _) => {
+                    // A mistake is shown where the task gives the variable away.
+                    self.b.set_span(gives.unwrap_or(self.span));
+                    let v = self.b.load(Load::Use, id);
+                    self.b.set_span(self.span);
+                    (Convention::Own, Arg::Own(v))
+                }
                 (_, true) => (Convention::Mut, Arg::Mut(id.into())),
                 (_, false) => (Convention::Read, Arg::Read(id.into())),
             };
@@ -617,8 +625,8 @@ impl<'a, 't> Lowerer<'a, 't> {
     }
 }
 
-/// For each capture of the body `l`, whether the body gives it away.
-fn gives_away(l: &Lowerer, captures: &[Capture]) -> Vec<bool> {
+/// For each capture of the body `l`, where the body gives it away first.
+fn gives_away(l: &Lowerer, captures: &[Capture]) -> Vec<Option<Span>> {
     let f = l.b.function();
     let mut used = vec![false; f.values.len()];
     for b in f.blocks.iter() {
@@ -633,8 +641,11 @@ fn gives_away(l: &Lowerer, captures: &[Capture]) -> Vec<bool> {
     let gives = |c: &Capture| {
         // The names for parts of it.
         let mut names = vec![c.id];
-        let is =
-            |names: &[LocalId], p: &Place| matches!(p.base, Base::Local(l) if names.contains(&l));
+        // An element can't be moved, so it isn't a reason to give away the variable.
+        let is = |names: &[LocalId], p: &Place| {
+            matches!(p.base, Base::Local(l) if names.contains(&l))
+                && !p.proj.iter().any(|x| matches!(x, Proj::Index(_)))
+        };
         for i in insts() {
             if let Op::Bind { local, place, .. } = &i.op
                 && is(&names, place)
@@ -642,14 +653,15 @@ fn gives_away(l: &Lowerer, captures: &[Capture]) -> Vec<bool> {
                 names.push(*local);
             }
         }
-        insts().any(|i| match (&i.op, i.result) {
+        let is_gift = |i: &&Inst| match (&i.op, i.result) {
             (Op::Load(Load::Use, p), Some(v)) => {
                 let ty = f.values[v].ty;
                 let copied = l.is_plain(ty) || types::shape::is_counted(l.db, ty, &f.bounds);
                 used[base::idx::Idx::index(v)] && !copied && is(&names, p)
             }
             _ => false,
-        })
+        };
+        insts().filter(is_gift).map(|i| i.span).min_by_key(|s| s.lo)
     };
     captures.iter().map(gives).collect()
 }
