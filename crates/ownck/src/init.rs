@@ -8,7 +8,8 @@ use crate::paths::{Owner, owner};
 use crate::report::Report;
 use base::idx::Idx;
 use base::source::Span;
-use sir::{Op, Term};
+use sir::{BlockId, Op, Term};
+use std::ops::Range;
 
 /// Works out what the variables hold at each block, and reports the uses
 /// that find nothing.
@@ -38,7 +39,7 @@ pub fn check(b: &Body, report: &mut Report) -> Held {
             if !lent.is_empty() && can_panic(b, &inst.op) {
                 for root in &lent {
                     if s.holds(&b.paths.range(*root)) != Holds::Full {
-                        panics.push((*root, inst.span));
+                        panics.push((*root, (id, i)));
                     }
                 }
             }
@@ -56,8 +57,8 @@ pub fn check(b: &Body, report: &mut Report) -> Held {
         }
     }
     // A parameter that never gets a value back was reported above.
-    for (root, span) in panics {
-        given_back(b, root, Some(span), report);
+    for (root, at) in panics {
+        given_back(b, root, Some(at), report);
     }
     held
 }
@@ -86,19 +87,74 @@ fn step(b: &Body, s: &State, n: usize, span: Span, report: &mut Report) {
     }
 }
 
-/// Reports the first move out of the `mut` parameter whose path is `root`.
-fn given_back(b: &Body, root: u32, panics: Option<Span>, report: &mut Report) {
+/// An instruction: its block, and its position there.
+type Position = (BlockId, usize);
+
+/// Reports the first move out of the `mut` parameter whose path is `root`
+/// that is still without a new value at `panics`, or where the function ends.
+fn given_back(b: &Body, root: u32, panics: Option<Position>, report: &mut Report) {
     let r = b.paths.range(root);
+    let mut taken = Vec::new();
     for (id, block) in b.f.blocks.iter_enumerated() {
-        let mut steps = b.steps.of(id).iter();
-        let taken = steps.find(|s| s.effect == Effect::Take && s.overlaps(&r));
-        if let Some(s) = taken
-            && let Some(inst) = block.insts.get(s.inst as usize)
-            && let Op::Load(_, p) = &inst.op
-        {
-            return report.not_given_back(b, p, inst.span, panics);
+        for n in b.steps.blocks[id.index()].clone() {
+            let s = &b.steps.list[n];
+            if s.effect == Effect::Take
+                && s.overlaps(&r)
+                && let Some(inst) = block.insts.get(s.inst as usize)
+                && let Op::Load(_, p) = &inst.op
+                && stays_empty(b, (id, n + 1), &s.range(), panics)
+            {
+                taken.push((p, inst.span));
+            }
         }
     }
+    if let Some((p, span)) = taken.into_iter().min_by_key(|(_, span)| span.lo) {
+        let panics = panics.map(|(id, i)| b.f.blocks[id].insts[i].span);
+        report.not_given_back(b, p, span, panics);
+    }
+}
+
+/// Whether a way leads from a step to `to`, or to the end of the function,
+/// on which one of the paths in `r` gets no new value.
+fn stays_empty(b: &Body, from: Position, r: &Range<u32>, to: Option<Position>) -> bool {
+    let mut seen = vec![false; b.f.blocks.len()];
+    let mut waiting = vec![from];
+    while let Some((id, first)) = waiting.pop() {
+        let block = &b.f.blocks[id];
+        let mut left: Vec<u32> = r.clone().collect();
+        // The instruction that `first` belongs to is over.
+        let after = match first.checked_sub(1) {
+            Some(n) if b.steps.blocks[id.index()].contains(&n) && (id, first) == from => {
+                b.steps.list[n].inst as usize + 1
+            }
+            _ => 0,
+        };
+        let stop = to.filter(|t| t.0 == id && t.1 >= after).map(|t| t.1);
+        for s in &b.steps.list[first..b.steps.blocks[id.index()].end] {
+            if stop.is_some_and(|i| s.inst as usize > i) {
+                break;
+            }
+            if s.effect == Effect::Assign {
+                left.retain(|p| !s.range().contains(p));
+            }
+        }
+        if left.is_empty() {
+            continue;
+        }
+        if stop.is_some() {
+            return true;
+        }
+        let Some(term) = &block.term else { continue };
+        if to.is_none() && matches!(term, Term::Return(_) | Term::Yield { .. }) {
+            return true;
+        }
+        flow::successors(term, &mut |next| {
+            if !std::mem::replace(&mut seen[next.index()], true) {
+                waiting.push((next, b.steps.blocks[next.index()].start));
+            }
+        });
+    }
+    false
 }
 
 /// Whether the instruction may still panic once the pass has decided what

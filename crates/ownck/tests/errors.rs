@@ -319,6 +319,12 @@ fn refilled_too_late(mut f: File) -> () {
     f = file("b");
     keep(old);
 }
+fn refilled_first(mut f: File) -> () {
+    val old = f;
+    f = File { name: "" };
+    keep(old);
+    keep(f); // E0303
+}
 "#;
     assignment, "errors_assignment", r#"
 fn never() -> Int {

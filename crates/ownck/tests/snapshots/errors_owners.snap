@@ -82,3 +82,10 @@ error[E0303]: cannot move out of `f`: it is borrowed
 48 |     f = file("b");
    |         --------- this may panic
    = help: give `f` a new value before anything that can panic
+
+error[E0303]: cannot move out of `f`: it is borrowed
+  --> src/test.tsr:55:10
+   |
+55 |     keep(f); // E0303
+   |          ^
+   = help: give `f` a new value before the function ends
