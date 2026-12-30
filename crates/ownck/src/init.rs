@@ -36,7 +36,7 @@ pub fn check(b: &Body, report: &mut Report) -> Held {
                 step(b, &s, n, inst.span, report);
                 s.step(&b.steps.list[n], b.steps.copied[n]);
             }
-            if !lent.is_empty() && can_panic(b, &inst.op) {
+            if !lent.is_empty() && b.can_panic(&inst.op) {
                 for root in &lent {
                     if s.holds(&b.paths.range(*root)) != Holds::Full {
                         panics.push((*root, (id, i)));
@@ -155,19 +155,4 @@ fn stays_empty(b: &Body, from: Position, r: &Range<u32>, to: Option<Position>) -
         });
     }
     false
-}
-
-/// Whether the instruction may still panic once the pass has decided what
-/// it does.
-fn can_panic(b: &Body, op: &Op) -> bool {
-    match op {
-        Op::Dead(l) => !b.is_name(*l) && !b.kinds.drops_quietly(b.f.locals[*l].ty),
-        Op::Bind { .. } => false,
-        Op::Store(_, p, _) => {
-            // Whether an old value is destroyed: not where there is none.
-            let exact = b.paths.find(&b.resolve(p)).is_some_and(|f| f.exact);
-            !exact && op.can_panic()
-        }
-        op => op.can_panic(),
-    }
 }

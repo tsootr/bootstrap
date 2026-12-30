@@ -70,6 +70,21 @@ impl<'a> Body<'a> {
         matches!(op, Op::Load(..)) && result.is_some_and(|v| !self.used[v])
     }
 
+    /// Whether the instruction may still panic once the pass has decided what
+    /// it does.
+    pub fn can_panic(&self, op: &Op) -> bool {
+        match op {
+            Op::Dead(l) => !self.is_name(*l) && !self.kinds.drops_quietly(self.f.locals[*l].ty),
+            Op::Bind { .. } => false,
+            Op::Store(_, p, _) => {
+                // Whether an old value is destroyed: not where there is none.
+                let exact = self.paths.find(&self.resolve(p)).is_some_and(|f| f.exact);
+                !exact && op.can_panic()
+            }
+            op => op.can_panic(),
+        }
+    }
+
     fn scan(&self) -> Steps {
         let mut steps = Steps::default();
         if self.paths.nodes.is_empty() {
@@ -99,6 +114,7 @@ impl<'a> Body<'a> {
                 }
                 if let Some(c) = inst.cleanup
                     && !block.cleanup
+                    && self.can_panic(&inst.op)
                 {
                     steps.list.push(Step {
                         inst: i as u32,
