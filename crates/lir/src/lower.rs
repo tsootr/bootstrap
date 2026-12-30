@@ -2061,7 +2061,7 @@ impl Lower<'_, '_, '_> {
                 default,
             } => self.switch_variant(sir, *value, cases, *default)?,
             sir::Term::Return(v) => {
-                self.end_holds()?;
+                self.return_holds()?;
                 if self.lends {
                     self.end_rest()?;
                     self.end(Term::Return(None));

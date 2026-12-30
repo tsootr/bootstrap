@@ -194,6 +194,29 @@ impl Lower<'_, '_, '_> {
         Ok(())
     }
 
+    /// The same where the function returns. If one of them panics at its end,
+    /// the others still end (R2011).
+    pub(crate) fn return_holds(&mut self) -> Result<(), Stop> {
+        let mut holds = self.context.holds.clone();
+        while let Some(link) = holds.pop() {
+            if !holds.is_empty() || self.rest.is_some() {
+                let pad = self.pad();
+                let back = std::mem::replace(&mut self.cur, pad);
+                self.unwind = None;
+                for other in holds.iter().rev() {
+                    self.end_provided(other.plus(LINK_BY))?;
+                }
+                self.end_rest()?;
+                self.resume()?;
+                self.cur = back;
+                self.unwind = Some(pad);
+            }
+            self.end_provided(link.plus(LINK_BY))?;
+            self.unwind = None;
+        }
+        Ok(())
+    }
+
     /// The variable of the function that has the value at `p`.
     fn variable(&mut self, sir: &sir::Function, p: &Place) -> Result<Option<LocalId>, Stop> {
         let Base::Local(l) = p.base else {
