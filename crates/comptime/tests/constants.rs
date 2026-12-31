@@ -168,6 +168,31 @@ fn main() -> () {
     assert_snapshot!("constants", out);
 }
 
+/// Types that all refer to each other are reached in more ways than anybody
+/// can wait for: each of them is looked at once.
+#[test]
+fn types_that_refer_to_each_other() {
+    let program = |last: &str| {
+        let mut s = String::from("val NONE: T0 = make();\nfn make() -> T0 => T0 { ");
+        s.extend((0..16).map(|k| format!("f{k}: [], ")));
+        s += "last: none };\nfn main() -> () { println(\"{NONE.f0.len()}\"); }\n";
+        for n in 0..16 {
+            s += &format!("struct T{n} {{ ");
+            s.extend((0..16).map(|k| format!("f{k}: List<T{k}>, ")));
+            let last = if n == 15 { last } else { "Int" };
+            s += &format!("last: Option<{last}> }}\n");
+        }
+        s
+    };
+    let fine = all(&[("fine", &program("Int"))]);
+    assert!(!fine.contains("error"), "{fine}");
+    let wrong = all(&[("wrong", &program("Cell<Int>"))]);
+    assert!(
+        wrong.contains("a constant can't hold a `Cell<Int>`"),
+        "{wrong}"
+    );
+}
+
 #[test]
 fn constant_errors() {
     assert_snapshot!(

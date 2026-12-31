@@ -5,6 +5,7 @@ use crate::instance::Target;
 use crate::run::{Code, Ending, Fault, Line, Machine, Output, Stop};
 use crate::value::Value;
 use base::diag::{DiagId, Diagnostic, Label, codes};
+use base::hash::FastMap;
 use base::idx::Idx;
 use base::source::{FileId, Span};
 use db::{Db, Query, StableHash, StableHasher};
@@ -501,7 +502,7 @@ impl<'a> Machine<'a> {
 
 /// `E1304` for a value of type `ty`.
 fn holds_too_much(db: &Db, ty: Ty, span: Span) -> Option<Box<Diagnostic>> {
-    let what = cannot_hold(db, ty, &mut Vec::new())?;
+    let what = cannot_hold(db, ty, 0, &mut FastMap::default())?;
     let msg = format!("a constant can't hold {what}");
     Some(Box::new(Diagnostic::error(codes::E1304, span, msg).help(
         "create the value while the program runs, and pass it where it is needed",
@@ -643,10 +644,12 @@ pub(crate) fn outcome(end: Ending, what: &str, span: Span, steps: u64) -> Result
 }
 
 /// What a value of type `ty` can hold that a constant can't, as in "a
-/// `Cell<Int>`" (`E1304`).
-fn cannot_hold(db: &Db, ty: Ty, outer: &mut Vec<Ty>) -> Option<String> {
+/// `Cell<Int>`" (`E1304`). `seen` has the depth at which each type was looked
+/// at: types that refer to each other are reached in a great many ways, and
+/// only a way that is shorter can find more.
+fn cannot_hold(db: &Db, ty: Ty, depth: usize, seen: &mut FastMap<Ty, usize>) -> Option<String> {
     let show = |what: &str| Some(format!("{what} `{}`", types::display(db, ty)));
-    let mut inside = |tys: &[Ty]| tys.iter().find_map(|t| cannot_hold(db, *t, outer));
+    let mut inside = |tys: &[Ty]| tys.iter().find_map(|t| cannot_hold(db, *t, depth, seen));
     match pool(db).kind(ty) {
         TyKind::Fn(..) => show("a function value"),
         TyKind::Dyn(_) => show("a"),
@@ -672,16 +675,16 @@ fn cannot_hold(db: &Db, ty: Ty, outer: &mut Vec<Ty>) -> Option<String> {
                     cap.name
                 ));
             }
-            if outer.contains(&ty) || outer.len() > 32 {
+            if depth > 32 || seen.get(&ty).is_some_and(|d| *d <= depth) {
                 return None;
             }
-            outer.push(ty);
+            seen.insert(ty, depth);
             let fields = parts(db, ty);
             let all = fields.iter().chain(args.iter());
-            let found = all.copied().collect::<Vec<_>>();
-            let found = found.iter().find_map(|t| cannot_hold(db, *t, outer));
-            outer.pop();
-            found
+            all.copied()
+                .collect::<Vec<_>>()
+                .iter()
+                .find_map(|t| cannot_hold(db, *t, depth + 1, seen))
         }
         _ => None,
     }
