@@ -85,6 +85,9 @@ impl Lower<'_, '_, '_> {
             self.cur = self.pad();
             return self.place_for(sir, r);
         }
+        if &*b.name == comptime::instance::NO_CHECK {
+            return self.place_for(sir, r);
+        }
         if &*b.name == "interrupt_entry" {
             return self.interrupt_entry(args);
         }

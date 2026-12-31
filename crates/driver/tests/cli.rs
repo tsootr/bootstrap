@@ -1066,6 +1066,30 @@ fn build_writes_a_program() {
     std::fs::remove_dir_all(&dir).unwrap();
 }
 
+#[test]
+fn a_mode_leaves_out_invariants() {
+    let source = "struct Even { n: Int, invariant n % 2 == 0 }\nimpl Even { fn odd(mut self) -> () { self.n = 3; } }\nfn main() -> () { mut e = Even { n: 5 }; e.odd(); println(e.n); }\n";
+    let dir = temp_files("invariants", &[("a.tsr", source)]);
+    for (mode, code, out) in [
+        ("--contracts=all", 101, ""),
+        ("--contracts=pub", 0, "3\n"),
+        ("--contracts=none", 0, "3\n"),
+    ] {
+        let (c, o, err) = tsootr_in(&dir, &["run", mode, "a.tsr"]);
+        assert_eq!((c, o.as_str()), (code, out), "{mode}: {err}");
+        let (c, _, err) = tsootr_in(&dir, &["build", mode, "a.tsr"]);
+        assert_eq!(c, 0, "{mode}: {err}");
+        let ran = Command::new(dir.join("target/debug/a")).output().unwrap();
+        let found = String::from_utf8_lossy(&ran.stdout).into_owned();
+        assert_eq!(
+            (ran.status.code(), found.as_str()),
+            (Some(code), out),
+            "{mode}"
+        );
+    }
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
 /// What `--release` changes: the place of the program, its contracts, and the
 /// warnings about unfinished code that it can reach.
 #[test]

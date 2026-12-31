@@ -50,15 +50,23 @@ pub struct TypeInfo {
     pub kept: Rc<Vec<ItemRef>>,
 }
 
+/// The name of the function that takes the place of a check that the mode
+/// leaves out. It does nothing.
+pub const NO_CHECK: &str = "no_check";
+
 /// A function that only gives a value.
 fn fixed(v: Value) -> Target {
     let run = match v {
         Value::Unit => |_: &mut Machine<'_>, _: &Native, _: &mut Vec<Value>| Ok(Value::Unit),
         _ => |_: &mut Machine<'_>, _: &Native, _: &mut Vec<Value>| Ok(Value::str("")),
     };
+    let name = match v {
+        Value::Unit => NO_CHECK,
+        _ => "",
+    };
     Target::Native(Rc::new(Native {
         run,
-        name: String::new(),
+        name: name.into(),
         func: None,
         self_ty: Ty::ERROR,
         targs: Vec::new(),
