@@ -47,7 +47,7 @@
 
 ── a panic ── src/main.tsr:49
   panic: index 9 is out of bounds for length 2
-    at src/main.tsr:52:5 in `test "a panic"`
+    at src/main.tsr:52:9 in `test "a panic"`
   output:
     cleaned up
 

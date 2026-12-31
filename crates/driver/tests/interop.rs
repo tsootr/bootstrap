@@ -1,5 +1,7 @@
 //! Programs that call a C library, which a C compiler makes for the tests.
 
+mod compiler;
+
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
@@ -65,7 +67,7 @@ impl Package {
     }
 
     fn tsootr(&self, args: &[&str]) -> Command {
-        let mut c = Command::new(env!("CARGO_BIN_EXE_tsootr"));
+        let mut c = compiler::tsootr();
         c.args(args).current_dir(&self.0);
         c
     }

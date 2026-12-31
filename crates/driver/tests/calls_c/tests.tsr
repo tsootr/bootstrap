@@ -49,7 +49,7 @@ test "ok of an error" { expect_eq(expect_ok(checked(-6)), 1); }
 test "a panic" with Stdio {
     defer println("cleaned up");
     val xs = [1, 2];
-    println(xs[size(-9)]);
+    _ = xs[size(-9)];
 }
 
 test "a snapshot in a loop" { for n in 0..2 { expect_snapshot(size(n)); } }

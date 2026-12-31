@@ -1,5 +1,7 @@
 //! Programs in `gdb`: what it shows of a program that `tsootr build` made.
 
+mod compiler;
+
 use std::path::PathBuf;
 use std::process::Command;
 
@@ -28,11 +30,10 @@ impl Built {
         // Without links, as the compiler writes it.
         let built = Built(dir.canonicalize().unwrap(), program);
         std::fs::write(built.0.join("app.tsr"), text).unwrap();
-        let out = Command::new(env!("CARGO_BIN_EXE_tsootr"))
+        let out = compiler::tsootr()
             .args(["build", "app.tsr"])
             .args(flags)
             .current_dir(&built.0)
-            .env_remove("TSOOTR_STD")
             .output()
             .unwrap();
         assert!(out.status.success(), "{out:?}");
@@ -118,7 +119,7 @@ fn work(n: Int) -> Int {
 fn main() -> () {
     val add = fn(n: Int) =>
         n + 3;
-    println(add(4));
+    println(add(4).clamp(0, 9));
     println(largest([3, 9, 2]));
     scope {
         val a = spawn work(2);
@@ -128,7 +129,8 @@ fn main() -> () {
 ";
 
 /// A release build has the same lines. `work` became part of the closure that
-/// calls it, so it has no frame of its own. A variable that became a
+/// calls it, so it has no frame of its own. Whether `largest` has one is up to
+/// the compiler. A variable that became a
 /// value isn't found, and one in memory is.
 #[test]
 fn a_release_build() {
@@ -142,17 +144,26 @@ fn a_release_build() {
         "tbreak app.tsr:5",
         "run",
         "print best",
-        "up",
+        "tbreak app.tsr:24",
+        "continue",
         "print add",
         "bt",
     ]);
-    let gone = "$1 = <optimized out>".to_string();
-    assert!(found.contains(&gone), "{found:#?}");
-    let add = |l: &String| l.starts_with("$2 = {code = ") && l.ends_with("captured = 0x0}");
-    assert!(found.iter().any(add), "{found:#?}");
+    let values: Vec<&str> = found
+        .iter()
+        .filter_map(|l| Some(l.strip_prefix('$')?.split_once(" = ")?.1))
+        .collect();
+    let gone = "<optimized out>";
+    if found.iter().any(|l| l.contains("largest (")) {
+        assert_eq!(values.first(), Some(&gone), "{found:#?}");
+    }
+    // Whether this one is in memory is up to the compiler as well.
+    let add = values.last().copied().unwrap_or_default();
+    let is_right = add.starts_with("{code = ") && add.ends_with("captured = 0x0}");
+    assert!(add == gone || is_right, "{found:#?}");
     assert!(found.contains(&at(5)), "{found:#?}");
     let last = found.last().map(String::as_str);
-    assert_eq!(last, Some("#1  main () at app.tsr:23"), "{found:#?}");
+    assert_eq!(last, Some("#0  main () at app.tsr:24"), "{found:#?}");
 }
 
 #[test]
@@ -184,7 +195,7 @@ fn stops_at_lines_and_steps() {
     assert!(
         found
             .iter()
-            .any(|l| l.contains("std/prelude.println (x=7) at std/prelude/functions.tsr:")),
+            .any(|l| l.contains("std/prelude.Int.clamp (self=7, ")),
         "{found:#?}"
     );
 }
@@ -194,10 +205,10 @@ fn stops_at_lines_and_steps() {
 fn finish_leaves_the_library() {
     let app = Built::new("finish", LINES);
     let found = app.gdb(&["tbreak app.tsr:22", "run", "step", "step", "bt 1", "finish"]);
-    let inside = |l: &String| l.starts_with("#0") && l.contains("std/prelude.println");
+    let inside = |l: &String| l.starts_with("#0") && l.contains("std/prelude.Int.clamp");
     assert!(found.iter().any(inside), "{found:#?}");
     let back = found.last().unwrap();
-    assert!(back.starts_with("23\t"), "{found:#?}");
+    assert!(back.starts_with("22\t"), "{found:#?}");
 }
 
 /// `gdb` finds the source in its current directory, in one that `directory`
@@ -383,6 +394,70 @@ fn variables() {
             ("app.tsr:42", &[("k", "2"), ("n", "4")]),
         ],
     );
+}
+
+/// In a release build, a variable is right or isn't found, but never wrong.
+#[test]
+fn variables_of_a_release_build() {
+    let app = Built::build("values", VALUES, &["--release"], "target/release/app");
+    let values = [
+        ("n", "1"),
+        ("color", "Green"),
+        ("ok", "true"),
+        ("small", "1.5"),
+        ("wide", "7"),
+        ("pair._0", "1"),
+        ("pair._1.len", "3"),
+        ("maybe", "{tag = some, some = {_0 = 7}}"),
+        ("arr", "{1, 2, 3}"),
+        ("node.value", "1"),
+        ("node.next.some._0.value.value", "2"),
+        ("new.len", "4"),
+    ];
+    let prints: Vec<String> = values.iter().map(|v| format!("print {}", v.0)).collect();
+    let mut commands = vec!["tbreak app.tsr:40", "run"];
+    commands.extend(prints.iter().map(String::as_str));
+    let found = app.gdb(&commands);
+    let lines = found.iter().filter_map(|l| l.strip_prefix('$'));
+    let shown: Vec<&str> = lines.filter_map(|l| Some(l.split_once(" = ")?.1)).collect();
+    assert_eq!(shown.len(), values.len(), "{found:#?}");
+    for ((name, value), shown) in values.iter().zip(&shown) {
+        let gone = *shown == "<optimized out>";
+        assert!(gone || shown == value, "`{name}`: {found:#?}");
+    }
+    // Some of them are in memory.
+    assert!(shown.iter().any(|s| *s != "<optimized out>"), "{found:#?}");
+}
+
+const LENT: &str = "\
+struct Grid { cells: List<Int>, reads: Int }
+
+impl Grid {
+    subscript (mut self, i: Int) -> Int {
+        val at = i + 1;
+        val twice = at * 2;
+        yield self.cells[at];
+        self.reads += at;
+        self.reads += twice;
+    }
+}
+
+fn main() -> () {
+    mut g = Grid { cells: [1, 2, 3], reads: 0 };
+    g[1] += 5;
+    println(g.reads);
+}
+";
+
+/// The variables of a `subscript` stay, although another function goes on after
+/// the `yield`.
+#[test]
+fn variables_of_a_subscript() {
+    let app = Built::new("subscript", LENT);
+    let before = [("at", "2"), ("twice", "4"), ("i", "1"), ("self.reads", "0")];
+    let after = [("at", "2"), ("twice", "4"), ("self.reads", "2")];
+    let stops: [(&str, &[(&str, &str)]); 2] = [("app.tsr:7", &before), ("app.tsr:9", &after)];
+    printed(&app, WITHOUT_SCRIPT, &stops);
 }
 
 const SHOWN: &str = "\

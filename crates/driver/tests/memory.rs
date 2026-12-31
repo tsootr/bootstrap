@@ -1,9 +1,11 @@
 //! Volatile accesses, orders of atomics, memory by hand, and `--sys-check`.
 
+mod compiler;
+
 use base::assert_snapshot;
 use std::fmt::Write;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::process::Output;
 
 /// A directory that is removed at the end.
 struct Dir(PathBuf);
@@ -32,9 +34,9 @@ fn package(name: &str, more: &str, files: &[(&str, &str)]) -> Dir {
 }
 
 fn tsootr(dir: &Dir, args: &[&str]) -> Output {
-    let mut c = Command::new(env!("CARGO_BIN_EXE_tsootr"));
+    let mut c = compiler::tsootr();
     c.args(args).current_dir(&dir.0);
-    c.env_remove("CI").env_remove("TSOOTR_STD");
+    c.env_remove("CI");
     c.output().unwrap()
 }
 
@@ -75,7 +77,7 @@ fn the_watch_reads_no_task() {
     let often = text_of.replace("SHORT + 1, 10000000)", "SHORT + 1, 1000)");
     assert_ne!(text_of, often);
     std::fs::write(&workers, often).unwrap();
-    let mut c = Command::new(env!("CARGO_BIN_EXE_tsootr"));
+    let mut c = compiler::tsootr();
     c.args(["run", "--sys-check"]).current_dir(&dir.0);
     c.env("TSOOTR_STD", &std).env("TSOOTR_WORKERS", "12");
     assert_eq!(text(&c.output().unwrap()), "done\n");
