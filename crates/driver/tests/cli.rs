@@ -1029,7 +1029,16 @@ fn build_writes_a_program() {
     let shown = lir
         .split("\n\n")
         .filter(|f| own.iter().any(|o| f.starts_with(o)));
-    base::assert_snapshot!("dump_lir", shown.collect::<Vec<_>>().join("\n\n") + "\n");
+    let shown = shown.collect::<Vec<_>>().join("\n\n") + "\n";
+    // The number of a place depends on how many places the library has.
+    let without_places: String = shown
+        .split_inclusive('\n')
+        .map(|l| match l.rsplit_once(" line ") {
+            Some((call, n)) if n.trim_end().parse::<u32>().is_ok() => format!("{call} line _\n"),
+            _ => l.to_owned(),
+        })
+        .collect();
+    base::assert_snapshot!("dump_lir", without_places);
     // Twice: the second one replaces the first.
     for _ in 0..2 {
         let (code, out, err) = tsootr_in(&dir, &["build"]);

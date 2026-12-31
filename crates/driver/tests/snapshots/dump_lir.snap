@@ -22,7 +22,7 @@ b1:
     store [s3 + 24], v0
     copy [s3 + 8], [s2], 16
     v4: i64 = address [s3]
-    v5: i64 = call get(v4) unwind b7 line 0
+    v5: i64 = call get(v4) unwind b7 line _
     v6: i64 = const 42
     v7: i8 = ne v5, v6
     branch v7 ? b3 : b2
@@ -52,15 +52,15 @@ b3:
     v10: i64 = const 0
     store [s4 + 16], v10
     v11: i64 = address [s4]
-    call std/runtime.start_panic(v11) unwind b8 line 2
+    call std/runtime.start_panic(v11) unwind b8 line _
     v12: i64 = address [s4]
-    call std/runtime.end_text(v12) line 2
+    call std/runtime.end_text(v12) line _
     unreachable
 b4:
     v40: i64 = address [s1]
-    call std/runtime.start_panic(v40) unwind b9 line 7
+    call std/runtime.start_panic(v40) unwind b9 line _
     v41: i64 = address [s1]
-    call std/runtime.end_text(v41) line 7
+    call std/runtime.end_text(v41) line _
     unreachable
 b5:
     v37: i64 = data 1
@@ -81,17 +81,17 @@ b6:
     copy [s1], [s8], 24
     goto b4
 b7:
-    call std/runtime.go_on() line 0
+    call std/runtime.go_on() line _
     unreachable
 b8:
     v13: i64 = address [s4]
-    call std/runtime.end_text(v13) line 2
-    call std/runtime.go_on() line 2
+    call std/runtime.end_text(v13) line _
+    call std/runtime.go_on() line _
     unreachable
 b9:
     v42: i64 = address [s1]
-    call std/runtime.end_text(v42) line 7
-    call std/runtime.go_on() line 7
+    call std/runtime.end_text(v42) line _
+    call std/runtime.go_on() line _
     unreachable
 b10:
     v19: i64 = data 3
@@ -108,7 +108,7 @@ b10:
     store [s7 + 16], v24
     v25: i64 = address [s6]
     v26: i64 = address [s7]
-    call std/runtime.panic_int(v25, v16, v26) line 5
+    call std/runtime.panic_int(v25, v16, v26) line _
     unreachable
 }
 
@@ -153,6 +153,6 @@ b8:
     v16: i64 = const 0
     store [s2 + 16], v16
     v17: i64 = address [s2]
-    call std/runtime.start_panic(v17) line 91
+    call std/runtime.start_panic(v17) line _
     unreachable
 }
