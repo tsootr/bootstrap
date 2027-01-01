@@ -111,7 +111,7 @@ impl<'t> Lowerer<'_, 't> {
             self_ty: Some(into),
             targs: vec![from],
         };
-        let args = vec![Arg::Own(units), Arg::Own(scale), Arg::Lend(digits)];
+        let args = vec![Arg::Lend(units), Arg::Lend(scale), Arg::Lend(digits)];
         Some(self.call_as(c, args, into))
     }
 
