@@ -117,7 +117,7 @@ trait Iterator
     fn group_by<K: Hash, E>(own self, f: fn(Self.Item) -> K fails E) -> Map<K, List<Self.Item>> fails E { … }
 struct List<T>;
 trait Log: Send
-struct Map<K, V> { keys: List<K>, values: List<V>, hashes: List<Int>, numbers: List<Int>, next: Int, table: List<Int> }
+struct Map<K, V> { keys: List<K>, values: List<V>, hashes: List<Int>, numbers: List<Int>, next: Int, table: List<Int>, keyed: Bool }
 struct MapIter<I: Iterator, U> { it: I, f: fn(own I.Item) -> U }
 trait Metrics: Send
 trait Mul<R = Self>
@@ -247,7 +247,7 @@ fn expect_some<T>(own opt: Option<T>) -> T
 fn filled_array<T: Copy, comptime N: Int>(value: T) -> [T; N]
 @builtin fn format_text<T>(x: T, shown: Str, spec: Str) -> Str
 fn format_with<T: Show>(x: T, spec: Str) -> Str
-fn hash_int<K: Hash>(k: K) -> Int
+fn from_bits<T: Number>(n: UInt) -> T
 fn hash_of<T: Hash>(x: T, mut h: Hasher) -> ()
 fn held<H>(h: H) -> Held
 @builtin fn ident(text: Str) -> Code
@@ -657,10 +657,12 @@ impl<K, V> Map<K, V> where K: Hash
     fn sorted_by_key(self) -> List<(K, V)> where K: Ord + Copy, V: Copy
     fn invert(self) -> Map<V, K> where K: Copy, V: Hash + Copy
     fn find(self, k: K) -> Option<Int>
-    fn search(self, k: K) -> Option<Int>
+    fn search(self, k: K, hash: Int) -> Option<Int>
     fn place_of(self, number: Int) -> Int
     fn number(found: Option<Int>) -> Int
     fn enter(mut self, i: Int) -> ()
+    fn hash_of_key(self, k: K) -> Int
+    fn take_key(mut self) -> ()
     fn fill_table(mut self) -> ()
 impl<K, V> Map<K, V>
     fn keys(self) -> Iter<K> where K: Copy
@@ -722,6 +724,20 @@ impl Int
     @builtin fn count_ones(self) -> Int
     @builtin fn leading_zeros(self) -> Int
     @builtin fn trailing_zeros(self) -> Int
+    fn count_zeros(self) -> Int
+    @builtin fn swap_bytes(self) -> Int
+    @builtin fn reverse_bits(self) -> Int
+    @builtin fn to_le_bytes(self) -> [UInt8; 8]
+    fn to_be_bytes(self) -> [UInt8; 8]
+    @builtin fn from_le_bytes(b: [UInt8; 8]) -> Int
+    fn from_be_bytes(b: [UInt8; 8]) -> Int
+    fn wrapping_neg(self) -> Int
+    fn wrapping_shl(self, n: Int) -> Int
+    fn unsigned_abs(self) -> UInt
+    fn isqrt(self) -> Int
+    fn ilog2(self) -> Int
+    fn ilog10(self) -> Int
+    fn next_power_of_two(self) -> Int
     @builtin fn to_str(self) -> Str
 impl Int8
     val MAX: Int8
@@ -755,6 +771,20 @@ impl Int8
     @builtin fn count_ones(self) -> Int
     @builtin fn leading_zeros(self) -> Int
     @builtin fn trailing_zeros(self) -> Int
+    fn count_zeros(self) -> Int
+    @builtin fn swap_bytes(self) -> Int8
+    @builtin fn reverse_bits(self) -> Int8
+    @builtin fn to_le_bytes(self) -> [UInt8; 1]
+    fn to_be_bytes(self) -> [UInt8; 1]
+    @builtin fn from_le_bytes(b: [UInt8; 1]) -> Int8
+    fn from_be_bytes(b: [UInt8; 1]) -> Int8
+    fn wrapping_neg(self) -> Int8
+    fn wrapping_shl(self, n: Int) -> Int8
+    fn unsigned_abs(self) -> UInt8
+    fn isqrt(self) -> Int8
+    fn ilog2(self) -> Int
+    fn ilog10(self) -> Int
+    fn next_power_of_two(self) -> Int8
     @builtin fn to_str(self) -> Str
 impl Int16
     val MAX: Int16
@@ -788,6 +818,20 @@ impl Int16
     @builtin fn count_ones(self) -> Int
     @builtin fn leading_zeros(self) -> Int
     @builtin fn trailing_zeros(self) -> Int
+    fn count_zeros(self) -> Int
+    @builtin fn swap_bytes(self) -> Int16
+    @builtin fn reverse_bits(self) -> Int16
+    @builtin fn to_le_bytes(self) -> [UInt8; 2]
+    fn to_be_bytes(self) -> [UInt8; 2]
+    @builtin fn from_le_bytes(b: [UInt8; 2]) -> Int16
+    fn from_be_bytes(b: [UInt8; 2]) -> Int16
+    fn wrapping_neg(self) -> Int16
+    fn wrapping_shl(self, n: Int) -> Int16
+    fn unsigned_abs(self) -> UInt16
+    fn isqrt(self) -> Int16
+    fn ilog2(self) -> Int
+    fn ilog10(self) -> Int
+    fn next_power_of_two(self) -> Int16
     @builtin fn to_str(self) -> Str
 impl Int32
     val MAX: Int32
@@ -821,6 +865,20 @@ impl Int32
     @builtin fn count_ones(self) -> Int
     @builtin fn leading_zeros(self) -> Int
     @builtin fn trailing_zeros(self) -> Int
+    fn count_zeros(self) -> Int
+    @builtin fn swap_bytes(self) -> Int32
+    @builtin fn reverse_bits(self) -> Int32
+    @builtin fn to_le_bytes(self) -> [UInt8; 4]
+    fn to_be_bytes(self) -> [UInt8; 4]
+    @builtin fn from_le_bytes(b: [UInt8; 4]) -> Int32
+    fn from_be_bytes(b: [UInt8; 4]) -> Int32
+    fn wrapping_neg(self) -> Int32
+    fn wrapping_shl(self, n: Int) -> Int32
+    fn unsigned_abs(self) -> UInt32
+    fn isqrt(self) -> Int32
+    fn ilog2(self) -> Int
+    fn ilog10(self) -> Int
+    fn next_power_of_two(self) -> Int32
     @builtin fn to_str(self) -> Str
 impl Int128
     val MAX: Int128
@@ -854,6 +912,20 @@ impl Int128
     @builtin fn count_ones(self) -> Int
     @builtin fn leading_zeros(self) -> Int
     @builtin fn trailing_zeros(self) -> Int
+    fn count_zeros(self) -> Int
+    @builtin fn swap_bytes(self) -> Int128
+    @builtin fn reverse_bits(self) -> Int128
+    @builtin fn to_le_bytes(self) -> [UInt8; 16]
+    fn to_be_bytes(self) -> [UInt8; 16]
+    @builtin fn from_le_bytes(b: [UInt8; 16]) -> Int128
+    fn from_be_bytes(b: [UInt8; 16]) -> Int128
+    fn wrapping_neg(self) -> Int128
+    fn wrapping_shl(self, n: Int) -> Int128
+    fn unsigned_abs(self) -> UInt128
+    fn isqrt(self) -> Int128
+    fn ilog2(self) -> Int
+    fn ilog10(self) -> Int
+    fn next_power_of_two(self) -> Int128
     @builtin fn to_str(self) -> Str
 impl UInt
     val MAX: UInt
@@ -885,6 +957,20 @@ impl UInt
     @builtin fn count_ones(self) -> Int
     @builtin fn leading_zeros(self) -> Int
     @builtin fn trailing_zeros(self) -> Int
+    fn count_zeros(self) -> Int
+    @builtin fn swap_bytes(self) -> UInt
+    @builtin fn reverse_bits(self) -> UInt
+    @builtin fn to_le_bytes(self) -> [UInt8; 8]
+    fn to_be_bytes(self) -> [UInt8; 8]
+    @builtin fn from_le_bytes(b: [UInt8; 8]) -> UInt
+    fn from_be_bytes(b: [UInt8; 8]) -> UInt
+    fn wrapping_neg(self) -> UInt
+    fn wrapping_shl(self, n: Int) -> UInt
+    fn isqrt(self) -> UInt
+    fn ilog2(self) -> Int
+    fn ilog10(self) -> Int
+    fn next_power_of_two(self) -> UInt
+    fn mul_wide(self, b: UInt) -> (UInt, UInt)
     @builtin fn to_str(self) -> Str
 impl UInt8
     val MAX: UInt8
@@ -916,6 +1002,20 @@ impl UInt8
     @builtin fn count_ones(self) -> Int
     @builtin fn leading_zeros(self) -> Int
     @builtin fn trailing_zeros(self) -> Int
+    fn count_zeros(self) -> Int
+    @builtin fn swap_bytes(self) -> UInt8
+    @builtin fn reverse_bits(self) -> UInt8
+    @builtin fn to_le_bytes(self) -> [UInt8; 1]
+    fn to_be_bytes(self) -> [UInt8; 1]
+    @builtin fn from_le_bytes(b: [UInt8; 1]) -> UInt8
+    fn from_be_bytes(b: [UInt8; 1]) -> UInt8
+    fn wrapping_neg(self) -> UInt8
+    fn wrapping_shl(self, n: Int) -> UInt8
+    fn isqrt(self) -> UInt8
+    fn ilog2(self) -> Int
+    fn ilog10(self) -> Int
+    fn next_power_of_two(self) -> UInt8
+    fn mul_wide(self, b: UInt8) -> (UInt8, UInt8)
     @builtin fn to_str(self) -> Str
 impl UInt16
     val MAX: UInt16
@@ -947,6 +1047,20 @@ impl UInt16
     @builtin fn count_ones(self) -> Int
     @builtin fn leading_zeros(self) -> Int
     @builtin fn trailing_zeros(self) -> Int
+    fn count_zeros(self) -> Int
+    @builtin fn swap_bytes(self) -> UInt16
+    @builtin fn reverse_bits(self) -> UInt16
+    @builtin fn to_le_bytes(self) -> [UInt8; 2]
+    fn to_be_bytes(self) -> [UInt8; 2]
+    @builtin fn from_le_bytes(b: [UInt8; 2]) -> UInt16
+    fn from_be_bytes(b: [UInt8; 2]) -> UInt16
+    fn wrapping_neg(self) -> UInt16
+    fn wrapping_shl(self, n: Int) -> UInt16
+    fn isqrt(self) -> UInt16
+    fn ilog2(self) -> Int
+    fn ilog10(self) -> Int
+    fn next_power_of_two(self) -> UInt16
+    fn mul_wide(self, b: UInt16) -> (UInt16, UInt16)
     @builtin fn to_str(self) -> Str
 impl UInt32
     val MAX: UInt32
@@ -978,6 +1092,20 @@ impl UInt32
     @builtin fn count_ones(self) -> Int
     @builtin fn leading_zeros(self) -> Int
     @builtin fn trailing_zeros(self) -> Int
+    fn count_zeros(self) -> Int
+    @builtin fn swap_bytes(self) -> UInt32
+    @builtin fn reverse_bits(self) -> UInt32
+    @builtin fn to_le_bytes(self) -> [UInt8; 4]
+    fn to_be_bytes(self) -> [UInt8; 4]
+    @builtin fn from_le_bytes(b: [UInt8; 4]) -> UInt32
+    fn from_be_bytes(b: [UInt8; 4]) -> UInt32
+    fn wrapping_neg(self) -> UInt32
+    fn wrapping_shl(self, n: Int) -> UInt32
+    fn isqrt(self) -> UInt32
+    fn ilog2(self) -> Int
+    fn ilog10(self) -> Int
+    fn next_power_of_two(self) -> UInt32
+    fn mul_wide(self, b: UInt32) -> (UInt32, UInt32)
     @builtin fn to_str(self) -> Str
 impl UInt128
     val MAX: UInt128
@@ -1009,6 +1137,19 @@ impl UInt128
     @builtin fn count_ones(self) -> Int
     @builtin fn leading_zeros(self) -> Int
     @builtin fn trailing_zeros(self) -> Int
+    fn count_zeros(self) -> Int
+    @builtin fn swap_bytes(self) -> UInt128
+    @builtin fn reverse_bits(self) -> UInt128
+    @builtin fn to_le_bytes(self) -> [UInt8; 16]
+    fn to_be_bytes(self) -> [UInt8; 16]
+    @builtin fn from_le_bytes(b: [UInt8; 16]) -> UInt128
+    fn from_be_bytes(b: [UInt8; 16]) -> UInt128
+    fn wrapping_neg(self) -> UInt128
+    fn wrapping_shl(self, n: Int) -> UInt128
+    fn isqrt(self) -> UInt128
+    fn ilog2(self) -> Int
+    fn ilog10(self) -> Int
+    fn next_power_of_two(self) -> UInt128
     @builtin fn to_str(self) -> Str
 impl Float
     val NAN: Float

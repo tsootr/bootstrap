@@ -1,4 +1,4 @@
-277 the same, 0 not supported
+281 the same, 0 not supported
 
 docs/book/01-getting-started.md, block 1
 docs/book/01-getting-started.md, block 2
@@ -152,6 +152,8 @@ lang/docs/std/fs.md, block 5
 lang/docs/std/fs.md, block 6
 lang/docs/std/fs.md, block 7
 lang/docs/std/fs.md, block 8
+lang/docs/std/hash.md, block 1
+lang/docs/std/hash.md, block 2
 lang/docs/std/hash.md, block 3
 lang/docs/std/hash.md, block 4
 lang/docs/std/html.md, block 5
@@ -199,6 +201,8 @@ lang/docs/std/map.md, block 5
 lang/docs/std/map.md, block 6
 lang/docs/std/map.md, block 7
 lang/docs/std/math.md, block 3
+lang/docs/std/math.md, block 4
+lang/docs/std/math.md, block 5
 lang/docs/std/math.md, block 6
 lang/docs/std/math.md, block 11
 lang/docs/std/net.md, block 1

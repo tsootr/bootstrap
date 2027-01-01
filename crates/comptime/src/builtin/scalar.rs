@@ -118,21 +118,6 @@ pub fn scale(d: i128, n: &Value, s: Option<Scalar>, times: bool) -> Result<Value
     }
 }
 
-/// Mixes a word into the state of a hasher.
-pub fn mix(state: i128, word: u64) -> i128 {
-    let x = (state as u64).rotate_left(5) ^ word;
-    let x = x.wrapping_mul(0x9e37_79b9_7f4a_7c15);
-    (x ^ (x >> 32)) as i128
-}
-
-pub fn feed(m: &mut Machine<'_>, h: &Value, words: &[u64]) -> Result<Value, Stop> {
-    let state = m.many_mut(h)?;
-    if let Some(Value::Int(s)) = state.first_mut() {
-        *s = words.iter().fold(*s, |s, w| mix(s, *w));
-    }
-    Ok(Value::Unit)
-}
-
 macro_rules! op {
     ($op:expr) => {
         |m, n, a| operator($op, m, n, a)
@@ -145,15 +130,17 @@ pub const TABLE: &[(&str, Run)] = &[
         let s = kind(m, n);
         Ok(ordering(cmp(m.follow(&a[0])?, m.follow(&a[1])?, s)))
     }),
-    ("Hash.hash", |m, _, a| {
+    ("Hash.hash", |m, n, a| {
+        let wide = matches!(kind(m, n), Some(Scalar::Int128 | Scalar::UInt128));
         let words = match m.follow(&a[0])? {
-            Value::Int(i) => vec![*i as u64, (*i >> 64) as u64],
+            Value::Int(i) if wide => vec![*i as u64, (*i >> 64) as u64],
+            Value::Int(i) => vec![*i as u64],
             Value::Bool(b) => vec![*b as u64],
             // The two zeros are equal.
             Value::Float(x) => vec![if *x == 0.0 { 0 } else { x.to_bits() }],
             _ => Vec::new(),
         };
-        feed(m, &a[1], &words)
+        super::hash::feed(m, &a[1], &words)
     }),
     ("Show.show", |m, n, a| {
         Ok(Value::str(show(m.follow(&a[0])?, kind(m, n), false)))

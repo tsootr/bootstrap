@@ -861,15 +861,7 @@ impl Lower<'_, '_, '_> {
             return self.helper("feed_word", None, vec![hasher, x]);
         }
         let x = self.widen(s, k, x);
-        // The upper half of the number, with 128 bits.
-        let high = match comptime::builtin::num::limits(s).0 < 0 {
-            true => {
-                let n = self.num(Kind::I64, 63);
-                self.bin(Bin::ShrS, Kind::I64, x, n)
-            }
-            false => self.num(Kind::I64, 0),
-        };
-        self.helper("feed_number", None, vec![hasher, x, high])
+        self.helper("feed_word", None, vec![hasher, x])
     }
 
     /// Calls a function with arguments that are ready.

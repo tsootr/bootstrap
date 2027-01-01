@@ -1,4 +1,4 @@
-349 passed, 179 failed; 318 ran, 150 compared
+354 passed, 174 failed; 321 ran, 153 compared
 
 docs/book/02-basics.md, block 4
   error[E1206]: no module `std/math` in the standard library
@@ -134,12 +134,6 @@ lang/docs/std/gpu.md, block 2
   error[E0003]: `@kernel` isn't built yet
 lang/docs/std/gpu.md, block 3
   error[E0124]: no trait `Gpu` in scope
-lang/docs/std/hash.md, block 1
-  error[E1207]: no item `xxh3` in module `std/hash`
-lang/docs/std/hash.md, block 2
-  error: it uses code of this page that has errors
-lang/docs/std/hash.md, block 4
-  error: it uses code of this page that has errors
 lang/docs/std/html.md, block 1
   error[E1206]: no module `std/html` in the standard library
 lang/docs/std/html.md, block 2
@@ -218,10 +212,6 @@ lang/docs/std/math.md, block 1
   error[E1206]: no module `std/math` in the standard library
 lang/docs/std/math.md, block 2
   error: it uses code of this page that has errors
-lang/docs/std/math.md, block 4
-  error[E0204]: no method `mul_wide` on `UInt32`
-lang/docs/std/math.md, block 5
-  error[E0204]: no method `to_be_bytes` on `UInt16`
 lang/docs/std/math.md, block 7
   error[E0204]: no method `round_with` on a float literal
 lang/docs/std/math.md, block 8

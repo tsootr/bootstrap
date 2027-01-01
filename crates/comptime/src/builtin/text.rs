@@ -1,7 +1,8 @@
 //! `Str` and `Char`, parsing, and format specifiers.
 
+use super::hash::feed;
 use super::num::{fits, limits};
-use super::scalar::{feed, ordering};
+use super::scalar::ordering;
 use super::{Args, Native, Run};
 use crate::Fault;
 use crate::run::{Machine, Stop, panic};
@@ -51,7 +52,7 @@ pub fn quote(s: &str) -> String {
 
 /// What the hash of a text or of bytes depends on.
 pub fn hash_words(b: &[u8]) -> Vec<u64> {
-    let word = |b: &[u8]| b.iter().fold(0u64, |w, b| w << 8 | *b as u64);
+    let word = |b: &[u8]| b.iter().rev().fold(0u64, |w, b| w << 8 | *b as u64);
     let mut words: Vec<u64> = b.chunks(8).map(word).collect();
     words.push(b.len() as u64);
     words

@@ -1,7 +1,8 @@
 //! `Bytes`, and numbers as bytes.
 
+use super::hash::feed;
 use super::num::round_to;
-use super::scalar::{feed, ordering};
+use super::scalar::ordering;
 use super::text::{hash_words, quote};
 use super::{Native, Run};
 use crate::run::{Machine, Stop, panic};

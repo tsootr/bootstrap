@@ -178,6 +178,12 @@ fn encodings_and_addresses() {
     base::assert_snapshot!("encodings_and_addresses", same("encodings", &[]));
 }
 
+/// The hash functions, the keys of maps, and the bits and bytes of integers.
+#[test]
+fn hashing() {
+    base::assert_snapshot!("hashing", same("hashing", &[]));
+}
+
 /// Secrets on a command line, and the completion scripts. Bash runs its own.
 #[test]
 fn completions() {

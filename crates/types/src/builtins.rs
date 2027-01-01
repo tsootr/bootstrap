@@ -45,6 +45,7 @@ const MIXED: &[&str] = &[
     "Atomic",
     "Case",
     "Field",
+    "Hasher",
     "Queue",
     "SystemChild",
     "SystemEnv",

@@ -6,6 +6,7 @@
 
 pub mod bytes;
 pub mod code;
+pub mod hash;
 pub mod list;
 pub mod network;
 pub mod num;
@@ -98,6 +99,7 @@ pub fn find(key: &str) -> Option<Run> {
         num::TABLE,
         reflect::TABLE,
         code::TABLE,
+        hash::TABLE,
         crate::testing::TABLE,
         TABLE,
     ];

@@ -517,6 +517,31 @@ const INTS: &[(&str, Run)] = &[
         let x = bits(m.int(&a[0])?, s);
         Ok(Value::Int((x.trailing_zeros()).min(s.size() * 8) as i128))
     }),
+    ("swap_bytes", |m, n, a| {
+        let s = owner(&n.name);
+        let x = bits(m.int(&a[0])?, s).swap_bytes() >> (128 - s.size() * 8);
+        Ok(Value::Int(wrap(x as i128, s)))
+    }),
+    ("reverse_bits", |m, n, a| {
+        let s = owner(&n.name);
+        let x = bits(m.int(&a[0])?, s).reverse_bits() >> (128 - s.size() * 8);
+        Ok(Value::Int(wrap(x as i128, s)))
+    }),
+    ("to_le_bytes", |m, n, a| {
+        let size = owner(&n.name).size() as usize;
+        let all = m.int(&a[0])?.to_le_bytes();
+        let list = all[..size].iter().map(|b| Value::Int(*b as i128));
+        Ok(Value::Many(list.collect()))
+    }),
+    ("from_le_bytes", |m, n, a| {
+        let mut all = [0; 16];
+        for (to, from) in all.iter_mut().zip(m.many(&a[0])?) {
+            if let Value::Int(b) = from {
+                *to = *b as u8;
+            }
+        }
+        Ok(Value::Int(wrap(i128::from_le_bytes(all), owner(&n.name))))
+    }),
     ("to_str", |m, n, a| {
         Ok(Value::str(show_int(m.int(&a[0])?, owner(&n.name))))
     }),
