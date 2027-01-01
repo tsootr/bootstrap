@@ -129,7 +129,31 @@ fn start_dir() -> Value {
     Value::str(dir.map_or(".".into(), |d| d.to_string_lossy().into_owned()))
 }
 
+/// The cores that the process may use. `available_parallelism` also counts a
+/// limit of its CPU time, which `std/os` doesn't.
+fn cpus() -> i64 {
+    let status = std::fs::read_to_string("/proc/self/status").unwrap_or_default();
+    let allowed = status.lines().find_map(|l| l.strip_prefix("Cpus_allowed:"));
+    let bits = |l: &str| {
+        l.chars()
+            .filter_map(|c| c.to_digit(16))
+            .map(u32::count_ones)
+            .sum::<u32>()
+    };
+    allowed.map_or(0, bits).max(1).into()
+}
+
 pub const TABLE: &[(&str, Run)] = &[
+    ("Env for SystemEnv.hostname", |_, _, _| {
+        let name = std::fs::read_to_string("/proc/sys/kernel/hostname").unwrap_or_default();
+        Ok(Value::str(name.trim_end_matches('\n')))
+    }),
+    ("Process for SystemProcess.pid", |_, _, _| {
+        Ok(Value::Int(std::process::id().into()))
+    }),
+    ("Process for SystemProcess.cpus", |_, _, _| {
+        Ok(Value::Int(cpus().into()))
+    }),
     ("Env for SystemEnv.var", |m, _, a| {
         let name = m.text(&a[1])?;
         // The system has no variable with such a name, and panics.

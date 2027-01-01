@@ -1,4 +1,4 @@
-249 the same, 0 not supported
+250 the same, 0 not supported
 
 docs/book/01-getting-started.md, block 1
 docs/book/01-getting-started.md, block 2
@@ -200,7 +200,8 @@ lang/docs/std/option-result.md, block 2
 lang/docs/std/option-result.md, block 3
 lang/docs/std/os.md, block 1
 lang/docs/std/os.md, block 2
-lang/docs/std/os.md, block 4
+lang/docs/std/os.md, block 5
+lang/docs/std/os.md, block 6
 lang/docs/std/process.md, block 1
 lang/docs/std/process.md, block 2
 lang/docs/std/process.md, block 3

@@ -160,6 +160,12 @@ fn in_memory() {
     base::assert_snapshot!("in_memory", same("fake", &[]));
 }
 
+/// What the system says about the process, and the stand-in for it.
+#[test]
+fn this_process() {
+    base::assert_snapshot!("this_process", same("process", &[]));
+}
+
 /// The fakes of `std/testing` for the time and for random numbers.
 #[test]
 fn fakes() {
