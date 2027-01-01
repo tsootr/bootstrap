@@ -939,6 +939,8 @@ impl<'t> Layout<'t> {
         for seg in segs {
             match calls.last_mut() {
                 Some(last) if !is_call(&seg) => last.extend(seg),
+                // A field behind the first line's call stays there too.
+                None if !is_call(&seg) => head_part.extend(seg),
                 _ => calls.push(seg),
             }
         }

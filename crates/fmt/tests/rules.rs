@@ -89,6 +89,7 @@ c(); // d
 val names = self.users.iter().filter(fn(u) => u.active && u.verified).map(fn(u) => u.name.copy()).collect();
 val r = Router.new().get("/a", a_handler).get("/b", b_handler).post("/c", c_handler).put("/d", d_handler);
 val two = text.trim().split_whitespace_and_return_every_token_in_a_new_list(first_option, second_option);
+val field = self.last().commands.filter(fn(c) => !c.is_hidden && c.is_wanted).map(fn(c) => c.name.copy());
 --- signatures: flat when short; clauses on lines, padded
 fn load(path: Str) -> Config fails ConfigError with Fs { a }
 fn transfer(mut from: Account, mut to: Account, amount: Money) -> () fails TransferError with Log requires valid(from) ensures from.balance >= 0 { a }
