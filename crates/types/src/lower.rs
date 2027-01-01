@@ -124,6 +124,19 @@ pub fn std_item(db: &Db, module: &str, name: &str) -> Option<ItemRef> {
     Some(item_in(db, Pkg::Std, module, name)?.0)
 }
 
+/// The trait of `std/math` that says which types take number literals as they are written, if `ty`
+/// can be one of them (R2104).
+pub fn exact_literal(db: &Db, ty: &TyKind) -> Option<ItemRef> {
+    match ty {
+        TyKind::Adt(item, _) if item.pkg == Pkg::Std => {
+            let literal = std_item(db, "math", "Literal")?;
+            let known = matches!(&*item.name, "Decimal" | "BigInt");
+            (known && item.module == literal.module).then_some(literal)
+        }
+        _ => None,
+    }
+}
+
 /// The item `name` of a module, with its kind.
 pub fn item_in(db: &Db, pkg: Pkg, module: u32, name: &str) -> Option<(ItemRef, ItemKind)> {
     let scope = db.get::<ModuleItems>(&(pkg, module));

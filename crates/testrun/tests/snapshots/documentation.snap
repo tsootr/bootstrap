@@ -1,7 +1,5 @@
-354 passed, 174 failed; 321 ran, 153 compared
+367 passed, 160 failed; 328 ran, 160 compared
 
-docs/book/02-basics.md, block 4
-  error[E1206]: no module `std/math` in the standard library
 docs/book/02-basics.md, block 14
   error[E1206]: no module `std/log` in the standard library
 docs/book/03-control-flow.md, block 10
@@ -10,8 +8,6 @@ docs/book/fixtures/03-control-flow.tsr
   error[E1206]: no module `std/collections` in the standard library
 docs/book/04-functions.md, block 2
   error[E1206]: no module `std/log` in the standard library
-docs/book/05-structs-and-variants.md, block 18
-  error[E1206]: no module `std/math` in the standard library
 docs/book/05-structs-and-variants.md, block 21
   error[E1206]: no module `std/crypto` in the standard library
 docs/book/06-memory.md, block 17
@@ -22,12 +18,6 @@ docs/book/08-errors.md, block 10
   error[E0124]: no derive `Validate` in scope
 docs/book/08-errors.md, block 11
   error[E0124]: no type `ValidationFailed` in scope
-docs/book/09-traits-and-generics.md, block 1
-  error[E1206]: no module `std/math` in the standard library
-docs/book/09-traits-and-generics.md, block 8
-  error: it uses code of this page that has errors
-docs/book/09-traits-and-generics.md, block 11
-  error: it uses code of this page that has errors
 docs/book/11-testing.md, block 5
   error[E0124]: no derive `Fake` in scope
 docs/book/11-testing.md, block 12
@@ -146,8 +136,6 @@ lang/docs/std/html.md, block 6
   error: it uses code of this page that has errors
 lang/docs/std/html.md, block 7
   error: it uses code of this page that has errors
-lang/docs/std/fixtures/html.tsr
-  error[E1206]: no module `std/math` in the standard library
 lang/docs/std/http.md, block 2
   error[E0124]: no item `middleware` in module `std/http`
 lang/docs/std/http.md, block 6
@@ -208,20 +196,6 @@ lang/docs/std/mail.md, block 3
   error: it uses code of this page that has errors
 lang/docs/std/mail.md, block 4
   error: it uses code of this page that has errors
-lang/docs/std/math.md, block 1
-  error[E1206]: no module `std/math` in the standard library
-lang/docs/std/math.md, block 2
-  error: it uses code of this page that has errors
-lang/docs/std/math.md, block 7
-  error[E0204]: no method `round_with` on a float literal
-lang/docs/std/math.md, block 8
-  error: it uses code of this page that has errors
-lang/docs/std/math.md, block 9
-  error: it uses code of this page that has errors
-lang/docs/std/math.md, block 10
-  error: it uses code of this page that has errors
-lang/docs/std/math.md, block 12
-  error[E1210]: `vat` is declared twice in module `~`
 lang/docs/std/metrics.md, block 1
   error[E1206]: no module `std/metrics` in the standard library
 lang/docs/std/metrics.md, block 2
@@ -288,8 +262,6 @@ lang/docs/std/fixtures/term.tsr
   error[E1206]: no module `std/crypto` in the standard library
 lang/docs/std/testing.md, block 1
   error[E1207]: no item `CaptureLog` in module `std/testing`
-lang/docs/std/testing.md, block 2
-  error[E1206]: no module `std/math` in the standard library
 lang/docs/std/time-locale.md, block 1
   error[E1206]: no module `std/time/locale` in the standard library
 lang/docs/std/time-locale.md, block 2
@@ -325,7 +297,7 @@ lang/docs/std/unicode.md, block 3
 lang/docs/std/uuid.md, block 1
   error[E1206]: no module `std/uuid` in the standard library
 lang/docs/std/uuid.md, block 2
-  error[E1206]: no module `std/math` in the standard library
+  error[E1306]: the derive `Data` returned code that doesn't parse: `>` can't follow another operator of the same kind: add parentheses
 lang/docs/std/uuid.md, block 3
   error[E0124]: no type `Path` in module `std/http`
 lang/docs/std/uuid.md, block 4

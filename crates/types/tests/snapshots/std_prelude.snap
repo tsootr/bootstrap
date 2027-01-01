@@ -161,6 +161,7 @@ struct Set<T> { map: Map<T, ()> }
 struct SharedPtr<T>;
 trait Show
     fn show(self) -> Str
+    fn formatted(self, spec: Str) -> Str { … }
 struct SinglePtr<T>;
 struct SkipIter<I> { it: I, left: Int }
 struct SkipWhileIter<I: Iterator> { it: I, f: fn(I.Item) -> Bool, started: Bool }
@@ -1158,6 +1159,7 @@ impl Float
     @builtin fn ceil(self) -> Float
     @builtin fn round(self) -> Float
     @builtin fn trunc(self) -> Float
+    fn round_with(self, mode: Rounding) -> Float
     @builtin fn sqrt(self) -> Float
     fn pow(self, exp: Float) -> Float
     fn exp(self) -> Float
@@ -1187,6 +1189,7 @@ impl Float32
     @builtin fn ceil(self) -> Float32
     @builtin fn round(self) -> Float32
     @builtin fn trunc(self) -> Float32
+    fn round_with(self, mode: Rounding) -> Float32
     @builtin fn sqrt(self) -> Float32
     fn pow(self, exp: Float32) -> Float32
     fn exp(self) -> Float32

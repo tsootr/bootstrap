@@ -1,4 +1,5 @@
-documentation: 208 files lowered, 234 with errors; 364 bodies, 2 unsupported
+documentation: 212 files lowered, 230 with errors; 375 bodies, 2 unsupported
 
 unsupported:
-    2 an expression whose type isn't known
+    1 a call whose function isn't known
+    1 an expression whose type isn't known

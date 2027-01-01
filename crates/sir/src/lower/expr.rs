@@ -91,6 +91,30 @@ impl<'t> Lowerer<'_, 't> {
         (self.facts.ty(n) != Some(from)).then_some(from)
     }
 
+    /// A literal of `Decimal` or `BigInt`, made from its digits (R2104).
+    fn exact_literal(&mut self, n: Node<'t>, from: Ty, into: Ty) -> Option<ValueId> {
+        let literal = types::lower::exact_literal(self.db, &self.pool.kind(into))?;
+        let negative = n.kind() != K::LITERAL;
+        let number = if negative { *exprs(n).first()? } else { n };
+        let t = op_token(number).filter(|t| matches!(t.kind(), K::INT | K::FLOAT))?;
+        let (units, scale, digits) = literal::exact(t.text(), negative)?;
+        self.at(n);
+        let int = Ty::scalar(Scalar::Int64);
+        let units = self.b.constant(Const::Int(units as i128), int);
+        let scale = self.b.constant(Const::Int(scale as i128), int);
+        let digits = self.b.constant(Const::Str(digits.into()), self.str_ty());
+        let c = Callee::Fn {
+            func: FnRef::TraitMethod {
+                trait_: literal,
+                name: "of_literal".into(),
+            },
+            self_ty: Some(into),
+            targs: vec![from],
+        };
+        let args = vec![Arg::Own(units), Arg::Own(scale), Arg::Lend(digits)];
+        Some(self.call_as(c, args, into))
+    }
+
     /// The value of `n`, of the type the checker found for it. The
     /// temporaries that it uses are gone when it is known.
     pub(super) fn value(&mut self, n: Node<'t>) -> ValueId {
@@ -108,6 +132,9 @@ impl<'t> Lowerer<'_, 't> {
         }
         if let Some(from) = self.converted(n) {
             let into = self.ty(n);
+            if let Some(v) = self.exact_literal(n, from, into) {
+                return v;
+            }
             let outer = self.building.replace((n.id(), from));
             let v = self.value(n);
             self.building = outer;

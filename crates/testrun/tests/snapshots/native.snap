@@ -1,4 +1,4 @@
-281 the same, 0 not supported
+294 the same, 0 not supported
 
 docs/book/01-getting-started.md, block 1
 docs/book/01-getting-started.md, block 2
@@ -6,6 +6,7 @@ docs/book/01-getting-started.md, block 3
 docs/book/02-basics.md, block 1
 docs/book/02-basics.md, block 2
 docs/book/02-basics.md, block 3
+docs/book/02-basics.md, block 4
 docs/book/02-basics.md, block 5
 docs/book/02-basics.md, block 9
 docs/book/02-basics.md, block 11
@@ -53,6 +54,7 @@ docs/book/05-structs-and-variants.md, block 14
 docs/book/05-structs-and-variants.md, block 15
 docs/book/05-structs-and-variants.md, block 16
 docs/book/05-structs-and-variants.md, block 17
+docs/book/05-structs-and-variants.md, block 18
 docs/book/05-structs-and-variants.md, block 19
 docs/book/05-structs-and-variants.md, block 20
 docs/book/06-memory.md, block 1
@@ -89,13 +91,16 @@ docs/book/08-errors.md, block 6
 docs/book/08-errors.md, block 7
 docs/book/08-errors.md, block 8
 docs/book/08-errors.md, block 9
+docs/book/09-traits-and-generics.md, block 1
 docs/book/09-traits-and-generics.md, block 2
 docs/book/09-traits-and-generics.md, block 3
 docs/book/09-traits-and-generics.md, block 4
 docs/book/09-traits-and-generics.md, block 5
 docs/book/09-traits-and-generics.md, block 6
 docs/book/09-traits-and-generics.md, block 7
+docs/book/09-traits-and-generics.md, block 8
 docs/book/09-traits-and-generics.md, block 10
+docs/book/09-traits-and-generics.md, block 11
 docs/book/09-traits-and-generics.md, block 13
 docs/book/09-traits-and-generics.md, block 15
 docs/book/09-traits-and-generics.md, block 16
@@ -200,11 +205,18 @@ lang/docs/std/map.md, block 4
 lang/docs/std/map.md, block 5
 lang/docs/std/map.md, block 6
 lang/docs/std/map.md, block 7
+lang/docs/std/math.md, block 1
+lang/docs/std/math.md, block 2
 lang/docs/std/math.md, block 3
 lang/docs/std/math.md, block 4
 lang/docs/std/math.md, block 5
 lang/docs/std/math.md, block 6
+lang/docs/std/math.md, block 7
+lang/docs/std/math.md, block 8
+lang/docs/std/math.md, block 9
+lang/docs/std/math.md, block 10
 lang/docs/std/math.md, block 11
+lang/docs/std/math.md, block 12
 lang/docs/std/net.md, block 1
 lang/docs/std/net.md, block 3
 lang/docs/std/net.md, block 4
@@ -254,6 +266,7 @@ lang/docs/std/template.md, block 4
 lang/docs/std/term.md, block 3
 lang/docs/std/term.md, block 4
 lang/docs/std/term.md, block 7
+lang/docs/std/testing.md, block 2
 lang/docs/std/testing.md, block 3
 lang/docs/std/testing.md, block 4
 lang/docs/std/testing.md, block 5

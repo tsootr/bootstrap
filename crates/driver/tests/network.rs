@@ -184,6 +184,12 @@ fn hashing() {
     base::assert_snapshot!("hashing", same("hashing", &[]));
 }
 
+/// Exact numbers, and rounding.
+#[test]
+fn decimals() {
+    base::assert_snapshot!("decimals", same("decimals", &[]));
+}
+
 /// Secrets on a command line, and the completion scripts. Bash runs its own.
 #[test]
 fn completions() {

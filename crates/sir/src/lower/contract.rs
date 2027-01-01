@@ -226,7 +226,7 @@ impl<'t> Lowerer<'_, 't> {
         self.bound = bound;
     }
 
-    fn str_ty(&self) -> Ty {
+    pub(super) fn str_ty(&self) -> Ty {
         self.prelude_ty("Str", &[])
     }
 

@@ -341,6 +341,9 @@ impl Checker<'_> {
         if item.pkg == Pkg::Std && &*item.name == natural {
             return None;
         }
+        if let Some(t) = self.exact_literal(node, natural, want) {
+            return Some(t);
+        }
         let from = self.literal_source(node, natural, want)?;
         if from == Ty::ERROR {
             self.expr_ty(node, None);
@@ -348,6 +351,35 @@ impl Checker<'_> {
         }
         let found = self.expr_ty(node, Some(from));
         self.coerce(found, from, self.span(node));
+        if let Some(f) = &mut self.facts {
+            f.literals.push((node.id(), from));
+        }
+        Some(want)
+    }
+
+    /// A number as it is written, for a `Decimal` or a `BigInt` (R2104).
+    fn exact_literal(&mut self, node: Node, natural: &str, want: Ty) -> Option<Ty> {
+        if !matches!(natural, "Int" | "Float") {
+            return None;
+        }
+        let literal = crate::lower::exact_literal(self.db, &self.kind(want))?;
+        let from = Ty::scalar(Scalar::from_name(natural)?);
+        let trait_ = self.intern(TyKind::Trait(literal, [from].into()));
+        if self.implements(want, trait_) != Answer::Yes {
+            return None;
+        }
+        let number = if node.kind() == K::LITERAL {
+            node
+        } else {
+            *exprs(node).first()?
+        };
+        if syntax::literal::exact(op_token(number)?.text(), false).is_none() {
+            let msg = format!(
+                "a literal has at most {} digits",
+                syntax::literal::MAX_DIGITS
+            );
+            return Some(self.err(codes::E0219, self.span(node), msg));
+        }
         if let Some(f) = &mut self.facts {
             f.literals.push((node.id(), from));
         }
@@ -3971,7 +4003,10 @@ impl Checker<'_> {
             self.check_read(rhs, l);
             return l;
         }
-        let r = self.read(rhs, None);
+        // `price * 0.20`
+        let exact = matches!(natural_type(rhs), Some("Int" | "Float"))
+            && crate::lower::exact_literal(self.db, &self.kind(l)).is_some();
+        let r = self.read(rhs, exact.then_some(l));
         // An operand not yet known takes the type of a number on the other
         // side: `fn(x) => x * 2`.
         if self.infer.var_kind(l) == Some(VarKind::Any) && numeric(self, self.infer.shallow(r)) {

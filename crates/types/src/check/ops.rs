@@ -61,7 +61,13 @@ impl Checker<'_> {
         let Some(tr) = self.lang_trait(name, &[r]) else {
             return Ty::ERROR;
         };
-        let note = format!("`{op}` requires `{name}`");
+        let exact = crate::lower::exact_literal(self.db, &self.kind(self.infer.shallow(l)));
+        let decimal = exact.is_some() && self.as_lang(l, "Decimal").is_some();
+        let note = match op {
+            "/" if decimal => "say how many digits to keep: `a.div(b, scale: 2)`".into(),
+            "%" if decimal => "`a.div_rem(b)` gives the rest".into(),
+            _ => format!("`{op}` requires `{name}`"),
+        };
         self.require(l, tr, span, Some(note));
         // One error is enough for `a + b + c`.
         if self.is_param(l) && self.implements(l, tr) == super::Answer::No {

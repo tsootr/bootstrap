@@ -20,6 +20,41 @@ pub fn float(text: &str) -> Option<f64> {
     text.replace('_', "").parse().ok()
 }
 
+/// The most digits of a literal of `Decimal` or `BigInt` (R2104).
+pub const MAX_DIGITS: usize = 1000;
+
+/// A number without rounding: the first divided by 10 to the power of the second. If the third
+/// isn't empty, it has the digits instead of the first. `None` for one of too many digits.
+pub fn exact(text: &str, negative: bool) -> Option<(i64, i64, String)> {
+    let text = text.replace('_', "");
+    let sign = if negative { "-" } else { "" };
+    if matches!(text.get(..2), Some("0x" | "0o" | "0b")) {
+        if text.len() - 2 > MAX_DIGITS {
+            return None;
+        }
+        let small = int(&text).and_then(|n| i64::try_from(n).ok());
+        return Some(match small {
+            Some(n) => (if negative { -n } else { n }, 0, String::new()),
+            None => (0, 0, format!("{sign}{text}")),
+        });
+    }
+    let (number, power) = text.split_once(['e', 'E']).unwrap_or((&text, "0"));
+    let (whole, fraction) = number.split_once('.').unwrap_or((number, ""));
+    let power: i64 = power.parse().ok()?;
+    let scale = (fraction.len() as i64).checked_sub(power)?;
+    let mut digits = format!("{whole}{fraction}");
+    let most = MAX_DIGITS as i64;
+    if scale > most || scale < -most || digits.len() as i64 - scale.min(0) > most {
+        return None;
+    }
+    digits.push_str(&"0".repeat((-scale).max(0) as usize));
+    let digits = format!("{sign}{digits}");
+    Some(match digits.parse() {
+        Ok(n) => (n, scale.max(0), String::new()),
+        Err(_) => (0, scale.max(0), digits),
+    })
+}
+
 /// The nanoseconds of a duration literal: `5s`, `1.5ms`.
 pub fn duration(text: &str) -> Option<i64> {
     let t = text.replace('_', "");

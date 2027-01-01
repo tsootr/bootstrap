@@ -70,6 +70,7 @@ impl FormatSpec {
     /// it is for.
     fn misfit(&self, db: &Db, ty: Ty) -> Option<(String, &'static str)> {
         let (mut integer, mut float, mut text) = (false, false, false);
+        let mut big = false;
         match pool(db).kind(ty) {
             TyKind::Error | TyKind::Never => return None,
             TyKind::Scalar(s) => (integer, float) = (s.is_integer(), s.is_float()),
@@ -84,11 +85,12 @@ impl FormatSpec {
                 text = &*name == "Str";
                 // `std/math`.
                 float = &*name == "Decimal";
+                big = &*name == "BigInt";
             }
             _ => {}
         }
         if let Some(form) = self.form {
-            if form == 'e' && !integer && !float {
+            if form == 'e' && !integer && !float && !big {
                 return Some(("e".into(), "`e` is for numbers"));
             }
             if form != 'e' && !integer {
@@ -99,7 +101,7 @@ impl FormatSpec {
             let what = "decimals are for floats; of a `Str`, they are the number of characters";
             return Some((format!(".{n}"), what));
         }
-        let zeros = self.zeros && !integer && !float;
+        let zeros = self.zeros && !integer && !float && !big;
         zeros.then(|| (format!("0{}", self.width), "zeros are for numbers"))
     }
 }
