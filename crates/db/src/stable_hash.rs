@@ -8,7 +8,7 @@
 //!
 //! Every type stored in the database implements [`StableHash`]. The rule for
 //! implementing it by hand: write every field in a fixed order, write a tag
-//! before the fields of each enum variant, and never hash an address. Lengths
+//! before the fields of each variant case, and never hash an address. Lengths
 //! of sequences are written by the provided implementations, so `["ab", "c"]`
 //! and `["a", "bc"]` differ.
 

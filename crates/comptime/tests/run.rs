@@ -179,7 +179,7 @@ fn defers() {
                 "errdefer runs on an error only",
                 r#"
 @derive(Error, Debug)
-enum E { @{ msg: "bad" } Bad }
+variant E { @{ msg: "bad" } Bad }
 fn f(b: Bool) -> Int fails E with Stdio {
     errdefer println("undo");
     defer println("always");
@@ -192,7 +192,7 @@ fn main() -> () { println(f(false) catch { e => 0 }); println(f(true) catch { e 
                 "an error from main",
                 r#"
 @derive(Error, Debug)
-enum E { @{ msg: "no {what}" } Missing(what: Str) }
+variant E { @{ msg: "no {what}" } Missing(what: Str) }
 fn main() -> () fails E with Stdio { val a = n("a"); fail .Missing(what: "file"); }"#
             ),
         ])
@@ -310,7 +310,7 @@ fn main() -> () {
                 r#"
 @derive(Error, Debug) @{ msg: "no file {name}" } struct Missing { name: Str }
 @derive(Error, Debug)
-enum Load { @{ msg: "can't load", source: cause } Other(cause: Error) }
+variant Load { @{ msg: "can't load", source: cause } Other(cause: Error) }
 fn load() -> Int fails Load { fail .Other(cause: Missing { name: "a" }); }
 fn start() -> Int fails Error { try load() context "at start" }
 fn main() -> () {
@@ -429,7 +429,7 @@ fn main() -> () {
             (
                 "methods of trait types that return `Self`",
                 r#"
-@derive(Error, Debug) enum Bad { @{ msg: "oops" } Oops }
+@derive(Error, Debug) variant Bad { @{ msg: "oops" } Oops }
 trait Dup: Copy { fn n(self) -> Int; fn next(self) -> Option<Self>; fn half(self) -> Self fails Bad; fn both(self) -> Option<Self> fails Bad; fn twin(self) -> Self => self.copy(); }
 struct D { s: Str, d: N }
 impl Copy for D with Stdio { fn copy(self) -> Self => D { s: self.s.copy(), d: N("{self.d.0}'") }; }
@@ -473,7 +473,7 @@ impl Shape for Sq { fn area(self) -> Int => self.n * self.n; }
 impl Shape for Int { fn area(self) -> Int => self; }
 impl Named for Int { fn name(self) -> Str => "int"; }
 struct Hold { b: SinglePtr<Sq> }
-@derive(Error, Debug) enum Bad { @{ msg: "oops" } Oops }
+@derive(Error, Debug) variant Bad { @{ msg: "oops" } Oops }
 fn sq(n: Int, s: Str) -> Sq with Stdio => Sq { n: n, t: N(s.copy()) };
 fn area(s: Shape) -> Int => s.area();
 fn name(s: Named) -> Str => s.name();
@@ -499,7 +499,7 @@ fn main() -> () {
             (
                 "function values that are converted and borrowed",
                 r#"
-@derive(Error, Debug) enum Bad { @{ msg: "oops" } Oops }
+@derive(Error, Debug) variant Bad { @{ msg: "oops" } Oops }
 struct Btn { on: fn(Int) -> Int }
 fn h(f: fn(Int) -> Int fails Bad) -> Int => f(1) catch { _ => 0 };
 fn on(f: fn(Int) -> Int) -> Int => h(f) + h(f);
@@ -651,19 +651,19 @@ fn main() -> () {
                 r#"
 struct P<I: Iterator> { it: I, d: I.Item }
 struct Two<I: Iterator>(I, I.Item);
-enum E<I: Iterator> { A(I.Item), B }
+variant E<I: Iterator> { A(I.Item), B }
 fn field<I: Iterator<Item = Int>>(p: P<I>) -> Int => p.d + p.d;
 fn build<I: Iterator<Item = Int>>(own it: I) -> P<I> => P { it: it, d: 3 };
 impl<J: Iterator<Item = Int>> P<J> { fn plus(self, n: Int) -> Int => self.d + n; }
 fn tuple<I: Iterator<Item = Int>>(t: Two<I>) -> Int => t.1 + 1;
-fn variant<I: Iterator<Item = Int>>(e: E<I>) -> Int => match e { .A(n) => n + 1, .B => 0 };
+fn case<I: Iterator<Item = Int>>(e: E<I>) -> Int => match e { .A(n) => n + 1, .B => 0 };
 fn all(e: E<Iter<Bool>>) -> Int => match e { .A(true) => 1, .A(false) => 2, .B => 3 };
 fn some_of<I: Iterator>(own it: I, own d: I.Item) -> Option<I.Item> => d;
 fn negated<T: Neg>(own a: T) -> T => -(-(-a));
 fn main() -> () {
-    println("{variant(E<Iter<Int>>.B)} {negated(3)}");
+    println("{case(E<Iter<Int>>.B)} {negated(3)}");
     println("{field(P { it: [1].iter(), d: 2 })} {build([1].iter()).plus(4)} {tuple(Two([1].iter(), 5))}");
-    println("{variant(E<Iter<Int>>.A(6))} {all(.A(false))} {some_of([1].iter(), 8):?}");
+    println("{case(E<Iter<Int>>.A(6))} {all(.A(false))} {some_of([1].iter(), 8):?}");
     println("{[1, 2].sum()} {[1.5, 2.0].iter().sum()}");
 }"#
             ),
@@ -699,7 +699,7 @@ fn main() -> () {
 @derive(Eq, Ord, Hash, Debug, Copy, Default)
 struct Node { value: Int, next: Option<SinglePtr<Node>> }
 @derive(Eq, Debug, Copy)
-enum Tree<T> { Leaf, Branch(T, List<Tree<T>>) }
+variant Tree<T> { Leaf, Branch(T, List<Tree<T>>) }
 @derive(Eq, Hash, Debug, Copy)
 struct Grid<T, comptime N: Int> { cells: [T; N] }
 struct Opaque {}
@@ -709,9 +709,9 @@ struct Filled { o: Opaque = Opaque {}, n: Int = 4 }
 struct Version { n: Int, note: Str }
 impl Eq for Version { fn eq(self, other: Self) -> Bool => self.n == other.n; }
 @derive(Default, Debug)
-enum Mode { Fast(Int), Off }
+variant Mode { Fast(Int), Off }
 @derive(Error, Debug)
-enum Failure<T: Debug> { @{ msg: "bad {0} {0:?}" } Bad(T), @{ msg: "io", source: cause } Io(cause: Low) }
+variant Failure<T: Debug> { @{ msg: "bad {0} {0:?}" } Bad(T), @{ msg: "io", source: cause } Io(cause: Low) }
 @derive(Error, Debug)
 @{ msg: "low {n:>3}" }
 struct Low { n: Int }
@@ -790,7 +790,7 @@ fn main() -> () {
             (
                 "a tree read through boxes",
                 r#"
-enum Expr { Num(Int), Add(SinglePtr<Expr>, SinglePtr<Expr>), Mul(SinglePtr<Expr>, SinglePtr<Expr>) }
+variant Expr { Num(Int), Add(SinglePtr<Expr>, SinglePtr<Expr>), Mul(SinglePtr<Expr>, SinglePtr<Expr>) }
 fn eval(e: Expr) -> Int {
     match e {
         Num(n) => n,
@@ -866,7 +866,7 @@ fn main() -> () {
     println(""); more();
 }
 @derive(Show, Copy)
-enum Color { Red, Green }
+variant Color { Red, Green }
 struct Lim(Int);
 impl Lim { val TOP: Int = 40; fn up() -> Int => Self.TOP.min(7) + Lim.TOP.max(3); }
 fn more() -> () with Stdio { println("{Color.Red.show()} {Lim.up()}"); }"#
@@ -874,7 +874,7 @@ fn more() -> () with Stdio { println("{Color.Red.show()} {Lim.up()}"); }"#
     );
 }
 
-/// `Self`, constants and variants at the start of a path.
+/// `Self`, constants and cases at the start of a path.
 #[test]
 fn paths() {
     assert_snapshot!(
@@ -1230,7 +1230,7 @@ impl Arbitrary for Point {
     fn arbitrary() -> Gen<Point> => Gen.new(fn(mut s) => Point { x: s.draw(gen.range(3..5)), b: s.any() });
 }
 @derive(Debug, Eq)
-enum Tree { Leaf(Int), Node(List<Tree>) }
+variant Tree { Leaf(Int), Node(List<Tree>) }
 impl Arbitrary for Tree {
     fn arbitrary() -> Gen<Tree> => Gen.new(fn(mut s) => match s.one_of(2) { 0 => .Leaf(s.any()), _ => .Node(s.any()) });
 }
@@ -1299,7 +1299,7 @@ fn derived_generators() {
         "derived_generators",
         all(&[
             (
-                "structs and enums",
+                "structs and variants",
                 r#"
 import std/testing.{Arbitrary, Gen};
 
@@ -1310,15 +1310,15 @@ struct Unit {}
 @derive(Arbitrary, Debug)
 struct Pair(Bool, Int8);
 @derive(Arbitrary, Debug)
-enum Color { Red, Green, Blue }
+variant Color { Red, Green, Blue }
 @derive(Arbitrary, Debug)
 struct Both<A, B: Copy> { a: A, b: Option<B> }
 @derive(Arbitrary, Debug)
-enum Tree { Node(left: SinglePtr<Tree>, right: SinglePtr<Tree>), Many(List<Tree>), Leaf(Bool) }
+variant Tree { Node(left: SinglePtr<Tree>, right: SinglePtr<Tree>), Many(List<Tree>), Leaf(Bool) }
 @derive(Arbitrary, Debug)
-enum Expr { Block(SinglePtr<Stmt>), Num(Int8), Two(SinglePtr<Expr>, SinglePtr<Expr>) }
+variant Expr { Block(SinglePtr<Stmt>), Num(Int8), Two(SinglePtr<Expr>, SinglePtr<Expr>) }
 @derive(Arbitrary, Debug)
-enum Stmt { Expr(Expr), Seq(List<Stmt>) }
+variant Stmt { Expr(Expr), Seq(List<Stmt>) }
 @derive(Arbitrary, Debug)
 struct Chain { x: Bool, next: Option<SinglePtr<Chain>> }
 
@@ -1384,7 +1384,7 @@ impl Page {
     fn size(self) -> Int => self.links.len();
     fn add(mut self, own l: Str) -> () { self.links.push(l); }
 }
-enum Answer { Page(Page), Moved(Str), Gone }
+variant Answer { Page(Page), Moved(Str), Gone }
 struct Site { pages: Map<Str, Answer>, by: Map<Int, Page> }
 fn show(s: Site, k: Str) -> Str {
     match s.pages[k] {
@@ -1465,7 +1465,7 @@ impl P {
         true
     }
 }
-enum Tree { Leaf(Int), Node(List<Int>) }
+variant Tree { Leaf(Int), Node(List<Int>) }
 fn main() -> () {
     mut p = P { open: none, n: 0 };
     println(p.add(1));
@@ -1539,9 +1539,9 @@ fn names_of_caught_errors() {
             "a name for the whole error",
             r#"
 @derive(Error, Debug)
-enum A { @{ msg: "a1" } A1, @{ msg: "a2 {n}" } A2(n: Int) }
+variant A { @{ msg: "a1" } A1, @{ msg: "a2 {n}" } A2(n: Int) }
 @derive(Error, Debug)
-enum B { @{ msg: "b1" } B1, @{ msg: "b2 {s}" } B2(s: Str) }
+variant B { @{ msg: "b1" } B1, @{ msg: "b2 {s}" } B2(s: Str) }
 fn f(i: Int) -> Int fails A, B {
     match i { 0 => fail A.A1, 1 => fail A.A2(n: 7), 2 => fail B.B1, 3 => fail B.B2(s: "x"), _ => 9 }
 }
@@ -1614,7 +1614,7 @@ struct Path { s: Str }
 impl From<Str> for Path { fn from(own s: Str) -> Path => Path { s }; }
 impl Div<Str> for Path { type Output = Path; fn div(self, r: Str) -> Path => Path { s: "{self.s}/{r}" }; }
 @derive(Debug)
-enum Json { Null, Bool(Bool), Num(Float), Str(Str), Array(List<Json>), Object(Map<Str, Json>) }
+variant Json { Null, Bool(Bool), Num(Float), Str(Str), Array(List<Json>), Object(Map<Str, Json>) }
 impl From<Str> for Json { fn from(own s: Str) -> Json => .Str(s); }
 impl From<Int> for Json { fn from(own n: Int) -> Json => .Num(Float(n)); }
 impl From<Float> for Json { fn from(own n: Float) -> Json => .Num(n); }
@@ -1803,10 +1803,10 @@ struct Order {
     note: Option<Str>,
     @data(skip) internal: Int = 0,
 }
-@derive(Data, Debug) enum Plan { Free, Pro, @data(rename: "enterprise") Big }
-@derive(Data, Debug) enum Pay { Cash, Card(last4: Str, brand: Plan), Pair(Int, Str), One(Item) }
-@derive(Data, Debug) @data(untagged) enum Any { No, N(Int), S(Str), P(Int, Int), I(item: Item), L(List<Any>) }
-@derive(Data, Debug) @data(tag: "kind", rename_all: "snake_case") enum Ev { SignUp(user: Str), LogOut }
+@derive(Data, Debug) variant Plan { Free, Pro, @data(rename: "enterprise") Big }
+@derive(Data, Debug) variant Pay { Cash, Card(last4: Str, brand: Plan), Pair(Int, Str), One(Item) }
+@derive(Data, Debug) @data(untagged) variant Any { No, N(Int), S(Str), P(Int, Int), I(item: Item), L(List<Any>) }
+@derive(Data, Debug) @data(tag: "kind", rename_all: "snake_case") variant Ev { SignUp(user: Str), LogOut }
 @derive(Data, Debug) @data(rename_all: "camelCase", deny_unknown) struct Cfg { user_name: Str, @data(default) max_age: Int = 30 + 1, retry_count_max: Option<Int> }
 @derive(Data, Debug) struct Id(Int);
 @derive(Data, Debug) struct Two(Int, Str);
@@ -1875,7 +1875,7 @@ struct Global {
 }
 
 @derive(Cli, Debug)
-enum Command {
+variant Command {
     /// Run the HTTP server.
     Serve(Serve),
     Migrate,
@@ -1885,7 +1885,7 @@ enum Command {
     CopyFiles(@cli(positional) from: Path, @cli(positional) to: List<Path>, max_size: Option<Int>, @cli(short: 'l') level: Option<Level>),
     @cli(hidden) Secret,
 }
-@derive(Debug) enum Level { Low, VeryHigh }
+@derive(Debug) variant Level { Low, VeryHigh }
 @derive(Cli, Debug)
 struct Serve {
     /// Port to listen on.
@@ -1897,7 +1897,7 @@ struct Serve {
 }
 /// Accounts.
 @derive(Cli, Debug)
-enum User { Create(@cli(positional) email: Str, admin: Bool), Disable(@cli(positional) email: Str) }
+variant User { Create(@cli(positional) email: Str, admin: Bool), Disable(@cli(positional) email: Str) }
 
 fn go(args: List<Str>) -> () with Stdio { match Result.of(fn() => try cli.parse_from<Args>(args)) { ok(v) => println("{v:?}"), err(.Help(t)) => println("HELP\n{t}|"), err(e) => println("{args}: {e:?}: {e}") } }
 fn main() -> () fails Error {

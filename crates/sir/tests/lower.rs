@@ -9,14 +9,14 @@ use sir::{LowerFile, print, verify};
 /// Declarations that the sources below share.
 const SHARED: &str = r#"
 @derive(Error, Debug, Eq)
-enum Low { @{ msg: "gone" } Gone, @{ msg: "at {n}" } At(n: Int) }
+variant Low { @{ msg: "gone" } Gone, @{ msg: "at {n}" } At(n: Int) }
 
 @derive(Error, Debug)
 @{ msg: "closed" }
 struct Closed {}
 
 @derive(Error, Debug)
-enum High { @{ msg: "low", source: cause } Below(cause: Low), @{ msg: "other" } Other }
+variant High { @{ msg: "low", source: cause } Below(cause: Low), @{ msg: "other" } Other }
 
 capability trait Notes { fn add(self, text: Str) -> Int; }
 
@@ -144,7 +144,7 @@ fn patterns() {
         "lower_patterns",
         lower(
             r#"
-enum Shape { Circle(r: Int), Rect(w: Int, h: Int), Empty }
+variant Shape { Circle(r: Int), Rect(w: Int, h: Int), Empty }
 fn area(s: Shape) -> Int {
     match s { .Circle(r) => r * r, .Rect(w, h) if w > h => w, .Rect(w, _) => w * 2, .Empty => 0 }
 }
@@ -371,7 +371,7 @@ fn kept_capabilities() {
 struct Temp { path: Str }
 impl Drop for Temp with Stdio, Clock { fn drop(mut self) -> () { println(self.path); } }
 impl Show for Temp with Stdio { fn show(self) -> Str { each(fn() => println("shown")); "t" } }
-enum Way { Left, Right(n: Int) }
+variant Way { Left, Right(n: Int) }
 impl Show for Way with Stdio { fn show(self) -> Str { println("w"); "way" } }
 fn create() -> Temp with Stdio, Clock => Temp { path: "a" };
 fn ways() -> (Way, Way) with Stdio => (.Left, .Right(1));

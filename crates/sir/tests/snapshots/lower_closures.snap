@@ -199,7 +199,7 @@ fn ~.fallible(f: fn(Int) -> Int fails Closed, Low) -> Int [raw] {
 bb0:
     v2 = const 1 : Int
     v3 = call value f(v2) : Result<Int, Closed, Low>
-    switch variant v3 { (ok) => bb3, (err) => bb4 }
+    switch case v3 { (ok) => bb3, (err) => bb4 }
 bb1(v0: Int):
     return v0
 bb2(v1: Closed, Low):
@@ -226,7 +226,7 @@ fn ~.more.{closure 0}(x: Int) -> Int fails Closed, Low [raw] {
 bb0:
     v0 = call ~.low.{default by}() : Int
     v1 = call ~.low(read x, v0) : Result<Int, Low>
-    switch variant v1 { (ok) => bb1, (err) => bb2 }
+    switch case v1 { (ok) => bb1, (err) => bb2 }
 bb1(v2: Int):
     v6 = make (ok) (v2) : Result<Int, Closed, Low>
     return v6
@@ -261,7 +261,7 @@ bb0:
     v0 = const 1 : Int
     v1 = call ~.low.{default by}() : Int
     v2 = call ~.low(v0, v1) : Result<Int, Low>
-    switch variant v2 { (ok) => bb1, (err) => bb2 }
+    switch case v2 { (ok) => bb1, (err) => bb2 }
 bb1(v3: Int):
     v6 = make (ok) (v3) : Result<Int, Low>
     return v6

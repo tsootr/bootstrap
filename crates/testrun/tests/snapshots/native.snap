@@ -1,4 +1,4 @@
-248 the same, 0 not supported
+241 the same, 0 not supported
 
 docs/book/01-getting-started.md, block 1
 docs/book/01-getting-started.md, block 2
@@ -37,23 +37,23 @@ docs/book/04-functions.md, block 12
 docs/book/04-functions.md, block 13
 docs/book/04-functions.md, block 14
 docs/book/04-functions.md, block 15
-docs/book/05-structs-and-enums.md, block 1
-docs/book/05-structs-and-enums.md, block 2
-docs/book/05-structs-and-enums.md, block 3
-docs/book/05-structs-and-enums.md, block 4
-docs/book/05-structs-and-enums.md, block 6
-docs/book/05-structs-and-enums.md, block 7
-docs/book/05-structs-and-enums.md, block 9
-docs/book/05-structs-and-enums.md, block 10
-docs/book/05-structs-and-enums.md, block 11
-docs/book/05-structs-and-enums.md, block 12
-docs/book/05-structs-and-enums.md, block 13
-docs/book/05-structs-and-enums.md, block 14
-docs/book/05-structs-and-enums.md, block 15
-docs/book/05-structs-and-enums.md, block 16
-docs/book/05-structs-and-enums.md, block 17
-docs/book/05-structs-and-enums.md, block 19
-docs/book/05-structs-and-enums.md, block 20
+docs/book/05-structs-and-variants.md, block 1
+docs/book/05-structs-and-variants.md, block 2
+docs/book/05-structs-and-variants.md, block 3
+docs/book/05-structs-and-variants.md, block 4
+docs/book/05-structs-and-variants.md, block 6
+docs/book/05-structs-and-variants.md, block 7
+docs/book/05-structs-and-variants.md, block 9
+docs/book/05-structs-and-variants.md, block 10
+docs/book/05-structs-and-variants.md, block 11
+docs/book/05-structs-and-variants.md, block 12
+docs/book/05-structs-and-variants.md, block 13
+docs/book/05-structs-and-variants.md, block 14
+docs/book/05-structs-and-variants.md, block 15
+docs/book/05-structs-and-variants.md, block 16
+docs/book/05-structs-and-variants.md, block 17
+docs/book/05-structs-and-variants.md, block 19
+docs/book/05-structs-and-variants.md, block 20
 docs/book/06-memory.md, block 1
 docs/book/06-memory.md, block 2
 docs/book/06-memory.md, block 4
@@ -128,13 +128,6 @@ docs/book/16-contracts.md, block 6
 docs/book/18-writing-libraries.md, block 1
 docs/book/18-writing-libraries.md, block 2
 docs/book/18-writing-libraries.md, block 3
-docs/reference/capabilities.md, block 1
-docs/reference/capabilities.md, block 2
-docs/reference/expressions.md, block 2
-docs/reference/functions.md, block 1
-docs/reference/operators.md, block 1
-docs/reference/operators.md, block 2
-docs/reference/testing.md, block 1
 examples/libs/crc32c.tsr, block 1
 lang/docs/std/archive.md, block 3
 lang/docs/std/cli.md, block 1

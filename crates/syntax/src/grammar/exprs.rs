@@ -953,7 +953,7 @@ fn match_arms(p: &mut Parser) {
 /// The body of a match arm: an expression, or an assignment (`r *= k`).
 fn arm_body(p: &mut Parser) -> Option<CompletedMarker> {
     // A body that ends with a block ends at its `}`: the next line usually
-    // starts with the next arm's pattern, such as `.Variant`.
+    // starts with the next arm's pattern, such as `.Case`.
     if at_block_like_start(p) {
         return block_like_expr(p);
     }

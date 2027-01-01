@@ -78,7 +78,7 @@ fn ~.arguments() -> Int fails Low [owned] {
 bb0:
     v0 = call ~.guarded() : Guard
     v1 = call ~.low() : Result<Int, Low> cleanup bb3
-    switch variant v1 { (ok) => bb1, (err) => bb2 }
+    switch case v1 { (ok) => bb1, (err) => bb2 }
 bb1(v2: Int):
     v5 = make (v0, v2) : (Guard, Int)
     live p

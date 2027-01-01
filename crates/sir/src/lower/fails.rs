@@ -354,8 +354,8 @@ impl<'t> Lowerer<'_, 't> {
         members: &[Ty],
         done: Join,
     ) {
-        // The errors are the variants of the set. The patterns that name one
-        // of its types are patterns of that variant.
+        // The errors are the cases of the set. The patterns that name one
+        // of its types are patterns of that case.
         let nodes: Vec<Node> = list
             .child_nodes()
             .filter(|a| a.kind() == K::MATCH_ARM)

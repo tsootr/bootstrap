@@ -48,16 +48,16 @@ fn main() -> () {
 "##,
         ),
         (
-            "an enum, a generic type and inherent methods",
+            "a variant, a generic type and inherent methods",
             r##"
 trait Problem { fn status(self) -> Int; fn hidden(self) -> List<Str>; }
 export derive Problem(ty: Type) -> Impl
     attrs { status: Int = 500, private: List<Field> = [] }
 {
-    val arms = ty.variants().map(fn(v) => quote {
+    val arms = ty.cases().map(fn(v) => quote {
         {v.pattern()} => {v.attr("status")},
     });
-    val hidden = ty.variants().map(fn(v) => quote {
+    val hidden = ty.cases().map(fn(v) => quote {
         {v.pattern()} => {v.attr("private").map(fn(f) => f.name.copy())},
     });
     quote {
@@ -69,7 +69,7 @@ export derive Problem(ty: Type) -> Impl
 }
 val NOT_FOUND = 400 + 4;
 @derive(Problem, Debug)
-enum ApiError {
+variant ApiError {
     @{ status: NOT_FOUND, private: [id] }
     NotFound(id: Int),
     @status(422)
@@ -133,7 +133,7 @@ fn main() -> () { val d: Deep<Bool> = Deep.build(); println("{d:?} {Deep<Int>.ki
         (
             "values as code",
             r##"
-enum Level { Low, High(n: Int) }
+variant Level { Low, High(n: Int) }
 @derive(Copy) struct Pos { x: Int, y: Int }
 struct Name(Str);
 trait Shown { fn all() -> List<Str>; }
@@ -180,7 +180,7 @@ derive Options(ty: Type) -> Impl attrs { option: OptionAttrs = OptionAttrs {} } 
         if a.hidden { continue; }
         text += "--{f.name} {a.short:?} {a.env:?} {a.of:?} {a.n} {a.default} {f.doc()}\n";
     }
-    for v in ty.variants() { text += "{v.name} {v.doc()} {v.attr("option").n}\n"; }
+    for v in ty.cases() { text += "{v.name} {v.doc()} {v.attr("option").n}\n"; }
     val parts = ty.fields().map(fn(f) => quote { {ident(f.name)}: {if f.has_default { f.default() } else { quote { 0 } }}, });
     quote { impl Options for {ty} { fn options() -> Str => {text}; fn made() -> Self => {if ty.kind() == .Struct { quote { {ty} { {parts} } } } else { quote { .A } }}; } }
 }
@@ -199,7 +199,7 @@ struct Server {
     hosts: List<Str> = ["a", "b{BASE}"],
 }
 @derive(Options, Debug)
-enum E { /// First.
+variant E { /// First.
   A, 
   /// Second.
   @{ option: (n: 9) } B(x: Int) }
@@ -239,9 +239,9 @@ fn derive_errors() {
 @derive(Arbitrary)
 struct Endless { next: SinglePtr<Endless> }
 @derive(Arbitrary)
-enum Forever { A(SinglePtr<Forever>), B(SinglePtr<Forever>, Int) }
+variant Forever { A(SinglePtr<Forever>), B(SinglePtr<Forever>, Int) }
 @derive(Arbitrary)
-enum Empty {}
+variant Empty {}
 fn main() -> () {}
 "#,
         ),
@@ -407,12 +407,12 @@ fn main() -> () { println(A.tag()); missing(); }
 @derive(Data) struct D { @data(default) x: Int }
 @derive(Data) @data(deny_unknown) struct E { @data(flatten) x: D2 }
 @derive(Data) struct D2 { y: Int }
-@derive(Data) @data(tag: "t", untagged) enum F { A(Int), B }
+@derive(Data) @data(tag: "t", untagged) variant F { A(Int), B }
 @derive(Data) @data(untagged) struct G { x: Int }
-@derive(Data) enum H { @data(flatten) A, B(x: Int) }
+@derive(Data) variant H { @data(flatten) A, B(x: Int) }
 @derive(Data) struct I { @data(rename: "y") x: Int, y: Int }
 @derive(Data) struct J { @data(ren: "y") x: Int }
-@derive(Data) enum K { A(@data(rename: "type") x: Int) }
+@derive(Data) variant K { A(@data(rename: "type") x: Int) }
 fn main() -> () { }
 "##,
         ),
@@ -427,7 +427,7 @@ fn main() -> () {}
         (
             "`Cli`",
             r##"
-@derive(Cli) enum C { Two(Int, Str) }
+@derive(Cli) variant C { Two(Int, Str) }
 @derive(Cli) struct D { @cli(positional) on: Bool }
 @derive(Cli) struct E { @cli(positional, short: 'x') x: Int }
 @derive(Cli) @cli(hidden) struct F { x: Int }

@@ -281,9 +281,9 @@ fn workers_are_threads() {
 
 const VALUES: &str = "\
 struct Point { x: Int, y: Float }
-enum Shape { Circle(Int), Named(Str, Bool), Empty }
+variant Shape { Circle(Int), Named(Str, Bool), Empty }
 @derive(Show)
-enum Color { Red, Green }
+variant Color { Red, Green }
 struct Node { value: Int, next: Option<SinglePtr<Node>> }
 
 fn show(own s: Shape, p: Point, mut n: Int) -> Int with Stdio {
@@ -462,7 +462,7 @@ fn variables_of_a_subscript() {
 
 const SHOWN: &str = "\
 struct Point { x: Int, y: Float }
-enum Shape { Circle(Int), Named(Str, Bool), Empty }
+variant Shape { Circle(Int), Named(Str, Bool), Empty }
 struct Tree { name: Str, kids: List<Tree> }
 struct Ring { next: CheckedPtr<Option<SharedPtr<Ring>>> }
 

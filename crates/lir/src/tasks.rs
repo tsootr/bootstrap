@@ -111,7 +111,7 @@ impl Lower<'_, '_, '_> {
             let Some((k, all)) = &layout.variants else {
                 return self.refuse("the result of a guarded scope");
             };
-            // `some` is variant 0, and `none` variant 1.
+            // `some` is case 0, and `none` case 1.
             result = self.type_args(ty).first().copied().unwrap_or(Ty::ERROR);
             at = to.plus(all[0][0]);
             let none = self.num(*k, 1);

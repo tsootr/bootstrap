@@ -176,7 +176,7 @@ error[E0202]: this `catch` doesn't cover `Bad`
    |             ^^^^^^^^^^^^
    = help: add an arm for it, or `e => …` for every remaining error
 
-error[E0201]: `Even` is a variant: its fields are in parentheses
+error[E0201]: `Even` is a case: its fields are in parentheses
   --> src/main.tsr:44:15
    |
 44 |     match b { Worse.Even { n } => {}, _ => {} }
@@ -189,7 +189,7 @@ error[E0201]: this pattern matches `Closed`, not an integer literal
 45 |     match 5 { Closed { x } => {} }
    |               ^^^^^^^^^^^^
 
-error[E0201]: variant `Even` has fields: write `Even(…)`
+error[E0201]: case `Even` has fields: write `Even(…)`
   --> src/main.tsr:46:32
    |
 46 |     worse() catch { Odd => {}, Even => {}, Odder => {}, Closed => {} };

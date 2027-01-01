@@ -47,7 +47,7 @@ pub const TABLE: &[(&str, Run)] = &[
         let ty = type_of(m, a, 0)?;
         Ok(Value::Many(fields_of(m.db, ty, None)))
     }),
-    ("Type.variants", |m, _, a| {
+    ("Type.cases", |m, _, a| {
         let ty = type_of(m, a, 0)?;
         let sigs = item(m.db, ty).map(|i| m.db.get::<ItemSignature>(&i));
         let Some(SigKind::Enum(sigs)) = sigs.as_ref().map(|s| &s.kind) else {
@@ -87,13 +87,13 @@ pub const TABLE: &[(&str, Run)] = &[
     }),
     ("Type.has_attr", |m, _, a| has_attr(m, a)),
     ("Field.has_attr", |m, _, a| has_attr(m, a)),
-    ("Variant.has_attr", |m, _, a| has_attr(m, a)),
+    ("Case.has_attr", |m, _, a| has_attr(m, a)),
     ("Type.attr", |m, _, a| attr(m, a)),
     ("Field.attr", |m, _, a| attr(m, a)),
-    ("Variant.attr", |m, _, a| attr(m, a)),
+    ("Case.attr", |m, _, a| attr(m, a)),
     ("Type.doc", |m, _, a| doc(m, a)),
     ("Field.doc", |m, _, a| doc(m, a)),
-    ("Variant.doc", |m, _, a| doc(m, a)),
+    ("Case.doc", |m, _, a| doc(m, a)),
     ("Copy for Type.copy", |m, _, a| {
         type_of(m, a, 0).map(Value::Type)
     }),
@@ -114,7 +114,7 @@ fn item(db: &Db, ty: Ty) -> Option<ItemRef> {
     }
 }
 
-/// The variants of `TypeKind`, in the order of the prelude.
+/// The cases of `TypeKind`, in the order of the prelude.
 enum Kind {
     Struct,
     Enum,
@@ -142,7 +142,7 @@ fn kind(db: &Db, ty: Ty) -> Kind {
 }
 
 /// The declaration and the part of it that a `Type`, a `Field` or a
-/// `Variant` stands for.
+/// `Case` stands for.
 fn place(m: &Machine<'_>, a: Args<'_>) -> Result<Option<(ItemRef, Place)>, Stop> {
     let (ty, place) = match m.follow(&a[0])? {
         Value::Type(t) => (*t, Place::default()),
@@ -208,7 +208,7 @@ pub fn field_at(db: &Db, ty: Ty, at: Place) -> Option<Value> {
     all.nth(at.field? as usize)
 }
 
-/// The fields of a struct, or of a variant of an enum.
+/// The fields of a struct, or of a case of a variant.
 fn fields_of(db: &Db, ty: Ty, variant: Option<u32>) -> Vec<Value> {
     let Some(sig) = item(db, ty).map(|i| db.get::<ItemSignature>(&i)) else {
         return Vec::new();

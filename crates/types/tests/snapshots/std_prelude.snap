@@ -8,6 +8,7 @@ type Byte = UInt8
 struct ByteIter { bytes: Bytes, at: Int }
 struct Bytes;
 struct BytesBuilder { bytes: Bytes }
+struct Case { name: Str, fields: List<Field>, owner: Type, index: Int }
 struct ChainIter<I, J> { a: I, b: J, first: Bool }
 struct Char;
 struct CharIndices { text: Str, at: Int }
@@ -44,7 +45,7 @@ trait Error: Show + Debug
     @builtin fn code(self) -> Str
 struct F8E4M3;
 struct F8E5M2;
-struct Field { name: Str, ty: Type, is_open: Bool, has_default: Bool, owner: Type, variant: Int, index: Int }
+struct Field { name: Str, ty: Type, is_open: Bool, has_default: Bool, owner: Type, case: Int, index: Int }
 struct FilterIter<I: Iterator> { it: I, f: fn(I.Item) -> Bool }
 struct FilterMapIter<I: Iterator, U> { it: I, f: fn(own I.Item) -> Option<U> }
 trait Fixed
@@ -129,19 +130,19 @@ trait Number
     val WHOLE: Bool
     val LOWEST: Self
     val HIGHEST: Self
-enum Option<T> { some(T), none }
+variant Option<T> { some(T), none }
 trait Ord: Eq
     fn cmp(self, other: Self) -> Ordering
     fn min(own self, own other: Self) -> Self { … }
     fn max(own self, own other: Self) -> Self { … }
-enum Ordering { Less, Equal, Greater }
+variant Ordering { Less, Equal, Greater }
 struct OwnItems<T>;
 trait Parse
     type Error
     fn parse(s: Str) -> Self fails Self.Error
-enum ParseBoolError { Empty, Invalid }
-enum ParseFloatError { Empty, Invalid }
-enum ParseIntError { Empty, BadDigit(at: Int, char: Char), Overflow }
+variant ParseBoolError { Empty, Invalid }
+variant ParseFloatError { Empty, Invalid }
+variant ParseIntError { Empty, BadDigit(at: Int, char: Char), Overflow }
 struct Peekable<I: Iterator> { it: I, next: Option<I.Item> }
 trait Plain
 struct Queue<T> { items: SyncSharedPtr<List<T>>, id: Int }
@@ -152,7 +153,7 @@ struct ReceiverIter<T> { queue: Queue<T> }
 trait Rem<R = Self>
     type Output = Self
     fn rem(self, other: R) -> Self.Output
-enum Result<T, E> { ok(T), err(E) }
+variant Result<T, E> { ok(T), err(E) }
 struct Seen { message: Str, debug: Str, code: Str, cause: Option<SinglePtr<Seen>> }
 trait Send
 struct Sender<T> { queue: Queue<T> }
@@ -185,7 +186,7 @@ trait TryFrom<T>
     type Error
     fn try_from(own x: T) -> Self fails Self.Error
 struct Type;
-enum TypeKind { Struct, Enum, Trait, Primitive, Tuple, Array, Function }
+variant TypeKind { Struct, Variant, Trait, Primitive, Tuple, Array, Function }
 struct UInt;
 struct UInt128;
 struct UInt16;
@@ -193,7 +194,6 @@ struct UInt32;
 type UInt64 = UInt
 struct UInt8;
 struct Utf8Error { at: Int }
-struct Variant { name: Str, fields: List<Field>, owner: Type, index: Int }
 struct WeakPtr<T>;
 struct Windows { bytes: Bytes, size: Int, at: Int }
 struct ZipIter<I, J> { a: I, b: J }
@@ -1281,7 +1281,7 @@ impl Type
     @builtin fn package(self) -> Str
     @builtin fn kind(self) -> TypeKind
     @builtin fn fields(self) -> List<Field>
-    @builtin fn variants(self) -> List<Variant>
+    @builtin fn cases(self) -> List<Case>
     @builtin fn implements(self, bound: Type) -> Bool
     @builtin fn attributes(self) -> List<Str>
     @builtin fn has_attr(self, name: Str) -> Bool
@@ -1304,12 +1304,12 @@ impl Field
     @builtin fn default(self) -> Code
 impl Debug for Field
     fn debug(self) -> Str
-impl Variant
+impl Case
     @builtin fn doc(self) -> Str
     @builtin fn has_attr(self, name: Str) -> Bool
     @builtin fn attr<A>(self, name: Str) -> A
     @builtin fn pattern(self) -> Code
-impl Debug for Variant
+impl Debug for Case
     fn debug(self) -> Str
 impl Copy for Code
     @builtin fn copy(self) -> Code

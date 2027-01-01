@@ -94,7 +94,7 @@ const PIECES: &[&str] = &[
     "return",
     "break",
     "struct",
-    "enum",
+    "variant",
     "impl",
     "trait",
     "test",

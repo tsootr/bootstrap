@@ -84,6 +84,9 @@ pub(super) fn variable(p: &mut Parser, in_function: bool) {
 /// Whether a declaration starts here that [`modifiers`] or [`declaration`]
 /// takes, and not a closure.
 pub(super) fn at_item(p: &mut Parser) -> bool {
+    if at_enum(p) {
+        return true;
+    }
     if at_one_of(p, DECLARATIONS) {
         return p.nth_at(1, IDENT);
     }
@@ -97,6 +100,17 @@ pub(super) fn at_item(p: &mut Parser) -> bool {
             IMPL_KW | TRAIT_KW => p.nth_text(i - 1) == "unsafe",
             _ => false,
         }
+}
+
+/// Whether `enum Name {` or `enum Name<` stands here. `enum` is a name like any
+/// other, so what follows says that a declaration is meant.
+pub(super) fn at_enum(p: &mut Parser) -> bool {
+    p.at_word("enum") && p.nth_at(1, IDENT) && matches!(p.look(2), L_BRACE | LT)
+}
+
+/// Reports `enum`; what follows is read like a `variant`.
+pub(super) fn enum_word(p: &mut Parser) {
+    p.foreign("Tsootr has no `enum`".to_string(), "write `variant`");
 }
 
 const MODIFIERS: &[&str] = &["async", "unsafe", "gen", "static"];

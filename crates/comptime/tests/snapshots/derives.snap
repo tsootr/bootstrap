@@ -1,7 +1,7 @@
 == columns
 id, email_address
 
-== an enum, a generic type and inherent methods
+== a variant, a generic type and inherent methods
 NotFound(id: 3) 404 [id]
 Invalid("x") 422 []
 Other 500 []

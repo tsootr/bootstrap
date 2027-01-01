@@ -257,7 +257,7 @@ impl Args {
         args
     }
 
-    /// The arguments `map` of the struct or enum `item`, for its fields.
+    /// The arguments `map` of the struct or variant `item`, for its fields.
     pub(crate) fn of_item(db: &Db, item: &ItemRef, map: Vec<(Rc<str>, Ty)>) -> Args {
         let sig = db.get::<ItemSignature>(item);
         let bounds = Checker::bounds_of(&sig.generics, &sig.wheres, &pool(db));

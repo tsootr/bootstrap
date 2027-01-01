@@ -33,7 +33,7 @@ pub(crate) fn item_or_import(p: &mut Parser) {
     } else if !item(p) {
         recover(
             p,
-            "expected an item: `fn`, `struct`, `enum`, `trait`, `impl`, `val`, `test`, …",
+            "expected an item: `fn`, `struct`, `variant`, `trait`, `impl`, `val`, `test`, …",
         );
     }
 }
@@ -199,6 +199,10 @@ fn item_in(p: &mut Parser, within: Within) -> bool {
         }
         STRUCT_KW => struct_decl(p),
         ENUM_KW => enum_decl(p),
+        _ if foreign::at_enum(p) => {
+            foreign::enum_word(p);
+            enum_decl(p)
+        }
         TRAIT_KW | CAPABILITY_KW => trait_decl(p),
         IMPL_KW => impl_decl(p),
         TYPE_KW => type_alias(p),
@@ -627,8 +631,8 @@ fn field(p: &mut Parser) {
     m.complete(p, FIELD);
 }
 
-/// The number of a variant, as in `Low = 1` or `Below = -1`. It is written
-/// out, so that a reader sees which number stands for the variant.
+/// The number of a case, as in `Low = 1` or `Below = -1`. It is written
+/// out, so that a reader sees which number stands for the case.
 fn variant_number(p: &mut Parser) {
     let sign = usize::from(p.at(MINUS));
     let ends = p.nth_at(sign + 1, COMMA) || p.nth_at(sign + 1, R_BRACE);
@@ -644,7 +648,7 @@ fn variant_number(p: &mut Parser) {
             minus.abandon(p);
         }
     } else {
-        p.error("the number of a variant is written out, as in `Low = 1`");
+        p.error("the number of a case is written out, as in `Low = 1`");
         let wrong = p.start();
         exprs::expr(p);
         wrong.complete(p, ERROR_NODE);
@@ -662,7 +666,7 @@ fn enum_decl(p: &mut Parser) -> SyntaxKind {
     while !p.at(R_BRACE) && !p.at(EOF) {
         let v = p.start();
         attributes(p);
-        // `none` is a keyword, and the name of a variant of `Option`.
+        // `none` is a keyword, and the name of a case of `Option`.
         if !p.eat(NONE_KW) {
             name(p);
         }

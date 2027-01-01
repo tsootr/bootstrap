@@ -434,7 +434,7 @@ impl<'a> Writer<'a> {
             .any(|c| matches!(step(*c), Proj::Variant(..)));
         let mut parts: Vec<(Proj, Ty)> = Vec::new();
         if is_enum {
-            // A part that is gone says which variant the value holds.
+            // A part that is gone says which case the value holds.
             let inside = n + 1..paths.range(n).end;
             if let Some(c) = inside
                 .clone()
@@ -459,7 +459,7 @@ impl<'a> Writer<'a> {
             let gone = gone.expect("some of it is gone");
             let holder = children.iter().find(|c| paths.range(**c).contains(&gone));
             let Proj::Variant(v, _) = step(*holder.expect("it is inside a part")) else {
-                unreachable!("the parts of an enum are fields of its variants")
+                unreachable!("the parts of a variant are fields of its cases")
             };
             let all = variants(self.b.kinds.db, node.ty).unwrap_or_default();
             let types = all.get(v as usize).map_or(&[][..], |x| &x.1);

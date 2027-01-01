@@ -107,7 +107,7 @@ impl ItemKind {
         match self {
             ItemKind::Fn => "function",
             ItemKind::Struct => "struct",
-            ItemKind::Enum => "enum",
+            ItemKind::Enum => "variant",
             ItemKind::Trait => "trait",
             ItemKind::TypeAlias => "type alias",
             ItemKind::Const => "constant",

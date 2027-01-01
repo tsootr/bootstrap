@@ -1,5 +1,5 @@
 @derive(Error, Debug)
-enum ReadError {
+variant ReadError {
     @{ msg: "no file {name}" }
     Missing(name: Str),
     @{ msg: "denied" }

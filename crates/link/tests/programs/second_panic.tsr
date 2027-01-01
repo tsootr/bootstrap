@@ -2,7 +2,7 @@
 //! program at once. One that `isolate` stops doesn't.
 
 struct Loud { name: Str, does: Does }
-enum Does { Nothing, Stops, Breaks }
+variant Does { Nothing, Stops, Breaks }
 
 fn stopped() -> () {
     panic("stopped");

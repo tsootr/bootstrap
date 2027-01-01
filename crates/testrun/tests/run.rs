@@ -92,7 +92,7 @@ fn test(source: &str) -> String {
 
 const PORTS: &str = r#"
 @derive(Error, Debug, Eq)
-enum PortError {
+variant PortError {
     @{ msg: "no digits" }
     Empty,
     @{ msg: "bad digit {char} at {at}" }
@@ -205,7 +205,7 @@ test "filter" for x in [1] where x {}
 fn names_in_assertions() {
     let source = r#"
 @derive(Error, Debug)
-enum P { @msg("a") A(Int), @msg("b") B(Int) }
+variant P { @msg("a") A(Int), @msg("b") B(Int) }
 @derive(Error, Debug)
 @msg("q")
 struct Q { n: Int }

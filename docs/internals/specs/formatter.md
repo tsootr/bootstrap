@@ -19,7 +19,7 @@
 
 ## Blank lines
 
-- A blank line written between two items, statements, fields, variants or arms is kept. Several blank lines in a row become one.
+- A blank line written between two items, statements, fields, cases or arms is kept. Several blank lines in a row become one.
 - Blank lines at the start and at the end of a block or a list are removed.
 - A blank line separates the imports from what follows them, and the groups of imports from each other ([imports](#imports)).
 
@@ -41,7 +41,7 @@
 | One space inside `{ }` written on one line; none inside empty braces and inside an import list | `Point { x, y }`, `{}`, `import std/fs.{File, Path}` |
 | No space around `.`, `?.`, the range operators `..` `..=`, nor after a prefix `-`, `&` or `@` | `a.b?.c`, `0..n`, `-x`, `&shape`, `@inline` |
 | One space after a keyword followed by an operand, none after a prefix operator | `!done`, `return x`, `if ok` |
-| A contextual variant `.Name` is spaced like a name | `x = .Red`, `f(.Red)` |
+| A contextual case `.Name` is spaced like a name | `x = .Red`, `f(.Red)` |
 | `>=` is one operator | `a >= b` |
 
 ## Line breaking
@@ -50,7 +50,7 @@ Most constructs have a *flat* form, all on one line, and a *broken* form, on sev
 
 ### Lists
 
-Arguments, parameters, generic parameters, type arguments, tuples, list and map literals, struct literals, patterns, fields, variants, capture lists and attribute arguments are lists.
+Arguments, parameters, generic parameters, type arguments, tuples, list and map literals, struct literals, patterns, fields, cases, capture lists and attribute arguments are lists.
 
 - Flat: `(a, b, c)`, with no trailing comma.
 - Broken: one element per line, indented one level, each followed by a comma, the closing bracket on its own line:
@@ -81,9 +81,9 @@ Arguments, parameters, generic parameters, type arguments, tuples, list and map 
   });
   ```
 
-### Struct and enum bodies
+### Struct and variant bodies
 
-The fields of a struct and the variants of an enum are a list in braces: `struct Point { x: Float, y: Float }` when it fits, one per line otherwise. A body with a comment, an `invariant`, or attributes on its fields or variants is always broken.
+The fields of a struct and the cases of a variant are a list in braces: `struct Point { x: Float, y: Float }` when it fits, one per line otherwise. A body with a comment, an `invariant`, or attributes on its fields or cases is always broken.
 
 ### Blocks
 
@@ -143,7 +143,7 @@ The clauses after the return type come in the order `fails`, `with`, `where`, `r
 
 ### Attributes
 
-Attributes of an item are each on their own line above it, after its doc comments. Attributes of a field, parameter or variant stay on the same line as it: `@config(env: "PORT") port: Int`. An attribute block `@{ … }` is always on its own line ([15](https://github.com/tsootr/book/blob/main/15-metaprogramming.md)).
+Attributes of an item are each on their own line above it, after its doc comments. Attributes of a field, parameter or case stay on the same line as it: `@config(env: "PORT") port: Int`. An attribute block `@{ … }` is always on its own line ([15](https://github.com/tsootr/book/blob/main/15-metaprogramming.md)).
 
 ### Imports
 

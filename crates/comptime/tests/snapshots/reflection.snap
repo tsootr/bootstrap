@@ -4,7 +4,7 @@ true
 4
 User [User] Struct [id: Int open, email: Str open, name: Str open =, tags: List<Str> open] [] [derive]
 Pair<Int, Shape> [Pair] Struct [0: Int, 1: Shape] [] []
-Shape [Shape] Enum [] [Dot(), Circle(0: Float), Rect(w: Float, h: Float)] [derive, internal]
+Shape [Shape] Variant [] [Dot(), Circle(0: Float), Rect(w: Float, h: Float)] [derive, internal]
 List<Int> [List] Struct [] [] [builtin]
 Int [Int] Primitive [] [] []
 Named [Named] Trait [] [] []

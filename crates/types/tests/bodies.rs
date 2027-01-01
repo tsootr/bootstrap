@@ -110,7 +110,7 @@ fn inference() {
 const ERROR_CASES: &[&str] = &[
     // E0120
     "fn main() -> () {\n    val xs = [1, 2, 3]\n    xs.push(4)\n    val n = 1\n    n = 2\n}\n",
-    r#"enum Color { Red }
+    r#"variant Color { Red }
 struct Conf { limit: Int }
 trait Lim { val D: Int; val M: Int = 1; }
 struct P { n: Int }
@@ -188,7 +188,7 @@ fn wrong(ys: List<Int>) -> () {
     "fn f() -> Int {\n    \"no\"\n}\n",
     "fn f(x: Int) -> Int {\n    if x > 0 { 1 } else { \"two\" }\n}\n",
     // E0202
-    "enum Shape {\n    Circle(Float),\n    Square(Float),\n}\n\nfn area(s: Shape) -> Float {\n    match s {\n        .Circle(r) => r * r,\n    }\n}\n",
+    "variant Shape {\n    Circle(Float),\n    Square(Float),\n}\n\nfn area(s: Shape) -> Float {\n    match s {\n        .Circle(r) => r * r,\n    }\n}\n",
     "fn f(o: Option<Bool>) -> Int {\n    match o {\n        some(true) => 1,\n        none => 0,\n    }\n}\n",
     "fn f(xs: List<Int>) -> Int {\n    match xs {\n        [] => 0,\n        [a] => a,\n    }\n}\n",
     "fn f(n: Int) -> Int {\n    match n {\n        0 => 1,\n        x if x > 0 => 2,\n    }\n}\n",
@@ -198,7 +198,7 @@ fn wrong(ys: List<Int>) -> () {
     "fn main() -> () {\n    mut a: [Int; 2] = [2, 1]\n    val n: Int = a.len() + a.sum()\n    a.sort()\n    a.push(3)\n}\n",
     // E0204
     "struct User {\n    name: Str,\n}\n\nfn f(u: User) -> Str {\n    u.nmae\n}\n",
-    "enum Color {\n    Red,\n    Green,\n}\n\nfn f() -> Color {\n    Color.Gren\n}\n",
+    "variant Color {\n    Red,\n    Green,\n}\n\nfn f() -> Color {\n    Color.Gren\n}\n",
     // E0205
     "fn main() -> () {\n    val n = 1\n    n(2)\n}\n",
     // E0206
@@ -208,7 +208,7 @@ fn wrong(ys: List<Int>) -> () {
     // E0208
     "fn main() -> () {\n    val o: Option<Int> = none\n    val some(x) = o\n}\n",
     // E0209
-    "enum E {\n    A(Int),\n    B(Int),\n    C,\n}\n\nfn f(e: E) -> Int {\n    match e {\n        .A(x) | .C => 0,\n        _ => 1,\n    }\n}\n",
+    "variant E {\n    A(Int),\n    B(Int),\n    C,\n}\n\nfn f(e: E) -> Int {\n    match e {\n        .A(x) | .C => 0,\n        _ => 1,\n    }\n}\n",
     // E1203
     "export struct Point {\n    x: Float,\n    invariant x > 0.0,\n}\n\nopaque struct Hidden {\n    a: Int,\n}\n\nimpl Hidden {\n    helper fn f() -> () {}\n}\n",
     // A derive may share the name of a trait.
@@ -226,7 +226,7 @@ fn wrong(ys: List<Int>) -> () {
     "fn f(v: List<Int>) -> Int {\n    match v {\n        [a, ..] => a,\n        [_, b] => b,\n        [] => 0,\n    }\n}\n",
     "@derive(Error, Debug)\n@{ msg: \"a\" }\nstruct A { n: Int }\n\n@derive(Error, Debug)\n@{ msg: \"b\" }\nstruct B {}\n\nfn g() -> Int fails A, B => 1;\n\nfn f() -> Int => g() catch {\n    A { n: 1 } => 1,\n    A => 2,\n    B => 3,\n    _ => 4,\n};\n\nfn h() -> Int => g() catch {\n    e => 1,\n    B => 2,\n};\n",
     // Each of these arms can run.
-    "enum E { A(Int), B(x: Bool), C }\n\nfn f(e: E, n: Int, xs: List<Int>, o: Option<(Bool, Int)>) -> Int {\n    val a = match e { .A(0) => 0, .A(_) => 1, .B(x: true) => 2, .B(..) | .C => 3 };\n    val b = match n { x if x > 3 => 0, 0..=9 => 1, 3 => 2, -1 | 1 => 3, _ => 4 };\n    val c = match xs { [1, ..] => 1, [.., 1] => 2, [_] => 3, [] => 4, [..] => 5 };\n    val d = match o { some((true, 1)) => 1, some((_, 1)) => 2, some((true, _)) => 3, some(_) => 4, none => 5 };\n    a + b + c + d\n}\n",
+    "variant E { A(Int), B(x: Bool), C }\n\nfn f(e: E, n: Int, xs: List<Int>, o: Option<(Bool, Int)>) -> Int {\n    val a = match e { .A(0) => 0, .A(_) => 1, .B(x: true) => 2, .B(..) | .C => 3 };\n    val b = match n { x if x > 3 => 0, 0..=9 => 1, 3 => 2, -1 | 1 => 3, _ => 4 };\n    val c = match xs { [1, ..] => 1, [.., 1] => 2, [_] => 3, [] => 4, [..] => 5 };\n    val d = match o { some((true, 1)) => 1, some((_, 1)) => 2, some((true, _)) => 3, some(_) => 4, none => 5 };\n    a + b + c + d\n}\n",
     // `Self` as the type of a literal.
     "struct P {\n    x: Int,\n    y: Str,\n}\n\nimpl P {\n    fn new() -> Self => Self { x: \"1\", z: 2 }\n}\n",
 ];
@@ -257,8 +257,8 @@ fn a_name_twice() {
     ];
     for form in forms {
         let found = check(&format!(
-            "struct Q {{ a: Int, b: Int }}\nenum E {{ A(x: Int, y: Int), B }}\n\
-             @derive(Error, Debug) enum Bad {{ @{{ msg: \"x\" }} X(a: Int, b: Int) }}\n\
+            "struct Q {{ a: Int, b: Int }}\nvariant E {{ A(x: Int, y: Int), B }}\n\
+             @derive(Error, Debug) variant Bad {{ @{{ msg: \"x\" }} X(a: Int, b: Int) }}\n\
              fn g() -> Int fails Bad => 1;\nfn h(b: Bool) -> () {{}}\n{form}\n"
         ));
         let errors = found.matches("error[").count();
@@ -292,7 +292,7 @@ struct User {
 }
 
 @derive(Copy)
-enum Shape {
+variant Shape {
     Circle(Float),
     Rect(w: Float, h: Float),
 }
@@ -456,7 +456,7 @@ fn incremental() {
 /// (`https://github.com/tsootr/reference/blob/main/functions.md`, arguments, closures, function types).
 const PASSING: &str = r#"struct Bag { items: List<Int>, total: Int }
 struct Id(Int);
-enum Shape { Circle(Int), Empty }
+variant Shape { Circle(Int), Empty }
 
 fn reads(f: fn(Int) -> ()) -> () { f(1); }
 fn changes(f: fn(mut Int) -> ()) -> () { mut n = 1; f(&n); }
@@ -652,8 +652,8 @@ fn pat(p: &Pat) -> String {
 fn recorded_facts() {
     let main = r#"
 @derive(Show, Debug)
-enum Low { Empty, Gone }
-enum High { Lost(Low), Other }
+variant Low { Empty, Gone }
+variant High { Lost(Low), Other }
 impl Error for Low {}
 impl From<Low> for High { fn from(own x: Low) -> High => .Lost(x) }
 
@@ -766,7 +766,7 @@ fn reading_through() {
     let good = r#"
 struct User { name: Str, age: Int, tags: List<Str> }
 impl User { fn older(mut self) -> () { self.age += 1; } }
-enum Expr { Num(Int), Add(SinglePtr<Expr>, SharedPtr<Expr>) }
+variant Expr { Num(Int), Add(SinglePtr<Expr>, SharedPtr<Expr>) }
 fn eval(e: Expr) -> Int {
     match e { .Num(n) => n, .Add(.Num(a), .Num(b)) => a + b, .Add(a, b) => eval(a) + eval(b) }
 }
@@ -793,7 +793,7 @@ fn go(own b: SinglePtr<User>, r: SharedPtr<User>, n: SyncSharedPtr<Int>, xs: Sin
     let bad = r#"
 struct User { age: Int }
 impl User { fn older(mut self) -> () { self.age += 1; } }
-enum Tree { Leaf(Int), Node(SharedPtr<Tree>) }
+variant Tree { Leaf(Int), Node(SharedPtr<Tree>) }
 fn grow(mut u: User) -> () { u.age += 1; }
 fn keep(own u: User) -> () {}
 fn change(own x: SharedPtr<User>, own list: SyncSharedPtr<List<Int>>, own tree: SinglePtr<Tree>) -> () {
@@ -816,7 +816,7 @@ fn change(own x: SharedPtr<User>, own list: SyncSharedPtr<List<Int>>, own tree: 
 #[test]
 fn tasks() {
     let good = r#"
-@derive(Error, Debug) enum Bad { @{ msg: "odd" } Odd }
+@derive(Error, Debug) variant Bad { @{ msg: "odd" } Odd }
 fn even(n: Int) -> Int fails Bad { if n % 2 == 1 { fail Bad.Odd } n }
 fn all(s: Spawner) -> () { s.spawn even(1) catch 0; }
 fn joined(s: Spawner) -> Int fails Bad { val t = s.spawn even(1); try t.join() }
@@ -829,9 +829,9 @@ fn main() -> () {
 "#;
     assert_snapshot!("body_tasks", bindings(good));
     let bad = r#"
-@derive(Error, Debug) enum Bad { @{ msg: "odd" } Odd }
+@derive(Error, Debug) variant Bad { @{ msg: "odd" } Odd }
 struct Keep { task: Task<Int, Never>, n: Int }
-enum Kept { One(Spawner) }
+variant Kept { One(Spawner) }
 fn give(own t: Task<Int, Never>) -> Task<Int, Never> { t }
 fn even(n: Int) -> Int fails Bad { if n % 2 == 1 { fail Bad.Odd } n }
 fn received(s: Spawner) -> () { s.spawn even(1); }
@@ -889,7 +889,7 @@ fn wrong(a: M) -> M => a - "x";
 #[test]
 fn parallel_loops() {
     let source = r#"
-@derive(Error, Debug) enum Bad { @{ msg: "odd" } Odd }
+@derive(Error, Debug) variant Bad { @{ msg: "odd" } Odd }
 fn even(n: Int) -> Int fails Bad { if n % 2 == 1 { fail Bad.Odd } n }
 fn fails_too() -> () fails Bad { parallel for i in 0..2 { _ = try even(i); } }
 fn no_fails() -> () { parallel for i in 0..2 { _ = try even(i); } }
@@ -932,7 +932,7 @@ trait T { fn f(self, n: Int) -> Int requires n > "a" ensures missing; }
 #[test]
 fn waiting() {
     let good = r#"
-@derive(Error, Debug) enum Bad { @{ msg: "odd" } Odd }
+@derive(Error, Debug) variant Bad { @{ msg: "odd" } Odd }
 fn even(n: Int) -> Int fails Bad { if n % 2 == 1 { fail Bad.Odd } n }
 fn text() -> Str => "text";
 fn deadline() -> Int fails Bad, TimedOut with Clock {
@@ -965,7 +965,7 @@ fn selecting() -> () fails Closed with Clock {
 "#;
     assert_snapshot!("body_waiting", bindings(good));
     let bad = r#"
-@derive(Error, Debug) enum Bad { @{ msg: "odd" } Odd }
+@derive(Error, Debug) variant Bad { @{ msg: "odd" } Odd }
 fn even(n: Int) -> Int fails Bad { if n % 2 == 1 { fail Bad.Odd } n }
 fn no_clock(rx: Receiver<Int>) -> () {
     _ = timeout(1s) { 1 } catch 0;
@@ -1004,7 +1004,7 @@ fn selects(tx: Sender<Int>, rx: Receiver<Int>, xs: List<Int>) -> () with Clock {
 fn ignored(f: fn() -> Int fails Bad) -> () {
     val n = f() catch {};
 }
-@derive(Error, Debug) enum Worse { @{ msg: "even" } Even(n: Int), @{ msg: "odder" } Odder }
+@derive(Error, Debug) variant Worse { @{ msg: "even" } Even(n: Int), @{ msg: "odder" } Odder }
 fn worse() -> () fails Bad, Worse, Closed {}
 fn braces(b: Worse) -> () {
     match b { Worse.Even { n } => {}, _ => {} }
@@ -1019,8 +1019,8 @@ fn keep(own t: Time) -> Str => "{t - Time.from_unix(0)}";
 
 #[test]
 fn undecided_types() {
-    let bad = r#"enum Color { Red, Green }
-enum Tree<T> { Leaf, Node(T) }
+    let bad = r#"variant Color { Red, Green }
+variant Tree<T> { Leaf, Node(T) }
 fn size<T>() -> Int => 1;
 fn make<T: Default>() -> T => T.default();
 fn all<T>(xs: List<T>) -> Int => 1;
@@ -1044,7 +1044,7 @@ fn bad() -> () with Stdio {
 fn names() -> () {
     val c = .Red;
 }
-fn enums() -> () with Stdio {
+fn variants() -> () with Stdio {
     val c = .Red;
     match .Green { _ => println("") }
 }
@@ -1073,7 +1073,7 @@ val TEXT = comptime.embed_str("a.txt");
 "#;
     assert_snapshot!("undecided_types", check(bad));
     // What follows decides the type.
-    let good = r#"enum Color { Red, Green }
+    let good = r#"variant Color { Red, Green }
 fn make<T: Default>() -> T => T.default();
 fn first<T>(xs: List<T>, or: T) -> T => or;
 fn good() -> List<Str> {
@@ -1125,9 +1125,9 @@ fn main() -> () {
 #[test]
 fn arms_outside_the_error_set() {
     let source = r#"@derive(Error, Debug)
-enum A { @{ msg: "a" } A1, @{ msg: "b" } A2 }
+variant A { @{ msg: "a" } A1, @{ msg: "b" } A2 }
 @derive(Error, Debug)
-enum D { @{ msg: "d" } D1 }
+variant D { @{ msg: "d" } D1 }
 fn f() -> () fails A {}
 fn g() -> () fails Error {}
 fn main() -> () {
@@ -1146,7 +1146,7 @@ test "t" { expect_err(f(), D); }
 /// `x.name` without `(…)` on every kind of type.
 #[test]
 fn fields_that_do_not_exist() {
-    let source = r#"enum W { Slow(Duration), No }
+    let source = r#"variant W { Slow(Duration), No }
 struct P { name: Str }
 impl P { fn hi(self) -> () {} }
 fn g<T: Show>(x: T) -> () { x.name; }
@@ -1366,7 +1366,7 @@ fn old(n: Int) -> Int => n;
 struct OldTx { id: Int }
 @deprecated("gone")
 fn older(t: OldTx) -> Int => old(t.id);
-enum Color { Red, @deprecated("use Red") Crimson }
+variant Color { Red, @deprecated("use Red") Crimson }
 struct P { x: Int, @deprecated("use x") y: Int }
 fn take(t: OldTx) -> Int => t.id;
 fn uses() -> () fails Error {
@@ -1399,22 +1399,22 @@ fn e() -> () {}
 @{ inline: never, deprecated: "x y" }
 fn ok() -> () {}
 @repr(nonsense)
-enum E1 { A }
+variant E1 { A }
 @repr(C)
 struct E2 { a: Int }
 @repr(Int)
 struct E3 { a: Int }
 @repr(Int)
-enum E4 { A = 3, B = 2, C }
+variant E4 { A = 3, B = 2, C }
 @repr(Int)
-enum E5 { A(Int) }
-enum E6 { A = 1 }
+variant E5 { A(Int) }
+variant E6 { A = 1 }
 @repr(Int)
-enum E8 { A = -2, B, C = -1 }
+variant E8 { A = -2, B, C = -1 }
 @repr(Int)
-enum E9 { A = -9223372036854775808, B = 9223372036854775807 }
+variant E9 { A = -9223372036854775808, B = 9223372036854775807 }
 @repr(Int)
-enum E10 { A = -9223372036854775809 }
+variant E10 { A = -9223372036854775809 }
 @secret
 struct E7 { a: Int }
 @extern_callback(c)
@@ -1555,7 +1555,7 @@ fn no_derives() {
     let source = r#"
 @derive(List<Int>, Debug) struct A {}
 @derive(5) struct B {}
-@derive(Debug<Int>, a.B) enum C { D }
+@derive(Debug<Int>, a.B) variant C { D }
 "#;
     assert_snapshot!("no_derives", check(source));
 }
@@ -1611,23 +1611,23 @@ fn main() -> () { }
     assert_snapshot!("what_is_no_length", check(source));
 }
 
-/// The arms of the `catch` say nothing about the enum of `.B`. It was
+/// The arms of the `catch` say nothing about the variant of `.B`. It was
 /// accepted, because the name `n` has no type here.
 #[test]
 fn variant_before_a_catch() {
     let source = r#"
-enum Bad { A(n: Int), B }
+variant Bad { A(n: Int), B }
 fn main() -> () { println("{.B catch { .A(n) => n, .B => 0 }}"); }
 "#;
     assert_snapshot!("variant_before_a_catch", check(source));
 }
 
-/// A default that never gives a value says nothing about the enum of `.B`.
+/// A default that never gives a value says nothing about the variant of `.B`.
 /// Both were accepted.
 #[test]
 fn unknown_before_a_default() {
     let source = r#"
-@derive(Error, Debug) enum Bad { @{ msg: "a" } A(n: Int), @{ msg: "b" } B }
+@derive(Error, Debug) variant Bad { @{ msg: "a" } A(n: Int), @{ msg: "b" } B }
 fn failing() -> Int fails Bad { fail .B ?? return 3; }
 fn never() -> Int { val x = .B ?? return 3; 4 }
 "#;
@@ -1680,7 +1680,7 @@ impl F { subscript (self, i: Int) -> Str { yield self.0.n; } }
 #[test]
 fn matches_without_an_arm() {
     let source = r#"
-enum Void {}
+variant Void {}
 trait Makes { type Out; }
 fn a<T>(own x: T) -> T => match x { };
 fn b<T: Makes>(own x: T.Out) -> Int => match x { };
@@ -1698,8 +1698,8 @@ fn main() -> () {}
 #[test]
 fn patterns_without_a_meaning() {
     let source = r#"
-enum Pay { Cash, Two(Int, Int), Card(name: Str, cents: Int) }
-enum Coin { Cash, Paper }
+variant Pay { Cash, Two(Int, Int), Card(name: Str, cents: Int) }
+variant Coin { Cash, Paper }
 struct P { x: Int, y: Int }
 fn alternatives(n: Int, s: Str, own o: Option<Int>) -> Bool =>
     n is 1 | 1 || n is 1..=9 | 4 || s is "a" | "\u{61}" || o is some(2 | _ | 3) || n is _ | _;
@@ -1875,7 +1875,7 @@ fn errors_that_do_not_fit() {
 @derive(Error, Debug) @{ msg: "a" } struct A { n: Int }
 @derive(Error, Debug) @{ msg: "load", source: cause } struct Load { cause: A, n: Int }
 @derive(Error, Debug) @{ msg: "fetch", source: 0 } struct Fetch(A);
-@derive(Error, Debug) @{ msg: "whole" } enum Whole { @{ msg: "x" } X }
+@derive(Error, Debug) @{ msg: "whole" } variant Whole { @{ msg: "x" } X }
 fn a() -> Int fails A => 1;
 fn twice() -> () fails A, A {}
 fn default(n: Int = try a()) -> Int fails A => n;

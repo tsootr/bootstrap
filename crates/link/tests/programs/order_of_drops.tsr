@@ -5,7 +5,7 @@ impl Drop for Loud with Stdio {
     }
 }
 struct Two { a: Loud, b: Loud }
-enum Kind { One(Loud), Pair(Loud, Loud), None }
+variant Kind { One(Loud), Pair(Loud, Loud), None }
 fn index(i: Int) -> Int {
     val xs: [Int; 3] = [1, 2, 3];
     xs[i]

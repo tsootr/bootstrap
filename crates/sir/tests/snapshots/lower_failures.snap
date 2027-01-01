@@ -14,12 +14,12 @@ bb0:
     v0 = const 1 : Int
     v1 = call ~.low.{default by}() : Int
     v2 = call ~.low(v0, v1) : Result<Int, Low>
-    switch variant v2 { (ok) => bb1, (err) => bb2 }
+    switch case v2 { (ok) => bb1, (err) => bb2 }
 bb1(v3: Int):
     v6 = const 3 : Int
     v7 = const 2 : Int
     v8 = call ~.low(v7, v6) : Result<Int, Low>
-    switch variant v8 { (ok) => bb3, (err) => bb4 }
+    switch case v8 { (ok) => bb3, (err) => bb4 }
 bb2(v4: Low):
     v5 = make (err) (v4) : Result<Int, Low>
     return v5
@@ -37,7 +37,7 @@ bb0:
     v0 = const 1 : Int
     v1 = call ~.low.{default by}() : Int
     v2 = call ~.low(v0, v1) : Result<Int, Low>
-    switch variant v2 { (ok) => bb1, (err) => bb2 }
+    switch case v2 { (ok) => bb1, (err) => bb2 }
 bb1(v3: Int):
     v7 = make (ok) (v3) : Result<Int, Closed, Low>
     return v7
@@ -52,7 +52,7 @@ bb0:
     v0 = const 1 : Int
     v1 = call ~.low.{default by}() : Int
     v2 = call ~.low(v0, v1) : Result<Int, Low>
-    switch variant v2 { (ok) => bb1, (err) => bb2 }
+    switch case v2 { (ok) => bb1, (err) => bb2 }
 bb1(v3: Int):
     v7 = make (ok) (v3) : Result<Int, High>
     return v7
@@ -65,12 +65,12 @@ bb2(v4: Low):
 fn ~.mixed() -> Int fails Closed, High [raw] {
 bb0:
     v0 = call ~.both() : Result<Int, Closed, Low>
-    switch variant v0 { (ok) => bb1, (err) => bb2 }
+    switch case v0 { (ok) => bb1, (err) => bb2 }
 bb1(v1: Int):
     v10 = make (ok) (v1) : Result<Int, Closed, High>
     return v10
 bb2(v2: Closed, Low):
-    switch variant v2 { (Closed) => bb4, (Low) => bb5 }
+    switch case v2 { (Closed) => bb4, (Low) => bb5 }
 bb3(v3: Closed, High):
     v9 = make (err) (v3) : Result<Int, Closed, High>
     return v9
@@ -86,12 +86,12 @@ bb5(v6: Low):
 fn ~.any() -> Int fails Error [raw] {
 bb0:
     v0 = call ~.both() : Result<Int, Closed, Low>
-    switch variant v0 { (ok) => bb1, (err) => bb2 }
+    switch case v0 { (ok) => bb1, (err) => bb2 }
 bb1(v1: Int):
     v11 = make (ok) (v1) : Result<Int, Error>
     return v11
 bb2(v2: Closed, Low):
-    switch variant v2 { (Closed) => bb4, (Low) => bb5 }
+    switch case v2 { (Closed) => bb4, (Low) => bb5 }
 bb3(v3: Error):
     v8 = const "while testing" : Str
     v9 = call std/prelude.add_context(own v3, v8) : Error
@@ -129,7 +129,7 @@ bb0:
     v2 = const 1 : Int
     v3 = call ~.low.{default by}() : Int
     v4 = call ~.low(v2, v3) : Result<Int, Low>
-    switch variant v4 { (ok) => bb3, (err) => bb4 }
+    switch case v4 { (ok) => bb3, (err) => bb4 }
 bb1(v0: Int):
     return v0
 bb2(v1: Low):
@@ -147,7 +147,7 @@ bb0:
     v2 = const 1 : Int
     v3 = call ~.low.{default by}() : Int
     v4 = call ~.low(v2, v3) : Result<Int, Low>
-    switch variant v4 { (ok) => bb3, (err) => bb4 }
+    switch case v4 { (ok) => bb3, (err) => bb4 }
 bb1(v0: Int):
     return v0
 bb2(v1: Low):
@@ -171,11 +171,11 @@ fn ~.several() -> Int [raw] {
     val e: Error
 bb0:
     v2 = call ~.both() : Result<Int, Closed, Low>
-    switch variant v2 { (ok) => bb3, (err) => bb4 }
+    switch case v2 { (ok) => bb3, (err) => bb4 }
 bb1(v0: Int):
     return v0
 bb2(v1: Closed, Low):
-    switch variant v1 { (Closed) => bb6, (Low) => bb7 }
+    switch case v1 { (Closed) => bb6, (Low) => bb7 }
 bb3(v3: Int):
     goto bb1(v3)
 bb4(v4: Closed, Low):
@@ -204,7 +204,7 @@ fn ~.arms() -> Int [raw] {
     val n: Int
 bb0:
     v2 = call ~.both() : Result<Int, Closed, Low>
-    switch variant v2 { (ok) => bb3, (err) => bb4 }
+    switch case v2 { (ok) => bb3, (err) => bb4 }
 bb1(v0: Int):
     return v0
 bb2(v1: Closed, Low):
@@ -259,7 +259,7 @@ fn ~.rest() -> Int fails Closed, Low [raw] {
     val e: Error
 bb0:
     v2 = call ~.both() : Result<Int, Closed, Low>
-    switch variant v2 { (ok) => bb3, (err) => bb4 }
+    switch case v2 { (ok) => bb3, (err) => bb4 }
 bb1(v0: Int):
     v23 = make (ok) (v0) : Result<Int, Closed, Low>
     return v23
@@ -284,7 +284,7 @@ bb7:
     goto bb1(v19)
 bb8:
     v7 = load.use _0 : Closed, Low
-    switch variant v7 { (Closed) => bb10, (Low) => bb11 }
+    switch case v7 { (Closed) => bb10, (Low) => bb11 }
 bb9(v8: Error):
     live e
     store.any e, v8 cleanup bb12
@@ -307,7 +307,7 @@ bb13:
     goto bb1(v22)
 bb14:
     v13 = load.use _0 : Closed, Low
-    switch variant v13 { (Closed) => bb16, (Low) => bb17 }
+    switch case v13 { (Closed) => bb16, (Low) => bb17 }
 bb15(v14: Error):
     live e
     store.any e, v14 cleanup bb18
@@ -327,7 +327,7 @@ fn ~.first(xs: List<Int>) -> Option<Int> [raw] {
     val x: Int
 bb0:
     v0 = call std/prelude.List<T>.first<Int>(read xs) : Option<Int>
-    switch variant v0 { (some) => bb1, (none) => bb2 }
+    switch case v0 { (some) => bb1, (none) => bb2 }
 bb1(v1: Int):
     live x
     store.any x, v1
@@ -351,7 +351,7 @@ bb0:
     v3 = eq v1, v2 : Bool
     branch v3 ? bb3 : bb2
 bb1(v0: Option<Str>):
-    switch variant v0 { (some) => bb4, (none) => bb5 }
+    switch case v0 { (some) => bb4, (none) => bb5 }
 bb2:
     v5 = make (none) () : Option<Str>
     goto bb1(v5)
@@ -374,7 +374,7 @@ bb7: cleanup
     dead b
     resume
 bb8(v9: Option<Int>):
-    switch variant v9 { (some) => bb15, (none) => bb16 }
+    switch case v9 { (some) => bb15, (none) => bb16 }
 bb9(v10: Option<Str>):
     live _2
     store.any _2, v10 cleanup bb12

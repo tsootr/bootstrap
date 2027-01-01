@@ -267,7 +267,7 @@ fn unnamed_in_call(db: &Db, file: FileId, facts: &Facts, call: Node, out: &mut V
     let Some(fact) = facts.call(call).filter(|f| f.params.len() > FEW_PARAMS) else {
         return;
     };
-    // The parameters of a function value, a tuple struct and a variant may
+    // The parameters of a function value, a tuple struct and a case may
     // have no names.
     let Def::Fn(FnUse { func, .. }) = &fact.callee else {
         return;
@@ -442,7 +442,7 @@ fn adt(db: &Db, ty: Ty) -> Option<ItemRef> {
     }
 }
 
-/// The variant or the field number `n` of a type, if it is deprecated.
+/// The case or the field number `n` of a type, if it is deprecated.
 fn member(db: &Db, item: &ItemRef, n: u32, list: K) -> Option<Name> {
     with_item_node(db, item, |file, node| {
         let list = node.child_nodes().find(|c| c.kind() == list)?;

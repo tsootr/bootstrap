@@ -1,4 +1,4 @@
-error[E1002]: `with` on an `impl` for `Temp`, which isn't a struct or an enum of this module
+error[E1002]: `with` on an `impl` for `Temp`, which isn't a struct or a variant of this module
   --> src/main.tsr:4:20
    |
  4 | impl Says for Temp with Clock { fn says(self) -> () {} }

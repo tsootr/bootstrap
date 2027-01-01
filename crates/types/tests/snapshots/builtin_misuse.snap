@@ -11,7 +11,7 @@ error[E1901]: `Gizmo` isn't a name the compiler knows
  3 | @builtin
    | ^^^^^^^^
 
-error[E1901]: `@builtin` applies to a struct, an enum, a trait or a function
+error[E1901]: `@builtin` applies to a struct, a variant, a trait or a function
   --> std/prelude/p.tsr:7:1
    |
  7 | @builtin

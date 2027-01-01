@@ -307,7 +307,7 @@ fn scalar_of(n: &Native) -> Scalar {
     Scalar::from_name(ty).unwrap_or(Scalar::Int64)
 }
 
-/// `Empty`, `BadDigit(at, char)` and `Overflow` are the variants 0, 1, 2.
+/// `Empty`, `BadDigit(at, char)` and `Overflow` are the cases 0, 1, 2.
 pub fn parse_int(m: &mut Machine<'_>, n: &Native, a: Args<'_>) -> Result<Value, Stop> {
     let s = scalar_of(n);
     let text = m.text(&a[0])?;
@@ -430,7 +430,7 @@ fn scalar_kind(m: &Machine<'_>, ty: Ty) -> Option<Scalar> {
     }
 }
 
-/// A `Debug` form with each part of a struct, list or variant on its own
+/// A `Debug` form with each part of a struct, list or case on its own
 /// line. Text in quotes stays as it is.
 fn on_lines(s: &str) -> String {
     let cs: Vec<char> = s.chars().collect();

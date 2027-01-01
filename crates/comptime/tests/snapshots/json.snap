@@ -60,8 +60,8 @@ Cfg { user_name: "b", max_age: 31, retry_count_max: none }
 {"id": 1, "customerId": 2, "items": [{"sku": "a", "qty": 1}, {"sku": "b", "qty": true}]}  ->  expected integer at `items[1].qty`, found boolean
 {"id": 1, "customerId": 2, "items": [], "x": [1, {"a": null}]} x  ->  invalid JSON at line 1, column 64: expected the end of the text, found 'x'
 {"id": 99999999999999999999}  ->  expected integer at `id`, found 99999999999999999999
-"Nope"   ->  unknown variant "Nope" at `$`
-[{"type": "Nope"}]  ->  unknown variant "Nope" at `[0].type`
+"Nope"   ->  unknown case "Nope" at `$`
+[{"type": "Nope"}]  ->  unknown case "Nope" at `[0].type`
 {}  ->  missing key `type`
 {}  ->  expected a value of `Any` at `$`, found object
 Card(last4: "x", brand: Free)

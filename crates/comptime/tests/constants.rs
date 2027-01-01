@@ -46,7 +46,7 @@ val N = 2 + 2;
 val EMPTY: [Int; SIZE] = [7; SIZE];
 val CRC: [UInt32; 256] = comptime table();
 @derive(Eq)
-enum Mode { Fast, Slow }
+variant Mode { Fast, Slow }
 struct Ring<comptime K: Int> { items: [Int; K] }
 fn size() -> Int => 3;
 fn table() -> [UInt32; 256] {
@@ -351,7 +351,7 @@ export struct User { id: Int, email: Str, name: Str = "x", tags: List<Str> }
 struct Pair<A, B>(A, B);
 @derive(Eq, Copy)
 @internal
-export enum Shape { Dot, Circle(Float), Rect(w: Float, h: Float) }
+export variant Shape { Dot, Circle(Float), Rect(w: Float, h: Float) }
 struct Marker;
 type Ids = List<Int>;
 impl Named for User { fn label(self) -> Str => "u"; }
@@ -361,7 +361,7 @@ comptime fn field_names(ty: Type) -> List<Str> {
 }
 comptime fn describe(ty: Type) -> Str {
     val fs = ty.fields().map(fn(f) => "{f.name}: {f.ty}{if f.is_open { " open" } else { "" }}{if f.has_default { " =" } else { "" }}");
-    val vs = ty.variants().map(fn(v) => "{v.name}({v.fields.map(fn(f) => "{f.name}: {f.ty}").join(", ")})");
+    val vs = ty.cases().map(fn(v) => "{v.name}({v.fields.map(fn(f) => "{f.name}: {f.ty}").join(", ")})");
     "{ty} [{ty.name()}] {ty.kind()} {fs} {vs} {ty.attributes()}"
 }
 fn width<T>(x: T) -> Int => comptime field_names(T).len();
@@ -456,7 +456,7 @@ impl P { val K: Int = -4; }
 struct W<T> { t: T }
 impl<T> W<T> { val L: Int = 9; }
 val PP = P { x: 5 };
-enum M { A, B }
+variant M { A, B }
 impl P { val MODE: M = .B; }
 fn c(comptime n: Int) -> Int => n;
 fn s(comptime d: [Int; 2]) -> Int => d[0] * 10 + d[1];

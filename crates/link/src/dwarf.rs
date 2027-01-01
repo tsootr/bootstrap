@@ -151,7 +151,7 @@ pub fn sections(m: &Machine<'_>, code: &Code) -> Vec<Debug> {
     all
 }
 
-/// The script in Python that shows strings, lists and enums as Tsootr writes
+/// The script in Python that shows strings, lists and variants as Tsootr writes
 /// them. `gdb` runs it when it opens the program, if the user allows that.
 fn script() -> Debug {
     let mut out = Debug::new(".debug_gdb_scripts");

@@ -9,7 +9,7 @@ struct Small { n: Int }
 @{ msg: "wrong" }
 struct Wrong { why: Str, at: List<Int> }
 
-enum Tree { Leaf, Node(SinglePtr<Tree>, Str, SinglePtr<Tree>) }
+variant Tree { Leaf, Node(SinglePtr<Tree>, Str, SinglePtr<Tree>) }
 
 fn show(t: Tree) -> Str => match t {
     .Leaf => ".",

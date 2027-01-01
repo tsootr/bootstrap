@@ -305,7 +305,7 @@ error[E0201]: expected `Shape`, found `Dot`
    = note: a `mut` argument is changed in place, so it isn't converted
 
 =====
-@derive(Error, Debug) enum Bad { @{ msg: "oops" } Oops }
+@derive(Error, Debug) variant Bad { @{ msg: "oops" } Oops }
 fn opt(mut o: Option<Int>) -> () { o = none; }
 fn swap(mut f: fn() -> Int fails Bad) -> () { f = fn() => { fail Bad.Oops; }; }
 fn num(mut n: Int) -> () { n += 1; }
@@ -828,21 +828,21 @@ impl Shape { fn twice(self) -> Int => self.area() * 2; }
 impl<T: Shape> Sized for T { fn size(self) -> Int => self.area(); }
 impl Shape + Named for Int {}
 -----
-error[E0124]: `impl Named for Shape`: `Shape` is a trait, not a struct or an enum
+error[E0124]: `impl Named for Shape`: `Shape` is a trait, not a struct or a variant
   --> src/main.tsr:5:1
    |
  5 | impl Named for Shape { fn name(self) -> Str => "shape"; }
    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
    = help: for every type that implements `Shape`, write `impl<T: Shape> Named for T`
 
-error[E0124]: `impl Named for Shape`: `Shape` is a trait, not a struct or an enum
+error[E0124]: `impl Named for Shape`: `Shape` is a trait, not a struct or a variant
   --> src/main.tsr:6:1
    |
  6 | impl Named for AnyShape { fn name(self) -> Str => "shape"; }
    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
    = help: for every type that implements `Shape`, write `impl<T: Shape> Named for T`
 
-error[E0124]: `impl Shape`: `Shape` is a trait, not a struct or an enum
+error[E0124]: `impl Shape`: `Shape` is a trait, not a struct or a variant
   --> src/main.tsr:7:1
    |
  7 | impl Shape { fn twice(self) -> Int => self.area() * 2; }
@@ -857,7 +857,7 @@ error[E0124]: expected one trait, found `Shape + Named`
 
 =====
 struct Pt { x: Int, y: Int, x: Str }
-enum Kind { One, Two(at: Int, at: Str), One(Int) }
+variant Kind { One, Two(at: Int, at: Str), One(Int) }
 struct P { size: Int }
 impl P {
     fn a(self) -> Int => 1;
@@ -896,19 +896,19 @@ error[E1210]: `x` is declared twice in `Pt`
    |             - the other declaration
    |                             ^
 
-error[E1210]: `at` is declared twice in the variant `Two`
-  --> src/main.tsr:2:31
+error[E1210]: `at` is declared twice in the case `Two`
+  --> src/main.tsr:2:34
    |
- 2 | enum Kind { One, Two(at: Int, at: Str), One(Int) }
-   |                      -- the other declaration
-   |                               ^^
+ 2 | variant Kind { One, Two(at: Int, at: Str), One(Int) }
+   |                         -- the other declaration
+   |                                  ^^
 
 error[E1210]: `One` is declared twice in `Kind`
-  --> src/main.tsr:2:41
+  --> src/main.tsr:2:44
    |
- 2 | enum Kind { One, Two(at: Int, at: Str), One(Int) }
-   |             --- the other declaration
-   |                                         ^^^
+ 2 | variant Kind { One, Two(at: Int, at: Str), One(Int) }
+   |                --- the other declaration
+   |                                            ^^^
 
 error[E1210]: `a` is declared twice in this `impl` block
   --> src/main.tsr:6:8
@@ -949,7 +949,7 @@ error[E1210]: `a` is declared twice for `P`
 11 | impl P { fn b(self) -> Int => 1; fn a() -> Int => 3; }
    |                                     ^
 
-error[E1210]: `Two` is already a variant of `Kind`
+error[E1210]: `Two` is already a case of `Kind`
   --> src/main.tsr:12:16
    |
 12 | impl Kind { fn Two() -> Int => 1; }
@@ -1270,7 +1270,7 @@ error[E0204]: nothing says for which type `d` is called
 =====
 fn f<T, U, T>(x: T, y: U) -> () {}
 struct S<T, T> { x: T }
-enum E<T, comptime T: Int> { A(T) }
+variant E<T, comptime T: Int> { A(T) }
 type Al<T, T> = List<T>;
 fn n<N>(comptime N: Int, x: N) -> Int => N;
 struct Id<T> { of: T }
@@ -1301,11 +1301,11 @@ error[E1210]: `T` is declared twice in `S`
    |             ^
 
 error[E1210]: `T` is declared twice in `E`
-  --> src/main.tsr:3:20
+  --> src/main.tsr:3:23
    |
- 3 | enum E<T, comptime T: Int> { A(T) }
-   |        - the other declaration
-   |                    ^
+ 3 | variant E<T, comptime T: Int> { A(T) }
+   |           - the other declaration
+   |                       ^
 
 error[E1210]: `T` is declared twice in `Al`
   --> src/main.tsr:4:12
@@ -1421,7 +1421,7 @@ fn wrong(n: Int, x: Float, b: Bool, s: Str, c: Char, p: P, o: Option<Float>) -> 
 }
 fn generic<T: Show>(x: T) -> () with Stdio { println("{x:.2} {x:>8}"); }
 @derive(Error, Debug)
-enum E {
+variant E {
     @{ msg: "{at:.2} {0:zz} {part:>8.1}" } One(at: Int, part: Float),
     @{ msg: "{0:x}" } Two(Str),
 }
@@ -1646,11 +1646,11 @@ impl Error for ByHand {}
 impl Debug for Secret { fn debug(self) -> Str => "Secret"; }
 
 @derive(Error, Debug) @{ msg: "{part}" } struct Failed<T> { part: T }
-@derive(Show) enum OnlyShow { One }
+@derive(Show) variant OnlyShow { One }
 @derive(Debug) struct OnlyDebug {}
 
 @derive(Error, Debug)
-enum Kept { @{ msg: "kept", source: cause } Other(cause: Error) }
+variant Kept { @{ msg: "kept", source: cause } Other(cause: Error) }
 
 fn any(e: Error) -> Str => "{e} {e:?}";
 fn each<E: Error>(e: E) -> Str => "{e} {e:?}";
@@ -1695,9 +1695,9 @@ error[E0604]: `Failed<OnlyDebug>` doesn't implement `Error`
    = note: `each` requires `E: Error`
 
 =====
-enum ParseError { Empty, Bad(at: Int) }
-enum IoError { Closed }
-enum AppError { Parse(ParseError), Io(IoError) }
+variant ParseError { Empty, Bad(at: Int) }
+variant IoError { Closed }
+variant AppError { Parse(ParseError), Io(IoError) }
 
 impl From<ParseError> for AppError {
     fn from(own e: ParseError) -> Self => .Parse(e);
@@ -1730,7 +1730,7 @@ error[E0604]: `ParseError` doesn't implement `Error`
    = help: use a type of your own with `@derive(Error, Debug)` and a message
    = note: a function can fail only with errors
 
-error[E0703]: no type of the error set of `parse` has a variant `.Missing`
+error[E0703]: no type of the error set of `parse` has a case `.Missing`
   --> src/main.tsr:11:10
    |
 11 |     fail .Missing;
@@ -1776,8 +1776,8 @@ error[E0702]: `ParseError` isn't in the error set of `quiet`
    = note: `quiet` has no `fails` clause, so it can't fail
 
 =====
-enum ParseError { Empty, Bad(at: Int) }
-enum IoError { Closed }
+variant ParseError { Empty, Bad(at: Int) }
+variant IoError { Closed }
 
 fn parse(s: Str) -> Int fails ParseError {
     fail .Empty
@@ -1884,7 +1884,7 @@ error[E0204]: no method `close` on `Door`
    |             ^^^^^
 
 =====
-enum ParseError { Empty }
+variant ParseError { Empty }
 
 fn parse(s: Str) -> Int fails ParseError {
     fail .Empty
@@ -2006,7 +2006,7 @@ impl Greet for Money {
 struct LowError {}
 
 @derive(Error, Debug)
-enum HighError {
+variant HighError {
     @{ msg: "low", source: cause } Low(cause: LowError),
 }
 
@@ -2044,7 +2044,7 @@ fn main() -> () {
 struct Name { id: Int, text: Str }
 
 @derive(Plain)
-enum Shape { Dot, Tag(Int, Str), Box { label: Str } }
+variant Shape { Dot, Tag(Int, Str), Box { label: Str } }
 
 struct Inner { n: Int }
 
@@ -2065,7 +2065,7 @@ impl Plain for Hand {}
 struct Money { cents: Int }
 
 @derive(Show, Debug)
-enum Event { Start, Stop(Int) }
+variant Event { Start, Stop(Int) }
 
 @derive(Plain)
 struct Pair<T> { a: T, b: T }
@@ -2091,8 +2091,8 @@ error[E0609]: `@derive(Plain)` requires every field to be plain; `Str` in `.Tag`
    |
  4 | @derive(Plain)
    |         ^^^^^
- 5 | enum Shape { Dot, Tag(Int, Str), Box { label: Str } }
-   |                            --- not plain
+ 5 | variant Shape { Dot, Tag(Int, Str), Box { label: Str } }
+   |                               --- not plain
    = help: use `@derive(Copy)` and call `.copy()` where you need a duplicate
 
 error[E0609]: `@derive(Plain)` requires every field to be plain; `Inner` is not
@@ -2138,14 +2138,14 @@ error[E0609]: `Plain` can't be implemented by hand
    | ^^^^^^^^^^^^^^^^^^^^^^
    = help: write `@derive(Plain)` above the type
 
-error[E0603]: `Show` can only be derived for an enum whose variants have no data
+error[E0603]: `Show` can only be derived for a variant whose cases have no data
   --> src/main.tsr:22:9
    |
 22 | @derive(Show)
    |         ^^^^
    = help: write `impl Show for Money { fn show(self) -> Str => … }`, or derive `Debug` for developer output
 
-error[E0603]: `Show` can only be derived for an enum whose variants have no data
+error[E0603]: `Show` can only be derived for a variant whose cases have no data
   --> src/main.tsr:25:9
    |
 25 | @derive(Show, Debug)
@@ -2171,18 +2171,18 @@ struct U {}
 trait Named { fn name(self) -> Str; }
 @derive(Eq, Debug) struct A { id: Int, u: U }
 @derive(Copy) struct B(Int, List<U>);
-@derive(Eq, Ord, Hash) enum C { None, One(Int, U), Two { u: Option<U> } }
+@derive(Eq, Ord, Hash) variant C { None, One(Int, U), Two { u: Option<U> } }
 @derive(Ord) struct NoEq { n: Int }
 @derive(Hash) struct Keyed<T> { n: T }
 @derive(Default) struct D { u: U, v: U = U {} }
-@derive(Default) enum NoDefault { One(Int), Two(Int) }
+@derive(Default) variant NoDefault { One(Int), Two(Int) }
 @derive(Eq) struct Dynamic { d: Eq }
 @derive(Debug) struct Function { f: fn() -> Int }
 @derive(Hash, Eq) struct Real { f: Float }
 @derive(Debug) struct Items<I: Iterator> { all: List<I.Item>, it: I }
 @derive(Error) @{ msg: "{a} {b:?} {c:#?} {d:>5} {a}" } struct Bad { a: U, b: U, c: U, d: U, e: U }
 @derive(Error) @{ msg: "{a} {b:?}" } struct Param<T> { a: T, b: T }
-@derive(Error) enum Worse {
+@derive(Error) variant Worse {
     @{ msg: "one {0}" } One(Int),
     @{ msg: "two {1}", source: cause } Two(n: Int, why: U, cause: U),
 }
@@ -2228,27 +2228,27 @@ error[E0604]: `List<U>` doesn't implement `Copy`
    = note: `@derive(Copy)` on `B` requires it of every field
 
 error[E0604]: `U` doesn't implement `Eq`
-  --> src/main.tsr:5:48
+  --> src/main.tsr:5:51
    |
- 5 | @derive(Eq, Ord, Hash) enum C { None, One(Int, U), Two { u: Option<U> } }
+ 5 | @derive(Eq, Ord, Hash) variant C { None, One(Int, U), Two { u: Option<U> } }
    |         -- derived here
-   |                                                ^
+   |                                                   ^
    = note: `@derive(Eq)` on `C` requires it of every field
 
 error[E0604]: `U` doesn't implement `Hash`
-  --> src/main.tsr:5:48
+  --> src/main.tsr:5:51
    |
- 5 | @derive(Eq, Ord, Hash) enum C { None, One(Int, U), Two { u: Option<U> } }
+ 5 | @derive(Eq, Ord, Hash) variant C { None, One(Int, U), Two { u: Option<U> } }
    |                  ---- derived here
-   |                                                ^
+   |                                                   ^
    = note: `@derive(Hash)` on `C` requires it of every field
 
 error[E0604]: `U` doesn't implement `Ord`
-  --> src/main.tsr:5:48
+  --> src/main.tsr:5:51
    |
- 5 | @derive(Eq, Ord, Hash) enum C { None, One(Int, U), Two { u: Option<U> } }
+ 5 | @derive(Eq, Ord, Hash) variant C { None, One(Int, U), Two { u: Option<U> } }
    |             --- derived here
-   |                                                ^
+   |                                                   ^
    = note: `@derive(Ord)` on `C` requires it of every field
 
 error[E0604]: `NoEq` doesn't implement `Eq`
@@ -2278,10 +2278,10 @@ error[E0604]: `U` doesn't implement `Default`
 error[E0604]: `Default` can't be derived for `NoDefault`
   --> src/main.tsr:9:9
    |
- 9 | @derive(Default) enum NoDefault { One(Int), Two(Int) }
+ 9 | @derive(Default) variant NoDefault { One(Int), Two(Int) }
    |         ^^^^^^^
    = help: write `impl Default for NoDefault { … }`
-   = note: the default of an enum is its first variant without fields
+   = note: the default of a variant is its first case without fields
 
 error[E0604]: the type `Eq` doesn't implement the trait `Eq`
   --> src/main.tsr:10:33
@@ -2368,7 +2368,7 @@ error[E0604]: `Param<T>` doesn't implement `Debug`
 error[E0604]: `Worse` doesn't implement `Debug`
   --> src/main.tsr:16:9
    |
-16 | @derive(Error) enum Worse {
+16 | @derive(Error) variant Worse {
    |         ^^^^^
    = help: add `Debug` to the derive
    = note: `Error` requires `Debug`
@@ -2376,7 +2376,7 @@ error[E0604]: `Worse` doesn't implement `Debug`
 error[E0604]: `U` doesn't implement `Show`
   --> src/main.tsr:18:57
    |
-16 | @derive(Error) enum Worse {
+16 | @derive(Error) variant Worse {
    |         ----- derived here
 18 |     @{ msg: "two {1}", source: cause } Two(n: Int, why: U, cause: U),
    |                                                         ^
@@ -2385,7 +2385,7 @@ error[E0604]: `U` doesn't implement `Show`
 error[E0604]: `U` doesn't implement `Error`
   --> src/main.tsr:18:67
    |
-16 | @derive(Error) enum Worse {
+16 | @derive(Error) variant Worse {
    |         ----- derived here
 18 |     @{ msg: "two {1}", source: cause } Two(n: Int, why: U, cause: U),
    |                                                                   ^
@@ -2443,7 +2443,7 @@ error[E0604]: `Id<U>` doesn't implement `Eq`
 @derive(Eq, Ord, Hash, Debug, Copy, Default)
 struct Node { value: Int, next: Option<SinglePtr<Node>> }
 @derive(Eq, Debug, Copy)
-enum Tree<T> { Leaf, Branch(T, List<Tree<T>>) }
+variant Tree<T> { Leaf, Branch(T, List<Tree<T>>) }
 @derive(Eq, Debug, Copy, Default)
 struct Grid<T, comptime N: Int> { cells: [T; N], name: Str }
 struct Opaque {}
@@ -2460,9 +2460,9 @@ trait Holds { type Of: Debug; }
 @derive(Debug)
 struct Held<H: Holds> { of: H.Of, h: H }
 @derive(Default)
-enum Mode { Fast(Int), Off }
+variant Mode { Fast(Int), Off }
 @derive(Error, Debug)
-enum Failure<T> { @{ msg: "bad {0}" } Bad(T), @{ msg: "io", source: cause } Io(cause: Low) }
+variant Failure<T> { @{ msg: "bad {0}" } Bad(T), @{ msg: "io", source: cause } Io(cause: Low) }
 @derive(Error, Debug)
 @{ msg: "low {n:?} {n:>5}" }
 struct Low { n: Int }
@@ -2702,7 +2702,7 @@ fn sum<T: Add<Output = T>>(own a: T, own b: T, own c: T) -> T => a + b + c;
 =====
 struct P<I: Iterator> { it: I, d: I.Item }
 struct Two<I: Iterator>(I, I.Item);
-enum E<I: Iterator> { A(I.Item), B }
+variant E<I: Iterator> { A(I.Item), B }
 trait Source { type Of; fn of(self) -> Self.Of; fn text(self) -> Str => self.of(); }
 fn number(a: Int) -> () {}
 fn give<I: Iterator>(own it: I, own d: I.Item) -> Int => d;
@@ -2713,7 +2713,7 @@ fn first<I: Iterator>(own it: I) -> Option<Str> => it.first();
 fn param<I: Iterator, T>(own it: I, own d: I.Item) -> T => d;
 fn add<T: Add>(own a: T, own b: T) -> T => a + b;
 fn field<I: Iterator>(own p: P<I>) -> Int => p.d;
-fn variant<I: Iterator>(own e: E<I>) -> Int => match e { .A(n) => n, .B => 0 };
+fn case<I: Iterator>(own e: E<I>) -> Int => match e { .A(n) => n, .B => 0 };
 
 fn main() -> () {
     val p = P { it: [1].iter(), d: "a" };
@@ -2784,10 +2784,10 @@ error[E0201]: expected `Int`, found `I.Item`
    = help: a bound can say which type it is: `I: Iterator<Item = Int>`
 
 error[E0201]: expected `Int`, found `I.Item`
-  --> src/main.tsr:14:67
+  --> src/main.tsr:14:64
    |
-14 | fn variant<I: Iterator>(own e: E<I>) -> Int => match e { .A(n) => n, .B => 0 };
-   |                                                                   ^
+14 | fn case<I: Iterator>(own e: E<I>) -> Int => match e { .A(n) => n, .B => 0 };
+   |                                                                ^
    = help: a bound can say which type it is: `I: Iterator<Item = Int>`
 
 error[E0201]: expected an integer literal, found `Str`
@@ -2823,7 +2823,7 @@ error[E0201]: expected `E<Iter<Int>>`, found `E<Iter<Str>>`
 =====
 struct P<I: Iterator> { it: I, d: I.Item }
 struct Two<I: Iterator>(I, I.Item);
-enum E<I: Iterator> { A(I.Item), B }
+variant E<I: Iterator> { A(I.Item), B }
 trait Source { type Of; fn of(self) -> Self.Of; }
 @derive(Plain)
 struct Q<A: Source> where A.Of: Plain { of: A.Of, n: Int }
@@ -2833,7 +2833,7 @@ fn negated<T: Neg>(own a: T) -> T => -a;
 fn field<I: Iterator<Item = Int>>(p: P<I>) -> Int => p.d + 1;
 fn build<I: Iterator<Item = Int>>(own it: I) -> P<I> => P { it: it, d: 3 };
 fn tuple<I: Iterator<Item = Int>>(t: Two<I>) -> Int => t.1 + 1;
-fn variant<I: Iterator<Item = Int>>(e: E<I>) -> Int => match e { .A(n) => n + 1, .B => 0 };
+fn case<I: Iterator<Item = Int>>(e: E<I>) -> Int => match e { .A(n) => n + 1, .B => 0 };
 fn all(e: E<Iter<Bool>>) -> Int => match e { .A(true) => 1, .A(false) => 2, .B => 3 };
 fn both<I: Iterator, J: Iterator<Item = I.Item>>(own i: I, own j: J) -> List<I.Item> {
     mut l = i.collect();
@@ -2879,7 +2879,7 @@ struct Lower {}
 @derive(Error, Debug) @{ msg: "{pth} {zz:?} {size + 1} {self.size} {path}", code: "a{size}", source: caus }
 struct Bad { path: Str, size: Int, cause: Lower }
 @derive(Error, Debug)
-enum Each {
+variant Each {
     @{ msg: "{n}" } A(n: Int),
     @{ msg: "{n} {count}" } B(count: Int),
     @{ msg: "{0} {1}", source: 1 } C(Lower),
@@ -2888,7 +2888,7 @@ enum Each {
     @msg F,
 }
 @derive(Error, Debug)
-enum Right {
+variant Right {
     @{ msg: "{n} {n:?} {n:>4} {{x}}", code: "a_b" } A(n: Int),
     @{ msg: r"raw {x}" } B,
     @{ msg: "{0} {1}", source: 0 } C(Lower, Int),
@@ -2941,27 +2941,27 @@ error[E1301]: `caus` isn't a field of the struct
    |                                                                                                      ^^^^
    = help: did you mean `cause`?
 
-error[E1301]: `n` isn't a field of the variant `B`
+error[E1301]: `n` isn't a field of the case `B`
   --> src/main.tsr:10:15
    |
 10 |     @{ msg: "{n} {count}" } B(count: Int),
    |               ^
 
-error[E1301]: `1` isn't a field of the variant `C`
+error[E1301]: `1` isn't a field of the case `C`
   --> src/main.tsr:11:19
    |
 11 |     @{ msg: "{0} {1}", source: 1 } C(Lower),
    |                   ^
    = help: did you mean `0`?
 
-error[E1301]: `1` isn't a field of the variant `C`
+error[E1301]: `1` isn't a field of the case `C`
   --> src/main.tsr:11:32
    |
 11 |     @{ msg: "{0} {1}", source: 1 } C(Lower),
    |                                ^
    = help: did you mean `0`?
 
-error[E1301]: `x` isn't a field of the variant `D`
+error[E1301]: `x` isn't a field of the case `D`
   --> src/main.tsr:12:15
    |
 12 |     @{ msg: "{x}" } D,
@@ -3308,7 +3308,7 @@ impl<T> Best for It<T> {
 -----
 =====
 @derive(Plain, Eq)
-enum Color { Red, Mix(UInt8, UInt8, UInt8) }
+variant Color { Red, Mix(UInt8, UInt8, UInt8) }
 
 @derive(Plain)
 struct Reading { at: (Int, Float), color: Color, limit: Option<Duration>, cells: [Bool; 4] }
@@ -3323,7 +3323,7 @@ struct Node { value: Int, next: Option<Node> }
 struct Marker;
 
 @derive(Show)
-enum Level { Low, High }
+variant Level { Low, High }
 
 @derive(Error, Debug)
 @{ msg: "closed after {seconds}" }
@@ -3439,7 +3439,7 @@ error[E0604]: `Str` doesn't implement `Error`
 =====
 struct Unit;
 struct Pair { a: Int }
-enum Side { Left, Right }
+variant Side { Left, Right }
 trait Named { fn name(self) -> Str; fn all() -> Int; }
 impl Named for Unit { fn name(self) -> Str => "unit"; fn all() -> Int => 1; }
 impl Named for Pair { fn name(self) -> Str => "pair"; fn all() -> Int => 2; }

@@ -7,10 +7,10 @@ import std/toml;
 import std/toml.{TomlError, Value};
 
 @derive(Data, Arbitrary, Eq, Debug)
-enum TomlLevel { Low, High }
+variant TomlLevel { Low, High }
 
 @derive(Data, Arbitrary, Eq, Debug)
-enum TomlPayment { Cash, Card(last4: Str, level: TomlLevel), Pair(Int, Str) }
+variant TomlPayment { Cash, Card(last4: Str, level: TomlLevel), Pair(Int, Str) }
 
 @derive(Data, Arbitrary, Eq, Debug)
 struct TomlWorker { queue: Str, concurrency: Int, note: Option<Str>, share: Float }

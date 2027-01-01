@@ -33,7 +33,7 @@ pub enum Def {
     Fn(FnUse),
     /// A module-level `val`, or one of an `impl` block.
     Const(FnUse),
-    /// The variant with this number of the enum that is the type.
+    /// The case with this number of the variant that is the type.
     Variant(u32),
     /// The struct that is the type: `Marker`, `UserId(…)`.
     Struct,

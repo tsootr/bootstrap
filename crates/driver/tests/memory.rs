@@ -286,7 +286,7 @@ fn no_mistakes() {
 #[test]
 fn in_tests() {
     let lib = "import std/sys;\n\n\
-        /// Reads byte `i` of 16.\npub fn byte(i: Int) -> Int {\n    val p = sys.allocate(16);\n    \
+        /// Reads byte `i` of 16.\nexport fn byte(i: Int) -> Int {\n    val p = sys.allocate(16);\n    \
         // Safety: it is wrong for 16 and more.\n    @system {\n        p.offset(8).cast<Int>().write(0);\n        \
         val x = Int(p.offset(i).read());\n        sys.free(p, 16);\n        x\n    }\n}\n";
     let tests = "\ntest \"inside\" { expect_eq(byte(8), 0); }\n\

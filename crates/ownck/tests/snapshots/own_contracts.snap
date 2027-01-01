@@ -93,7 +93,7 @@ bb10:
     store.init old 136, v20
     v21 = load.move f : File
     v22 = call direct ~.swap(own v21, &g, read n) : Result<File, Utf8Error> cleanup bb21
-    switch variant v22 { (ok) => bb11, (err) => bb12 }
+    switch case v22 { (ok) => bb11, (err) => bb12 }
 bb11(v23: File):
     live result
     store.init result, v23

@@ -204,7 +204,7 @@ impl<'t> Decl<'t> {
         )
     }
 
-    /// `match self { … }` with an arm for each variant.
+    /// `match self { … }` with an arm for each case.
     fn arms(&self, arm: impl Fn(usize, &Variant) -> String) -> String {
         let all = self.variants.iter().flatten().enumerate();
         let arms = all.map(|(i, v)| format!("{} => {},\n", v.pattern(""), arm(i, v)));
@@ -422,7 +422,7 @@ impl<'t> Decl<'t> {
         let show = format!("fn show(self) -> Str {{ {} }}", all(&message));
         let mut out = self.block("Show", &show) + lends + &self.block("Error", &body);
         // With another field, nothing says what that one is, with the same type in two
-        // variants, which one it is, and with a capability, where it comes from.
+        // cases, which one it is, and with a capability, where it comes from.
         sources.retain(|s| s.1.len() == 1 && !self.keeps);
         let types: Vec<String> = sources.iter().map(|s| s.1[0].ty.to_string()).collect();
         for (_, fields, variant) in sources {

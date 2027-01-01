@@ -20,7 +20,7 @@ use types::{Ty, TyKind, pool};
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Part {
     Whole,
-    /// What the variant with this number holds.
+    /// What the case with this number holds.
     Of(u32),
     Unit,
 }
@@ -305,12 +305,12 @@ fn symbol(op: BinOp) -> &'static str {
     }
 }
 
-/// Whether `parts` are what the variant `n` of the result holds.
+/// Whether `parts` are what the case `n` of the result holds.
 fn is_part(known: &Known, parts: &[ValueId], n: u32) -> bool {
     let [v] = parts else { return false };
     match known.get(v) {
         Some(Part::Of(m)) => *m == n,
-        // There is only one `()`, and the first variant holds the value.
+        // There is only one `()`, and the first case holds the value.
         Some(Part::Unit) => n == 0,
         _ => false,
     }

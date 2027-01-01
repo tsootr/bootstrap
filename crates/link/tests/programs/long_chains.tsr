@@ -6,7 +6,7 @@ struct Shared { next: Option<SharedPtr<Shared>> }
 struct Tree { inside: List<Tree>, unit: SinglePtr<()> }
 struct Celled { next: Option<SharedPtr<CheckedPtr<Celled>>> }
 struct Pair { both: [Option<SinglePtr<Pair>>; 2] }
-enum Sum { One(Int), Plus(SinglePtr<Sum>, SinglePtr<Sum>) }
+variant Sum { One(Int), Plus(SinglePtr<Sum>, SinglePtr<Sum>) }
 
 trait Link {
     fn n(self) -> Int;

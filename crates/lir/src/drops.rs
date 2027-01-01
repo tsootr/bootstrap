@@ -480,7 +480,7 @@ impl Lower<'_, '_, '_> {
             }
             return self.steps(all);
         };
-        // The fields are destroyed also when the `drop` of the enum panics.
+        // The fields are destroyed also when the `drop` of the variant panics.
         let pad = (!all.is_empty()).then(|| self.pad());
         self.unwind = pad;
         for s in all {

@@ -45,7 +45,7 @@ pub fn project(db: &Db, ty: Ty, step: &Proj) -> Result<Ty, String> {
             .ok_or_else(|| format!("no field {n} in `{}`", shown())),
         Proj::Variant(v, n) => variants(db, ty)
             .and_then(|x| x.get(*v as usize)?.1.get(*n as usize).copied())
-            .ok_or_else(|| format!("no field {n} in variant {v} of `{}`", shown())),
+            .ok_or_else(|| format!("no field {n} in case {v} of `{}`", shown())),
         Proj::Deref => types::shape::wrapped(db, ty)
             .ok_or_else(|| format!("`{}` has no value inside", shown())),
         Proj::Index(_) => match pool(db).kind(ty) {
@@ -556,7 +556,7 @@ impl Verifier<'_> {
                 let ty = self.place(p);
                 if ty != Ty::ERROR && variants(self.db, ty).is_none() {
                     let ty = self.show(ty);
-                    self.err(format!("{ty} has no variants"));
+                    self.err(format!("{ty} has no cases"));
                 }
                 self.expect("the result", result, Ty::scalar(Scalar::Int64));
             }
@@ -930,18 +930,18 @@ impl Verifier<'_> {
         let Some(all) = variants(self.db, ty) else {
             if !is_open(&self.pool, ty) {
                 let ty = self.show(ty);
-                self.err(format!("{ty} has no variants"));
+                self.err(format!("{ty} has no cases"));
             }
             return;
         };
         if rest.is_none() && cases.len() < all.len() {
-            self.err("a variant has no case");
+            self.err("a case has no arm");
         }
         let mut targets: Vec<(BlockId, Vec<Ty>)> = Vec::new();
         for (n, b) in cases {
             match all.get(*n as usize) {
                 Some(v) => targets.push((*b, v.1.clone())),
-                None => self.err(format!("no variant {n}")),
+                None => self.err(format!("no case {n}")),
             }
         }
         targets.extend(rest.map(|b| (b, vec![ty])));
@@ -1256,7 +1256,7 @@ impl Verifier<'_> {
             let steps = parts.into_iter().enumerate();
             return all(steps.map(|(i, f)| (Proj::Field(i as u32), f.1)).collect());
         }
-        // The variant is the one whose parts were moved.
+        // The case is the one whose parts were moved.
         let variants = variants(self.db, ty).unwrap_or_default();
         let mut variants = variants.into_iter().enumerate();
         variants.any(|(v, (_, tys))| {

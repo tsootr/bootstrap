@@ -187,7 +187,7 @@ fn ~.missing(a: Option<Int>) -> Int [raw] {
     val x: Int
 bb0:
     v0 = load.use a : Option<Int>
-    switch variant v0 { (some) => bb1, (none) => bb2 }
+    switch case v0 { (some) => bb1, (none) => bb2 }
 bb1(v1: Int):
     goto bb3(v1)
 bb2:
@@ -198,7 +198,7 @@ bb3(v2: Int):
     store.any x, v2
     v4 = load.use x : Int
     v5 = load.use a : Option<Int>
-    switch variant v5 { (some) => bb4, (none) => bb5 }
+    switch case v5 { (some) => bb4, (none) => bb5 }
 bb4(v6: Int):
     goto bb6(v6)
 bb5:
@@ -215,7 +215,7 @@ fn ~.exits(a: Option<Int>) -> Option<Str> [raw] {
     val n: Int
 bb0:
     v0 = load.use a : Option<Int>
-    switch variant v0 { (some) => bb1, (none) => bb2 }
+    switch case v0 { (some) => bb1, (none) => bb2 }
 bb1(v1: Int):
     live n
     store.any n, v1
@@ -363,7 +363,7 @@ bb0:
     v2 = const 1 : Int
     v3 = call ~.low.{default by}() : Int
     v4 = call ~.low(v2, v3) : Result<Int, Low>
-    switch variant v4 { (ok) => bb3, (err) => bb4 }
+    switch case v4 { (ok) => bb3, (err) => bb4 }
 bb1(v0: Int):
     v8 = const 3 : Int
     live _0
@@ -546,7 +546,7 @@ bb0:
     v0 = const 1 : Int
     v1 = call ~.low.{default by}() : Int
     v2 = call ~.low(v0, v1) : Result<Int, Low>
-    switch variant v2 { (ok) => bb1, (err) => bb2 }
+    switch case v2 { (ok) => bb1, (err) => bb2 }
 bb1(v3: Int):
     live x
     store.any x, v3

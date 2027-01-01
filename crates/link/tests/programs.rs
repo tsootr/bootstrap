@@ -449,7 +449,7 @@ fn values_in_memory() {
     same(
         r#"
 struct Point { near: Bool, x: Int, small: Int16, y: Float }
-enum Shape { Circle(Float), SinglePtr(Point, Int8), Nothing }
+variant Shape { Circle(Float), SinglePtr(Point, Int8), Nothing }
 fn make(n: Int) -> Point { Point { near: n > 2, x: n, small: 7, y: 1.5 } }
 fn area(s: Shape) -> Float {
     match s {
@@ -489,7 +489,7 @@ fn main() -> () {
 fn failures_as_values() {
     same(
         r#"
-@derive(Error, Debug) enum Bad { @{ msg: "odd" } Odd, @{ msg: "big {0}" } Big(Int) }
+@derive(Error, Debug) variant Bad { @{ msg: "odd" } Odd, @{ msg: "big {0}" } Big(Int) }
 fn half(n: Int) -> Int fails Bad {
     if n > 100 { fail .Big(n); }
     if n % 2 == 1 { fail .Odd; }
@@ -514,7 +514,7 @@ fn texts() {
     same(
         r#"
 struct Named { name: Str, n: Int }
-enum Kind { Known(Str), Unknown }
+variant Kind { Known(Str), Unknown }
 struct Both { a: Named, b: Kind, c: (Str, Int) }
 fn named(n: Int) -> Named { Named { name: "n{n}", n: n } }
 fn longer(own s: Str) -> Str { mut t = s; t += "!"; t }
@@ -1407,7 +1407,7 @@ fn same_results_on_several_workers() {
     let start = r#"
 import std/sync.{Mutex};
 @derive(Error, Debug, Eq)
-enum Bad { @{ msg: "odd {n}" } Odd(n: Int) }
+variant Bad { @{ msg: "odd {n}" } Odd(n: Int) }
 struct Loud { n: Int }
 impl Drop for Loud with Stdio { fn drop(mut self) -> () { println("drop {self.n}"); } }
 fn hit(n: Int) -> Int fails Bad { if n % 3 == 0 { fail .Odd(n) } n }
@@ -1460,7 +1460,7 @@ fn random_blocks(seed: u64) -> String {
     let start = r#"
 import std/sync.{Mutex};
 @derive(Error, Debug, Eq)
-enum Bad { @{ msg: "odd {n}" } Odd(n: Int) }
+variant Bad { @{ msg: "odd {n}" } Odd(n: Int) }
 struct Loud { n: Int }
 impl Drop for Loud with Stdio { fn drop(mut self) -> () { println("drop {self.n}"); } }
 fn hit(n: Int) -> Int fails Bad { if n % 3 == 0 { fail .Odd(n) } n }

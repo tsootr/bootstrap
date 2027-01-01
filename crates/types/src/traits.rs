@@ -31,7 +31,7 @@ pub struct ImplRef {
 
 stable_hash_fields!(ImplRef { pkg, module, index });
 
-/// A trait implemented by `@derive` on a struct or an enum.
+/// A trait implemented by `@derive` on a struct or a variant.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Derived {
     pub trait_: ItemRef,
@@ -260,7 +260,7 @@ impl Query for TraitImpls {
 }
 
 /// The trait that a derive of the compiler with this name implements. Derives
-/// have names of their own: an enum `Error` doesn't hide the derive `Error`.
+/// have names of their own: a variant `Error` doesn't hide the derive `Error`.
 pub(crate) fn derived_trait(l: &Lower, name: &str) -> Option<ItemRef> {
     match l.find(name) {
         Some(Found::Item(trait_, ItemKind::Trait)) => Some(trait_),
@@ -313,7 +313,7 @@ fn derives_of(db: &Db, file: FileId, pkg: Pkg, module: u32, index: &mut TraitInd
                     let sources: Vec<Ty> = sources
                         .map(|t| l.lower(t, crate::lower::Expect::Type))
                         .collect();
-                    // With the same type twice, nothing says which variant it is.
+                    // With the same type twice, nothing says which case it is.
                     // A type that isn't known was reported.
                     let is_only = |t: &&Ty| {
                         **t == Ty::ERROR || sources.iter().filter(|o| o == t).count() == 1
@@ -336,7 +336,7 @@ fn derives_of(db: &Db, file: FileId, pkg: Pkg, module: u32, index: &mut TraitInd
 }
 
 /// The types that an error is made from by itself: those of the fields named by
-/// `source`, above a struct or on a variant that has no other field.
+/// `source`, above a struct or on a case that has no other field.
 fn source_fields<'t>(node: Node<'t>) -> Vec<Node<'t>> {
     let lists = node
         .child_nodes()
@@ -427,7 +427,7 @@ pub fn trait_const(db: &Db, trait_: &ItemRef, name: &str) -> Option<FnSig> {
     }
 }
 
-/// Query: the capabilities that a value of a struct or an enum keeps from
+/// Query: the capabilities that a value of a struct or a variant keeps from
 /// its creation on: those of the `with` clauses of its `impl` blocks, which
 /// are all in the module of the type (`E1002`).
 #[derive(Debug)]
@@ -532,7 +532,7 @@ impl Query for ImplChecks {
 /// `Show`, `E0609` for `Plain`, `E0604` for the others.
 fn check_derive(db: &Db, index: &TraitIndex, d: &Derived, out: &mut Vec<Diagnostic>) {
     let sig = db.get::<ItemSignature>(&d.ty);
-    // Every field, with the variant it is in.
+    // Every field, with the case it is in.
     let fields: Vec<(Option<&str>, &Field)> = match &sig.kind {
         SigKind::Struct(fields) => fields.iter().map(|f| (None, f)).collect(),
         SigKind::Enum(variants) => variants
@@ -553,7 +553,7 @@ fn check_derive(db: &Db, index: &TraitIndex, d: &Derived, out: &mut Vec<Diagnost
             if from_error || matches!(sig.kind, SigKind::Enum(_)) && fields.is_empty() {
                 return;
             }
-            let msg = "`Show` can only be derived for an enum whose variants have no data";
+            let msg = "`Show` can only be derived for a variant whose cases have no data";
             out.push(Diagnostic::error(codes::E0603, d.span, msg).help(format!(
                 "write `impl Show for {} {{ fn show(self) -> Str => … }}`, or derive `Debug` for developer output",
                 d.ty.name
@@ -673,7 +673,7 @@ fn derive_needs(
                 let msg = format!("`Default` can't be derived for `{name}`");
                 out.push(
                     Diagnostic::error(codes::E0604, d.span, msg)
-                        .note("the default of an enum is its first variant without fields")
+                        .note("the default of a variant is its first case without fields")
                         .help(format!("write `impl Default for {name} {{ … }}`")),
                 );
             }
@@ -963,7 +963,7 @@ struct ErrorFields {
     source: Option<usize>,
 }
 
-/// For a struct, or for each variant of an enum: the number of its first
+/// For a struct, or for each case of a variant: the number of its first
 /// field, how many it has, and those that its error attributes name.
 fn error_attrs(db: &Db, d: &Derived, sig: &Signature) -> Vec<(usize, usize, ErrorFields)> {
     let owners: Vec<&[Field]> = match &sig.kind {
@@ -1005,7 +1005,7 @@ fn error_attrs(db: &Db, d: &Derived, sig: &Signature) -> Vec<(usize, usize, Erro
     found.unwrap_or_default()
 }
 
-/// The types written for the fields of a struct or an enum, in the order of
+/// The types written for the fields of a struct or a variant, in the order of
 /// its signature.
 fn field_types<'t>(node: Node<'t>) -> Vec<Node<'t>> {
     let mut out = Vec::new();
@@ -1031,7 +1031,7 @@ fn check_impl(db: &Db, index: &TraitIndex, here: &ImplRef, imp: &Impl, out: &mut
     if let TyKind::Dyn(_) = pool(db).kind(imp.self_ty) {
         let ty = display(db, imp.self_ty);
         let msg = format!(
-            "`{}`: `{ty}` is a trait, not a struct or an enum",
+            "`{}`: `{ty}` is a trait, not a struct or a variant",
             head(imp)
         );
         let help = match imp.trait_ {
@@ -1054,7 +1054,7 @@ fn check_impl(db: &Db, index: &TraitIndex, here: &ImplRef, imp: &Impl, out: &mut
             Some((msg.to_string(), "write it on the functions that need it"))
         } else if !own && imp.self_ty != Ty::ERROR {
             let msg = format!(
-                "`with` on an `impl` for `{ty}`, which isn't a struct or an enum of this module"
+                "`with` on an `impl` for `{ty}`, which isn't a struct or a variant of this module"
             );
             Some((msg, "wrap the type in a struct of this module"))
         } else {

@@ -81,7 +81,7 @@ A method of an `impl` with a `with` clause takes capabilities from its value. It
 1. A local is storage: a parameter, a variable of the program, or a temporary (`_4`). When two variables have the same name, the later ones are written with their number: `x#5`.
 2. A local that isn't a parameter exists from `live x` to `dead x`. At `dead`, its scope in the source ends.
    In the owned stage, a name of a pattern or a loop is no storage any more. The list of locals says what it stands for, `val x: Str is *v3[v5]`, and the code uses that place itself. Its `live` and `dead` stay, because a [debugger](lir.md#debuggers) needs to know where the name has a meaning.
-3. A *place* names storage or a part of it. It starts at a local, at an access (`*v3`) or at a module-level `val`, and goes on with fields (`user.name`), fields of a variant (`shape.(Circle).0`) elements of an array or a list (`cells[v2]`), and the value inside a `SinglePtr`, `SharedPtr` or `SyncSharedPtr` (`expr.*`). An index outside the array or list panics.
+3. A *place* names storage or a part of it. It starts at a local, at an access (`*v3`) or at a module-level `val`, and goes on with fields (`user.name`), fields of a case (`shape.(Circle).0`) elements of an array or a list (`cells[v2]`), and the value inside a `SinglePtr`, `SharedPtr` or `SyncSharedPtr` (`expr.*`). An index outside the array or list panics.
 4. A place that starts at a default parameter, at a read access or at a module-level `val` is read only. So is one that goes through a `SharedPtr` or a `SyncSharedPtr`. Nothing can be moved out of a place that goes through `.*`.
 
 ## Instructions
@@ -100,9 +100,9 @@ A method of an `impl` with a `with` clause takes capabilities from its value. It
 | `store.init p, v`, `store.replace p, v` | gives a value to a place that has none, or drops the old value after writing the new one. A plain value needs no drop, so a place of a plain type is always written with `store.init` |
 | `drop p`, `drop v` | destroys the value of a place, or a value |
 | `letgo p` | lets go of the implementations that the value in `p` keeps, after its parts were moved out or destroyed one by one |
-| `tag p` | the number of the variant that a place holds |
-| `make (…)`, `make (some) (…)` | builds a struct, tuple, array or list, or a variant of an enum. `make (…) with Stdio` also stores the current implementation of `Stdio` in the value; the type decides which capabilities a value keeps |
-| `repeat v` | an array with the same value in every element: a plain one, or a variant without fields, such as `none` |
+| `tag p` | the number of the case that a place holds |
+| `make (…)`, `make (some) (…)` | builds a struct, tuple, array or list, or a case of a variant. `make (…) with Stdio` also stores the current implementation of `Stdio` in the value; the type decides which capabilities a value keeps |
+| `repeat v` | an array with the same value in every element: a plain one, or a case without fields, such as `none` |
 | `concat (…)` | a string made of the given strings |
 | `widen v` | an error, or a set of errors, as a member of a larger error set |
 | `dyn v` | a value as a value of a trait type, such as `Shape` |
@@ -127,7 +127,7 @@ A call says for each argument how it is passed: `own v` gives a value away, `v` 
 | `goto` | goes to a block |
 | `branch v ? a : b` | goes to `a` when the `Bool` is true, and to `b` otherwise |
 | `switch v { 1 => a, _ => b }` | chooses by an integer or a character |
-| `switch variant v { (ok) => a, (err) => b }` | takes an enum apart. The block of a case gets the fields of its variant as parameters; the block of `_` gets the whole value |
+| `switch case v { (ok) => a, (err) => b }` | takes a variant apart. The block of a case gets the fields of its case as parameters; the block of `_` gets the whole value |
 | `return v` | leaves the function |
 | `yield p then b` | in a `subscript`: gives the caller access to a place, and goes on when the caller closes it |
 | `resume` | in a cleanup block: goes on unwinding |
@@ -135,7 +135,7 @@ A call says for each argument how it is passed: `own v` gives a value away, `v` 
 
 ## Failures
 
-A function `-> T fails E` returns a `Result<T, E>`. When `E` has several types, it is an *error set*, which SIR treats as an enum with one variant per type. `fail` builds the variant `err` and returns it, `try` and `catch` are a `switch variant` on the result of the call, and an error passed on to a function with more error types goes through `widen` or `From`.
+A function `-> T fails E` returns a `Result<T, E>`. When `E` has several types, it is an *error set*, which SIR treats as a variant with one case per type. `fail` builds the case `err` and returns it, `try` and `catch` are a `switch case` on the result of the call, and an error passed on to a function with more error types goes through `widen` or `From`.
 
 ## Panics
 
@@ -174,7 +174,7 @@ Tasks add these rules:
 
 In a function with `@tailrec`, each call of the function to itself becomes a jump. This happens in raw SIR, before the ownership pass:
 
-1. From the call, every path must reach a `return` of its result. On the way only `dead` and the end of a borrow may stand, and a `switch variant` whose cases put the same result together again, as `try` does.
+1. From the call, every path must reach a `return` of its result. On the way only `dead` and the end of a borrow may stand, and a `switch case` whose cases put the same result together again, as `try` does.
 2. The variables end, the parameters get their new values with `store.any`, and the block ends with a `goto` to the start.
 3. A parameter that isn't `own` can't be assigned. It gets a local, which starts with the value of the parameter and is used in its place.
 
@@ -213,7 +213,7 @@ A move out of a variable that a `using` names gets a cleanup block too, because 
 
 ## Generated bodies
 
-Some implementations have no source: those of `Eq`, `Ord`, `Hash`, `Show`, `Debug`, `Copy` and `Default` for tuples and arrays, and those that `@derive` gives to structs and enums, `Error` included. `sir::glue` writes a SIR body for each of them, for one concrete type. It goes through the checker and the ownership pass like any other body. The bodies for arrays only call a function of the prelude, such as `array_show`, which has a loop, so their size doesn't depend on the length. Derives written in Tsootr are for libraries: the core derives stay in the compiler, because most types use them and generating them this way costs almost nothing. `tsootr expand` prints Tsootr code for them, which the compiler doesn't use (`comptime::shown`). A test compiles that code and compares its behaviour with the bodies written here.
+Some implementations have no source: those of `Eq`, `Ord`, `Hash`, `Show`, `Debug`, `Copy` and `Default` for tuples and arrays, and those that `@derive` gives to structs and variants, `Error` included. `sir::glue` writes a SIR body for each of them, for one concrete type. It goes through the checker and the ownership pass like any other body. The bodies for arrays only call a function of the prelude, such as `array_show`, which has a loop, so their size doesn't depend on the length. Derives written in Tsootr are for libraries: the core derives stay in the compiler, because most types use them and generating them this way costs almost nothing. `tsootr expand` prints Tsootr code for them, which the compiler doesn't use (`comptime::shown`). A test compiles that code and compares its behaviour with the bodies written here.
 
 ## Running SIR
 

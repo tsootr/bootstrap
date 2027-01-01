@@ -246,7 +246,7 @@ struct Mine;
             ),
             (
                 "src/shapes/shape.tsr",
-                "export enum Shape { Circle(r: Float), Square(Float) }\n",
+                "export variant Shape { Circle(r: Float), Square(Float) }\n",
             ),
         ],
     );

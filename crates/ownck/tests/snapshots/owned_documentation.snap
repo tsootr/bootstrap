@@ -1,4 +1,4 @@
-documentation: 197 files lowered, 227 with errors; 355 bodies, 0 refused, 2 unsupported
+documentation: 190 files lowered, 227 with errors; 341 bodies, 0 refused, 2 unsupported
 
 unsupported:
     2 an expression whose type isn't known

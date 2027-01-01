@@ -343,7 +343,7 @@ bb2: cleanup
     goto bb1
 bb3:
     v1 = call std/prelude.Iterator.next for Countdown(&_1) : Option<Int> cleanup bb2
-    switch variant v1 { (some) => bb4, (none) => bb5 }
+    switch case v1 { (some) => bb4, (none) => bb5 }
 bb4(v2: Int):
     live n
     store.any n, v2 cleanup bb2
@@ -377,7 +377,7 @@ bb2: cleanup
     goto bb1
 bb3:
     v2 = call std/prelude.Iterator.next for OwnItems<Str>(&_1) : Option<Str> cleanup bb2
-    switch variant v2 { (some) => bb5, (none) => bb6 }
+    switch case v2 { (some) => bb5, (none) => bb6 }
 bb4:
     dead _1 cleanup bb1
     v12 = const () : ()

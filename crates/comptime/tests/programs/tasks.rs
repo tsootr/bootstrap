@@ -8,7 +8,7 @@ impl Drop for N with Stdio { fn drop(mut self) -> () { println("drop {self.0}");
 fn n(s: Str) -> N with Stdio => N(s.copy());
 
 @derive(Error, Debug, Eq)
-enum Bad { @{ msg: "odd {n}" } Odd(n: Int), @{ msg: "named {s}" } Named(s: Str) }
+variant Bad { @{ msg: "odd {n}" } Odd(n: Int), @{ msg: "named {s}" } Named(s: Str) }
 fn even(n: Int) -> Int fails Bad { if n % 2 == 1 { fail .Odd(n) } n }
 
 /// Gives way to the other tasks.

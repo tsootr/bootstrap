@@ -525,7 +525,7 @@ impl Checker<'_> {
         self.push(d.help("write `fails Error`, or keep the text in a field of your error"));
     }
 
-    /// `fail e` and `fail .Variant(…)`.
+    /// `fail e` and `fail .Case(…)`.
     pub(crate) fn fail_expr(&mut self, node: Node) -> Ty {
         let Some(e) = expr::exprs(node).first().copied() else {
             return Ty::NEVER;
@@ -557,9 +557,8 @@ impl Checker<'_> {
                     0 => {
                         self.expr(e, Some(Ty::ERROR));
                         let name_fn = self.fn_name.clone();
-                        let msg = format!(
-                            "no type of the error set of `{name_fn}` has a variant `.{name}`"
-                        );
+                        let msg =
+                            format!("no type of the error set of `{name_fn}` has a case `.{name}`");
                         self.err(codes::E0703, span, msg);
                     }
                     _ => {
@@ -568,7 +567,7 @@ impl Checker<'_> {
                         let d = Diagnostic::error(
                             codes::E0703,
                             span,
-                            format!("`.{name}` is a variant of both {}", list.join(" and ")),
+                            format!("`.{name}` is a case of both {}", list.join(" and ")),
                         )
                         .help(format!(
                             "write `{}.{name}`",
@@ -730,7 +729,7 @@ impl Checker<'_> {
                     self.note_def(alt, Def::Member(i as u32));
                 }
                 let rest = target.is_none() && takes_rest(alt);
-                // An ambiguous variant has its own message.
+                // An ambiguous case has its own message.
                 if target.is_none() && !rest && self.diags.len() == before {
                     self.no_such_error(alt, members);
                     catch_all = true;
@@ -855,7 +854,7 @@ impl Checker<'_> {
     /// The type of the error set that a `catch` arm's pattern matches.
     pub(crate) fn arm_target(&mut self, p: Node, members: &[Ty]) -> Option<usize> {
         match p.kind() {
-            // A name alone is a type or a variant before it is a variable.
+            // A name alone is a type or a case before it is a variable.
             K::IDENT_PAT if self.named_member(p, members).is_some() => {
                 self.named_member(p, members)
             }
@@ -872,7 +871,7 @@ impl Checker<'_> {
                     [] => None,
                     [a, b, ..] => {
                         let (a, b) = (self.show(members[*a]), self.show(members[*b]));
-                        let msg = format!("`.{name}` is a variant of both {a} and {b}");
+                        let msg = format!("`.{name}` is a case of both {a} and {b}");
                         self.err(codes::E0703, self.span(p), msg);
                         None
                     }

@@ -1,7 +1,7 @@
 // Sets of errors as values: `Result<T, A, B>`, one lent as an `Error`, and
 // `code()` of an error that doesn't write its own.
 @derive(Debug) struct Plain { n: Int }
-@derive(Debug) enum HttpBad { NotFound, BadThing(text: Str) }
+@derive(Debug) variant HttpBad { NotFound, BadThing(text: Str) }
 @derive(Error, Debug, Eq) @{ msg: "empty" } struct Empty {}
 impl Show for Plain { fn show(self) -> Str => "plain {self.n}"; }
 impl Error for Plain {}

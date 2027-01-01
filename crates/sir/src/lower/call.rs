@@ -34,7 +34,7 @@ impl<'t> Lowerer<'_, 't> {
         }
     }
 
-    /// A function, a struct or a variant used as a value.
+    /// A function, a struct or a case used as a value.
     fn constructor(&mut self, n: Node<'t>, d: &Def, ty: Ty) -> ValueId {
         if let TyKind::Fn(_, ret, _) = self.pool.kind(ty) {
             let d = d.clone();
@@ -106,7 +106,7 @@ impl<'t> Lowerer<'_, 't> {
                 }
             }
             _ => {
-                self.missing(n, "a variant whose enum isn't known");
+                self.missing(n, "a case whose variant isn't known");
                 self.b.unit()
             }
         }

@@ -82,7 +82,7 @@ pub enum Scalar {
 }
 
 impl Scalar {
-    /// Every scalar, in the order of the enum.
+    /// Every scalar, in the order of the variant.
     pub const ALL: [Scalar; 19] = [
         Scalar::Int8,
         Scalar::Int16,
@@ -158,7 +158,7 @@ impl Scalar {
     }
 }
 
-/// An item declared in a module: a struct, an enum, a trait or an alias.
+/// An item declared in a module: a struct, a variant, a trait or an alias.
 #[derive(Clone, PartialEq, Eq, Hash, Debug)]
 pub struct ItemRef {
     pub pkg: Pkg,
@@ -223,7 +223,7 @@ impl From<Receiver> for Convention {
 pub enum ConstVal {
     Int(i128),
     Bool(bool),
-    /// A variant without data: its name and number.
+    /// A case without data: its name and number.
     Variant(Rc<str>, u32),
     Array(Rc<[ConstVal]>),
 }
@@ -261,7 +261,7 @@ pub enum TyKind {
     Value(ConstVal),
     /// Such a value that is still to be computed, by running this body.
     Later(FnRef),
-    /// A struct or an enum, with its type arguments.
+    /// A struct or a variant, with its type arguments.
     Adt(ItemRef, Rc<[Ty]>),
     /// A trait, in a bound or in a [`TyKind::Dyn`].
     Trait(ItemRef, Rc<[Ty]>),

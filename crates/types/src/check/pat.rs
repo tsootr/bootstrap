@@ -36,7 +36,7 @@ pub struct Binding {
 /// The constructors of the types the check knows.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Ctor {
-    /// A variant of an enum, by its position.
+    /// A case of a variant, by its position.
     Variant(usize),
     Bool(bool),
     /// The one constructor of a tuple or a struct.
@@ -138,7 +138,7 @@ fn sub_pats(node: Node) -> Vec<Node> {
     node.child_nodes().filter(|n| is_pat(n.kind())).collect()
 }
 
-/// A field of a variant or struct pattern: its name, if it has one, and its
+/// A field of a case or struct pattern: its name, if it has one, and its
 /// sub-pattern; a name alone binds the field.
 enum FieldPat<'t> {
     Positional(Node<'t>),
@@ -314,11 +314,11 @@ impl Checker<'_> {
                 let Some(name) = tokens(node).first().copied() else {
                     return Pat::Wild;
                 };
-                // A variant without fields of the matched enum.
+                // A case without fields of the matched variant.
                 if let Some((i, fields)) = self.variant_index(ty, name.text()) {
                     if fields != 0 {
                         let msg = format!(
-                            "variant `{}` has fields: write `{}(…)`",
+                            "case `{}` has fields: write `{}(…)`",
                             name.text(),
                             name.text()
                         );
@@ -684,7 +684,7 @@ impl Checker<'_> {
         }
     }
 
-    /// The position and number of fields of the variant `name` of the enum
+    /// The position and number of fields of the case `name` of the variant
     /// `ty`.
     pub(crate) fn variant_index(&self, ty: Ty, name: &str) -> Option<(usize, usize)> {
         variant_index(self.db, self.infer.shallow(ty), name)
@@ -742,7 +742,7 @@ impl Checker<'_> {
                 let mut d = Diagnostic::error(
                     codes::E0204,
                     self.span(node),
-                    format!("no variant `{name}` on `{}`", item.name),
+                    format!("no case `{name}` on `{}`", item.name),
                 );
                 if let Some(s) = resolve::manifest::closest(name, variants.iter().map(|v| &*v.name))
                 {
@@ -758,7 +758,7 @@ impl Checker<'_> {
             let dot = node.text().starts_with('.');
             let what = match parens && !dot && name.starts_with(char::is_uppercase) {
                 true => format!("`{name}(…)`"),
-                false => format!("a variant `{name}`"),
+                false => format!("a case `{name}`"),
             };
             return self.pat_mismatch(node, ty, &what);
         };
@@ -770,7 +770,7 @@ impl Checker<'_> {
         };
         if parens && vfields.is_empty() {
             self.bind_unknown(fields, kind, out);
-            let msg = format!("variant `{name}` has no fields: write it without `(…)`");
+            let msg = format!("case `{name}` has no fields: write it without `(…)`");
             self.err(codes::E0201, self.span(node), msg);
             return Pat::Wild;
         }
@@ -785,7 +785,7 @@ impl Checker<'_> {
         if !rest && !named && positional != vfields.len() {
             let n = vfields.len();
             let msg = format!(
-                "variant `{name}` has {n} field{}, the pattern has {positional}",
+                "case `{name}` has {n} field{}, the pattern has {positional}",
                 if n == 1 { "" } else { "s" }
             );
             let d = Diagnostic::error(codes::E0210, self.span(node), msg);
@@ -853,7 +853,7 @@ impl Checker<'_> {
                                 next += 1;
                                 continue;
                             }
-                            let msg = format!("variant `{name}` has no field `{}`", n.text());
+                            let msg = format!("case `{name}` has no field `{}`", n.text());
                             self.err(codes::E0204, self.token_span(*n), msg);
                         }
                     }
@@ -872,7 +872,7 @@ impl Checker<'_> {
         }
     }
 
-    /// `E0201`: whether the path of a variant pattern names another type than
+    /// `E0201`: whether the path of a case pattern names another type than
     /// `ty`, as `Shape` in `Shape.Circle`.
     fn other_enum(&mut self, node: Node, ty: Ty) -> bool {
         let Some(path) = node.child_nodes().find(|n| super::is_type_child(*n)) else {
@@ -982,7 +982,7 @@ impl Checker<'_> {
             && self.variant_index(ty, &name).is_some()
         {
             self.bind_unknown(&fields, kind, out);
-            let msg = format!("`{name}` is a variant: its fields are in parentheses");
+            let msg = format!("`{name}` is a case: its fields are in parentheses");
             let d = Diagnostic::error(codes::E0201, self.span(node), msg);
             self.push(d.help(format!("write `{name}(…)`")));
             return Pat::Wild;
@@ -1182,7 +1182,7 @@ fn named_only(fields: &[FieldPat]) -> bool {
             .any(|f| matches!(f, FieldPat::Named(_, Some(_))))
 }
 
-/// The position and number of fields of the variant `name` of the enum `ty`.
+/// The position and number of fields of the case `name` of the variant `ty`.
 pub(crate) fn variant_index(db: &db::Db, ty: Ty, name: &str) -> Option<(usize, usize)> {
     let TyKind::Adt(item, _) = crate::ty::pool(db).kind(ty) else {
         return None;
@@ -1195,7 +1195,7 @@ pub(crate) fn variant_index(db: &db::Db, ty: Ty, name: &str) -> Option<(usize, u
     Some((at, variants[at].fields.len()))
 }
 
-/// The variant name of a variant pattern: after `.`, or the last segment of
+/// The case name of a case pattern: after `.`, or the last segment of
 /// its path.
 fn variant_name(node: Node) -> Option<String> {
     let mut after_dot = false;

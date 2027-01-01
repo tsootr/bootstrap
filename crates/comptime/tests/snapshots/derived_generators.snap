@@ -1,4 +1,4 @@
-== structs and enums
+== structs and variants
 Named { x: -117, fine: false } | Named { x: -128, fine: false } | Named { x: -67, fine: false } | Named { x: -10, fine: true }
 Unit {} | Unit {} | Unit {} | Unit {}
 Pair(true, -128) | Pair(true, -121) | Pair(false, -128) | Pair(true, -2)

@@ -13,7 +13,7 @@ use types::{ItemRef, Scalar, Ty, TyKind, pool};
 
 const SOURCE: &str = r#"
 @derive(Error, Debug)
-enum ParseError { @{ msg: "empty" } Empty, @{ msg: "bad digit at {at}" } Bad(at: Int) }
+variant ParseError { @{ msg: "empty" } Empty, @{ msg: "bad digit at {at}" } Bad(at: Int) }
 
 @derive(Error, Debug)
 @{ msg: "closed" }
@@ -708,7 +708,7 @@ fn mistakes() {
             }),
         ),
         (
-            "a switch that misses a variant",
+            "a switch that misses a case",
             "main",
             Stage::Raw,
             Box::new(|b| {

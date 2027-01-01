@@ -82,19 +82,19 @@ error[E0220]: this arm can never run
    |                                                ^^^^^^^^
    = help: the arms before it match all of its values: remove it or move it up
 
-error[E0201]: variant `Cash` has no fields: write it without `(…)`
+error[E0201]: case `Cash` has no fields: write it without `(…)`
   --> src/main.tsr:11:44
    |
 11 | fn parentheses(own p: Pay) -> Bool => p is .Cash() || p is Cash() || p is Pay.Cash();
    |                                            ^^^^^^^
 
-error[E0201]: variant `Cash` has no fields: write it without `(…)`
+error[E0201]: case `Cash` has no fields: write it without `(…)`
   --> src/main.tsr:11:60
    |
 11 | fn parentheses(own p: Pay) -> Bool => p is .Cash() || p is Cash() || p is Pay.Cash();
    |                                                            ^^^^^^
 
-error[E0201]: variant `Cash` has no fields: write it without `(…)`
+error[E0201]: case `Cash` has no fields: write it without `(…)`
   --> src/main.tsr:11:75
    |
 11 | fn parentheses(own p: Pay) -> Bool => p is .Cash() || p is Cash() || p is Pay.Cash();

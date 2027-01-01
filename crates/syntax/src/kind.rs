@@ -120,7 +120,7 @@ kinds! {
         DEFER_KW = "defer",
         DERIVE_KW = "derive",
         ELSE_KW = "else",
-        ENUM_KW = "enum",
+        ENUM_KW = "variant",
         ERRDEFER_KW = "errdefer",
         FAIL_KW = "fail",
         FAILS_KW = "fails",

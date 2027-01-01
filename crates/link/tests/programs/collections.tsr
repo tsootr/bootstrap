@@ -7,7 +7,7 @@ impl Drop for Loud with Stdio {
 }
 struct Node { name: Str, next: Option<SharedPtr<Node>> }
 @derive(Debug, Eq, Copy, Hash)
-enum K { A, B(Str), C(Int, List<Str>) }
+variant K { A, B(Str), C(Int, List<Str>) }
 
 fn maps() -> () with Stdio {
     mut m: Map<Str, Int> = Map.new();

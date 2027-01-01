@@ -1145,7 +1145,7 @@ impl<'a> Machine<'a> {
                         let set = code.sets.get(&result).map_or(&[][..], |s| s);
                         member_of(self, set, *t).unwrap_or(0)
                     }
-                    v => return internal(format!("the variant of {v:?}")),
+                    v => return internal(format!("the case of {v:?}")),
                 };
                 Value::Int(tag as i128)
             }
@@ -1692,11 +1692,11 @@ impl<'a> Machine<'a> {
                     _ => None,
                 };
                 let Some(tag) = tag else {
-                    return internal(format!("the variant of {v:?}"));
+                    return internal(format!("the case of {v:?}"));
                 };
                 let Some((_, b)) = cases.iter().find(|c| c.0 as usize == tag) else {
                     let Some(b) = default else {
-                        return internal("a variant without a case");
+                        return internal("a case without an arm");
                     };
                     if let Some(p) = code.f.blocks[*b].params.first() {
                         let v = error_as(self, of, code.f.values[*p].ty, v);

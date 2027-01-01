@@ -52,12 +52,12 @@ db.query(sql"""
     SELECT 1
     """);
 send(Message { to: "a-very-long-recipient-name@example.com", subject: "a much longer subject line here" });
---- struct and enum bodies
+--- struct and variant bodies
 struct Point { x: Float, y: Float }
 struct User { id: Int, email: Str, display_name: Str, created_at: Time, last_seen_at: Option<Time>, x: Int }
 struct Args { @cli(flatten) config: AppConfig }
-enum Shape { Circle(r: Float), Rect(w: Float, h: Float) }
-enum ApiError { @{ status: 404 } NotFound(id: Int) }
+variant Shape { Circle(r: Float), Rect(w: Float, h: Float) }
+variant ApiError { @{ status: 404 } NotFound(id: Int) }
 --- function bodies always broken; other blocks flat when short
 fn f() -> Int { 1 }
 fn g() -> () {}

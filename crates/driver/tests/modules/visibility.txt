@@ -16,7 +16,7 @@ export(package) struct Mid {}
 export(package) struct Out { m: Mid }
 export(package) trait T { fn f(self, m: Mid) -> (); }
 export(package) type A = Mid;
-export(package) enum E { V(Mid) }
+export(package) variant E { V(Mid) }
 export(package) fn g<X: Priv>(x: X) -> () {}
 trait Priv {}
 == a private type where only the package sees it

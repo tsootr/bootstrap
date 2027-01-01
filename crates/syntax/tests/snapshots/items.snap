@@ -29,8 +29,8 @@
 == struct UserId(Int);
 (STRUCT_DECL struct UserId (TUPLE_FIELDS ( (PATH_TYPE (PATH Int)) )) ;)
 
-== enum Shape { Circle(r: Float), Rect(Float, Float), @msg("e") Empty = 3 }
-(ENUM_DECL enum Shape (VARIANT_LIST { (VARIANT Circle (VARIANT_FIELDS ( (VARIANT_FIELD r : (PATH_TYPE (PATH Float))) ))) , (VARIANT Rect (VARIANT_FIELDS ( (VARIANT_FIELD (PATH_TYPE (PATH Float))) , (VARIANT_FIELD (PATH_TYPE (PATH Float))) ))) , (VARIANT (ATTRIBUTE @ msg ( (ATTR_ARG (STRING_EXPR "e")) )) Empty = (LITERAL 3)) }))
+== variant Shape { Circle(r: Float), Rect(Float, Float), @msg("e") Empty = 3 }
+(ENUM_DECL variant Shape (VARIANT_LIST { (VARIANT Circle (VARIANT_FIELDS ( (VARIANT_FIELD r : (PATH_TYPE (PATH Float))) ))) , (VARIANT Rect (VARIANT_FIELDS ( (VARIANT_FIELD (PATH_TYPE (PATH Float))) , (VARIANT_FIELD (PATH_TYPE (PATH Float))) ))) , (VARIANT (ATTRIBUTE @ msg ( (ATTR_ARG (STRING_EXPR "e")) )) Empty = (LITERAL 3)) }))
 
 == capability trait Store: Show { fn get(self, id: Int) -> Str; type Item: Eq; fn d(self) -> Int => 1; }
 (TRAIT_DECL capability trait Store : (BOUNDS (PATH_TYPE (PATH Show))) (ITEM_LIST { (FN_DECL fn get (PARAM_LIST ( (SELF_PARAM self) , (PARAM id : (PATH_TYPE (PATH Int))) )) (RET_TYPE -> (PATH_TYPE (PATH Str))) ;) (ASSOC_TYPE type Item : (BOUNDS (PATH_TYPE (PATH Eq))) ;) (FN_DECL fn d (PARAM_LIST ( (SELF_PARAM self) )) (RET_TYPE -> (PATH_TYPE (PATH Int))) (FN_BODY => (LITERAL 1) ;)) }))
@@ -61,10 +61,10 @@
 == struct Token { type: Int, invariant: Bool, x: Int, invariant x > 0 }
 (STRUCT_DECL struct Token (FIELD_LIST { (FIELD type : (PATH_TYPE (PATH Int))) , (FIELD invariant : (PATH_TYPE (PATH Bool))) , (FIELD x : (PATH_TYPE (PATH Int))) , (INVARIANT invariant (CLAUSE (BIN_EXPR (NAME_REF x) > (LITERAL 0)))) }))
 
-== enum Option<T> { some(T), none }
-(ENUM_DECL enum Option (GENERIC_PARAMS < (GENERIC_PARAM T) >) (VARIANT_LIST { (VARIANT some (VARIANT_FIELDS ( (VARIANT_FIELD (PATH_TYPE (PATH T))) ))) , (VARIANT none) }))
+== variant Option<T> { some(T), none }
+(ENUM_DECL variant Option (GENERIC_PARAMS < (GENERIC_PARAM T) >) (VARIANT_LIST { (VARIANT some (VARIANT_FIELDS ( (VARIANT_FIELD (PATH_TYPE (PATH T))) ))) , (VARIANT none) }))
 
-== enum E { V(type: Int), match }
-(ENUM_DECL enum E (VARIANT_LIST { (VARIANT V (VARIANT_FIELDS ( (VARIANT_FIELD type : (PATH_TYPE (PATH Int))) ))) , (VARIANT (ERROR_NODE match)) }))
-!! 23..28: `match` is a keyword and can't be used as a name
+== variant E { V(type: Int), match }
+(ENUM_DECL variant E (VARIANT_LIST { (VARIANT V (VARIANT_FIELDS ( (VARIANT_FIELD type : (PATH_TYPE (PATH Int))) ))) , (VARIANT (ERROR_NODE match)) }))
+!! 26..31: `match` is a keyword and can't be used as a name
 

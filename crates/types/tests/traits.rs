@@ -197,7 +197,7 @@ fn main() -> () {
 }
 "#,
     // The argument of a `mut` parameter is never converted.
-    r#"@derive(Error, Debug) enum Bad { @{ msg: "oops" } Oops }
+    r#"@derive(Error, Debug) variant Bad { @{ msg: "oops" } Oops }
 fn opt(mut o: Option<Int>) -> () { o = none; }
 fn swap(mut f: fn() -> Int fails Bad) -> () { f = fn() => { fail Bad.Oops; }; }
 fn num(mut n: Int) -> () { n += 1; }
@@ -438,7 +438,7 @@ impl Shape + Named for Int {}
 "#,
     // Names declared twice.
     r#"struct Pt { x: Int, y: Int, x: Str }
-enum Kind { One, Two(at: Int, at: Str), One(Int) }
+variant Kind { One, Two(at: Int, at: Str), One(Int) }
 struct P { size: Int }
 impl P {
     fn a(self) -> Int => 1;
@@ -528,7 +528,7 @@ fn clear<T: Conv<Int> + Conv<Str>>(x: T, p: P) -> Int {
     // Type parameters declared twice.
     r#"fn f<T, U, T>(x: T, y: U) -> () {}
 struct S<T, T> { x: T }
-enum E<T, comptime T: Int> { A(T) }
+variant E<T, comptime T: Int> { A(T) }
 type Al<T, T> = List<T>;
 fn n<N>(comptime N: Int, x: N) -> Int => N;
 struct Id<T> { of: T }
@@ -571,7 +571,7 @@ fn wrong(n: Int, x: Float, b: Bool, s: Str, c: Char, p: P, o: Option<Float>) -> 
 }
 fn generic<T: Show>(x: T) -> () with Stdio { println("{x:.2} {x:>8}"); }
 @derive(Error, Debug)
-enum E {
+variant E {
     @{ msg: "{at:.2} {0:zz} {part:>8.1}" } One(at: Int, part: Float),
     @{ msg: "{0:x}" } Two(Str),
 }
@@ -593,11 +593,11 @@ impl Error for ByHand {}
 impl Debug for Secret { fn debug(self) -> Str => "Secret"; }
 
 @derive(Error, Debug) @{ msg: "{part}" } struct Failed<T> { part: T }
-@derive(Show) enum OnlyShow { One }
+@derive(Show) variant OnlyShow { One }
 @derive(Debug) struct OnlyDebug {}
 
 @derive(Error, Debug)
-enum Kept { @{ msg: "kept", source: cause } Other(cause: Error) }
+variant Kept { @{ msg: "kept", source: cause } Other(cause: Error) }
 
 fn any(e: Error) -> Str => "{e} {e:?}";
 fn each<E: Error>(e: E) -> Str => "{e} {e:?}";
@@ -611,10 +611,10 @@ fn wrong() -> () {
     val b = each(Failed { part: OnlyDebug {} });
 }
 "#,
-    // Failures: `try`, unmarked calls, conversions, `fail .Variant`.
-    r#"enum ParseError { Empty, Bad(at: Int) }
-enum IoError { Closed }
-enum AppError { Parse(ParseError), Io(IoError) }
+    // Failures: `try`, unmarked calls, conversions, `fail .Case`.
+    r#"variant ParseError { Empty, Bad(at: Int) }
+variant IoError { Closed }
+variant AppError { Parse(ParseError), Io(IoError) }
 
 impl From<ParseError> for AppError {
     fn from(own e: ParseError) -> Self => .Parse(e);
@@ -640,8 +640,8 @@ fn quiet() -> Int {
 }
 "#,
     // `catch` in its three forms.
-    r#"enum ParseError { Empty, Bad(at: Int) }
-enum IoError { Closed }
+    r#"variant ParseError { Empty, Bad(at: Int) }
+variant IoError { Closed }
 
 fn parse(s: Str) -> Int fails ParseError {
     fail .Empty
@@ -685,7 +685,7 @@ fn main() -> () {
 }
 "#,
     // Closures: inferred types, error polymorphism, `Result.of`, labels.
-    r#"enum ParseError { Empty }
+    r#"variant ParseError { Empty }
 
 fn parse(s: Str) -> Int fails ParseError {
     fail .Empty
@@ -772,7 +772,7 @@ impl Greet for Money {
 struct LowError {}
 
 @derive(Error, Debug)
-enum HighError {
+variant HighError {
     @{ msg: "low", source: cause } Low(cause: LowError),
 }
 
@@ -810,7 +810,7 @@ fn main() -> () {
 struct Name { id: Int, text: Str }
 
 @derive(Plain)
-enum Shape { Dot, Tag(Int, Str), Box { label: Str } }
+variant Shape { Dot, Tag(Int, Str), Box { label: Str } }
 
 struct Inner { n: Int }
 
@@ -831,7 +831,7 @@ impl Plain for Hand {}
 struct Money { cents: Int }
 
 @derive(Show, Debug)
-enum Event { Start, Stop(Int) }
+variant Event { Start, Stop(Int) }
 
 @derive(Plain)
 struct Pair<T> { a: T, b: T }
@@ -848,18 +848,18 @@ fn main() -> () {
 trait Named { fn name(self) -> Str; }
 @derive(Eq, Debug) struct A { id: Int, u: U }
 @derive(Copy) struct B(Int, List<U>);
-@derive(Eq, Ord, Hash) enum C { None, One(Int, U), Two { u: Option<U> } }
+@derive(Eq, Ord, Hash) variant C { None, One(Int, U), Two { u: Option<U> } }
 @derive(Ord) struct NoEq { n: Int }
 @derive(Hash) struct Keyed<T> { n: T }
 @derive(Default) struct D { u: U, v: U = U {} }
-@derive(Default) enum NoDefault { One(Int), Two(Int) }
+@derive(Default) variant NoDefault { One(Int), Two(Int) }
 @derive(Eq) struct Dynamic { d: Eq }
 @derive(Debug) struct Function { f: fn() -> Int }
 @derive(Hash, Eq) struct Real { f: Float }
 @derive(Debug) struct Items<I: Iterator> { all: List<I.Item>, it: I }
 @derive(Error) @{ msg: "{a} {b:?} {c:#?} {d:>5} {a}" } struct Bad { a: U, b: U, c: U, d: U, e: U }
 @derive(Error) @{ msg: "{a} {b:?}" } struct Param<T> { a: T, b: T }
-@derive(Error) enum Worse {
+@derive(Error) variant Worse {
     @{ msg: "one {0}" } One(Int),
     @{ msg: "two {1}", source: cause } Two(n: Int, why: U, cause: U),
 }
@@ -883,7 +883,7 @@ fn main() -> () {
     r#"@derive(Eq, Ord, Hash, Debug, Copy, Default)
 struct Node { value: Int, next: Option<SinglePtr<Node>> }
 @derive(Eq, Debug, Copy)
-enum Tree<T> { Leaf, Branch(T, List<Tree<T>>) }
+variant Tree<T> { Leaf, Branch(T, List<Tree<T>>) }
 @derive(Eq, Debug, Copy, Default)
 struct Grid<T, comptime N: Int> { cells: [T; N], name: Str }
 struct Opaque {}
@@ -900,9 +900,9 @@ trait Holds { type Of: Debug; }
 @derive(Debug)
 struct Held<H: Holds> { of: H.Of, h: H }
 @derive(Default)
-enum Mode { Fast(Int), Off }
+variant Mode { Fast(Int), Off }
 @derive(Error, Debug)
-enum Failure<T> { @{ msg: "bad {0}" } Bad(T), @{ msg: "io", source: cause } Io(cause: Low) }
+variant Failure<T> { @{ msg: "bad {0}" } Bad(T), @{ msg: "io", source: cause } Io(cause: Low) }
 @derive(Error, Debug)
 @{ msg: "low {n:?} {n:>5}" }
 struct Low { n: Int }
@@ -980,7 +980,7 @@ fn sum<T: Add<Output = T>>(own a: T, own b: T, own c: T) -> T => a + b + c;
     // An associated type is a type of its own.
     r#"struct P<I: Iterator> { it: I, d: I.Item }
 struct Two<I: Iterator>(I, I.Item);
-enum E<I: Iterator> { A(I.Item), B }
+variant E<I: Iterator> { A(I.Item), B }
 trait Source { type Of; fn of(self) -> Self.Of; fn text(self) -> Str => self.of(); }
 fn number(a: Int) -> () {}
 fn give<I: Iterator>(own it: I, own d: I.Item) -> Int => d;
@@ -991,7 +991,7 @@ fn first<I: Iterator>(own it: I) -> Option<Str> => it.first();
 fn param<I: Iterator, T>(own it: I, own d: I.Item) -> T => d;
 fn add<T: Add>(own a: T, own b: T) -> T => a + b;
 fn field<I: Iterator>(own p: P<I>) -> Int => p.d;
-fn variant<I: Iterator>(own e: E<I>) -> Int => match e { .A(n) => n, .B => 0 };
+fn case<I: Iterator>(own e: E<I>) -> Int => match e { .A(n) => n, .B => 0 };
 
 fn main() -> () {
     val p = P { it: [1].iter(), d: "a" };
@@ -1003,7 +1003,7 @@ fn main() -> () {
 "#,
     r#"struct P<I: Iterator> { it: I, d: I.Item }
 struct Two<I: Iterator>(I, I.Item);
-enum E<I: Iterator> { A(I.Item), B }
+variant E<I: Iterator> { A(I.Item), B }
 trait Source { type Of; fn of(self) -> Self.Of; }
 @derive(Plain)
 struct Q<A: Source> where A.Of: Plain { of: A.Of, n: Int }
@@ -1013,7 +1013,7 @@ fn negated<T: Neg>(own a: T) -> T => -a;
 fn field<I: Iterator<Item = Int>>(p: P<I>) -> Int => p.d + 1;
 fn build<I: Iterator<Item = Int>>(own it: I) -> P<I> => P { it: it, d: 3 };
 fn tuple<I: Iterator<Item = Int>>(t: Two<I>) -> Int => t.1 + 1;
-fn variant<I: Iterator<Item = Int>>(e: E<I>) -> Int => match e { .A(n) => n + 1, .B => 0 };
+fn case<I: Iterator<Item = Int>>(e: E<I>) -> Int => match e { .A(n) => n + 1, .B => 0 };
 fn all(e: E<Iter<Bool>>) -> Int => match e { .A(true) => 1, .A(false) => 2, .B => 3 };
 fn both<I: Iterator, J: Iterator<Item = I.Item>>(own i: I, own j: J) -> List<I.Item> {
     mut l = i.collect();
@@ -1040,7 +1040,7 @@ struct Lower {}
 @derive(Error, Debug) @{ msg: "{pth} {zz:?} {size + 1} {self.size} {path}", code: "a{size}", source: caus }
 struct Bad { path: Str, size: Int, cause: Lower }
 @derive(Error, Debug)
-enum Each {
+variant Each {
     @{ msg: "{n}" } A(n: Int),
     @{ msg: "{n} {count}" } B(count: Int),
     @{ msg: "{0} {1}", source: 1 } C(Lower),
@@ -1049,7 +1049,7 @@ enum Each {
     @msg F,
 }
 @derive(Error, Debug)
-enum Right {
+variant Right {
     @{ msg: "{n} {n:?} {n:>4} {{x}}", code: "a_b" } A(n: Int),
     @{ msg: r"raw {x}" } B,
     @{ msg: "{0} {1}", source: 0 } C(Lower, Int),
@@ -1166,7 +1166,7 @@ impl<T> Best for It<T> {
 "#,
     // No errors.
     r#"@derive(Plain, Eq)
-enum Color { Red, Mix(UInt8, UInt8, UInt8) }
+variant Color { Red, Mix(UInt8, UInt8, UInt8) }
 
 @derive(Plain)
 struct Reading { at: (Int, Float), color: Color, limit: Option<Duration>, cells: [Bool; 4] }
@@ -1181,7 +1181,7 @@ struct Node { value: Int, next: Option<Node> }
 struct Marker;
 
 @derive(Show)
-enum Level { Low, High }
+variant Level { Low, High }
 
 @derive(Error, Debug)
 @{ msg: "closed after {seconds}" }
@@ -1236,7 +1236,7 @@ fn main() -> () fails Error { val f = fn() -> () fails Str { fail "x"; }; }
     // A struct without fields is a value, and other types aren't.
     r#"struct Unit;
 struct Pair { a: Int }
-enum Side { Left, Right }
+variant Side { Left, Right }
 trait Named { fn name(self) -> Str; fn all() -> Int; }
 impl Named for Unit { fn name(self) -> Str => "unit"; fn all() -> Int => 1; }
 impl Named for Pair { fn name(self) -> Str => "pair"; fn all() -> Int => 2; }
@@ -1295,8 +1295,8 @@ impl Add for Money {
     fn add(self, other: Money) -> Money => Money { cents: self.cents + other.cents };
 }
 
-enum ParseError { Empty }
-enum IoError { Closed }
+variant ParseError { Empty }
+variant IoError { Closed }
 
 fn both() -> Int fails ParseError, IoError {
     fail .Closed
@@ -1402,7 +1402,7 @@ fn main() -> () {
 fn defaults_of_type_parameters() {
     let main = "\
 struct A<T = Int> { x: T }
-enum B<T = Int> { X(x: T) }
+variant B<T = Int> { X(x: T) }
 type C<T = Int> = List<T>;
 impl<T = Int> A<T> {}
 trait Step<Args> { fn step(self) -> Int; }

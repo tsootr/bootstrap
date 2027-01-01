@@ -6,10 +6,10 @@ error[E0903]: a `Task` can't be stored in a field
    = note: a `Task` is used only inside its scope
 
 error[E0903]: a `Spawner` can't be stored in a field
-  --> src/main.tsr:4:17
+  --> src/main.tsr:4:20
    |
- 4 | enum Kept { One(Spawner) }
-   |                 ^^^^^^^
+ 4 | variant Kept { One(Spawner) }
+   |                    ^^^^^^^
    = note: a `Spawner` is used only inside its scope
 
 error[E0903]: a `Task` can't be returned

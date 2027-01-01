@@ -42,13 +42,14 @@ fn unknown_command() {
 fn version() {
     let (code, out, _) = tsootr(&["--version"]);
     assert_eq!(code, 0);
-    // The newest version in the change log. What isn't published yet comes
-    // before it.
-    let log = base::folders::repo().join("docs/reference/CHANGELOG.md");
-    let log = std::fs::read_to_string(log).unwrap();
-    let mut versions = log.lines().filter_map(|l| l.strip_prefix("## "));
-    let newest = versions.find(|v| *v != "Next version").unwrap();
-    assert_eq!(out, format!("tsootr {newest}\n"));
+    // Both compilers have the same version.
+    let manifest = base::folders::repo().join("lang/tsootr.toml");
+    let manifest = std::fs::read_to_string(manifest).unwrap();
+    let mut versions = manifest
+        .lines()
+        .filter_map(|l| l.strip_prefix("version = "));
+    let version = versions.next().unwrap().trim_matches('"');
+    assert_eq!(out, format!("tsootr {version}\n"));
 }
 
 #[test]
@@ -517,7 +518,7 @@ struct Big { a: [Int; 8], b: Bool }
 @derive(Plain)
 struct Fits { a: [Int; 7], b: Int32, c: Bool }
 @derive(Plain) // large-plain
-enum E { A([Int; 8]), B }
+variant E { A([Int; 8]), B }
 struct Q { n: Int }
 struct Guard { n: Int }
 impl Drop for Guard { fn drop(mut self) -> () {} }
@@ -1015,7 +1016,7 @@ fn several_binaries() {
 #[test]
 fn build_writes_a_program() {
     let text = "struct P { a: Bool, b: Int }\n\
-        enum E { A, B(Int32, P) }\n\
+        variant E { A, B(Int32, P) }\n\
         fn get(e: E) -> Int { match e { .A => 0, .B(n, p) => Int(n) + p.b } }\n\
         fn main() -> () {\n    \
         if get(.B(2, P { a: true, b: 40 })) != 42 { panic(\"wrong\"); }\n    \

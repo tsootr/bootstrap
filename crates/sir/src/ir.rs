@@ -85,7 +85,7 @@ pub enum Proj {
     Field(u32),
     /// A field of a struct whose fields share their place, by position.
     Overlay(u32),
-    /// A field of a variant of an enum. The enum holds that variant.
+    /// A field of a case of a variant. The variant holds that case.
     Variant(u32, u32),
     /// The value inside `SinglePtr`, `SharedPtr` or `SyncSharedPtr`.
     Deref,
@@ -329,18 +329,18 @@ pub enum Op {
     LetGo(Place),
     /// Destroys a value.
     DropValue(ValueId),
-    /// The number of the variant that a place holds, as an `Int`.
+    /// The number of the case that a place holds, as an `Int`.
     Tag(Place),
 
     /// Builds a struct, a tuple, an array or a list from all its parts, in
     /// order.
     Make(Vec<ValueId>),
     /// Builds an array whose items are all copies of one value: a plain one,
-    /// or a variant without fields (`Function::is_bare_variant`).
+    /// or a case without fields (`Function::is_bare_variant`).
     Repeat(ValueId),
     /// Joins pieces of text into one: an interpolated string.
     Concat(Vec<ValueId>),
-    /// Builds an enum or an error set: the variant's number and fields.
+    /// Builds a variant or an error set: the case's number and fields.
     MakeVariant(u32, Vec<ValueId>),
     /// An error, or a set of errors, as a member of a larger set.
     Widen(ValueId),
@@ -464,7 +464,7 @@ pub enum Term {
         cases: Vec<(i128, Target)>,
         default: Target,
     },
-    /// Takes an enum apart: each case's block gets the fields of its variant
+    /// Takes a variant apart: each case's block gets the fields of its case
     /// as its parameters. The default's block gets the whole value back.
     SwitchVariant {
         value: ValueId,
@@ -846,7 +846,7 @@ impl Term {
 
     /// Calls `f` with every block the terminator can go to, and the values
     /// given to its parameters. For a `SwitchVariant` the values come from
-    /// the variant, so the list is empty.
+    /// the case, so the list is empty.
     pub fn each_target<'a>(&'a self, f: &mut impl FnMut(BlockId, &'a [ValueId])) {
         match self {
             Term::Goto(t) => f(t.block, &t.args),
@@ -941,7 +941,7 @@ pub fn iterator_method(f: &FnRef) -> Option<&Rc<str>> {
 }
 
 impl Function {
-    /// Whether the value is a variant without fields, such as `none`. It owns
+    /// Whether the value is a case without fields, such as `none`. It owns
     /// nothing, whatever its type is.
     pub fn is_bare_variant(&self, v: ValueId) -> bool {
         let mut insts = self.blocks.iter().flat_map(|b| &b.insts);

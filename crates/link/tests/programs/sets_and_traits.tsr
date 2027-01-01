@@ -4,7 +4,7 @@ trait Answer {
     fn text(self, more: Str) -> Str => "{self.code()}{more}";
 }
 @derive(Error, Debug)
-enum Low {
+variant Low {
     @{ msg: "low {n}" }
     Low(n: Int),
 }

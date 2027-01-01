@@ -1,7 +1,7 @@
-error[E0218]: nothing says which enum `.Many` belongs to
+error[E0218]: nothing says which variant `.Many` belongs to
   --> src/main.tsr:1:28
    |
  1 | fn main() -> () { println(.Many([.Leaf(1), .Leaf])); }
    |                            ^^^^
-   = help: write the enum before the dot: `Color.Many`, for example
+   = help: write the variant before the dot: `Color.Many`, for example
 

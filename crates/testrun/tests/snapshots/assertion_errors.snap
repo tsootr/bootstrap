@@ -39,7 +39,7 @@ error[E0203]: `expect_err` takes a value and a pattern
 30 |     expect_err(parse_port(""));
    |     ^^^^^^^^^^
 
-error[E0201]: this pattern matches a variant `some`, not `Int`
+error[E0201]: this pattern matches a case `some`, not `Int`
   --> src/main.tsr:31:25
    |
 31 |     expect_match(sum(), some(1));

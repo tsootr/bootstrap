@@ -103,26 +103,26 @@ error[E0218]: nothing says what the type of this value is: only `List<_>` is kno
    |             ^^
    = help: put the value in a variable with a type
 
-error[E0218]: nothing says which enum `.Red` belongs to
+error[E0218]: nothing says which variant `.Red` belongs to
   --> src/main.tsr:24:14
    |
 24 |     val c = .Red;
    |              ^^^
-   = help: write the enum before the dot: `Color.Red`, for example
+   = help: write the variant before the dot: `Color.Red`, for example
 
-error[E0218]: nothing says which enum `.Red` belongs to
+error[E0218]: nothing says which variant `.Red` belongs to
   --> src/main.tsr:27:14
    |
 27 |     val c = .Red;
    |              ^^^
-   = help: write the enum before the dot: `Color.Red`, for example
+   = help: write the variant before the dot: `Color.Red`, for example
 
-error[E0218]: nothing says which enum `.Green` belongs to
+error[E0218]: nothing says which variant `.Green` belongs to
   --> src/main.tsr:28:12
    |
 28 |     match .Green { _ => println("") }
    |            ^^^^^
-   = help: write the enum before the dot: `Color.Green`, for example
+   = help: write the variant before the dot: `Color.Green`, for example
 
 error[E0218]: nothing says what the type of `n` is
   --> src/main.tsr:31:9

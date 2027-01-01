@@ -203,7 +203,12 @@ impl Corpus {
                 }
             } else if ext == Some("md") {
                 let text = fs::read_to_string(path)?;
-                let (blocks, project) = markdown::extract_page(&text);
+                let (mut blocks, project) = markdown::extract_page(&text);
+                // The pages of the older reference don't change any more, so
+                // their code has words that the language doesn't have now.
+                if rel(path).starts_with(rules::REFERENCE) {
+                    blocks.clear();
+                }
                 let stem = path.file_stem().unwrap();
                 let fixture = path
                     .parent()
@@ -418,7 +423,7 @@ fn declared(source: &str) -> Vec<String> {
     for line in source.lines() {
         let words: Vec<&str> = line.split_whitespace().collect();
         for w in words.windows(2) {
-            if matches!(w[0], "struct" | "enum" | "fn" | "trait" | "type") {
+            if matches!(w[0], "struct" | "variant" | "fn" | "trait" | "type") {
                 let name = w[1].chars();
                 let name: String = name
                     .take_while(|c| c.is_alphanumeric() || *c == '_')

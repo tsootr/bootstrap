@@ -139,7 +139,7 @@ fn walk(pkg: Pkg, file: FileId, node: Node, tags: &[String], out: &mut dyn FnMut
             K::TRAIT_DECL => Some(("a trait", Style::Camel)),
             K::DERIVE_DECL => Some(("a derive", Style::Camel)),
             // `some`, `ok` and `err` read like keywords.
-            K::VARIANT if pkg != Pkg::Std => Some(("a variant", Style::Camel)),
+            K::VARIANT if pkg != Pkg::Std => Some(("a case", Style::Camel)),
             K::GENERIC_PARAM => Some(("a type parameter", Style::Camel)),
             K::FN_DECL | K::SUBSCRIPT_DECL => Some(("a function", Style::Snake)),
             K::CONTRACT_DECL => Some(("a contract", Style::Snake)),

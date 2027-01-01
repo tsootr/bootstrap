@@ -88,7 +88,7 @@ Every page of the standard library has these parts, in this order. Parts that do
 4. `Guide:` a link to the book chapter that introduces the module.
 5. **Which function to use** (optional): a table from task to function, when there are several ways.
 6. **One section per type or group of functions:** a short explanation, a summary table (`| Signature | Description |`), then an example for each item whose behaviour isn't obvious from its name and signature.
-7. **Errors:** the error types, with their variants and messages.
+7. **Errors:** the error types, with their cases and messages.
 8. **Testing:** the fakes and test helpers the module offers.
 9. **See also:** related modules and chapters.
 10. **Design rationale:** why the module works this way.
@@ -104,7 +104,7 @@ Example rules:
 - Examples run in the doc-test environment ([specs](internals/specs/doc-tests.md#the-environment-of-a-run)): an in-memory file system, a fake clock, no network. Use the module's own in-memory implementation (`Redis.in_memory()`, `Smtp.memory()`, `sqlite.open(":memory:")`, `FakeNet`) rather than marking an example `no_run`; keep `no_run` for code that needs a real server or a terminal.
 - Application types that several examples share (a `User`, a `Todos` capability) go in `std/fixtures/<page>.tsr`, and the page says so once, before the first example that uses them.
 - An `// Output:` line relies only on formats defined in [how values are shown](https://github.com/tsootr/reference/blob/main/builtin-types.md#how-values-are-shown), or on a format the page itself documents (a log formatter, a table). A new format is added to the reference before an example uses it.
-- A declaration of the module's own types (an error enum, a struct the module returns) is a `tsootr fragment` block whose first line is `// declared in std/<module>`, so it isn't compiled as a second definition.
+- A declaration of the module's own types (an error variant, a struct the module returns) is a `tsootr fragment` block whose first line is `// declared in std/<module>`, so it isn't compiled as a second definition.
 
 ## Reference pages
 

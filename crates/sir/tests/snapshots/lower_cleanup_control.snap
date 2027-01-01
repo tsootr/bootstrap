@@ -155,13 +155,13 @@ bb0:
     v16 = const 1 : Int
     v17 = call ~.low.{default by}() : Int
     v18 = call ~.low(v16, v17) : Result<Int, Low>
-    switch variant v18 { (ok) => bb8, (err) => bb9 }
+    switch case v18 { (ok) => bb8, (err) => bb9 }
 bb1: cleanup
     cleans_up true
     v2 = const 1 : Int
     v3 = call ~.low.{default by}() : Int
     v4 = call ~.low(v2, v3) : Result<Int, Low>
-    switch variant v4 { (ok) => bb4, (err) => bb5 }
+    switch case v4 { (ok) => bb4, (err) => bb5 }
 bb2(v0: Int): cleanup
     live x
     store.any x, v0

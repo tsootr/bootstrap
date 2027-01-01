@@ -1,4 +1,4 @@
-//! Patterns: `some(x)`, `.Variant(a, ..)`, `Point { x, y: 0 }`, `1..=9`, `a | b`.
+//! Patterns: `some(x)`, `.Case(a, ..)`, `Point { x, y: 0 }`, `1..=9`, `a | b`.
 
 use super::types::{path_type, type_};
 use crate::kind::SyntaxKind::{self, *};

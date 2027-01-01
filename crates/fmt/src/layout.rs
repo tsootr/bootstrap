@@ -513,7 +513,7 @@ impl<'t> Layout<'t> {
                 self.comments(&mut inner, &c.leading, false);
                 self.comments(&mut inner, &c.trailing, false);
             }
-            // A struct or enum body with an invariant or with attributes on
+            // A struct or variant body with an invariant or with attributes on
             // its members is always broken.
             let has_attr = |p: &&Piece| matches!(p.elem, Element::Node(m) if m.child_nodes().any(|c| matches!(c.kind(), ATTRIBUTE | ATTRIBUTE_BLOCK)));
             if it.pieces.iter().any(|p| p.kind() == INVARIANT)
@@ -1148,7 +1148,7 @@ fn space(a: Tok, b: Tok, b_first: bool) -> bool {
     // Before `b`.
     match b.kind {
         COMMA | SEMI | R_PAREN | R_BRACK | QUESTION_DOT | COLON => false,
-        // `comptime.embed_file(…)` has the form of a variant.
+        // `comptime.embed_file(…)` has the form of a case.
         DOT => matches!(b.parent, VARIANT_EXPR | VARIANT_PAT) && b_first && a.kind != COMPTIME_KW,
         DOT2 | DOT2EQ => b_first,
         SLASH | MINUS if b.parent == IMPORT_PATH => false,

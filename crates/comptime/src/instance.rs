@@ -422,8 +422,8 @@ impl Machine<'_> {
             {
                 return self.generated(g, ty, trait_, name);
             }
-            // An enum of the prelude, whose implementation follows from its
-            // variants.
+            // A variant of the prelude, whose implementation follows from its
+            // cases.
             if let FnRef::Method { imp, name } = func
                 && let Some(imp) = types::traits::impl_at(db, &imp.to_ref())
                 && let Some((trait_, _)) = types::traits::impl_trait(db, &imp)

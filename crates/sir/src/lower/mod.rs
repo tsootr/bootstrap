@@ -519,7 +519,7 @@ impl<'a, 't> Lowerer<'a, 't> {
         types::shape::prelude_ty(self.db, name, args).unwrap_or(Ty::ERROR)
     }
 
-    /// The number of the variant `name` of `ty`.
+    /// The number of the case `name` of `ty`.
     fn variant_no(&self, ty: Ty, name: &str) -> u32 {
         let all = variants(self.db, ty).unwrap_or_default();
         all.iter().position(|v| &*v.0 == name).unwrap_or(0) as u32

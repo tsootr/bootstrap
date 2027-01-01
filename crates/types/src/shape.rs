@@ -1,5 +1,5 @@
 //! What a value of a type is made of, for the stages after checking: its
-//! fields, its variants, and whether it is copied implicitly.
+//! fields, its cases, and whether it is copied implicitly.
 
 use crate::concrete::{Args, concrete_ty};
 use crate::lower::{ItemGenerics, prelude_item, subst};
@@ -73,8 +73,8 @@ pub fn fields(db: &Db, ty: Ty) -> Option<Vec<(Rc<str>, Ty)>> {
     }
 }
 
-/// The variants of an enum in declaration order, each with the types of its
-/// fields. The variants of an error set are its members, in the order of the
+/// The cases of a variant in declaration order, each with the types of its
+/// fields. The cases of an error set are its members, in the order of the
 /// set, each with one field.
 pub fn variants(db: &Db, ty: Ty) -> Option<Vec<(Rc<str>, Vec<Ty>)>> {
     match pool(db).kind(ty) {
@@ -96,7 +96,7 @@ pub fn variants(db: &Db, ty: Ty) -> Option<Vec<(Rc<str>, Vec<Ty>)>> {
     }
 }
 
-/// Whether a value of the struct or enum `item` holds another one in itself,
+/// Whether a value of the struct or variant `item` holds another one in itself,
 /// not on the heap: `struct A { next: Option<A> }`.
 pub fn contains_itself(db: &Db, item: &ItemRef) -> bool {
     /// Enough for any type that people write. A generic type that grows
@@ -328,7 +328,7 @@ fn requires(db: &Db, trait_: Ty, name: &str) -> bool {
     false
 }
 
-/// The types of all fields of a struct or an enum, in declaration order.
+/// The types of all fields of a struct or a variant, in declaration order.
 pub fn parts(db: &Db, ty: Ty) -> Vec<Ty> {
     let of_struct = fields(db, ty).unwrap_or_default();
     let of_enum = variants(db, ty).unwrap_or_default();

@@ -25,12 +25,12 @@
 (LET_STMT val (IDENT_PAT c) = (LITERAL 1) ;)
 !! 17..18: expected the end of the range, found `;`
 
-== enum E { A = 1 + 2, B = LIMIT, C = -x, D = , F = -3 }
-(ENUM_DECL enum E (VARIANT_LIST { (VARIANT A = (ERROR_NODE (BIN_EXPR (LITERAL 1) + (LITERAL 2)))) , (VARIANT B = (ERROR_NODE (NAME_REF LIMIT))) , (VARIANT C = (ERROR_NODE (PREFIX_EXPR - (NAME_REF x)))) , (VARIANT D = (ERROR_NODE)) , (VARIANT F = (PREFIX_EXPR - (LITERAL 3))) }))
-!! 13..14: the number of a variant is written out, as in `Low = 1`
-!! 24..29: the number of a variant is written out, as in `Low = 1`
-!! 35..36: the number of a variant is written out, as in `Low = 1`
-!! 43..44: the number of a variant is written out, as in `Low = 1`
+== variant E { A = 1 + 2, B = LIMIT, C = -x, D = , F = -3 }
+(ENUM_DECL variant E (VARIANT_LIST { (VARIANT A = (ERROR_NODE (BIN_EXPR (LITERAL 1) + (LITERAL 2)))) , (VARIANT B = (ERROR_NODE (NAME_REF LIMIT))) , (VARIANT C = (ERROR_NODE (PREFIX_EXPR - (NAME_REF x)))) , (VARIANT D = (ERROR_NODE)) , (VARIANT F = (PREFIX_EXPR - (LITERAL 3))) }))
+!! 16..17: the number of a case is written out, as in `Low = 1`
+!! 27..32: the number of a case is written out, as in `Low = 1`
+!! 38..39: the number of a case is written out, as in `Low = 1`
+!! 46..47: the number of a case is written out, as in `Low = 1`
 
 == struct S { a: Int b: Int }
 (STRUCT_DECL struct S (FIELD_LIST { (FIELD a : (PATH_TYPE (PATH Int))) (FIELD b : (PATH_TYPE (PATH Int))) }))

@@ -53,7 +53,7 @@ fn sometimes(own p: Pair, c: Bool) -> () { if c { keep(p.left); } log("end"); }
 fn tuple(own t: (File, File)) -> File { t.1 }
 "#;
     matches, "own_matches", r#"
-enum Node { Leaf(f: File), Two(a: File, b: File), Empty }
+variant Node { Leaf(f: File), Two(a: File, b: File), Empty }
 fn takes(own n: Node) -> File { match n { .Leaf(f) => f, .Two(_, b) => b, .Empty => file("e") } }
 fn borrows(n: Node) -> Int { match n { .Leaf(f) => f.name.len(), .Two(a, b) => { log(a.name); b.name.len() }, .Empty => 0 } }
 fn then_used(own n: Node) -> Node { match n { .Leaf(f) => log(f.name), _ => {} } n }

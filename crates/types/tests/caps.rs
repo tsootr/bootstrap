@@ -111,7 +111,7 @@ fn main() -> () {
 }
 "#,
     // `comptime` parameters.
-    r#"enum Axis { X, Y }
+    r#"variant Axis { X, Y }
 
 val LIMIT = 8;
 
@@ -185,7 +185,7 @@ impl Shape for Square {
 "#,
     // Attributes.
     r#"@derive(Error, Debug)
-enum LoadError {
+variant LoadError {
     @{ msg: "file {path} not found" }
     Missing(path: Str),
     Corrupt,
@@ -231,14 +231,14 @@ impl Show for Plug with Stdio, Clock {
 struct Mark;
 impl Show for Mark with Stdio { fn show(self) -> Str { println("m"); "mark" } }
 
-enum Way { Left, Right(n: Int) }
+variant Way { Left, Right(n: Int) }
 impl Show for Way with Stdio { fn show(self) -> Str { println("w"); "way" } }
 
 fn literal() -> Temp => Temp { path: "a" };
 fn tuple() -> Plug with Clock => Plug(1);
 fn marker() -> Mark => Mark;
-fn variant() -> Way => Way.Left;
-fn short_variant() -> Way => .Right(1);
+fn case() -> Way => Way.Left;
+fn short_case() -> Way => .Right(1);
 fn apply(f: fn(own Int) -> Way) -> Way => f(1);
 fn as_function() -> Way => apply(Way.Right);
 

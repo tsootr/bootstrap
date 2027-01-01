@@ -154,7 +154,7 @@ impl Lower<'_, '_, '_> {
     ) -> Result<(), Stop> {
         let layout = self.layout(set)?;
         let Some((k, all)) = &layout.variants else {
-            return self.refuse("a set of errors without variants");
+            return self.refuse("a set of errors without cases");
         };
         let tag = self.val(*k);
         self.emit(Inst::Load(tag, at));
@@ -272,7 +272,7 @@ impl Lower<'_, '_, '_> {
                 let (slot, Some((k, all))) = (self.slot(&layout), &layout.variants) else {
                     return self.refuse("a value lent as another type");
                 };
-                // `some` is the first variant.
+                // `some` is the first case.
                 let tag = self.num(*k, 0);
                 self.emit(Inst::Store(slot, tag));
                 let size = self.layout(args[0])?.size;

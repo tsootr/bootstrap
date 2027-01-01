@@ -4,11 +4,11 @@ version = 4
 
 [[package]]
 name = "base"
-version = "0.0.1"
+version = "0.0.2"
 
 [[package]]
 name = "bench"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "base",
  "cg-fast",
@@ -28,7 +28,7 @@ dependencies = [
 
 [[package]]
 name = "cg-fast"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "base",
  "lir",
@@ -36,7 +36,7 @@ dependencies = [
 
 [[package]]
 name = "comptime"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "base",
  "db",
@@ -49,21 +49,21 @@ dependencies = [
 
 [[package]]
 name = "corpus"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "base",
 ]
 
 [[package]]
 name = "db"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "base",
 ]
 
 [[package]]
 name = "driver"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "base",
  "comptime",
@@ -82,7 +82,7 @@ dependencies = [
 
 [[package]]
 name = "fmt"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "base",
  "corpus",
@@ -91,7 +91,7 @@ dependencies = [
 
 [[package]]
 name = "link"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "base",
  "cg-fast",
@@ -108,7 +108,7 @@ dependencies = [
 
 [[package]]
 name = "lir"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "base",
  "comptime",
@@ -121,7 +121,7 @@ dependencies = [
 
 [[package]]
 name = "mono"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "base",
  "comptime",
@@ -133,7 +133,7 @@ dependencies = [
 
 [[package]]
 name = "opt"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "base",
  "lir",
@@ -141,7 +141,7 @@ dependencies = [
 
 [[package]]
 name = "ownck"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "base",
  "corpus",
@@ -154,7 +154,7 @@ dependencies = [
 
 [[package]]
 name = "resolve"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "base",
  "db",
@@ -163,7 +163,7 @@ dependencies = [
 
 [[package]]
 name = "sir"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "base",
  "corpus",
@@ -175,7 +175,7 @@ dependencies = [
 
 [[package]]
 name = "syntax"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "base",
  "corpus",
@@ -183,7 +183,7 @@ dependencies = [
 
 [[package]]
 name = "testrun"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "base",
  "cg-fast",
@@ -201,7 +201,7 @@ dependencies = [
 
 [[package]]
 name = "types"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "base",
  "corpus",

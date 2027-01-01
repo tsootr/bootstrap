@@ -176,14 +176,14 @@ stable_hash_fields!(FnSig {
     system
 });
 
-/// A field of a struct or of a variant. Positional fields are named `0`,
-/// `1`, … for structs and have no name in variants.
+/// A field of a struct or of a case. Positional fields are named `0`,
+/// `1`, … for structs and have no name in cases.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Field {
     pub name: Option<Rc<str>>,
     pub ty: Ty,
     /// Who can read the field: who sees the struct, but only its package
-    /// if it is `opaque`. Fields of variants have the enum's visibility.
+    /// if it is `opaque`. Fields of cases have the variant's visibility.
     pub vis: Vis,
     /// Who can change the field and give it in a literal.
     pub change: Vis,
@@ -201,7 +201,7 @@ impl StableHash for Field {
     }
 }
 
-/// A variant of an enum.
+/// A case of a variant.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Variant {
     pub name: Rc<str>,
@@ -390,7 +390,7 @@ fn wheres(l: &mut Lower, node: Node, out: &mut Vec<(Ty, Vec<Ty>)>) {
     }
 }
 
-/// `E0411`: a `comptime` parameter has the type `Int`, `Bool`, an enum
+/// `E0411`: a `comptime` parameter has the type `Int`, `Bool`, a variant
 /// without data or a fixed-size array of those. The grammar keeps it from
 /// also being `mut` or `own`.
 fn check_comptime_param(l: &mut Lower, node: Node, ty: Ty) {
@@ -404,7 +404,7 @@ fn check_comptime_param(l: &mut Lower, node: Node, ty: Ty) {
                 span,
                 format!("a `comptime` parameter can't have type `{shown}`"),
             )
-            .help("use `Int`, `Bool`, an enum without data, or a fixed-size array of those"),
+            .help("use `Int`, `Bool`, a variant without data, or a fixed-size array of those"),
         );
     }
 }
@@ -713,7 +713,7 @@ fn one_type_for_all(l: &mut Lower, node: Node) {
     }
 }
 
-/// The name of a field, a variant, an associated type or a constant: its
+/// The name of a field, a case, an associated type or a constant: its
 /// first token that is a name, after the keyword that introduces it. A
 /// field may be named by a keyword (`https://github.com/tsootr/reference/blob/main/keywords.md`).
 fn member_name(node: Node) -> Option<Rc<str>> {
@@ -1533,7 +1533,7 @@ pub fn render_module(db: &Db, pkg: Pkg, module: u32) -> String {
                         }
                     })
                     .collect();
-                out.push_str(&format!("enum {name}{g}{w} {{ {} }}\n", v.join(", ")));
+                out.push_str(&format!("variant {name}{g}{w} {{ {} }}\n", v.join(", ")));
             }
             SigKind::Fn(f) => out.push_str(&format!("{}\n", render_fn(db, f))),
             SigKind::Alias(t) => out.push_str(&format!("type {name}{g} = {}\n", display(db, *t))),

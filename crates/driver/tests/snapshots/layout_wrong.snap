@@ -47,12 +47,12 @@ error[E1301]: a struct with `@repr(C)` can't have the type parameter `T`
    |  ^^^^
    = help: its layout would depend on the type
 
-error[E1301]: this `@repr` doesn't apply to an enum
+error[E1301]: this `@repr` doesn't apply to a variant
   --> src/main.tsr:15:2
    |
 15 | @repr(C)
    |  ^^^^
-   = help: an enum can have `@repr(Int)`
+   = help: a variant can have `@repr(Int)`
 
 error[E1301]: `@repr` is written `@repr(Int)`, `@repr(C)`, `@repr(packed)` or `@repr(C, overlay)`
   --> src/main.tsr:18:2

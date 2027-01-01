@@ -135,7 +135,7 @@ fn only_compiled(_: &mut Machine<'_>, n: &Native, _: Args<'_>) -> Result<Value, 
 }
 
 /// Whether the built-in function `func` can run: it is in a table, or the
-/// implementation follows from the structure of an enum or a struct.
+/// implementation follows from the structure of a variant or a struct.
 pub fn has_code(db: &Db, func: &FnRef) -> bool {
     let key = key(db, func);
     // Lowering replaces the call of the last one.
@@ -295,7 +295,7 @@ fn bad_clamp(limits: &[Value]) -> Result<Value, Stop> {
     }
 }
 
-/// The name of a struct or an enum without its arguments.
+/// The name of a struct or a variant without its arguments.
 fn type_name(db: &Db, ty: Ty) -> String {
     match pool(db).kind(ty) {
         TyKind::Adt(i, _) => i.name.to_string(),

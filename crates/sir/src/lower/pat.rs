@@ -194,7 +194,7 @@ impl<'a, 't> Lowerer<'a, 't> {
                 for v in &found {
                     let block = match tag {
                         Some(_) => self.b.new_block(),
-                        // The only variant needs no test.
+                        // The only case needs no test.
                         None => start,
                     };
                     cases.push((*v as i128, block.into()));

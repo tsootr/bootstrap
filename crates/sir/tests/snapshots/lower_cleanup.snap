@@ -94,7 +94,7 @@ bb8:
     v28 = const () : ()
     v29 = call ~.low.{default by}() : Int cleanup bb5
     v30 = call ~.low(read i, v29) : Result<Int, Low> cleanup bb5
-    switch variant v30 { (ok) => bb10, (err) => bb11 }
+    switch case v30 { (ok) => bb10, (err) => bb11 }
 bb9:
     v20 = load.use i : Int
     cleans_up true

@@ -92,7 +92,7 @@ impl Lower<'_, '_, '_> {
         v
     }
 
-    /// 1 if the address is null, as a tag: `none` is variant 1.
+    /// 1 if the address is null, as a tag: `none` is case 1.
     fn is_null(&mut self, v: Val) -> Val {
         let zero = self.num(Kind::I64, 0);
         self.cmp(Cmp::Eq, false, v, zero)
@@ -110,7 +110,7 @@ impl Lower<'_, '_, '_> {
         let start = self.inside(ty)?;
         let (tag, v) = (self.val(Kind::I8), self.load_int(at.plus(start)));
         self.emit(Inst::Load(tag, at));
-        // All bits are set for `some`, which is variant 0.
+        // All bits are set for `some`, which is case 0.
         let tag = self.conv(Conv::ExtendU, Kind::I64, tag);
         let one = self.num(Kind::I64, 1);
         let mask = self.bin(Bin::Sub, Kind::I64, tag, one);

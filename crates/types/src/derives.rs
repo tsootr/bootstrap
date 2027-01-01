@@ -386,8 +386,8 @@ fn not_a_derive(cx: &Ctx, decl: Node, name: &str, span: Span) -> Option<Diagnost
 /// name.
 fn owner_of(place: Place, on: Node) -> String {
     match (place.variant, crate::builtins::item_name(on)) {
-        (Some(_), Some(v)) if place.field.is_none() => format!("the variant `{}`", v.text()),
-        (Some(_), _) => "the variant".to_string(),
+        (Some(_), Some(v)) if place.field.is_none() => format!("the case `{}`", v.text()),
+        (Some(_), _) => "the case".to_string(),
         _ => "the struct".to_string(),
     }
 }
@@ -408,7 +408,7 @@ fn check_error_attrs(cx: &Ctx, decl: Node, out: &mut Vec<Diagnostic>) {
     };
     let mut specs = Vec::new();
     for (place, on) in places(decl) {
-        // The attributes are on a struct, or on the variants of an enum.
+        // The attributes are on a struct, or on the cases of a variant.
         if place.field.is_some() || (decl.kind() == K::ENUM_DECL) != place.variant.is_some() {
             continue;
         }
@@ -730,7 +730,7 @@ fn expr_nodes(n: Node) -> Vec<Node> {
     n.child_nodes().filter(|c| is_expr_node(*c)).collect()
 }
 
-/// The attributes of `node`, a struct or a variant with these fields.
+/// The attributes of `node`, a struct or a case with these fields.
 pub fn read_attrs(node: Node, fields: &[Rc<str>]) -> ErrorAttrs {
     let value = |name: &str| match written(attribute(node, name)?) {
         Written::Value(v) => Some(v),
@@ -761,7 +761,7 @@ fn pieces(n: Node) -> Vec<Piece> {
     out
 }
 
-/// The names of the fields of a struct or a variant: their numbers, for
+/// The names of the fields of a struct or a case: their numbers, for
 /// those without a name.
 pub fn names_of(fields: &[crate::signature::Field]) -> Vec<Rc<str>> {
     let names = fields.iter().zip(0..);

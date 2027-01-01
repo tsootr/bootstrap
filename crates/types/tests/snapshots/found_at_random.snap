@@ -20,7 +20,7 @@ error[E0604]: `No` doesn't implement `Error`
    |                          ^^^^^
    = note: a function can fail only with errors
 
-error[E0201]: this pattern matches a variant `some`, not an integer literal
+error[E0201]: this pattern matches a case `some`, not an integer literal
   --> src/main.tsr:11:13
    |
 11 |     if n is some(_) {}
@@ -39,7 +39,7 @@ error[E0202]: this `match` doesn't cover `_`
    |     ^^^^^
    = help: add an arm for it, or `_ => …` for every remaining case
 
-error[E0201]: this pattern matches a variant `One`, not an integer literal
+error[E0201]: this pattern matches a case `One`, not an integer literal
   --> src/main.tsr:14:15
    |
 14 |     match 2 { .One(x) => {}, _ => {} }

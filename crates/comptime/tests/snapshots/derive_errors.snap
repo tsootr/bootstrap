@@ -5,13 +5,13 @@ error[E1302]: the derive `Arbitrary` for `Endless` panicked: a value of `Endless
  2 | @derive(Arbitrary)
    |         ^^^^^^^^^
 
-error[E1302]: the derive `Arbitrary` for `Forever` panicked: a value of `Forever` never ends: every variant holds another one
+error[E1302]: the derive `Arbitrary` for `Forever` panicked: a value of `Forever` never ends: every case holds another one
   --> test.tsr:4:9
    |
  4 | @derive(Arbitrary)
    |         ^^^^^^^^^
 
-error[E1302]: the derive `Arbitrary` for `Empty` panicked: `Empty` has no variants, so it has no values
+error[E1302]: the derive `Arbitrary` for `Empty` panicked: `Empty` has no cases, so it has no values
   --> test.tsr:6:9
    |
  6 | @derive(Arbitrary)
@@ -397,22 +397,22 @@ error[E1302]: the derive `Data` for `E` panicked: `deny_unknown` doesn't work wi
  5 | @derive(Data) @data(deny_unknown) struct E { @data(flatten) x: D2 }
    |         ^^^^
 
-error[E1302]: the derive `Data` for `F` panicked: an untagged enum has no tag
+error[E1302]: the derive `Data` for `F` panicked: an untagged variant has no tag
   --> test.tsr:7:9
    |
- 7 | @derive(Data) @data(tag: "t", untagged) enum F { A(Int), B }
+ 7 | @derive(Data) @data(tag: "t", untagged) variant F { A(Int), B }
    |         ^^^^
 
-error[E1302]: the derive `Data` for `G` panicked: only an enum has a tag
+error[E1302]: the derive `Data` for `G` panicked: only a variant has a tag
   --> test.tsr:8:9
    |
  8 | @derive(Data) @data(untagged) struct G { x: Int }
    |         ^^^^
 
-error[E1302]: the derive `Data` for `H` panicked: the variant `A`: `@data` takes only rename here
+error[E1302]: the derive `Data` for `H` panicked: the case `A`: `@data` takes only rename here
   --> test.tsr:9:9
    |
- 9 | @derive(Data) enum H { @data(flatten) A, B(x: Int) }
+ 9 | @derive(Data) variant H { @data(flatten) A, B(x: Int) }
    |         ^^^^
 
 error[E1302]: the derive `Data` for `I` panicked: two fields have the name "y" in the text
@@ -424,7 +424,7 @@ error[E1302]: the derive `Data` for `I` panicked: two fields have the name "y" i
 error[E1302]: the derive `Data` for `K` panicked: two fields, or a field and the tag, have the name "type" in the text
   --> test.tsr:12:9
    |
-12 | @derive(Data) enum K { A(@data(rename: "type") x: Int) }
+12 | @derive(Data) variant K { A(@data(rename: "type") x: Int) }
    |         ^^^^
 
 == a field without `Data`
@@ -456,7 +456,7 @@ error[E0604]: `NoData` doesn't implement `Data`
 error[E1302]: the derive `Cli` for `C` panicked: the command `Two` has several fields without names
   --> test.tsr:2:9
    |
- 2 | @derive(Cli) enum C { Two(Int, Str) }
+ 2 | @derive(Cli) variant C { Two(Int, Str) }
    |         ^^^
 
 error[E1302]: the derive `Cli` for `D` panicked: the field `on` is a flag: it has no position

@@ -136,7 +136,7 @@ fn fine(own r: SharedPtr<Int>, own a: SyncSharedPtr<Int>, own t: Router) -> Int 
 }
 "#;
     functions, "errors_functions", r#"
-@derive(Error, Debug) enum Bad { @{ msg: "oops" } Oops }
+@derive(Error, Debug) variant Bad { @{ msg: "oops" } Oops }
 struct Button { on: fn() -> Int }
 fn run(f: fn() -> Int fails Bad) -> () {}
 fn run_and(mut g: fn() -> Int, f: fn() -> Int fails Bad) -> () {}
@@ -192,7 +192,7 @@ fn not_send(l: Local) -> () {
     through_wrappers, "errors_wrappers", r#"
 struct User { name: Str, tags: List<Str> }
 impl User { fn give(own self) -> List<Str> => self.tags; }
-enum Tree { Leaf(List<Str>), Node(SinglePtr<Tree>, SinglePtr<Tree>) }
+variant Tree { Leaf(List<Str>), Node(SinglePtr<Tree>, SinglePtr<Tree>) }
 fn save_all(own xs: List<Str>) -> () {}
 fn a(own x: SinglePtr<User>, own r: SharedPtr<User>) -> List<Str> {
     save_all(r.tags); // E0303
@@ -721,7 +721,7 @@ fn races(own r: SharedPtr<Int>, own f: File) -> () {
     task_captures, "errors_task_captures", r#"
 struct Session { user: SharedPtr<File>, n: Int }
 struct Deep { session: Session }
-enum Shared { One(SharedPtr<Int>), None }
+variant Shared { One(SharedPtr<Int>), None }
 fn run<T>(own x: T) -> () {}
 fn show(n: Int) -> () {}
 

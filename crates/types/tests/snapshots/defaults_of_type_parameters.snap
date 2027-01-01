@@ -6,10 +6,10 @@ error[E0002]: the type parameter `T` can't have a default here
    = help: only type parameters of traits and functions can have one
 
 error[E0002]: the type parameter `T` can't have a default here
-  --> src/main.tsr:2:12
+  --> src/main.tsr:2:15
    |
- 2 | enum B<T = Int> { X(x: T) }
-   |            ^^^
+ 2 | variant B<T = Int> { X(x: T) }
+   |               ^^^
    = help: only type parameters of traits and functions can have one
 
 error[E0002]: the type parameter `T` can't have a default here

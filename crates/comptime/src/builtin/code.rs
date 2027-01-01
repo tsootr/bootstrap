@@ -64,7 +64,7 @@ pub const TABLE: &[(&str, Run)] = &[
         }
         Ok(unplaced(text))
     }),
-    ("Variant.pattern", |m, _, a| {
+    ("Case.pattern", |m, _, a| {
         let v = m.many(&a[0])?;
         let mut text = format!(".{}", m.text(&v[0])?);
         for (i, f) in m.many(&v[1])?.iter().enumerate() {
@@ -231,7 +231,7 @@ impl Put {
             (Value::Enum(n, vs), TyKind::Adt(item, _)) => {
                 let all = variants(m.db, ty).unwrap_or_default();
                 let Some((name, tys)) = all.get(*n as usize) else {
-                    return m.wrong(v, "a variant");
+                    return m.wrong(v, "a case");
                 };
                 let sig = m.db.get::<ItemSignature>(item);
                 let names = match &sig.kind {

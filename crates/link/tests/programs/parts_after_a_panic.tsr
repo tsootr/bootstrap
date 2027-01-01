@@ -10,7 +10,7 @@ impl Drop for Loud with Stdio {
     }
 }
 
-enum Body { One(a: Loud), Two(b: Loud, c: Loud) }
+variant Body { One(a: Loud), Two(b: Loud, c: Loud) }
 
 struct Whole { first: Loud, body: Body, last: Loud }
 

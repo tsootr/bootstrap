@@ -14,7 +14,7 @@ use syntax::{Node, literal};
 
 /// The values of a type, as constructors.
 enum Space {
-    /// An enum: each variant's name and field types.
+    /// A variant: each case's name and field types.
     Variants(Vec<(Rc<str>, Vec<Ty>)>),
     Bool,
     /// A tuple, or a struct with its name and field names.
@@ -277,7 +277,7 @@ impl Checker<'_> {
                 None
             };
         }
-        // Deep types (a recursive enum) stop here: no witness.
+        // Deep types (a recursive variant) stop here: no witness.
         if depth > DEEPEST {
             return None;
         }

@@ -109,7 +109,7 @@ impl Checker<'_> {
             names = self.test(p, ty, LocalKind::Val).1;
         } else if let Some(args) = self.as_lang(ty, "Result") {
             let error = self.error_pattern(p, args[1], &mut names);
-            // `err` is the second variant of `Result`.
+            // `err` is the second case of `Result`.
             let whole = Pat::Ctor(Ctor::Variant(1), vec![error]);
             self.note_pat(p, ty, &whole);
         } else if !matches!(self.kind(ty), TyKind::Error) {

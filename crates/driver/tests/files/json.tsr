@@ -10,14 +10,14 @@ import std/testing/gen;
 struct Simple { id: Int, name: Str, share: Float, on: Bool, small: Int8, big: UInt }
 
 @derive(Data, Arbitrary, Eq, Debug)
-enum Plan {
+variant Plan {
     Free,
     Pro,
     @data(rename: "not so small") Big,
 }
 
 @derive(Data, Arbitrary, Eq, Debug)
-enum Payment { Cash, Card(last4: Str, plan: Plan), Pair(Int, Str), Whole(Simple) }
+variant Payment { Cash, Card(last4: Str, plan: Plan), Pair(Int, Str), Whole(Simple) }
 
 @derive(Data, Arbitrary, Eq, Debug)
 struct Id(Int);
@@ -68,7 +68,7 @@ test "nested" for (x: Nested) in any {
 }
 
 @cases(25)
-test "enums" for (x: Payment) in any {
+test "variants" for (x: Payment) in any {
     try survives(x);
 }
 

@@ -31,8 +31,8 @@ pub enum Value {
     /// The fields of a struct or a tuple, or the items of an array or a
     /// list. A struct that keeps capabilities has them after its fields.
     Many(Vec<Value>),
-    /// A variant of an enum and its fields; the capabilities it keeps
-    /// follow. A member of an error set is a variant with one field.
+    /// A case of a variant and its fields; the capabilities it keeps
+    /// follow. A member of an error set is a case with one field.
     Enum(u32, Vec<Value>),
     Box(Box<Value>),
     /// `SharedPtr`, `SyncSharedPtr` or `CheckedPtr`: a handle that counts.

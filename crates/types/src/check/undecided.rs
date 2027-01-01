@@ -24,7 +24,7 @@ pub(crate) struct Open {
 enum What {
     /// `.Red` where no type is expected.
     Variant(Rc<str>),
-    /// `comptime.name`, which looks like a variant.
+    /// `comptime.name`, which looks like a case.
     Comptime(Rc<str>),
     /// `x.name`, `x + …`, `x[0]` or `x()`, where the type of `x` is open: which
     /// value that is, as in "before `.name`".
@@ -216,10 +216,11 @@ impl Checker<'_> {
             let d = match o.what {
                 What::Value(_) | What::Pattern => continue,
                 What::Comptime(name) => no_comptime_fn(&name, o.span),
-                What::Variant(name) => d(format!("nothing says which enum `.{name}` belongs to"))
-                    .help(format!(
-                        "write the enum before the dot: `Color.{name}`, for example"
-                    )),
+                What::Variant(name) => {
+                    d(format!("nothing says which variant `.{name}` belongs to")).help(format!(
+                        "write the variant before the dot: `Color.{name}`, for example"
+                    ))
+                }
                 What::Param(name) => d(format!("nothing says what the type of `{name}` is{known}"))
                     .help(format!("write its type: `{name}: Int`, for example")),
                 What::Variable(name) => {

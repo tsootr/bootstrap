@@ -4,7 +4,7 @@
 //! directory. Each module imports up to two earlier modules, so the modules
 //! form a graph without cycles, as in a real program. Every file is built from
 //! the same template, which uses the common constructs of service code:
-//! structs, enums, `impl` blocks, `match`, loops, failing functions and tests.
+//! structs, variants, `impl` blocks, `match`, loops, failing functions and tests.
 //!
 //! `ownck/tests/corpus.rs` checks that a generated tree has no ownership
 //! errors.
@@ -92,14 +92,14 @@ fn unit(m: usize, n: usize, deps: &[usize]) -> String {
         r#"/// A record of kind {n}, in module {m}.
 @derive(Eq, Debug, Copy)
 export opaque struct Item{n} {{
-    pub id: Int,
-    pub name: Str,
+    id: Int,
+    name: Str,
     score: Float,
     tags: List<Str>,
 }}
 
 /// What can happen to an `Item{n}`.
-export enum Event{n} {{
+export variant Event{n} {{
     Created(id: Int),
     Renamed(id: Int, name: Str),
     Tagged(tag: Str),
@@ -108,7 +108,7 @@ export enum Event{n} {{
 
 /// Why an `Item{n}` can't be found.
 @derive(Error, Debug)
-export enum Missing{n} {{
+export variant Missing{n} {{
     @{{ msg: "no item {{id}}" }}
     NoSuchId(id: Int),
     @{{ msg: "no items" }}
@@ -122,12 +122,12 @@ impl Item{n} {{
     }}
 
     /// Changes the name.
-    pub fn rename(mut self, own name: Str) -> () {{
+    fn rename(mut self, own name: Str) -> () {{
         self.name = name;
     }}
 
     /// The score plus one point per tag.
-    pub fn total(self) -> Float {{
+    fn total(self) -> Float {{
         mut sum = self.score;
         for tag in self.tags {{
             if !tag.is_empty() {{

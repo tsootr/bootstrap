@@ -9,7 +9,7 @@
 //! - [`signature`]: the signatures of items and `impl` blocks.
 //!
 //! - [`fnref`]: the names of functions and other bodies.
-//! - [`shape`]: the fields, variants and copying of a type, for the stages
+//! - [`shape`]: the fields, cases and copying of a type, for the stages
 //!   after checking.
 //! - [`traits`]: the implementations of traits in the program, and the
 //!   rules they follow.

@@ -86,7 +86,7 @@ pub fn structural(db: &Db, trait_: &ItemRef, name: &str, ty: Ty) -> Option<Funct
     Some(w.b.finish(Stage::Raw))
 }
 
-/// `From.from` as `@derive(Error)` writes it: the variant or struct of `ty`
+/// `From.from` as `@derive(Error)` writes it: the case or struct of `ty`
 /// whose `source` field has the type `from`.
 pub fn from_source(db: &Db, trait_: &ItemRef, from: Ty, ty: Ty) -> Option<Function> {
     let f = header(trait_, "from", &[("x", Convention::Own, from)], ty);
@@ -223,7 +223,7 @@ pub fn forward(
     Some(b.finish(Stage::Raw))
 }
 
-/// The fields of the variants of an `Option` or a `Result`.
+/// The fields of the cases of an `Option` or a `Result`.
 fn wrapper_fields(db: &Db, ty: Ty) -> Option<Vec<Vec<Ty>>> {
     let TyKind::Adt(item, args) = pool(db).kind(ty) else {
         return None;
@@ -471,7 +471,7 @@ impl Writer<'_> {
         }
     }
 
-    /// Runs `f` for each variant of `self`, in a block of its own, with the
+    /// Runs `f` for each case of `self`, in a block of its own, with the
     /// steps to its fields.
     fn each_variant(&mut self, mut f: impl FnMut(&mut Self, u32, Rc<str>, Vec<(Proj, Part)>)) {
         let Shape::Enum(all) = &self.shape else {
@@ -556,7 +556,7 @@ impl Writer<'_> {
         self.cmp_parts(parts, ordering);
     }
 
-    /// `Less`, `Equal` and `Greater` are the variants 0, 1 and 2.
+    /// `Less`, `Equal` and `Greater` are the cases 0, 1 and 2.
     fn cmp_parts(&mut self, parts: Vec<(Proj, Part)>, ordering: Ty) {
         for (step, (_, t)) in parts {
             let value = self.call("Ord", "cmp", t, Self::both(step), ordering);
@@ -643,7 +643,7 @@ impl Writer<'_> {
         parts.map(one).collect()
     }
 
-    /// The first variant without fields, or the default of each part.
+    /// The first case without fields, or the default of each part.
     fn default(&mut self) {
         let ty = self.ty;
         let v = match &self.shape {
@@ -905,7 +905,7 @@ pub fn snake_case(name: &str) -> String {
     out
 }
 
-/// The attributes of the struct `ty`, or of its variant number `variant`.
+/// The attributes of the struct `ty`, or of its case number `case`.
 fn attrs(db: &Db, ty: Ty, variant: Option<u32>) -> ErrorAttrs {
     let TyKind::Adt(item, _) = pool(db).kind(ty) else {
         return ErrorAttrs::default();

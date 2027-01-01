@@ -428,8 +428,8 @@ pub enum Shape {
     /// The address of code.
     Code,
     Struct(Vec<Field>),
-    /// The size of the number of the variant, which comes first, and the
-    /// name and the fields of each variant.
+    /// The size of the number of the case, which comes first, and the
+    /// name and the fields of each case.
     Enum(u32, Vec<(String, Vec<Field>)>),
     Array(TypeId, u64),
 }

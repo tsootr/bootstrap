@@ -1095,7 +1095,7 @@ impl Lower<'_, '_, '_> {
                 Proj::Variant(..) if inner(self.cx.m.db, ty) != ty => at,
                 Proj::Variant(v, n) => {
                     let Some((_, vs)) = &layout.variants else {
-                        return self.refuse("a variant of something else than an enum");
+                        return self.refuse("a case of something else than a variant");
                     };
                     at.plus(vs[*v as usize][*n as usize])
                 }
@@ -1641,7 +1641,7 @@ impl Lower<'_, '_, '_> {
                     return Ok(());
                 }
                 let (Loc::Mem(at), Some((k, all))) = (to, &layout.variants) else {
-                    return self.refuse("a variant of something else than an enum");
+                    return self.refuse("a case of something else than a variant");
                 };
                 let tag = self.num(*k, *n as u64);
                 self.emit(Inst::Store(at, tag));
@@ -1754,14 +1754,14 @@ impl Lower<'_, '_, '_> {
         }
     }
 
-    /// The number of the variant at `from`, as an `Int`.
+    /// The number of the case at `from`, as an `Int`.
     fn tag(&mut self, ty: Ty, from: Addr) -> Result<Val, Stop> {
         if inner(self.cx.m.db, ty) != ty {
             return Ok(self.num(Kind::I64, 0));
         }
         let layout = self.layout(ty)?;
         let Some((k, _)) = &layout.variants else {
-            return self.refuse("the variant of something else than an enum");
+            return self.refuse("the case of something else than a variant");
         };
         let v = self.val(*k);
         self.emit(Inst::Load(v, from));
@@ -2174,7 +2174,7 @@ impl Lower<'_, '_, '_> {
         }
         let layout = self.layout(ty)?;
         let (Loc::Mem(at), Some((k, all))) = (self.loc(value)?, &layout.variants) else {
-            return self.refuse("the variant of something else than an enum");
+            return self.refuse("the case of something else than a variant");
         };
         let tag = self.val(*k);
         self.emit(Inst::Load(tag, at));

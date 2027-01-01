@@ -25,7 +25,7 @@ error[E0120]: `n` is a `val`
    = help: declare it with `mut n = …`
 
 =====
-enum Color { Red }
+variant Color { Red }
 struct Conf { limit: Int }
 trait Lim { val D: Int; val M: Int = 1; }
 struct P { n: Int }
@@ -400,7 +400,7 @@ error[E0201]: expected `Int`, found `Str`
    |                           ^^^^^
 
 =====
-enum Shape {
+variant Shape {
     Circle(Float),
     Square(Float),
 }
@@ -536,7 +536,7 @@ error[E0204]: no field `nmae` on `User`
    = help: did you mean `name`?
 
 =====
-enum Color {
+variant Color {
     Red,
     Green,
 }
@@ -545,7 +545,7 @@ fn f() -> Color {
     Color.Gren
 }
 -----
-error[E0204]: no variant `Gren` on `Color`
+error[E0204]: no case `Gren` on `Color`
   --> src/main.tsr:7:11
    |
  7 |     Color.Gren
@@ -613,7 +613,7 @@ error[E0208]: `val` needs a pattern that matches every value; `some(x)` doesn't 
    = help: use `guard … is some(x) else { … }` or `match`
 
 =====
-enum E {
+variant E {
     A(Int),
     B(Int),
     C,
@@ -925,7 +925,7 @@ error[E0220]: this arm can never run
    = help: the arms before it match all of its values: remove it or move it up
 
 =====
-enum E { A(Int), B(x: Bool), C }
+variant E { A(Int), B(x: Bool), C }
 
 fn f(e: E, n: Int, xs: List<Int>, o: Option<(Bool, Int)>) -> Int {
     val a = match e { .A(0) => 0, .A(_) => 1, .B(x: true) => 2, .B(..) | .C => 3 };

@@ -1,4 +1,4 @@
-321 passed, 192 failed; 291 ran, 131 compared
+311 passed, 192 failed; 284 ran, 126 compared
 
 docs/book/02-basics.md, block 4
   error[E1206]: no module `std/math` in the standard library
@@ -12,9 +12,9 @@ docs/book/04-functions.md, block 1
   error[E0604]: `Time` doesn't implement `Show`
 docs/book/04-functions.md, block 2
   error[E1206]: no module `std/log` in the standard library
-docs/book/05-structs-and-enums.md, block 18
+docs/book/05-structs-and-variants.md, block 18
   error[E1206]: no module `std/math` in the standard library
-docs/book/05-structs-and-enums.md, block 21
+docs/book/05-structs-and-variants.md, block 21
   error[E1206]: no module `std/crypto` in the standard library
 docs/book/06-memory.md, block 17
   error[E1206]: no module `std/log` in the standard library

@@ -1,4 +1,4 @@
-// A `subscript` that lends what is inside an `Option`, an enum or a map, and
+// A `subscript` that lends what is inside an `Option`, a variant or a map, and
 // tests that end their access when they only copied a number.
 struct Slot { value: Option<Str>, count: Option<Int> }
 impl Slot {
@@ -37,7 +37,7 @@ impl Outer {
         if note.is_empty() { panic("wrong"); }
     }
 }
-enum Shape { Circle(Int), Square(Str, Int), Empty }
+variant Shape { Circle(Int), Square(Str, Int), Empty }
 struct Draw { shape: Shape }
 impl Draw {
     subscript(self, k: Int) -> Int {

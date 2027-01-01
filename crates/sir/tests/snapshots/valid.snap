@@ -47,7 +47,7 @@ bb3:
 fn ~.both(s: Str) -> Int fails Closed, ParseError with Notes [owned] {
 bb0:
     v0 = call ~.parse(read s) : Result<Int, ParseError>
-    switch variant v0 { (ok) => bb1, (err) => bb2 }
+    switch case v0 { (ok) => bb1, (err) => bb2 }
 bb1(v1: Int):
     v2 = const "parsed" : Str
     v3 = call current Notes.add(v2) : Int

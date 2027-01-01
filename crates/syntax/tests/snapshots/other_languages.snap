@@ -52,6 +52,19 @@
 !! 25..30: Tsootr has no macros
    instead: use a function, a `comptime` function, or a `derive`
 
+== enum Shape { Dot, Circle(r: Int) }
+   export enum List<T> { Empty, Full(T) }
+   fn f(enum: Int) -> Int { enum A { B } val c = A { variant: enum }; c.variant }
+(ENUM_DECL enum Shape (VARIANT_LIST { (VARIANT Dot) , (VARIANT Circle (VARIANT_FIELDS ( (VARIANT_FIELD r : (PATH_TYPE (PATH Int))) ))) }))
+(ENUM_DECL (VISIBILITY export) enum List (GENERIC_PARAMS < (GENERIC_PARAM T) >) (VARIANT_LIST { (VARIANT Empty) , (VARIANT Full (VARIANT_FIELDS ( (VARIANT_FIELD (PATH_TYPE (PATH T))) ))) }))
+(FN_DECL fn f (PARAM_LIST ( (PARAM enum : (PATH_TYPE (PATH Int))) )) (RET_TYPE -> (PATH_TYPE (PATH Int))) (BLOCK { (ITEM_STMT (ENUM_DECL enum A (VARIANT_LIST { (VARIANT B) }))) (LET_STMT val (IDENT_PAT c) = (STRUCT_LIT (NAME_REF A) { (STRUCT_LIT_FIELD variant : (NAME_REF enum)) }) ;) (FIELD_EXPR (NAME_REF c) . variant) }))
+!! 0..4: Tsootr has no `enum`
+   instead: write `variant`
+!! 42..46: Tsootr has no `enum`
+   instead: write `variant`
+!! 99..103: Tsootr has no `enum`
+   instead: write `variant`
+
 == struct A extends B { x: Int }
    trait C extends D, E { fn f(self) -> (); }
 (STRUCT_DECL struct A extends (PATH_TYPE (PATH B)) (FIELD_LIST { (FIELD x : (PATH_TYPE (PATH Int))) }))

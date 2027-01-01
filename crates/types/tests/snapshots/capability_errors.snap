@@ -143,7 +143,7 @@ error[E1001]: `main` requires capability `Db`
    = help: add `with Db` to the signature of `main`
 
 =====
-enum Axis { X, Y }
+variant Axis { X, Y }
 
 val LIMIT = 8;
 
@@ -170,7 +170,7 @@ error[E0411]: a `comptime` parameter can't have type `Str`
    |
  7 | fn bad_type(comptime s: Str) -> () {}
    |             ^^^^^^^^^^^^^^^
-   = help: use `Int`, `Bool`, an enum without data, or a fixed-size array of those
+   = help: use `Int`, `Bool`, a variant without data, or a fixed-size array of those
 
 error[E0120]: `comptime` parameter `n` is a constant
   --> src/main.tsr:12:5
@@ -295,7 +295,7 @@ error[E1704]: `impl Shape for Square` adds `requires` to `area`
 
 =====
 @derive(Error, Debug)
-enum LoadError {
+variant LoadError {
     @{ msg: "file {path} not found" }
     Missing(path: Str),
     Corrupt,
@@ -331,7 +331,7 @@ error[E1301]: missing attribute `msg` on `Corrupt`
  5 |     Corrupt,
    |     ^^^^^^^
 
-error[E1301]: unknown attribute `colour` on variant `Other`
+error[E1301]: unknown attribute `colour` on case `Other`
   --> src/main.tsr:6:20
    |
  6 |     @{ msg: "bad", colour: "red" }
@@ -378,14 +378,14 @@ impl Show for Plug with Stdio, Clock {
 struct Mark;
 impl Show for Mark with Stdio { fn show(self) -> Str { println("m"); "mark" } }
 
-enum Way { Left, Right(n: Int) }
+variant Way { Left, Right(n: Int) }
 impl Show for Way with Stdio { fn show(self) -> Str { println("w"); "way" } }
 
 fn literal() -> Temp => Temp { path: "a" };
 fn tuple() -> Plug with Clock => Plug(1);
 fn marker() -> Mark => Mark;
-fn variant() -> Way => Way.Left;
-fn short_variant() -> Way => .Right(1);
+fn case() -> Way => Way.Left;
+fn short_case() -> Way => .Right(1);
 fn apply(f: fn(own Int) -> Way) -> Way => f(1);
 fn as_function() -> Way => apply(Way.Right);
 
@@ -439,22 +439,22 @@ error[E1001]: creating `Mark` requires capability `Stdio`
    = help: add `with Stdio` to the signature of `marker`
 
 error[E1001]: creating `Way` requires capability `Stdio`
-  --> src/main.tsr:21:24
+  --> src/main.tsr:21:21
    |
 16 | impl Show for Way with Stdio { fn show(self) -> Str { println("w"); "way" } }
    |                   ---------- a `Way` keeps the `Stdio` it is created with
-21 | fn variant() -> Way => Way.Left;
-   |                        ^^^^^^^^
-   = help: add `with Stdio` to the signature of `variant`
+21 | fn case() -> Way => Way.Left;
+   |                     ^^^^^^^^
+   = help: add `with Stdio` to the signature of `case`
 
 error[E1001]: creating `Way` requires capability `Stdio`
-  --> src/main.tsr:22:30
+  --> src/main.tsr:22:27
    |
 16 | impl Show for Way with Stdio { fn show(self) -> Str { println("w"); "way" } }
    |                   ---------- a `Way` keeps the `Stdio` it is created with
-22 | fn short_variant() -> Way => .Right(1);
-   |                              ^^^^^^^^^
-   = help: add `with Stdio` to the signature of `short_variant`
+22 | fn short_case() -> Way => .Right(1);
+   |                           ^^^^^^^^^
+   = help: add `with Stdio` to the signature of `short_case`
 
 error[E1001]: creating `Way` requires capability `Stdio`
   --> src/main.tsr:24:34
@@ -536,7 +536,7 @@ error[E1002]: `with` is written on an `impl` of a trait only
    |            ^^^^^^^^^^
    = help: write it on the functions that need it
 
-error[E1002]: `with` on an `impl` for `Int`, which isn't a struct or an enum of this module
+error[E1002]: `with` on an `impl` for `Int`, which isn't a struct or a variant of this module
   --> src/main.tsr:21:19
    |
 21 | impl Says for Int with Stdio { fn says(self) -> () { println("int"); } }

@@ -4,7 +4,7 @@
 struct Node { name: Str, next: Option<SinglePtr<Node>>, items: List<SharedPtr<Str>> }
 
 @derive(Error, Debug)
-enum Bad {
+variant Bad {
     @{ msg: "bad {text}" }
     Text(text: Str),
 }

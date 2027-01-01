@@ -1086,7 +1086,7 @@ impl<'a> Lower<'a> {
         Some((self.behind_alias(item, kind, node), is_whole))
     }
 
-    /// The struct or enum that an alias stands for, and every other item itself.
+    /// The struct or variant that an alias stands for, and every other item itself.
     pub(crate) fn behind_alias(&mut self, item: ItemRef, kind: ItemKind, node: Node) -> ItemRef {
         if kind != ItemKind::TypeAlias {
             return item;
@@ -1102,7 +1102,7 @@ impl<'a> Lower<'a> {
         }
     }
 
-    /// The type whose variant the path `node` of a pattern names: `Shape` in
+    /// The type whose case the path `node` of a pattern names: `Shape` in
     /// `Shape.Circle` and in `geo.Shape.Circle`. `None` if it can't be told.
     pub(crate) fn type_of_variant(&mut self, node: Node) -> Option<Ty> {
         let path = node.child_nodes().find(|n| n.kind() == SyntaxKind::PATH)?;
@@ -1472,7 +1472,7 @@ fn span_of(file: FileId, (lo, hi): (u32, u32)) -> Span {
     Span::new(file, lo, hi)
 }
 
-/// "a function", "an enum".
+/// "a function", "a variant".
 fn article(what: &str) -> String {
     if what.starts_with(['a', 'e', 'i', 'o', 'u']) {
         format!("an {what}")

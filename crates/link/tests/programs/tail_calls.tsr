@@ -1,7 +1,7 @@
 //! Calls of `@tailrec` functions are jumps.
 
 @derive(Debug, Error)
-enum Bad {
+variant Bad {
     @msg("negative") Neg,
 }
 struct Loud { n: Int }

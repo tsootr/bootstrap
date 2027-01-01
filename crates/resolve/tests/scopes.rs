@@ -130,7 +130,7 @@ fn main() -> () { val p: Path = todo(); val t = html\"<.Card/>\"; }
             ("log/log.tsr", ""),
             (
                 "fs/fs.tsr",
-                "export struct Path {}\nexport struct File {}\nexport enum FsError {}\n",
+                "export struct Path {}\nexport struct File {}\nexport variant FsError {}\n",
             ),
         ],
     );

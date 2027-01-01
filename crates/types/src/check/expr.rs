@@ -277,7 +277,7 @@ pub(crate) enum Res {
         extra: Vec<(Ty, Ty)>,
         from: FnFrom,
     },
-    /// A variant of an enum, with its fields' types.
+    /// A case of a variant, with its fields' types.
     Variant {
         enum_ty: Ty,
         name: Rc<str>,
@@ -690,7 +690,7 @@ impl Checker<'_> {
         self.normalize(ty)
     }
 
-    /// The fields of `item`, or of a variant of it, for its arguments `map`.
+    /// The fields of `item`, or of a case of it, for its arguments `map`.
     pub(super) fn subst_fields(
         &mut self,
         item: &ItemRef,
@@ -900,7 +900,7 @@ impl Checker<'_> {
         self.push(Diagnostic::error(codes::E1901, at, msg).help(help));
     }
 
-    /// What a function, a variant or a struct is, for lowering.
+    /// What a function, a case or a struct is, for lowering.
     fn def_of(&self, res: &Res) -> Option<Def> {
         Some(match res {
             Res::Fn { map, from, .. } => Def::Fn(from.used(map)),
@@ -1130,9 +1130,9 @@ impl Checker<'_> {
                     TyKind::Adt(item, _) => item.name.to_string(),
                     _ => self.show(enum_ty),
                 };
-                let msg = format!("the variant `{name}` takes no type arguments");
+                let msg = format!("the case `{name}` takes no type arguments");
                 let d = Diagnostic::error(codes::E0201, span, msg);
-                self.push(d.help(format!("write them behind the enum: `{of}<…>.{name}`")));
+                self.push(d.help(format!("write them behind the variant: `{of}<…>.{name}`")));
                 Res::Silent
             }
             other @ (Res::Module(..) | Res::Silent) => other,
@@ -1323,7 +1323,7 @@ impl Checker<'_> {
         self.variant_of(ty, name)
     }
 
-    /// The variant `name` of the enum `ty`, with its fields' types.
+    /// The case `name` of the variant `ty`, with its fields' types.
     fn variant_of(&mut self, ty: Ty, name: &str) -> Option<Res> {
         let TyKind::Adt(item, _) = self.kind(ty) else {
             return None;
@@ -1433,7 +1433,7 @@ impl Checker<'_> {
                 );
                 Res::Silent
             }
-            // A variant has no fields before it is made.
+            // A case has no fields before it is made.
             Res::Variant { name: v, .. } => {
                 self.err(codes::E0204, span, format!("no field `{name}` on `{v}`"));
                 Res::Silent
@@ -1467,7 +1467,7 @@ impl Checker<'_> {
         declared.then(|| self.intern(TyKind::Assoc(ty, name.into())))
     }
 
-    /// `Type.name`: a variant, an associated constant or function.
+    /// `Type.name`: a case, an associated constant or function.
     fn assoc(&mut self, ty: Ty, name: &str, span: Span, expected: Option<Ty>) -> Res {
         let ty = match expected {
             // `E<Int>.A` says more than the type that is expected.
@@ -1538,7 +1538,7 @@ impl Checker<'_> {
         if self.diags.len() > errors {
             return Res::Silent;
         }
-        // A missing variant: an enum's variant names start with an
+        // A missing case: a variant's case names start with an
         // upper-case letter.
         if let TyKind::Adt(item, _) = self.kind(ty) {
             let sig = self.db.get::<ItemSignature>(&item);
@@ -1548,7 +1548,7 @@ impl Checker<'_> {
                 let mut d = Diagnostic::error(
                     codes::E0204,
                     span,
-                    format!("no variant `{name}` on `{}`", item.name),
+                    format!("no case `{name}` on `{}`", item.name),
                 );
                 if let Some(s) = resolve::manifest::closest(name, variants.iter().map(|v| &*v.name))
                 {
@@ -1727,7 +1727,7 @@ impl Checker<'_> {
     }
 
     /// Whether an expression is known during compilation: a literal, a
-    /// module-level `val`, a `comptime` parameter, a variant without data,
+    /// module-level `val`, a `comptime` parameter, a case without data,
     /// a `comptime` expression, or a list or tuple of those.
     fn is_constant(&self, node: Node) -> bool {
         match node.kind() {
@@ -2509,7 +2509,7 @@ impl Checker<'_> {
         }
     }
 
-    /// Whether `name` is a constant or a variant of the type that `node`
+    /// Whether `name` is a constant or a case of the type that `node`
     /// names.
     fn is_type_value(&mut self, node: Node, name: &str) -> bool {
         let text = node.text().trim();
@@ -2555,7 +2555,7 @@ impl Checker<'_> {
         let span = self.token_span(name_tok);
         if matches!(name.as_str(), "attr" | "has_attr") {
             let of = self.infer.shallow(recv);
-            let reflected = ["Type", "Field", "Variant"];
+            let reflected = ["Type", "Field", "Case"];
             if reflected.iter().any(|t| self.as_lang(of, t).is_some())
                 && let Some(Method {
                     sig,
@@ -2837,7 +2837,7 @@ impl Checker<'_> {
                     return self.err(
                         codes::E0205,
                         span,
-                        format!("variant `{name}` has no fields: write it without `(…)`"),
+                        format!("case `{name}` has no fields: write it without `(…)`"),
                     );
                 }
                 let params: Vec<Formal> = fields
@@ -3269,7 +3269,7 @@ impl Checker<'_> {
         self.lang_ty("Option", &[t])
     }
 
-    // ----- variants, structs and collections -----
+    // ----- cases, structs and collections -----
 
     /// `.embed_file("…")` after `comptime` (`E1309`).
     fn embed_file(&mut self, node: Node) -> Ty {
@@ -3302,7 +3302,7 @@ impl Checker<'_> {
             self.unchecked_args(args);
             return Ty::ERROR;
         }
-        // `.Variant` where an `Option<Enum>` is expected.
+        // `.Case` where an `Option<Variant>` is expected.
         let target = match self.as_lang(e, "Option") {
             Some(a) if self.variant_of(e, &name).is_none() => a[0],
             _ => e,
@@ -3316,7 +3316,7 @@ impl Checker<'_> {
                     None,
                 ) => {
                     if !fields.is_empty() {
-                        let msg = format!("variant `{name}` has fields: write `.{name}(…)`");
+                        let msg = format!("case `{name}` has fields: write `.{name}(…)`");
                         return self.err(codes::E0201, span, msg);
                     }
                     if let Some(d) = self.def_of(&res) {
@@ -3335,7 +3335,7 @@ impl Checker<'_> {
                     let mut d = Diagnostic::error(
                         codes::E0204,
                         span,
-                        format!("no variant `{name}` on `{}`", item.name),
+                        format!("no case `{name}` on `{}`", item.name),
                     );
                     if let Some(s) =
                         resolve::manifest::closest(&name, variants.iter().map(|v| &*v.name))
@@ -3347,7 +3347,7 @@ impl Checker<'_> {
                 if self.like_comptime_fn(&name) {
                     return self.push(super::undecided::no_comptime_fn(&name, span));
                 }
-                let msg = format!("`.{name}` needs an enum here, found {}", self.show(e));
+                let msg = format!("`.{name}` needs a variant here, found {}", self.show(e));
                 self.err(codes::E0201, span, msg)
             }
         }
@@ -3482,8 +3482,8 @@ impl Checker<'_> {
         if let Res::Variant { name, .. } = &res {
             self.unchecked_fields(node);
             let path = path.text().trim().to_string();
-            let d = Diagnostic::error(codes::E0124, span, format!("`{path}` is a variant, not a struct"))
-                .help(format!("a variant is built with `(…)`: `{path}(…)`, with `name: value` for named fields of `{name}`"));
+            let d = Diagnostic::error(codes::E0124, span, format!("`{path}` is a case, not a struct"))
+                .help(format!("a case is built with `(…)`: `{path}(…)`, with `name: value` for named fields of `{name}`"));
             return self.push(d);
         }
         let ty = match res {
@@ -3521,7 +3521,7 @@ impl Checker<'_> {
         ty
     }
 
-    /// The fields of a struct literal, or of a variant with named fields:
+    /// The fields of a struct literal, or of a case with named fields:
     /// each known, visible, given once, and every field without a default
     /// given unless there is a spread `..base`.
     fn lit_fields(

@@ -263,7 +263,7 @@ impl Lower<'_, '_, '_> {
                 let (Loc::Mem(at), Some((k, all))) = (to, &layout.variants) else {
                     return self.refuse("the result of `isolate`");
                 };
-                // `some` is variant 0, and `none` variant 1.
+                // `some` is case 0, and `none` case 1.
                 let value = types::shape::variants(self.cx.m.db, ty)
                     .and_then(|v| v[0].1.first().copied())
                     .unwrap_or(Ty::ERROR);
@@ -814,7 +814,7 @@ impl Lower<'_, '_, '_> {
                 fail,
             });
             self.emit(Inst::Store(at.plus(all[0][0]), v));
-            // `some` is variant 0, and `none` variant 1.
+            // `some` is case 0, and `none` case 1.
             for (n, block) in [(0, self.cur), (1, fail)] {
                 self.cur = block;
                 let n = self.num(*tag, n);
@@ -904,6 +904,6 @@ pub(crate) fn to_mem(l: Loc) -> Addr {
     match l {
         Loc::Mem(at) => at,
         Loc::Val(v) => Addr::Val(v, 0),
-        Loc::None => unreachable!("an enum has a tag"),
+        Loc::None => unreachable!("a variant has a tag"),
     }
 }

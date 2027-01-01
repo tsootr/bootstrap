@@ -50,6 +50,10 @@ actor A { }
 effect E { }
 macro m() { }
 ---
+enum Shape { Dot, Circle(r: Int) }
+export enum List<T> { Empty, Full(T) }
+fn f(enum: Int) -> Int { enum A { B } val c = A { variant: enum }; c.variant }
+---
 struct A extends B { x: Int }
 trait C extends D, E { fn f(self) -> (); }
 ---
@@ -118,7 +122,7 @@ fn short(x: Int) -> Int => x * 2;
 ---
 struct UserId(Int);
 ---
-enum Shape { Circle(r: Float), Rect(Float, Float), @msg("e") Empty = 3 }
+variant Shape { Circle(r: Float), Rect(Float, Float), @msg("e") Empty = 3 }
 ---
 capability trait Store: Show { fn get(self, id: Int) -> Str; type Item: Eq; fn d(self) -> Int => 1; }
 ---
@@ -139,9 +143,9 @@ impl Opt { fn or(own self, other: Opt) -> Opt; helper fn match(self) -> Int => 1
 ---
 struct Token { type: Int, invariant: Bool, x: Int, invariant x > 0 }
 ---
-enum Option<T> { some(T), none }
+variant Option<T> { some(T), none }
 ---
-enum E { V(type: Int), match }
+variant E { V(type: Int), match }
 "#
         )
     );
@@ -326,7 +330,7 @@ val a = match n { 1.. => 2, _ => 3 };
 val b = n is 1..=;
 val c = 1;
 ---
-enum E { A = 1 + 2, B = LIMIT, C = -x, D = , F = -3 }
+variant E { A = 1 + 2, B = LIMIT, C = -x, D = , F = -3 }
 ---
 struct S { a: Int b: Int }
 ---

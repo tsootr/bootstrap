@@ -542,7 +542,7 @@ impl Checker<'_> {
         }
     }
 
-    /// For a struct, an enum or a scalar: the `impl` blocks of the trait.
+    /// For a struct, a variant or a scalar: the `impl` blocks of the trait.
     /// One implementation that fits binds the variables; several leave the
     /// answer open.
     fn by_impls(&mut self, ty: Ty, trait_: Ty, depth: u32) -> Answer {

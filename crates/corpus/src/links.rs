@@ -52,6 +52,11 @@ pub fn problems(root: &Path) -> io::Result<Vec<Problem>> {
     for path in files {
         let text = fs::read_to_string(&path)?;
         let file = path.strip_prefix(root).unwrap_or(&path);
+        // The pages of the older reference don't change any more, also when
+        // another repository gives a page a new name.
+        if file.starts_with(crate::rules::REFERENCE) {
+            continue;
+        }
         let mut report = |line: u32, message: String| {
             out.push(Problem {
                 file: file.to_path_buf(),

@@ -6,7 +6,7 @@ impl Show for Plain {
 }
 impl Error for Plain {}
 @derive(Debug)
-enum Bad { NotFound, Text(text: Str) }
+variant Bad { NotFound, Text(text: Str) }
 impl Show for Bad {
     fn show(self) -> Str => "bad";
 }

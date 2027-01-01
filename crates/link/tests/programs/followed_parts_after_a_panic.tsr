@@ -14,7 +14,7 @@ struct Pair { a: Loud, b: Loud }
 
 struct Four { a: Loud, pair: Pair, c: Loud }
 
-enum Many { All(Loud, Loud, Loud), Nothing }
+variant Many { All(Loud, Loud, Loud), Nothing }
 
 fn loud(n: Int) -> Loud with Stdio => Loud { n };
 
@@ -46,7 +46,7 @@ fn both(own x: Four, c: Bool) -> () with Stdio {
     eat(x.c);
 }
 
-fn of_enum(own x: Many, c: Bool) -> () with Stdio {
+fn of_variant(own x: Many, c: Bool) -> () with Stdio {
     match x {
         .All(a, _, _) if c => eat(a),
         _ => {}
@@ -76,8 +76,8 @@ fn main() -> () with Stdio {
         try_it(fn() => outside(four(1, 2), c));
         try_it(fn() => outside(four(0, 1), c));
         try_it(fn() => both(four(1, 2), c));
-        try_it(fn() => of_enum(.All(loud(1), loud(2), loud(3)), c));
-        try_it(fn() => of_enum(.All(loud(0), loud(1), loud(3)), c));
+        try_it(fn() => of_variant(.All(loud(1), loud(2), loud(3)), c));
+        try_it(fn() => of_variant(.All(loud(0), loud(1), loud(3)), c));
         try_it(fn() => assigned(c));
     }
 }

@@ -371,7 +371,7 @@ fn dropped(db: &Db, ty: Ty) -> Option<Ty> {
     }
 }
 
-/// Whether a `@repr` of a struct or an enum is written right.
+/// Whether a `@repr` of a struct or a variant is written right.
 pub(crate) fn is_known(words: &[String]) -> bool {
     let words: Vec<&str> = words.iter().map(String::as_str).collect();
     matches!(words[..], ["Int"] | ["C"] | ["packed"] | ["C", "overlay"])

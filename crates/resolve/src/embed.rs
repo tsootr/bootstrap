@@ -40,7 +40,7 @@ pub struct Embed {
 }
 
 /// The call at `node`, a [`VARIANT_EXPR`](K::VARIANT_EXPR): after `comptime`,
-/// `.embed_file(…)` has the form of a variant.
+/// `.embed_file(…)` has the form of a case.
 pub fn embed(node: Node) -> Option<Embed> {
     if node.kind() != K::VARIANT_EXPR {
         return None;

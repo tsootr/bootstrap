@@ -38,7 +38,7 @@ error[E0126]: `limit` isn't in the style of a constant, which is `SCREAMING_SNAK
 
 4 errors
 == mut at the top [check]
-error[E0002]: expected an item: `fn`, `struct`, `enum`, `trait`, `impl`, `val`, `test`, …, found `mut`
+error[E0002]: expected an item: `fn`, `struct`, `variant`, `trait`, `impl`, `val`, `test`, …, found `mut`
   --> src/main.tsr:1:1
    |
  1 | mut total = 0;

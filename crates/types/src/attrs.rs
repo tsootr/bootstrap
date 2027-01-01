@@ -52,12 +52,12 @@ impl Target {
     fn name(self) -> &'static str {
         match self {
             Target::Struct => "struct",
-            Target::Enum => "enum",
+            Target::Enum => "variant",
             Target::Trait => "trait",
             Target::Fn => "function",
             Target::Test => "test",
             Target::Item => "item",
-            Target::Variant => "variant",
+            Target::Variant => "case",
             Target::Field => "field",
             Target::Param => "parameter",
         }
@@ -257,9 +257,9 @@ struct Read {
     name: String,
     required: bool,
     /// Whether it can be on a field: those of an error are on the struct or
-    /// the variant.
+    /// the case.
     on_fields: bool,
-    /// Whether it can be on a whole enum: those of an error are on each variant.
+    /// Whether it can be on a whole variant: those of an error are on each case.
     on_enum: bool,
 }
 
@@ -406,7 +406,7 @@ fn check_decl(
         }
         return;
     };
-    // A type's derives decide what its variants and fields may carry.
+    // A type's derives decide what its cases and fields may carry.
     let own;
     let allowed = match target {
         Target::Struct | Target::Enum => {
@@ -500,7 +500,7 @@ fn check_decl(
                     matches!(allowed, Some(Some(list)) if list.iter().any(|r| r.name == a.name));
                 if elsewhere {
                     d = d.help(format!(
-                        "write it above the struct or the variant: `@{{ {}: … }}`",
+                        "write it above the struct or the case: `@{{ {}: … }}`",
                         a.name
                     ));
                 } else if let Some(s) = resolve::manifest::closest(&a.name, candidates) {
@@ -523,7 +523,7 @@ fn check_decl(
     if target == Target::Enum {
         crate::repr::check(file, node, out);
     }
-    // Required attributes: on each variant of an enum, or on a struct.
+    // Required attributes: on each case of a variant, or on a struct.
     if let Some(Some(list)) = allowed {
         let required: Vec<&str> = list
             .iter()

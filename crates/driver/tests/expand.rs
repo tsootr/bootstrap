@@ -34,13 +34,13 @@ struct Point<T> { x: T, y: T }
 @derive(Eq, Ord, Hash, Debug, Copy)
 struct Id(Int, Str);
 @derive(Eq, Ord, Hash, Debug, Copy, Default)
-enum Shape { Circle(r: Int), Rect(Int, Int), Dot, Line }
+variant Shape { Circle(r: Int), Rect(Int, Int), Dot, Line }
 @derive(Default, Debug, Eq)
 struct Settings { port: Int = 8080, name: Str, tags: List<Str>, shape: Shape, limit: Option<Int> }
 @derive(Copy, Debug, Default)
 struct Empty {}
 @derive(Error, Debug)
-enum Failure {
+variant Failure {
     @{ msg: "cannot parse: {cause}", source: cause }
     Bad(cause: ParseIntError),
     @{ msg: "code {0}", code: "numbered" }

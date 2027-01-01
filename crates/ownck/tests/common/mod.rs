@@ -11,7 +11,7 @@ use std::sync::atomic::{AtomicU32, Ordering};
 /// Declarations that the sources share.
 const SHARED: &str = r#"
 @derive(Error, Debug, Copy)
-enum Low { @{ msg: "gone" } Gone }
+variant Low { @{ msg: "gone" } Gone }
 
 /// A type without `Copy`.
 struct File { name: Str }

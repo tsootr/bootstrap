@@ -12,7 +12,7 @@ struct R { whole: UInt32, bytes: [Byte; 4] }
 @derive(Copy)
 struct Q { whole: UInt32, bytes: [Byte; 8] }
 type Raw = [Byte; sys.size_of<H>()];
-enum Msg { Data(Raw), Pair(a: [Byte; sys.align_of<H>()]) }
+variant Msg { Data(Raw), Pair(a: [Byte; sys.align_of<H>()]) }
 trait T1 {
     val N: Int;
     fn make() -> Raw;

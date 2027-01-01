@@ -126,7 +126,7 @@ bb0:
     store.any n, v10 cleanup bb2
     v11 = const "x" : Str
     v12 = call std/prelude.Map<K, V>.get<Str, Int>(read n, v11) : Option<Int> cleanup bb2
-    switch variant v12 { (some) => bb3, (none) => bb4 }
+    switch case v12 { (some) => bb3, (none) => bb4 }
 bb1: cleanup
     dead _1
     resume

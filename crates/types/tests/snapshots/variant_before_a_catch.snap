@@ -1,7 +1,7 @@
-error[E0218]: nothing says which enum `.B` belongs to
+error[E0218]: nothing says which variant `.B` belongs to
   --> src/main.tsr:3:30
    |
  3 | fn main() -> () { println("{.B catch { .A(n) => n, .B => 0 }}"); }
    |                              ^
-   = help: write the enum before the dot: `Color.B`, for example
+   = help: write the variant before the dot: `Color.B`, for example
 

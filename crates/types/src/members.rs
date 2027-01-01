@@ -206,7 +206,7 @@ fn in_item(file: FileId, item: Node, out: &mut Vec<Diagnostic>) {
         }
         for v in list.child_nodes().filter(|n| n.kind() == K::VARIANT) {
             let Some(name) = name_of(v) else { continue };
-            let whose = format!("in the variant `{}`", name.text());
+            let whose = format!("in the case `{}`", name.text());
             for fields in v.child_nodes().filter(|n| n.kind() == K::VARIANT_FIELDS) {
                 unique(file, fields, &whose, out);
             }
@@ -295,7 +295,7 @@ fn subscripts(
 
 /// The members of the `impl` block `imp`, which has no trait, that an
 /// earlier block for the same type declares, and those without `self` that
-/// are named like a variant.
+/// are named like a case.
 pub(crate) fn in_other_blocks(db: &Db, here: &ImplRef, imp: &Impl, out: &mut Vec<Diagnostic>) {
     let members = |i: &Impl| -> Vec<FnSig> { i.methods.iter().chain(&i.consts).cloned().collect() };
     let whose = format!("for `{}`", display(db, imp.self_ty));
@@ -318,10 +318,10 @@ pub(crate) fn in_other_blocks(db: &Db, here: &ImplRef, imp: &Impl, out: &mut Vec
         return;
     };
     if let SigKind::Enum(variants) = &db.get::<ItemSignature>(&item).kind {
-        // `r.ok()` is called on a value, so it isn't the variant `Result.ok`.
+        // `r.ok()` is called on a value, so it isn't the case `Result.ok`.
         let after_type = own.iter().filter(|m| m.receiver.is_none());
         for m in after_type.filter(|m| variants.iter().any(|v| v.name == m.name)) {
-            let msg = format!("`{}` is already a variant of `{}`", m.name, item.name);
+            let msg = format!("`{}` is already a case of `{}`", m.name, item.name);
             out.push(Diagnostic::error(codes::E1210, m.name_span, msg));
         }
     }

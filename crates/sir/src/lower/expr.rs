@@ -693,7 +693,7 @@ impl<'t> Lowerer<'_, 't> {
         let v = self.trait_call("Ord", "cmp", ty, &[], vec![a, b], ordering);
         let id = self.temp(v);
         let tag = self.b.tag(id);
-        // `Less`, `Equal` and `Greater` are the variants 0, 1 and 2.
+        // `Less`, `Equal` and `Greater` are the cases 0, 1 and 2.
         let int = Ty::scalar(Scalar::Int64);
         let one = self.b.constant(Const::Int(1), int);
         self.b.binary(comparison(op), tag, one)

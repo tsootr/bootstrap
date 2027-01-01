@@ -279,7 +279,7 @@ fn nested(left: Int) -> Int {
     panic("nested")
 }
 
-enum Chain { End, Link(SinglePtr<Chain>) }
+variant Chain { End, Link(SinglePtr<Chain>) }
 
 fn at(xs: List<Int>, i: Int) -> Int => xs[i];
 

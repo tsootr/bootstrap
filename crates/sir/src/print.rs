@@ -314,7 +314,7 @@ impl Printer<'_> {
         out
     }
 
-    /// `(name)`: a variant's name, or its number when there is none.
+    /// `(name)`: a case's name, or its number when there is none.
     fn variant(&self, ty: Option<Ty>, n: u32) -> String {
         let name = ty
             .and_then(|t| types::shape::variants(self.db, t))
@@ -484,7 +484,7 @@ impl Printer<'_> {
                     .map(|(n, b)| format!("{} => {}", self.variant(ty, *n), blk(*b)))
                     .collect();
                 arms.extend(default.map(|b| format!("_ => {}", blk(b))));
-                format!("switch variant {} {{ {} }}", val(*value), arms.join(", "))
+                format!("switch case {} {{ {} }}", val(*value), arms.join(", "))
             }
             Term::Return(v) => format!("return {}", val(*v)),
             Term::Yield {

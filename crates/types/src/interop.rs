@@ -56,7 +56,7 @@ fn number(db: &Db, ty: Ty) -> Option<Scalar> {
     }
 }
 
-/// The struct or the enum that `ty` is.
+/// The struct or the variant that `ty` is.
 fn adt(db: &Db, ty: Ty) -> Option<(ItemRef, Rc<[Ty]>)> {
     match pool(db).kind(ty) {
         TyKind::Adt(item, args) => Some((item, args)),

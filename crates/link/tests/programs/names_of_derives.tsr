@@ -1,8 +1,8 @@
-//! An enum with the name of the derive that it uses.
+//! A variant with the name of the derive that it uses.
 import std/prelude.{Error as AnyError};
 
 @derive(Error, Debug)
-enum Error {
+variant Error {
     @{ msg: "low {n}" }
     Low(n: Int),
 }

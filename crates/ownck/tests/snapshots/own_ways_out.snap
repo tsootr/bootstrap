@@ -8,7 +8,7 @@ bb0:
     live a
     store.init a, v1
     v2 = call ~.low() : Result<Int, Low> cleanup bb4
-    switch variant v2 { (ok) => bb1, (err) => bb2 }
+    switch case v2 { (ok) => bb1, (err) => bb2 }
 bb1(v3: Int):
     live n
     store.init n, v3
@@ -100,7 +100,7 @@ bb0:
     goto bb1
 bb1:
     v2 = call std/prelude.Iterator.next for OwnItems<Str>(&_1) : Option<Str> cleanup bb7
-    switch variant v2 { (some) => bb3, (none) => bb4 }
+    switch case v2 { (some) => bb3, (none) => bb4 }
 bb2:
     drop _1
     dead _1
@@ -200,7 +200,7 @@ bb0:
     v2 = const "a" : Str
     v3 = call ~.open(v2) : Result<File, Low> cleanup bb5
     drop v2
-    switch variant v3 { (ok) => bb3, (err) => bb4 }
+    switch case v3 { (ok) => bb3, (err) => bb4 }
 bb1(v0: File):
     live f
     store.init f, v0

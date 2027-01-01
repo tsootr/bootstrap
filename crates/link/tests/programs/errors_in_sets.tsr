@@ -1,5 +1,5 @@
 @derive(Error, Debug)
-enum Bad {
+variant Bad {
     @{ msg: "bad" }
     Bad,
 }

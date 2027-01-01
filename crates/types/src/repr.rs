@@ -12,7 +12,7 @@ use resolve::{Modules, ParseFile, Pkg};
 use std::rc::Rc;
 use syntax::{Node, SyntaxKind as K, Token};
 
-/// The attribute `@repr(Int)` of an enum.
+/// The attribute `@repr(Int)` of a variant.
 pub(crate) fn repr_int(file: FileId, node: Node) -> Option<Span> {
     let mut all = attr_nodes(node).filter_map(|a| Some((a, attr_name(file, a)?)));
     let (a, (_, at)) = all.find(|(_, (name, _))| name == "repr")?;
@@ -43,8 +43,8 @@ fn value((number, minus): (Token, bool)) -> Option<i64> {
     i64::try_from(if minus { -n } else { n }).ok()
 }
 
-/// The number of each variant: the one written, or one more than that of the
-/// variant before it. The first is 0.
+/// The number of each case: the one written, or one more than that of the
+/// case before it. The first is 0.
 fn numbers<'t>(file: FileId, node: Node<'t>, out: &mut Vec<Diagnostic>) -> Vec<(&'t str, i64)> {
     let mut found: Vec<(&str, i64)> = Vec::new();
     let mut next = Some(0_i64);
@@ -75,27 +75,27 @@ fn numbers<'t>(file: FileId, node: Node<'t>, out: &mut Vec<Diagnostic>) -> Vec<(
     found
 }
 
-/// The errors of the numbers of an enum.
+/// The errors of the numbers of a variant.
 pub(crate) fn check(file: FileId, node: Node, out: &mut Vec<Diagnostic>) {
     let Some(at) = repr_int(file, node) else {
         if let Some((t, _)) = variants(node).find_map(written) {
             let at = Span::new(file, t.range().0, t.range().1);
-            let msg = "a variant has a number only in an enum with `@repr(Int)`";
-            let help = "write `@repr(Int)` on the line above the enum";
+            let msg = "a case has a number only in a variant with `@repr(Int)`";
+            let help = "write `@repr(Int)` on the line above the variant";
             out.push(Diagnostic::error(codes::E1301, at, msg).help(help));
         }
         return;
     };
     let has = |n: Node, k| n.child_nodes().any(|c| c.kind() == k);
     if variants(node).any(|v| has(v, K::VARIANT_FIELDS)) || has(node, K::GENERIC_PARAMS) {
-        let msg = "`@repr(Int)` is for an enum whose variants carry no data";
+        let msg = "`@repr(Int)` is for a variant whose cases carry no data";
         out.push(Diagnostic::error(codes::E1301, at, msg));
         return;
     }
     numbers(file, node, out);
 }
 
-/// Query: whether a file has an enum with `@repr(Int)`.
+/// Query: whether a file has a variant with `@repr(Int)`.
 #[derive(Debug)]
 pub struct HasNumbers;
 impl Query for HasNumbers {
@@ -111,7 +111,7 @@ impl Query for HasNumbers {
     }
 }
 
-/// The functions of each enum with `@repr(Int)` in a file.
+/// The functions of each variant with `@repr(Int)` in a file.
 pub fn generated(db: &Db, file: FileId) -> Vec<Part> {
     let tree = db.get::<Modules>(&Pkg::Std);
     // The names in the code are those of the prelude.

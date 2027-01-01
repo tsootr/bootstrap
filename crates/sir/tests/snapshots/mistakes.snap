@@ -76,8 +76,8 @@ bb0[2]: the place is read only
 bb0[4]: v0 was used up before
 bb0[end]: v2 is never used up
 
-== a switch that misses a variant
-bb0[end]: a variant has no case
+== a switch that misses a case
+bb0[end]: a case has no arm
 bb0[end]: the case gives 1 values, bb1 takes 0
 
 == cleanup that loses a value and returns

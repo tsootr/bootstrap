@@ -2,7 +2,7 @@
 
 import std/sys;
 
-enum Color { Red, Green }
+variant Color { Red, Green }
 
 struct Free { a: Int }
 
@@ -13,7 +13,7 @@ struct Fields { t: (Int, Int), c: Color, s: Str, l: Duration, o: Option<Int>, f:
 struct Generic<T> { x: T }
 
 @repr(C)
-enum OfEnum { X }
+variant OfVariant { X }
 
 @repr(C, packed)
 struct Both { a: Int }

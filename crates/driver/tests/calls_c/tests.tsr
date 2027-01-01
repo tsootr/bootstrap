@@ -10,7 +10,7 @@ fn small(n: Int) -> Int requires n < 50 { size(n) }
 
 
 @derive(Debug)
-enum Bad { Low(Int), High }
+variant Bad { Low(Int), High }
 
 impl Show for Bad {
     fn show(self) -> Str => "bad";

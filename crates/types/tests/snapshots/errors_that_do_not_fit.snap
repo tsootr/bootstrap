@@ -1,9 +1,9 @@
-error[E1301]: unknown attribute `msg` on enum `Whole`
+error[E1301]: unknown attribute `msg` on variant `Whole`
   --> src/main.tsr:5:26
    |
- 5 | @derive(Error, Debug) @{ msg: "whole" } enum Whole { @{ msg: "x" } X }
+ 5 | @derive(Error, Debug) @{ msg: "whole" } variant Whole { @{ msg: "x" } X }
    |                          ^^^
-   = help: write it above the struct or the variant: `@{ msg: … }`
+   = help: write it above the struct or the case: `@{ msg: … }`
 
 error[E0702]: `A` is written twice in this `fails`
   --> src/main.tsr:7:27

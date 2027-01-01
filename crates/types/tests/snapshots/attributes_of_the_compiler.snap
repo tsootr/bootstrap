@@ -114,35 +114,35 @@ error[E1301]: this `@repr` doesn't apply to a struct
    = help: a struct can have `@repr(C)` and `@repr(packed)`
 
 error[E1210]: `C` and `A` both have the number 3
-  --> src/main.tsr:55:25
+  --> src/main.tsr:55:28
    |
-55 | enum E4 { A = 3, B = 2, C }
-   |                         ^
+55 | variant E4 { A = 3, B = 2, C }
+   |                            ^
 
-error[E1301]: `@repr(Int)` is for an enum whose variants carry no data
+error[E1301]: `@repr(Int)` is for a variant whose cases carry no data
   --> src/main.tsr:56:2
    |
 56 | @repr(Int)
    |  ^^^^
 
-error[E1301]: a variant has a number only in an enum with `@repr(Int)`
-  --> src/main.tsr:58:15
+error[E1301]: a case has a number only in a variant with `@repr(Int)`
+  --> src/main.tsr:58:18
    |
-58 | enum E6 { A = 1 }
-   |               ^
-   = help: write `@repr(Int)` on the line above the enum
+58 | variant E6 { A = 1 }
+   |                  ^
+   = help: write `@repr(Int)` on the line above the variant
 
 error[E1210]: `C` and `B` both have the number -1
-  --> src/main.tsr:60:27
+  --> src/main.tsr:60:30
    |
-60 | enum E8 { A = -2, B, C = -1 }
-   |                           ^
+60 | variant E8 { A = -2, B, C = -1 }
+   |                              ^
 
 error[E0202]: the number of `A` doesn't fit `Int`
-  --> src/main.tsr:64:17
+  --> src/main.tsr:64:20
    |
-64 | enum E10 { A = -9223372036854775809 }
-   |                 ^^^^^^^^^^^^^^^^^^^
+64 | variant E10 { A = -9223372036854775809 }
+   |                    ^^^^^^^^^^^^^^^^^^^
 
 error[E0003]: `@secret` isn't built yet
   --> src/main.tsr:65:2

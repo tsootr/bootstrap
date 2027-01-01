@@ -6,7 +6,7 @@ val ALL: List<UInt128> = [0, 1, 18446744073709551616, 34028236692093846346337460
 @derive(Eq, Ord, Hash, Debug, Copy, Default)
 struct Account { small: Int8, cents: Int128, id: UInt128 }
 
-enum Amount { Exact(Int128), Unknown }
+variant Amount { Exact(Int128), Unknown }
 
 fn kind(n: Int128) -> Str => match n {
     0 => "zero",

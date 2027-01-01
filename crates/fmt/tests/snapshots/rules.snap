@@ -79,7 +79,7 @@ send(Message {
     subject: "a much longer subject line here",
 });
 
-=== struct and enum bodies
+=== struct and variant bodies
 struct Point { x: Float, y: Float }
 struct User {
     id: Int,
@@ -92,8 +92,8 @@ struct User {
 struct Args {
     @cli(flatten) config: AppConfig,
 }
-enum Shape { Circle(r: Float), Rect(w: Float, h: Float) }
-enum ApiError {
+variant Shape { Circle(r: Float), Rect(w: Float, h: Float) }
+variant ApiError {
     @{ status: 404 }
     NotFound(id: Int),
 }

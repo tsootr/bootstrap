@@ -20,8 +20,8 @@ pub struct Layout {
     pub scalar: Option<Scalar>,
     /// For a struct, a tuple or an array of one item: where each field is.
     pub fields: Vec<u32>,
-    /// For an enum: the kind of its tag, and where the fields of each
-    /// variant are.
+    /// For a variant: the kind of its tag, and where the fields of each
+    /// case are.
     pub variants: Option<(Kind, Vec<Vec<u32>>)>,
     /// Where the implementations of capabilities start that a value keeps.
     pub kept: u32,
@@ -235,8 +235,8 @@ impl Layouts {
             0x101..=0x10000 => Kind::I16,
             _ => Kind::I32,
         };
-        // The fields start where they suit every variant, so that the start
-        // of the payload doesn't depend on the variant.
+        // The fields start where they suit every case, so that the start
+        // of the payload doesn't depend on the case.
         let mut align = tag.size();
         for (_, tys) in &vs {
             align = align.max(self.product(m, tys, 0)?.2);

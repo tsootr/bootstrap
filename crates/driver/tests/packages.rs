@@ -680,8 +680,8 @@ struct Shared<T> { all: List<Option<Ptr<T>>>, pair: (Ptr<T>, Int), slot: Slot }
 @system
 impl<T: Send> Send for Shared<T> {}
 
-/// An enum.
-enum Place { Nowhere, At(Ptr<Int>) }
+/// A variant.
+variant Place { Nowhere, At(Ptr<Int>) }
 
 // Safety: nothing reads the address.
 @system

@@ -43,6 +43,7 @@ pub const TYPES: &[&str] = &[
 /// gives, what is behind both ends of a channel, and `std/sync`.
 const MIXED: &[&str] = &[
     "Atomic",
+    "Case",
     "Field",
     "Queue",
     "SystemChild",
@@ -54,7 +55,6 @@ const MIXED: &[&str] = &[
     "SystemPrograms",
     "SystemSocket",
     "SystemStdio",
-    "Variant",
 ];
 
 /// The traits that operators, `for`, `try` and interpolation call, and
@@ -309,7 +309,7 @@ impl Query for BuiltinChecks {
                         out.push(Diagnostic::error(
                             codes::E1901,
                             span(attr.range()),
-                            "`@builtin` applies to a struct, an enum, a trait or a function",
+                            "`@builtin` applies to a struct, a variant, a trait or a function",
                         ));
                         continue;
                     }

@@ -110,7 +110,7 @@ const KINDS: &[(Kind, u64, bool, Attributes)] = &[
     (Kind::Field, 0x0d, false, &[at::NAME, at::TYPE, at::OFFSET]),
     (Kind::Names, 0x04, true, &[at::NAME, at::SIZE]),
     (Kind::Name, 0x28, false, &[at::NAME, at::VALUE]),
-    // The entry of the number of the variant.
+    // The entry of the number of the case.
     (Kind::Variants, 0x33, true, &[(0x15, 0x13)]),
     (Kind::Tag, 0x0d, false, &[at::NAME, at::TYPE, at::OFFSET]),
     (Kind::Variant, 0x19, true, &[(0x16, 0x0f)]),
@@ -294,9 +294,9 @@ impl Entries<'_> {
         }
     }
 
-    /// An enum whose number of the variant has the size `tag_size`.
+    /// A variant whose number of the case has the size `tag_size`.
     fn variants(&mut self, name: &str, size: u32, tag_size: u32, all: &[(String, Vec<Field>)]) {
-        // The names of the variants: all there is to an enum without fields.
+        // The names of the cases: all there is to a variant without fields.
         let tag = self.here();
         self.open(Kind::Names);
         self.info.text(name);
@@ -310,7 +310,7 @@ impl Entries<'_> {
         if all.iter().all(|v| v.1.is_empty()) {
             return;
         }
-        // Each variant is a struct of its own.
+        // Each case is a struct of its own.
         let structs: Vec<u32> = all
             .iter()
             .map(|(name, fields)| {
