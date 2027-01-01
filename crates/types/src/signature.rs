@@ -768,11 +768,10 @@ pub fn written_word(node: Node) -> Option<&'static str> {
         .child_nodes()
         .find(|n| n.kind() == SyntaxKind::VISIBILITY)?;
     let words = ["readonly", "opaque", "helper"];
-    let found = vis.tokens().find_map(|t| {
+    vis.tokens().find_map(|t| {
         let mut all = words.into_iter();
         all.find(|w| *w == t.text())
-    });
-    found
+    })
 }
 
 /// `E1203`: `readonly` and `opaque` on a struct that other packages don't
