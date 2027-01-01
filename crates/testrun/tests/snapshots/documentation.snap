@@ -1,4 +1,4 @@
-340 passed, 180 failed; 309 ran, 143 compared
+349 passed, 179 failed; 318 ran, 150 compared
 
 docs/book/02-basics.md, block 4
   error[E1206]: no module `std/math` in the standard library
@@ -101,7 +101,7 @@ lang/docs/std/config.md, block 3
 lang/docs/std/crypto-raw.md, block 1
   error[E1206]: no module `std/crypto/raw` in the standard library
 lang/docs/std/crypto-raw.md, block 2
-  error[E1206]: no module `std/encoding` in the standard library
+  error: it uses code of this page that has errors
 lang/docs/std/crypto.md, block 1
   error[E1206]: no module `std/crypto` in the standard library
 lang/docs/std/crypto.md, block 2
@@ -118,11 +118,9 @@ lang/docs/std/crypto.md, block 7
   error[E1206]: no module `std/crypto/ct` in the standard library
 lang/docs/std/crypto.md, block 8
   error[E1206]: no module `std/crypto` in the standard library
-lang/docs/std/encoding.md, block 1
-  error[E1206]: no module `std/encoding` in the standard library
-lang/docs/std/encoding.md, block 2
-  error: it uses code of this page that has errors
-lang/docs/std/encoding.md, block 3
+lang/docs/std/csv.md, block 1
+  error[E1206]: no module `std/data/csv` in the standard library
+lang/docs/std/csv.md, block 2
   error[E0124]: no derive `Csv` in scope
 lang/docs/std/gpu-ops.md, block 1
   error[E1206]: no module `std/gpu/ops` in the standard library
@@ -143,7 +141,7 @@ lang/docs/std/hash.md, block 2
 lang/docs/std/hash.md, block 4
   error: it uses code of this page that has errors
 lang/docs/std/html.md, block 1
-  error[E1206]: no module `std/encoding` in the standard library
+  error[E1206]: no module `std/html` in the standard library
 lang/docs/std/html.md, block 2
   error: it uses code of this page that has errors
 lang/docs/std/html.md, block 3

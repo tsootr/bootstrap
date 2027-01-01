@@ -1,4 +1,4 @@
-268 the same, 0 not supported
+277 the same, 0 not supported
 
 docs/book/01-getting-started.md, block 1
 docs/book/01-getting-started.md, block 2
@@ -140,6 +140,10 @@ lang/docs/std/cli.md, block 4
 lang/docs/std/cli.md, block 5
 lang/docs/std/cli.md, block 7
 lang/docs/std/config.md, block 3
+lang/docs/std/encoding.md, block 1
+lang/docs/std/encoding.md, block 2
+lang/docs/std/encoding.md, block 3
+lang/docs/std/encoding.md, block 4
 lang/docs/std/fs.md, block 1
 lang/docs/std/fs.md, block 2
 lang/docs/std/fs.md, block 3
@@ -264,6 +268,11 @@ lang/docs/std/toml.md, block 2
 lang/docs/std/toml.md, block 3
 lang/docs/std/toml.md, block 4
 lang/docs/std/tui.md, block 4
+lang/docs/std/url.md, block 1
+lang/docs/std/url.md, block 2
+lang/docs/std/url.md, block 3
+lang/docs/std/url.md, block 4
+lang/docs/std/url.md, block 5
 lang/docs/std/uuid.md, block 4
 lang/docs/std/wire.md, block 3
 lang/docs/std/xml.md, block 3

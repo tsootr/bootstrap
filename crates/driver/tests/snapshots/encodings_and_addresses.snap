@@ -1,0 +1,102 @@
+   
+Zg== MY====== MY 66
+Zm8= MZXQ==== MZXQ 666f
+Zm9v MZXW6=== MZXW6 666f6f
+Zm9vYg== MZXW6YQ= MZXW6YQ 666f6f62
+Zm9vYmE= MZXW6YTB MZXW6YTB 666f6f6261
+Zm9vYmFy MZXW6YTBOI====== MZXW6YTBOI 666f6f626172
+11115Q 00000{{ zrr
+Bytes(00000000ff)
+"Zg=": invalid base64 at byte 2: the wrong number of `=`
+"Zh==": invalid base64 at byte 1: the last digit has bits that belong to no byte
+"Z": invalid base64 at byte 1: the last byte isn't complete
+"Zg===": invalid base64 at byte 2: the wrong number of `=`
+"Z=g=": invalid base64 at byte 1: this character isn't a digit
+"Zm9v ": invalid base64 at byte 4: this character isn't a digit
+"-_8=": invalid base64 at byte 0: this character isn't a digit
+base64 "Zg": b"f"
+"é": invalid base64 at byte 0: this character isn't a digit
+"MZ======": invalid base32 at byte 1: the last digit has bits that belong to no byte
+"MY=====": invalid base32 at byte 2: the wrong number of `=`
+"M1": invalid base32 at byte 1: this character isn't a digit
+base32 "MY": b"f"
+"0": invalid hex at byte 1: the last byte isn't complete
+"0g": invalid hex at byte 1: this character isn't a digit
+"00==": invalid hex at byte 2: this character isn't a digit
+"0": invalid base58 at byte 0: this character isn't a digit
+"l": invalid base58 at byte 0: this character isn't a digit
+base58 "": b""
+"~~~~~": invalid base85 at byte 4: these digits are more than four bytes
+"0": invalid base85 at byte 0: the last byte isn't complete
+"0 ": invalid base85 at byte 1: this character isn't a digit
+"01": invalid base85 at byte 1: the last digit has bits that belong to no byte
+invalid base58 at byte 1000: more than 1000 characters
+-----BEGIN PRIVATE KEY-----
+AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4v
+MDE=
+-----END PRIVATE KEY-----
+Pem { label: "PRIVATE KEY", data: 50 bytes }
+invalid pem at byte 0: there is no block
+invalid pem at byte 124: there is more than one block
+invalid pem at byte 98: the block ends with another label
+invalid pem at byte 96: the wrong number of `=`
+invalid pem at byte 28: blocks with header lines aren't supported
+invalid pem at byte 29: this character isn't a digit
+invalid pem at byte 0: this block has no last line
+/users/7/files/a%2Fb%20%C3%BC%26%3F%23%25?q=a%2Fb%20%C3%BC%26%3F%23%25&all=true#a%2Fb%20%C3%BC%26%3F%23%25
+https://api.example.com/v1/users/a%2Fb%20%C3%BC%26%3F%23%25
+https://api.example.com/v1/
+https://example.com/a-7.png
+mailto:someone%40example.com?subject=Hi%20there
+"https://api.example.com/v1/" https api.example.com some(443) /v1/ [v1, ] true
+some("a=1&a=2&b=x+y%21") ["a": ["1", "2"], "b": ["x y!"]] some("Top part")
+"sync.html" -> https://example.com/docs/std/sync.html
+"../../../x" -> https://example.com/x
+"/top" -> https://example.com/top
+"?c=3" -> https://example.com/docs/std/url.html?c=3
+"#here" -> https://example.com/docs/std/url.html?a=1&a=2&b=x+y%21#here
+"" -> https://example.com/docs/std/url.html?a=1&a=2&b=x+y%21
+"//cdn.example.com/x" -> https://cdn.example.com/x
+"https://other.org" -> https://other.org/
+"." -> https://example.com/docs/std/
+postgres://app:***@db:5432 "postgres://app:***@db:5432" app some(***) some("p@ss")
+postgres://app:***@db:5432/a/b db
+true
+false
+https://api.example.com/v1/?a%20b=c%26d&e=#x%20y
+["https://api.example.com/v1/","postgres://app:***@db:5432"]
+expected address at `[0]`, found another text
+[]
+"javascript:alert(1)": invalid address at byte 0: this scheme isn't accepted here
+" https://a.b": invalid address at byte 0: a space at the start
+"https:a.b": invalid address at byte 6: `//` and a host are missing
+"https://": invalid address at byte 8: the host is missing
+"https://u:p@a.b": invalid address at byte 8: a user isn't accepted in such an address
+"https://a.b\\@c.d": invalid address at byte 11: programs disagree about `\`: write `/` or `%5C`
+"https://a b/": invalid address at byte 9: this character can't be in a host
+"https://é.com": invalid address at byte 8: write this name in its `xn--` form
+"https://127.1": invalid address at byte 8: a host that ends with a number is an IPv4 address
+"https://1.2.3.4.5": invalid address at byte 8: a host that ends with a number is an IPv4 address
+"https://[1.2.3.4]": invalid address at byte 8: what stands in brackets isn't an IPv6 address
+"https://[::1": invalid address at byte 8: this `[` is never closed
+"https://a..b": invalid address at byte 8: a part of the host is empty or too long
+"https://a.b:65536": invalid address at byte 12: a port is at most 65535
+"https://a.b:8x": invalid address at byte 13: a port has only digits
+"https://a.b/%2": invalid address at byte 12: a `%` needs two hexadecimal digits
+"//a.b/x": invalid address at byte 0: a host needs a scheme before it
+"/a\\b": invalid address at byte 2: programs disagree about `\`: write `/` or `%5C`
+"/a\nb": invalid address at byte 2: a control character
+invalid address at byte 0: this scheme isn't accepted here
+postgres://app:***@db:5432
+a%2Fb%20%C3%BC a/b ü+
+a%20b=1%262&c=
+[b: [x y], a: [1, 2], c: []]
+invalid address at byte 0: a `%` needs two hexadecimal digits
+invalid address at byte 0: the decoded bytes aren't text
+invalid address at byte 6: a `%` needs two hexadecimal digits
+[:]
+"..": a value makes a step of the path `.` or `..`, which would lead elsewhere
+".": a value makes a step of the path `.` or `..`, which would lead elsewhere
+"...": /users/.../files
+"%2e": /users/%252e/files
+"a": /users/a/files

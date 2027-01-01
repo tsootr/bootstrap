@@ -172,6 +172,12 @@ fn shared_state() {
     base::assert_snapshot!("shared_state", same("sync", &[]));
 }
 
+/// Base64 and the other encodings, PEM, and the addresses of `std/net/url`.
+#[test]
+fn encodings_and_addresses() {
+    base::assert_snapshot!("encodings_and_addresses", same("encodings", &[]));
+}
+
 /// Secrets on a command line, and the completion scripts. Bash runs its own.
 #[test]
 fn completions() {
