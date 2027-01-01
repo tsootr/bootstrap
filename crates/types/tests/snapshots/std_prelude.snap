@@ -974,6 +974,7 @@ impl UInt
     fn ilog10(self) -> Int
     fn next_power_of_two(self) -> UInt
     fn mul_wide(self, b: UInt) -> (UInt, UInt)
+    @builtin fn mul_high(self, b: UInt) -> UInt
     @builtin fn to_str(self) -> Str
 impl UInt8
     val MAX: UInt8

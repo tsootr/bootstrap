@@ -828,6 +828,7 @@ impl Lower<'_, '_, '_> {
             return Ok(Some(to));
         }
         let v = match (name, vals) {
+            ("mul_high", [a, b]) => self.bin(Bin::MulHigh, k, *a, *b),
             ("rotate_left" | "rotate_right", [a, n]) if k.size() >= 4 => {
                 let n = self.narrow(k, *n);
                 let left = name == "rotate_left";

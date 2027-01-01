@@ -144,6 +144,8 @@ pub enum Bin {
     Add,
     Sub,
     Mul,
+    /// The upper half of the product of two numbers of 64 bits without a sign.
+    MulHigh,
     /// A division of floats.
     DivF,
     And,

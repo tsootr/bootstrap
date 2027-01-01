@@ -2518,12 +2518,15 @@ impl Checker<'_> {
                                 Some((_, ItemKind::Const | ItemKind::Fn))
                             )
                         }
-                        // `UInt8.MAX`, `Color.Red`.
+                        // `UInt8.MAX`, `Color.Red`, and `UInt64.MAX` of an alias.
                         (
                             Some(
                                 Found::SelfTy
                                 | Found::Param
-                                | Found::Item(_, ItemKind::Struct | ItemKind::Enum),
+                                | Found::Item(
+                                    _,
+                                    ItemKind::Struct | ItemKind::Enum | ItemKind::TypeAlias,
+                                ),
                             ),
                             Some(name),
                         ) => self.is_type_value(b, name.text()),
@@ -2555,7 +2558,7 @@ impl Checker<'_> {
             false => self.resolve(node, None),
         };
         let found = match of {
-            Res::Type(ty) | Res::TupleStruct { ty, .. } => {
+            Res::Type(ty) | Res::Alias { ty, .. } | Res::TupleStruct { ty, .. } => {
                 self.variant_of(ty, name).is_some()
                     || self.assoc_const(ty, name).is_some()
                     || self.has_trait_const(ty, name)

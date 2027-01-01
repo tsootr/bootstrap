@@ -431,6 +431,10 @@ fn rotate(x: i128, n: i128, s: Scalar) -> i128 {
 }
 
 const INTS: &[(&str, Run)] = &[
+    ("mul_high", |m, _, a| {
+        let (x, y) = (m.int(&a[0])?, m.int(&a[1])?);
+        Ok(Value::Int(((x as u128 * y as u128) >> 64) as i128))
+    }),
     ("rotate_left", |m, n, a| {
         let (x, by) = (m.int(&a[0])?, m.int(&a[1])?);
         Ok(Value::Int(rotate(x, by, owner(&n.name))))

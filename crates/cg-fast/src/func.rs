@@ -1858,6 +1858,12 @@ impl Gen<'_> {
                 self.asm.extend(signed, size, RAX, a);
                 self.asm.shift(shift(op), work, RAX);
             }
+            Bin::MulHigh => {
+                self.asm.mov(RCX, b);
+                self.asm.mov(RAX, a);
+                self.asm.one(One::Mul, work, RCX);
+                self.asm.mov(RAX, RDX);
+            }
             Bin::DivS | Bin::DivU | Bin::RemS | Bin::RemU => {
                 self.asm.extend(signed, size, RCX, b);
                 self.asm.extend(signed, size, RAX, a);

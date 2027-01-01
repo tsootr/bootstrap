@@ -1,0 +1,14 @@
+pkcs false: 8
+pkcs refused: 8
+pkcs true: 6
+pss false: 8
+pss true: 6
+public a value: 18
+public none: 6
+shared a value: 12
+shared none: 10
+sign a value: 14
+v256 false: 16
+v256 true: 8
+v384 false: 16
+v384 true: 8

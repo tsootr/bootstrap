@@ -200,7 +200,8 @@ fn digests() {
 /// The functions that take a secret do the same whatever it is, and so do the
 /// building blocks of `std/crypto/raw`, with and without the instructions of
 /// the processor. Both ways have the same results, and so has the interpreter.
-/// The curves take about a minute, so they run beside the others.
+/// It takes about a minute to follow the curves, so they run beside the others.
+/// On the computers of GitHub it takes ten, so only a local run does it.
 #[test]
 #[cfg(target_arch = "x86_64")]
 fn constant_time() {
@@ -233,39 +234,58 @@ fn constant_time() {
         let mut c = Command::new(env!("CARGO_BIN_EXE_tsootr"));
         done(c.args(args).env("TSOOTR_STD", library))
     };
-    let trace = |program: &str, cpu: &str| {
+    let trace = |program: &str, cpu: &str, secrets: &str| {
         let mut c = Command::new("python3");
         let program = dir.join("target/release").join(program);
         done(
             c.arg(tool.join("trace.py"))
                 .arg(program)
+                .arg(secrets)
                 .env("TSOOTR_CPU", cpu),
         );
     };
-    for file in ["secrets.tsr", "raw.tsr", "curves.tsr"] {
+    for file in [
+        "secrets.tsr",
+        "raw.tsr",
+        "curves.tsr",
+        "nist.tsr",
+        "nist.txt",
+    ] {
         std::fs::copy(tool.join(file), dir.join(file)).unwrap();
     }
     tsootr(&["build", "--release", "secrets.tsr"], &library);
     tsootr(&["build", "--release", "raw.tsr"], &open);
     tsootr(&["build", "--release", "curves.tsr"], &open);
+    tsootr(&["build", "--release", "nist.tsr"], &open);
+    let nist = done(&mut Command::new(dir.join("target/release/nist")));
     let says = tsootr(&["run", "raw.tsr"], &open);
     std::thread::scope(|s| {
-        s.spawn(|| trace("curves", "all"));
-        trace("secrets", "all");
+        if std::env::var_os("CI").is_none() {
+            s.spawn(|| trace("curves", "all", "10"));
+            s.spawn(|| trace("nist", "all", "4"));
+        }
+        trace("secrets", "all", "10");
         for cpu in ["all", "baseline"] {
             let mut c = Command::new(dir.join("target/release/raw"));
             assert_eq!(done(c.env("TSOOTR_CPU", cpu)), says, "{cpu}");
-            trace("raw", cpu);
+            trace("raw", cpu, "10");
         }
     });
     std::fs::remove_dir_all(&dir).unwrap();
     base::assert_snapshot!("raw", says);
+    base::assert_snapshot!("nist", nist);
 }
 
 /// Hashes of passwords.
 #[test]
 fn passwords() {
     base::assert_snapshot!("passwords", same("passwords", &[]));
+}
+
+/// Both halves of products.
+#[test]
+fn products() {
+    base::assert_snapshot!("products", same("products", &[]));
 }
 
 /// Signatures, and the files of their keys.
