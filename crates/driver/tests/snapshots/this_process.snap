@@ -7,9 +7,8 @@ web-1
 localhost
 7 3
 early: 1
-other: User1
-other: User2
 late: 1
+others: User1 User2
 deadline of 5ms exceeded
 Interrupt
 the task panicked: the program ended with the code 3

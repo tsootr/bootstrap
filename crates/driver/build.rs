@@ -41,8 +41,8 @@ fn collect(dir: &Path, out: &mut Vec<PathBuf>) {
         let path = entry.unwrap().path();
         if path.is_dir() {
             collect(&path, out);
-        // Sources, and the data that they embed.
-        } else if path.extension().is_some_and(|e| e == "tsr" || e == "bin") {
+        // Sources, and the files that they embed.
+        } else if path.extension().is_none_or(|e| e != "md") {
             out.push(path);
         }
     }
