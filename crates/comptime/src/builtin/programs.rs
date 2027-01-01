@@ -1,4 +1,4 @@
-//! Other programs (`std/os/system.tsr`). As with sockets, none of these calls
+//! Other programs (`std/process/system.tsr`). As with sockets, none of these calls
 //! waits: a task that would have to tries again when others had their turn.
 
 use super::Run;
@@ -53,7 +53,20 @@ fn child<'m>(m: &'m mut Machine<'_>, v: &Value) -> Result<&'m mut Child, Stop> {
     }
 }
 
-/// The program at `path`, as a `Command` of `std/os` says.
+/// The code of a program, if it has ended: 128 and the number of the signal when
+/// one ended it.
+fn code_of(m: &mut Machine<'_>, v: &Value) -> Result<Option<i128>, Stop> {
+    match child(m, v)?.try_wait() {
+        Ok(s) => Ok(s.map(|s| {
+            let code = s.code().or(s.signal().map(|n| 128 + n));
+            code.unwrap_or(255).into()
+        })),
+        Err(e) if e.kind() == ErrorKind::Interrupted => Ok(None),
+        Err(e) => crate::run::panic(format!("the end of a program: {e}")),
+    }
+}
+
+/// The program at `path`, as a `Command` of `std/process` says.
 fn command(m: &Machine<'_>, path: &Value, c: &Value) -> Result<Command, Stop> {
     let c = m.follow(c)?.clone();
     let fields = m.many(&c)?.to_vec();
@@ -134,21 +147,27 @@ pub const TABLE: &[(&str, Run)] = &[
     }),
     ("SystemChild.await_end", |m, _, a| {
         m.suspension_point()?;
-        let ended = child(m, &a[0])?.try_wait();
-        match ended {
-            Ok(None) => Err(m.await_socket()),
-            Ok(Some(s)) => {
+        match code_of(m, &a[0])? {
+            None => Err(m.await_socket()),
+            Some(code) => {
                 m.heard();
-                let code = s.code().or(s.signal().map(|n| 128 + n));
-                Ok(Value::Int(code.unwrap_or(255).into()))
+                Ok(Value::Int(code))
             }
-            Err(e) if e.kind() == ErrorKind::Interrupted => Err(m.await_socket()),
-            Err(e) => crate::run::panic(format!("the end of a program: {e}")),
         }
     }),
-    ("SystemChild.end", |m, _, a| {
-        // It fails when the program has ended already.
-        let _ = child(m, &a[0])?.kill();
+    ("SystemChild.ended", |m, _, a| {
+        let code = code_of(m, &a[0])?;
+        Ok(Value::option(code.map(Value::Int)))
+    }),
+    ("SystemChild.tell", |m, _, a| {
+        let signal = m.int(&a[1])?;
+        let id = child(m, &a[0])?.id();
+        // Every shell can send a signal, and Rust has no function for it. It
+        // fails when the program has ended already.
+        let _ = Command::new("sh")
+            .args(["-c", &format!("kill -{signal} {id}")])
+            .stderr(Stdio::null())
+            .status();
         Ok(Value::Unit)
     }),
     ("SystemChild.close", |m, _, a| {

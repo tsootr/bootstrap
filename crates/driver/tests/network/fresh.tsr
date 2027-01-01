@@ -1,5 +1,5 @@
 import std/fs;
-import std/os.{Command};
+import std/process.{Command};
 import std/sync.{Atomic};
 
 fn main(args: List<Str>) -> () fails Error {

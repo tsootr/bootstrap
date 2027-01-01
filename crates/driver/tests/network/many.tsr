@@ -1,5 +1,5 @@
 import std/os;
-import std/os.{Command, Output};
+import std/process.{Command, Output};
 import std/sync.{Atomic};
 
 /// Fills and checks memory, until the others are done.

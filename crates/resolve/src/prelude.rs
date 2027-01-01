@@ -132,10 +132,11 @@ pub const NAMES: &[&str] = &[
 /// `name`, or a standard capability that has to be imported.
 pub fn home(name: &str) -> &'static str {
     match name {
-        "Env" | "Process" | "Programs" | "Rand" => "os",
+        "Env" | "Process" | "Rand" => "os",
         "Fs" | "Path" => "fs",
         "Hasher" => "hash",
         "Net" => "net",
+        "Programs" => "process",
         "Stdio" => "io",
         _ => "prelude",
     }
