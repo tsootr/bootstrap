@@ -58,7 +58,7 @@ fn texts() -> () with Stdio {
 }
 
 fn shares() -> () with Stdio {
-    val a = Rc.new(Loud { n: 1 });
+    val a = SharedPtr.new(Loud { n: 1 });
     val b = a.copy();
     println("{a.count()} {b.n}");
     val xs = [Loud { n: 2 }, Loud { n: 3 }];

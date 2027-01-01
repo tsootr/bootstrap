@@ -37,7 +37,7 @@ fn implementations() -> () with Std {
     }
     println("end");
 }
-struct Timed { d: Int, t: Arc<Atomic<Int>> }
+struct Timed { d: Int, t: SyncSharedPtr<Atomic<Int>> }
 impl Timed {
     subscript (self, i: Int) -> Int {
         val t = self.t;
@@ -55,7 +55,7 @@ impl Timed {
     }
 }
 fn tasks() -> () with Std {
-    mut m = Timed { d: 1, t: Arc.new(Atomic<Int>.new(0)) };
+    mut m = Timed { d: 1, t: SyncSharedPtr.new(Atomic<Int>.new(0)) };
     println(m[0]);
     println(m.t.load());
     m[1] += 4;

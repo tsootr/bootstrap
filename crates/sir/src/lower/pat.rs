@@ -14,7 +14,7 @@ use types::check::{Binding, Ctor, Pat, Way, apart, range_ends};
 enum Step {
     Field(u32),
     Variant(u32, u32),
-    /// The value inside `Box`, `Rc` or `Arc`.
+    /// The value inside `SinglePtr`, `SharedPtr` or `SyncSharedPtr`.
     Deref,
     /// An item of a list or an array, from the front.
     Item(usize),

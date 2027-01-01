@@ -5,7 +5,7 @@ error[E0609]: `NoBound<T>` can't be `Send`: its field `at` contains `T`
    | ^^^^^^^
    = help: add the bound `T: Send`
 
-error[E0609]: `Counted` can't be `Send`: its field `r` contains `Rc<Int>`
+error[E0609]: `Counted` can't be `Send`: its field `r` contains `SharedPtr<Int>`
   --> src/main.tsr:17:1
    |
 17 | @system
@@ -74,14 +74,14 @@ error[E0604]: `List<Ptr<Int>>` doesn't implement `Send`
    |             ^^^^
    = note: `sent` requires `T: Send`
 
-error[E0604]: `Shared<Rc<Int>>` doesn't implement `Send`
+error[E0604]: `Shared<SharedPtr<Int>>` doesn't implement `Send`
   --> src/main.tsr:68:13
    |
 68 |     discard(sent(s));
    |             ^^^^
    = note: `sent` requires `T: Send`
 
-error[E0604]: `ByNumber<Rc<Int>>` doesn't implement `Send`
+error[E0604]: `ByNumber<SharedPtr<Int>>` doesn't implement `Send`
   --> src/main.tsr:70:13
    |
 70 |     discard(sent(n));
@@ -148,15 +148,15 @@ error[E0902]: `Sender<Ptr<Int>>` can't be sent to another task
    = help: keep the address in a type of its own, and promise with `@system impl Send` that another task can use it
    = note: `Ptr<Int>` is not `Send`: an address doesn't say who may use the memory behind it
 
-error[E0902]: `Sender<Rc<Int>>` can't be sent to another task
+error[E0902]: `Sender<SharedPtr<Int>>` can't be sent to another task
   --> src/main.tsr:11:21
    |
-11 |         spawn { _ = tr.send(Rc.new(1)) catch {}; }
+11 |         spawn { _ = tr.send(SharedPtr.new(1)) catch {}; }
    |                     ^^
-   = help: use `Arc<Int>` to share it between tasks
-   = note: `Rc<Int>` is not `Send`: `Rc` counts its owners without synchronisation
+   = help: use `SyncSharedPtr<Int>` to share it between tasks
+   = note: `SharedPtr<Int>` is not `Send`: `SharedPtr` counts its owners without synchronisation
 
-error[E0902]: `Arc<Ptr<Int>>` can't be sent to another task
+error[E0902]: `SyncSharedPtr<Ptr<Int>>` can't be sent to another task
   --> src/main.tsr:12:25
    |
 12 |         spawn { println(shared.is_null()); }

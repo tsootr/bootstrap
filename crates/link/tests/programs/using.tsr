@@ -204,7 +204,7 @@ fn main() -> () {
     mut m = using Voice = loud("j") { work(2) };
     m.swap(using Voice = loud("k") { work(3) });
     m.go();
-    val job: Box<Job> = Box.new(using Voice = loud("l") { work(4) });
+    val job: SinglePtr<Job> = SinglePtr.new(using Voice = loud("l") { work(4) });
     job.go();
     using Voice = loud("m") {
         for x in [Way.Plain("p"), Way.Pair(1, "q"), Way.Empty] { talk("a way"); }

@@ -52,8 +52,8 @@ fn main() -> () {
     println(
         "{none_of.len()} {none_of.is_empty()} {none_of.first()} {none_of.max()} {none_of.sum()}",
     );
-    val far = Box.new(a);
-    val kept = Rc.new(made());
+    val far = SinglePtr.new(a);
+    val kept = SharedPtr.new(made());
     println("{far.sum()} {far.len()} {kept.join("/")}");
     val maybe: Option<[Int; 5]> = some(a);
     val names: Option<[Str; 3]> = some(made());

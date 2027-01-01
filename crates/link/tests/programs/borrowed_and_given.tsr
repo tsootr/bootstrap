@@ -74,12 +74,12 @@ fn closures() -> () with Stdio {
     call(t, fn() { println(t); });
 }
 
-fn give(own xs: Arc<List<Str>>) -> Int => xs.count();
+fn give(own xs: SyncSharedPtr<List<Str>>) -> Int => xs.count();
 
 fn loops() -> () with Stdio {
-    val xs = Arc.new(["abc".repeat(3), "d".repeat(9)]);
+    val xs = SyncSharedPtr.new(["abc".repeat(3), "d".repeat(9)]);
     for x in xs { println("{give(xs)} {"y".repeat(9)} {x}"); break; }
-    val ys = Arc.new(["abc".repeat(3), "d".repeat(9)]);
+    val ys = SyncSharedPtr.new(["abc".repeat(3), "d".repeat(9)]);
     match ys[0] { y => println("{give(ys)} {"y".repeat(9)} {y}") }
 }
 

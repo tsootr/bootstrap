@@ -21,8 +21,8 @@ fn main() -> () {
     all<UInt16>(65000, 7);
     all<UInt32>(4294967000, 7);
     all<UInt128>(340282366920938463463374607431768211000, 7);
-    val flag = Arc.new(Atomic.new(false));
-    val count = Arc.new(Atomic<UInt128>.new(0));
+    val flag = SyncSharedPtr.new(Atomic.new(false));
+    val count = SyncSharedPtr.new(Atomic<UInt128>.new(0));
     scope {
         for i in 0..20 { spawn { count.add(1); if i == 13 { flag.store(true); } }; }
     }

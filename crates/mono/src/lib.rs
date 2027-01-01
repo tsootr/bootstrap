@@ -152,10 +152,10 @@ fn in_runtime(db: &Db, i: &ItemRef) -> bool {
 /// library, with the same type arguments.
 fn end_of(name: &str) -> Option<&'static str> {
     Some(match name {
-        "Box" => "end_box",
-        "Rc" | "Arc" => "end_handle",
-        "Weak" => "end_weak",
-        "Cell" => "end_cell",
+        "SinglePtr" => "end_box",
+        "SharedPtr" | "SyncSharedPtr" => "end_handle",
+        "WeakPtr" => "end_weak",
+        "CheckedPtr" => "end_cell",
         "List" => "end_list",
         "OwnItems" => "end_taken",
         _ => return None,
@@ -166,9 +166,9 @@ fn end_of(name: &str) -> Option<&'static str> {
 /// type is [deep](Program::deep).
 fn spread_of(name: &str) -> Option<&'static str> {
     Some(match name {
-        "Box" => "spread_box",
-        "Rc" | "Arc" => "spread_handle",
-        "Cell" => "spread_cell",
+        "SinglePtr" => "spread_box",
+        "SharedPtr" | "SyncSharedPtr" => "spread_handle",
+        "CheckedPtr" => "spread_cell",
         "List" => "spread_list",
         "OwnItems" => "spread_taken",
         _ => return None,
@@ -729,7 +729,7 @@ impl Collector<'_, '_> {
         if let Some(d) = self.drops.get(&ty) {
             return Ok(d.clone());
         }
-        // A type inside itself has something to destroy: a `Box`.
+        // A type inside itself has something to destroy: a `SinglePtr`.
         self.drops.insert(ty, Drop::Parts(None));
         self.is_deep(ty);
         let d = self.find_drop(ty)?;
@@ -765,7 +765,7 @@ impl Collector<'_, '_> {
         match pool(self.m.db).kind(ty) {
             TyKind::Array(item, _) => vec![item],
             TyKind::Adt(item, args) if item.pkg == Pkg::Std => match &*item.name {
-                "Str" | "Bytes" | "Weak" => Vec::new(),
+                "Str" | "Bytes" | "WeakPtr" => Vec::new(),
                 name if spread_of(name).is_some() => args.to_vec(),
                 _ => self.parts(ty),
             },

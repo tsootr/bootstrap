@@ -35,7 +35,7 @@ pub enum Value {
     /// follow. A member of an error set is a variant with one field.
     Enum(u32, Vec<Value>),
     Box(Box<Value>),
-    /// `Rc`, `Arc` or `Cell`: a handle that counts.
+    /// `SharedPtr`, `SyncSharedPtr` or `CheckedPtr`: a handle that counts.
     Handle(CellId),
     Weak(CellId),
     Closure(Box<Closure>),
@@ -208,7 +208,7 @@ pub enum Root {
 }
 
 /// Storage: where it starts, and the number of the part at each step. The
-/// inside of a `Box` or a `dyn` is part 0.
+/// inside of a `SinglePtr` or a `dyn` is part 0.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Path {
     pub root: Root,

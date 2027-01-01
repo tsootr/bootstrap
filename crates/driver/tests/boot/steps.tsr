@@ -46,7 +46,7 @@ fn third(xs: List<Int>, i: Int) -> Int {
 
 fn main() -> Never {
     line("{fibonacci(12)}");
-    val shapes: List<Box<Shape>> = [Box.new(Square { side: 1.5 }), Box.new(Circle { radius: 2.0 })];
+    val shapes: List<SinglePtr<Shape>> = [SinglePtr.new(Square { side: 1.5 }), SinglePtr.new(Circle { radius: 2.0 })];
     mut total = 0.0;
     for s in shapes { total += s.area(); }
     line("{total}");

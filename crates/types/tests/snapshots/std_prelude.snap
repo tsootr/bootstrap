@@ -1,20 +1,18 @@
 trait Add<R = Self>
     type Output = Self
     fn add(self, other: R) -> Self.Output
-struct Arc<T>;
 struct BFloat16;
 struct Backtrace { text: Str }
 struct Bool;
-struct Box<T>;
 type Byte = UInt8
 struct ByteIter { bytes: Bytes, at: Int }
 struct Bytes;
 struct BytesBuilder { bytes: Bytes }
-struct Cell<T>;
 struct ChainIter<I, J> { a: I, b: J, first: Bool }
 struct Char;
 struct CharIndices { text: Str, at: Int }
 struct Chars { text: Str, at: Int }
+struct CheckedPtr<T>;
 struct ChunksExact { bytes: Bytes, at: Int, size: Int }
 struct ChunksIter<I> { it: I, size: Int }
 trait Clock: Send
@@ -146,22 +144,23 @@ enum ParseFloatError { Empty, Invalid }
 enum ParseIntError { Empty, BadDigit(at: Int, char: Char), Overflow }
 struct Peekable<I: Iterator> { it: I, next: Option<I.Item> }
 trait Plain
-struct Queue<T> { items: Arc<List<T>>, id: Int }
+struct Queue<T> { items: SyncSharedPtr<List<T>>, id: Int }
 val REMOVED: Int
 struct Range<T> { start: T, end: T, inclusive: Bool }
-struct Rc<T>;
 struct Receiver<T> { queue: Queue<T> }
 struct ReceiverIter<T> { queue: Queue<T> }
 trait Rem<R = Self>
     type Output = Self
     fn rem(self, other: R) -> Self.Output
 enum Result<T, E> { ok(T), err(E) }
-struct Seen { message: Str, debug: Str, code: Str, cause: Option<Box<Seen>> }
+struct Seen { message: Str, debug: Str, code: Str, cause: Option<SinglePtr<Seen>> }
 trait Send
 struct Sender<T> { queue: Queue<T> }
 struct Set<T> { map: Map<T, ()> }
+struct SharedPtr<T>;
 trait Show
     fn show(self) -> Str
+struct SinglePtr<T>;
 struct SkipIter<I> { it: I, left: Int }
 struct SkipWhileIter<I: Iterator> { it: I, f: fn(I.Item) -> Bool, started: Bool }
 struct Spawner;
@@ -173,6 +172,7 @@ struct StrBuilder { text: Str }
 trait Sub<R = Self>
     type Output = Self
     fn sub(self, other: R) -> Self.Output
+struct SyncSharedPtr<T>;
 struct SystemClock;
 struct TakeIter<I> { it: I, left: Int }
 struct TakeWhileIter<I: Iterator> { it: I, f: fn(I.Item) -> Bool, done: Bool }
@@ -194,7 +194,7 @@ type UInt64 = UInt
 struct UInt8;
 struct Utf8Error { at: Int }
 struct Variant { name: Str, fields: List<Field>, owner: Type, index: Int }
-struct Weak<T>;
+struct WeakPtr<T>;
 struct Windows { bytes: Bytes, size: Int, at: Int }
 struct ZipIter<I, J> { a: I, b: J }
 @builtin fn __field_default<T, V>(index: Int) -> V
@@ -266,7 +266,7 @@ fn note_input(text: Str) -> ()
 @builtin fn note_text(label: Str, text: Str) -> ()
 @builtin fn number_as<S, T>(x: S) -> T
 @builtin fn number_fits<S, T>(x: S) -> Bool
-@builtin fn open_queue<T>(items: Arc<List<T>>, capacity: Int) -> Int
+@builtin fn open_queue<T>(items: SyncSharedPtr<List<T>>, capacity: Int) -> Int
 fn order<T: Ord>(a: T, b: T) -> Ordering
 @builtin fn panic(msg: Str) -> Never
 @builtin fn panic_after(before: Str, message: Str) -> Never
@@ -1373,74 +1373,74 @@ impl<T> Iterable for Set<T> where T: Copy
     fn iter(self) -> Iter<T>
 impl<T> Contains<T> for Set<T> where T: Hash
     fn contains(self, x: T) -> Bool
-impl<T> Box<T>
-    @builtin fn new(own x: T) -> Box<T>
+impl<T> SinglePtr<T>
+    @builtin fn new(own x: T) -> SinglePtr<T>
     @builtin fn into_inner(own self) -> T
-impl<T: Copy> Copy for Box<T>
-    fn copy(self) -> Box<T>
-impl<T: Eq> Eq for Box<T>
-    fn eq(self, other: Box<T>) -> Bool
-impl<T: Ord> Ord for Box<T>
-    fn cmp(self, other: Box<T>) -> Ordering
-impl<T: Hash> Hash for Box<T>
+impl<T: Copy> Copy for SinglePtr<T>
+    fn copy(self) -> SinglePtr<T>
+impl<T: Eq> Eq for SinglePtr<T>
+    fn eq(self, other: SinglePtr<T>) -> Bool
+impl<T: Ord> Ord for SinglePtr<T>
+    fn cmp(self, other: SinglePtr<T>) -> Ordering
+impl<T: Hash> Hash for SinglePtr<T>
     fn hash(self, mut h: Hasher) -> ()
-impl<T: Show> Show for Box<T>
+impl<T: Show> Show for SinglePtr<T>
     fn show(self) -> Str
-impl<T: Debug> Debug for Box<T>
+impl<T: Debug> Debug for SinglePtr<T>
     fn debug(self) -> Str
-impl<T> Rc<T>
-    @builtin fn new(own x: T) -> Rc<T>
+impl<T> SharedPtr<T>
+    @builtin fn new(own x: T) -> SharedPtr<T>
     fn make_mut<R, E>(mut self, f: fn(mut T) -> R fails E) -> R fails E where T: Copy
     @builtin fn count(self) -> Int
-    @builtin fn ptr_eq(self, other: Rc<T>) -> Bool
-    @builtin fn downgrade(self) -> Weak<T>
+    @builtin fn ptr_eq(self, other: SharedPtr<T>) -> Bool
+    @builtin fn downgrade(self) -> WeakPtr<T>
     @builtin fn is_only(self) -> Bool
     @builtin fn take(mut self) -> T
     @builtin fn put(mut self, own x: T) -> ()
-impl<T> Copy for Rc<T>
-    @builtin fn copy(self) -> Rc<T>
-impl<T: Eq> Eq for Rc<T>
-    fn eq(self, other: Rc<T>) -> Bool
-impl<T: Ord> Ord for Rc<T>
-    fn cmp(self, other: Rc<T>) -> Ordering
-impl<T: Hash> Hash for Rc<T>
+impl<T> Copy for SharedPtr<T>
+    @builtin fn copy(self) -> SharedPtr<T>
+impl<T: Eq> Eq for SharedPtr<T>
+    fn eq(self, other: SharedPtr<T>) -> Bool
+impl<T: Ord> Ord for SharedPtr<T>
+    fn cmp(self, other: SharedPtr<T>) -> Ordering
+impl<T: Hash> Hash for SharedPtr<T>
     fn hash(self, mut h: Hasher) -> ()
-impl<T: Show> Show for Rc<T>
+impl<T: Show> Show for SharedPtr<T>
     fn show(self) -> Str
-impl<T: Debug> Debug for Rc<T>
+impl<T: Debug> Debug for SharedPtr<T>
     fn debug(self) -> Str
-impl<T> Arc<T>
-    @builtin fn new(own x: T) -> Arc<T>
+impl<T> SyncSharedPtr<T>
+    @builtin fn new(own x: T) -> SyncSharedPtr<T>
     fn make_mut<R, E>(mut self, f: fn(mut T) -> R fails E) -> R fails E where T: Copy
     @builtin fn count(self) -> Int
-    @builtin fn ptr_eq(self, other: Arc<T>) -> Bool
+    @builtin fn ptr_eq(self, other: SyncSharedPtr<T>) -> Bool
     @builtin fn is_only(self) -> Bool
     @builtin fn take(mut self) -> T
     @builtin fn put(mut self, own x: T) -> ()
-impl<T> Copy for Arc<T>
-    @builtin fn copy(self) -> Arc<T>
-impl<T: Eq> Eq for Arc<T>
-    fn eq(self, other: Arc<T>) -> Bool
-impl<T: Ord> Ord for Arc<T>
-    fn cmp(self, other: Arc<T>) -> Ordering
-impl<T: Hash> Hash for Arc<T>
+impl<T> Copy for SyncSharedPtr<T>
+    @builtin fn copy(self) -> SyncSharedPtr<T>
+impl<T: Eq> Eq for SyncSharedPtr<T>
+    fn eq(self, other: SyncSharedPtr<T>) -> Bool
+impl<T: Ord> Ord for SyncSharedPtr<T>
+    fn cmp(self, other: SyncSharedPtr<T>) -> Ordering
+impl<T: Hash> Hash for SyncSharedPtr<T>
     fn hash(self, mut h: Hasher) -> ()
-impl<T: Show> Show for Arc<T>
+impl<T: Show> Show for SyncSharedPtr<T>
     fn show(self) -> Str
-impl<T: Debug> Debug for Arc<T>
+impl<T: Debug> Debug for SyncSharedPtr<T>
     fn debug(self) -> Str
-impl<T> Weak<T>
-    @builtin fn get(self) -> Option<Rc<T>>
-impl<T> Copy for Weak<T>
-    @builtin fn copy(self) -> Weak<T>
-impl<T> Cell<T>
-    @builtin fn new(own x: T) -> Cell<T>
+impl<T> WeakPtr<T>
+    @builtin fn get(self) -> Option<SharedPtr<T>>
+impl<T> Copy for WeakPtr<T>
+    @builtin fn copy(self) -> WeakPtr<T>
+impl<T> CheckedPtr<T>
+    @builtin fn new(own x: T) -> CheckedPtr<T>
     fn update<E>(self, f: fn(mut T) -> () fails E) -> () fails E
     fn read<R, E>(self, f: fn(T) -> R fails E) -> R fails E
     fn replace(self, own x: T) -> T
     @builtin fn take(self) -> T
     @builtin fn put(self, own x: T) -> ()
-    @builtin fn look(self) -> Rc<T>
+    @builtin fn look(self) -> SharedPtr<T>
     @builtin fn looked(self) -> ()
 impl Str
     @builtin fn len(self) -> Int

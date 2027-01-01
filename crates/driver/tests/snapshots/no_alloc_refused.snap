@@ -21,8 +21,8 @@ error[E0312]: `two` can't allocate, and this does
 error[E0312]: `two` can't allocate, and this does
   --> src/main.tsr:29:13
    |
-29 |     val c = Box.new(b);
-   |             ^^^^^^^^^^
+29 |     val c = SinglePtr.new(b);
+   |             ^^^^^^^^^^^^^^^^
 
 error[E0312]: `stops_with` can't allocate, and this does
   --> src/main.tsr:36:60

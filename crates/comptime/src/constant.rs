@@ -644,7 +644,7 @@ pub(crate) fn outcome(end: Ending, what: &str, span: Span, steps: u64) -> Result
 }
 
 /// What a value of type `ty` can hold that a constant can't, as in "a
-/// `Cell<Int>`" (`E1304`). `seen` has the depth at which each type was looked
+/// `CheckedPtr<Int>`" (`E1304`). `seen` has the depth at which each type was looked
 /// at: types that refer to each other are reached in a great many ways, and
 /// only a way that is shorter can find more.
 fn cannot_hold(db: &Db, ty: Ty, depth: usize, seen: &mut FastMap<Ty, usize>) -> Option<String> {
@@ -660,7 +660,7 @@ fn cannot_hold(db: &Db, ty: Ty, depth: usize, seen: &mut FastMap<Ty, usize>) -> 
             if std
                 && matches!(
                     &*item.name,
-                    "Cell" | "Rc" | "Arc" | "Weak" | "Type" | "Code"
+                    "CheckedPtr" | "SharedPtr" | "SyncSharedPtr" | "WeakPtr" | "Type" | "Code"
                 )
             {
                 return show("a");

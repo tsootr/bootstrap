@@ -304,7 +304,7 @@ fn last(
 ) -> () {}
 fn h(f: fn(Int, mut Str) -> Bool fails E, d: Show + Eq, t: (Int, Str), a: [Byte; 32], s: Simd<UInt8, 32>) -> Self.Msg {}
 ---
-fn g(x: Map<Str, List<Arc<Mutex<Store>>>>) -> () {}
+fn g(x: Map<Str, List<SyncSharedPtr<Mutex<Store>>>>) -> () {}
 "#
         )
     );

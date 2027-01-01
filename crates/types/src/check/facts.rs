@@ -142,7 +142,7 @@ pub struct Facts {
     /// Each whole pattern, with the type of the value it matches.
     pub pats: Vec<(u32, (Ty, Pat))>,
     pub tries: Vec<(u32, TryFact)>,
-    /// The expressions whose value is read through `Box`, `Rc` or `Arc`,
+    /// The expressions whose value is read through `SinglePtr`, `SharedPtr` or `SyncSharedPtr`,
     /// and through how many of them. For `x?.f`, it is the value inside the
     /// `Option` that is read through.
     pub through: Vec<(u32, u32)>,

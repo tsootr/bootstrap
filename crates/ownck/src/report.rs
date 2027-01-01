@@ -306,9 +306,9 @@ impl Report {
                     false => format!("`{name}`"),
                 };
                 let kind = match display(b.kinds.db, *ty) {
-                    t if t.starts_with("Box") => "a `Box`",
-                    t if t.starts_with("Rc") => "an `Rc`",
-                    _ => "an `Arc`",
+                    t if t.starts_with("SinglePtr") => "a `SinglePtr`",
+                    t if t.starts_with("SharedPtr") => "a `SharedPtr`",
+                    _ => "a `SyncSharedPtr`",
                 };
                 format!("cannot move {what} out of `{wrapper}`, which is {kind}")
             }
@@ -335,7 +335,7 @@ impl Report {
             d = d.help(o);
         }
         if let Fixed::Wrapped(wrapper, ty) = why
-            && matches!(pool(b.kinds.db).kind(*ty), TyKind::Adt(i, _) if &*i.name == "Box")
+            && matches!(pool(b.kinds.db).kind(*ty), TyKind::Adt(i, _) if &*i.name == "SinglePtr")
         {
             let wrapper = show(b, wrapper);
             d = d.help(format!(
@@ -380,7 +380,7 @@ impl Report {
             ),
             false => (
                 "this closure outlives the call",
-                "return the value from the closure, or share it with `Rc<Cell<T>>`",
+                "return the value from the closure, or share it with `SharedPtr<CheckedPtr<T>>`",
             ),
         };
         let message = format!("{why}, so it can't change `{name}`");
@@ -439,7 +439,10 @@ impl Report {
             "nothing can be changed through this `[…]`: it gives access to a part of a shared {of}"
         );
         let d = Diagnostic::error(codes::E0120, at, msg);
-        self.add(d.help("put what changes in a `Cell` or a `Mutex`"), "E0120");
+        self.add(
+            d.help("put what changes in a `CheckedPtr` or a `Mutex`"),
+            "E0120",
+        );
     }
 
     // ---- Initialisation -----------------------------------------------------
@@ -737,19 +740,22 @@ fn blocked(db: &Db, ty: Ty, why: &NotSend) -> (String, String) {
         _ => None,
     };
     let int = |t: Ty| matches!(pool.kind(t), TyKind::Scalar(s) if s.is_integer());
-    let shared = |t: Ty| match std(t, "Cell") {
+    let shared = |t: Ty| match std(t, "CheckedPtr") {
         Some(t) if int(t) => format!("Atomic<{}>", show(t)),
         Some(t) => format!("Mutex<{}>", show(t)),
         None => show(t),
     };
-    let (reason, instead) = if let Some(t) = std(why.ty, "Rc") {
-        let reason = "`Rc` counts its owners without synchronisation";
-        (reason.to_string(), Some(format!("Arc<{}>", shared(t))))
-    } else if std(why.ty, "Weak").is_some() {
-        let reason = "`Weak` counts its handles without synchronisation";
+    let (reason, instead) = if let Some(t) = std(why.ty, "SharedPtr") {
+        let reason = "`SharedPtr` counts its owners without synchronisation";
+        (
+            reason.to_string(),
+            Some(format!("SyncSharedPtr<{}>", shared(t))),
+        )
+    } else if std(why.ty, "WeakPtr").is_some() {
+        let reason = "`WeakPtr` counts its handles without synchronisation";
         (reason.to_string(), None)
-    } else if std(why.ty, "Cell").is_some() {
-        let reason = "a `Cell` is changed without synchronisation";
+    } else if std(why.ty, "CheckedPtr").is_some() {
+        let reason = "a `CheckedPtr` is changed without synchronisation";
         (reason.to_string(), Some(shared(why.ty)))
     } else {
         let shown = show(why.ty);

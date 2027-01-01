@@ -16,7 +16,7 @@ none
 [a: 0] [a: 100]
 [o: [i: 7]]
 
-== keys and values of any type, through `Cell` and `Rc`
+== keys and values of any type, through `CheckedPtr` and `SharedPtr`
 [1: [2, 1]] true false
 2
 5

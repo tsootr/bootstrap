@@ -18,7 +18,7 @@ fn deep(n: Int) -> Int with Stdio {
 fn held(f: fn() -> Int) -> Int with Stdio {
     val t = Two { a: Loud { name: "a" }, b: Loud { name: "b" } };
     val k: Kind = .Pair(Loud { name: "c" }, Loud { name: "d" });
-    val b = Box.new(Loud { name: "boxed" });
+    val b = SinglePtr.new(Loud { name: "boxed" });
     f()
 }
 fn report(r: Result<Int, TaskPanicked>) -> () with Stdio {

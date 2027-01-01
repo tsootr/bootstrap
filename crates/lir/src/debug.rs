@@ -103,7 +103,7 @@ impl Cx<'_, '_> {
                         field("room", LIST_ROOM, int(self)?),
                     ]));
                 }
-                "Box" | "Rc" | "Arc" | "Weak" | "Cell" => {
+                "SinglePtr" | "SharedPtr" | "SyncSharedPtr" | "WeakPtr" | "CheckedPtr" => {
                     let value = match args.first().and_then(|t| self.debug_type(*t)) {
                         Some(t) => self.address_of(t),
                         None => self.address(),

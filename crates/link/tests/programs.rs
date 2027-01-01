@@ -449,12 +449,12 @@ fn values_in_memory() {
     same(
         r#"
 struct Point { near: Bool, x: Int, small: Int16, y: Float }
-enum Shape { Circle(Float), Box(Point, Int8), Nothing }
+enum Shape { Circle(Float), SinglePtr(Point, Int8), Nothing }
 fn make(n: Int) -> Point { Point { near: n > 2, x: n, small: 7, y: 1.5 } }
 fn area(s: Shape) -> Float {
     match s {
         .Circle(r) => r * r * 3.0,
-        .Box(p, k) => Float(p.x) * p.y + Float(k),
+        .SinglePtr(p, k) => Float(p.x) * p.y + Float(k),
         .Nothing => 0.0,
     }
 }
@@ -467,7 +467,7 @@ fn main() -> () {
     move_it(&p);
     if p.near || p.x != 13 { panic("moved"); }
     if area(.Circle(2.0)) != 12.0 { panic("circle"); }
-    if area(.Box(make(4), -2)) != 4.0 { panic("box"); }
+    if area(.SinglePtr(make(4), -2)) != 4.0 { panic("box"); }
     if area(.Nothing) != 0.0 { panic("nothing"); }
     if (half(10) ?? 0) != 5 { panic("half"); }
     if half(3) is some(_) { panic("odd"); }
@@ -1785,7 +1785,7 @@ fn giving_way() {
     let text = r#"
 fn fib(n: Int) -> Int => if n < 2 { n } else { fib(n - 1) + fib(n - 2) };
 fn main() -> () {
-    val order = Arc.new(Atomic<Int>.new(0));
+    val order = SyncSharedPtr.new(Atomic<Int>.new(0));
     val (tx, rx) = channel<Str>(capacity: 3);
     val (a, from_a) = channel<Int>(capacity: 0);
     val (b, from_b) = channel<Int>(capacity: 0);
@@ -2161,9 +2161,9 @@ fn random_sums(seed: u64) -> String {
     let start = r#"
 import std/sync.{Atomic};
 /// Notes when it goes away, and in which order.
-struct Note { n: Int, seen: Arc<Atomic<Int>> }
+struct Note { n: Int, seen: SyncSharedPtr<Atomic<Int>> }
 impl Drop for Note { fn drop(mut self) -> () { self.seen.store(self.seen.load().wrapping_mul(31).wrapping_add(self.n)); } }
-struct Grid<T> { cells: List<T>, seen: Arc<Atomic<Int>> }
+struct Grid<T> { cells: List<T>, seen: SyncSharedPtr<Atomic<Int>> }
 impl<T> Grid<T> {
     subscript (self, row: Int, column: Int) -> T {
         val first = Note { n: row * 3 + column, seen: self.seen };
@@ -2188,7 +2188,8 @@ fn change<T: Copy>(mut at: T, to: T) -> () { at = to.copy(); }
         ty: "",
         seen: 0,
     };
-    let mut main = String::from("fn main() -> () {\nval seen = Arc.new(Atomic<Int>.new(7));\n");
+    let mut main =
+        String::from("fn main() -> () {\nval seen = SyncSharedPtr.new(Atomic<Int>.new(7));\n");
     for case in 0..24 {
         s.ty = FLOATS[case % 6];
         s.seen = 2;

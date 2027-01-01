@@ -112,7 +112,7 @@ fn text(n: Int) -> Int => deeper(n);
 fn two(mut all: List<Int>) -> () {
     all.push(1);
     val b = [all.len(), 2, 3].iter().map(fn(x) => x + 1).sum();
-    val c = Box.new(b);
+    val c = SinglePtr.new(b);
     _ = c;
 }
 
@@ -221,7 +221,7 @@ fn text(n: Int) -> Int => deeper(n);
 fn two(mut all: List<Int>) -> () {
     all.push(1);
     val b = [all.len(), 2, 3].iter().map(fn(x) => x + 1).sum();
-    val c = Box.new(b);
+    val c = SinglePtr.new(b);
     _ = c;
 }
 

@@ -250,7 +250,7 @@ fn pass_on(mut s: Shape) -> () { grow(&s); }
 fn main() -> () {
     mut a: Shape = Dot(1);
     grow(&a);
-    mut b: Box<Shape> = Box.new(Dot(1));
+    mut b: SinglePtr<Shape> = SinglePtr.new(Dot(1));
     grow(&b);
     mut c = Dot(1);
     grow(&c);
@@ -258,7 +258,7 @@ fn main() -> () {
     grow(&d);
     mut e: Other = Dot(1);
     grow(&e);
-    mut f = Box.new(Dot(1));
+    mut f = SinglePtr.new(Dot(1));
     grow(&f);
     val g: fn(mut Shape) -> () = grow;
     g(&c);
@@ -288,7 +288,7 @@ error[E0201]: expected `Shape`, found `Other`
    = help: declare the variable with the type `Shape`
    = note: a `mut` argument is changed in place, so it isn't converted
 
-error[E0201]: expected `Shape`, found `Box<Dot>`
+error[E0201]: expected `Shape`, found `SinglePtr<Dot>`
   --> src/main.tsr:22:11
    |
 22 |     grow(&f);
@@ -317,7 +317,7 @@ fn right() -> () {
     opt(&b);
     mut c: fn() -> Int fails Bad = fn() => 1;
     swap(&c);
-    mut d = Box.new(1);
+    mut d = SinglePtr.new(1);
     num(&d);
 }
 
@@ -603,28 +603,28 @@ fn opt(s: Option<Int>) -> () {}
 fn items(it: Iterator<Item = Int>) -> () {}
 
 fn right() -> () {
-    area(Box.new(Sq {}));
-    area(Rc.new(Box.new(Sq {})));
-    opt(Arc.new(1));
-    items(Box.new([1].iter()));
+    area(SinglePtr.new(Sq {}));
+    area(SharedPtr.new(SinglePtr.new(Sq {})));
+    opt(SyncSharedPtr.new(1));
+    items(SinglePtr.new([1].iter()));
 }
 
 fn wrong() -> () {
-    taken(Box.new(Sq {}));
-    mut c = Box.new(Sq {});
+    taken(SinglePtr.new(Sq {}));
+    mut c = SinglePtr.new(Sq {});
     changed(&c);
-    area(Box.new(Un {}));
-    opt(Box.new("a"));
-    items(Box.new(["a"].iter()));
+    area(SinglePtr.new(Un {}));
+    opt(SinglePtr.new("a"));
+    items(SinglePtr.new(["a"].iter()));
 }
 -----
-error[E0604]: `Box<Sq>` doesn't implement `Shape`
+error[E0604]: `SinglePtr<Sq>` doesn't implement `Shape`
   --> src/main.tsr:19:11
    |
-19 |     taken(Box.new(Sq {}));
-   |           ^^^^^^^^^^^^^^
+19 |     taken(SinglePtr.new(Sq {}));
+   |           ^^^^^^^^^^^^^^^^^^^^
 
-error[E0201]: expected `Shape`, found `Box<Sq>`
+error[E0201]: expected `Shape`, found `SinglePtr<Sq>`
   --> src/main.tsr:21:14
    |
 21 |     changed(&c);
@@ -632,23 +632,23 @@ error[E0201]: expected `Shape`, found `Box<Sq>`
    = help: declare the variable with the type `Shape`
    = note: a `mut` argument is changed in place, so it isn't converted
 
-error[E0604]: `Box<Un>` doesn't implement `Shape`
+error[E0604]: `SinglePtr<Un>` doesn't implement `Shape`
   --> src/main.tsr:22:10
    |
-22 |     area(Box.new(Un {}));
-   |          ^^^^^^^^^^^^^^
+22 |     area(SinglePtr.new(Un {}));
+   |          ^^^^^^^^^^^^^^^^^^^^
 
-error[E0201]: expected `Option<Int>`, found `Box<Str>`
+error[E0201]: expected `Option<Int>`, found `SinglePtr<Str>`
   --> src/main.tsr:23:9
    |
-23 |     opt(Box.new("a"));
-   |         ^^^^^^^^^^^^
+23 |     opt(SinglePtr.new("a"));
+   |         ^^^^^^^^^^^^^^^^^^
 
-error[E0604]: `Box<Iter<Str>>` doesn't implement `Iterator`
+error[E0604]: `SinglePtr<Iter<Str>>` doesn't implement `Iterator`
   --> src/main.tsr:24:11
    |
-24 |     items(Box.new(["a"].iter()));
-   |           ^^^^^^^^^^^^^^^^^^^^^
+24 |     items(SinglePtr.new(["a"].iter()));
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 =====
 trait Named { fn name(self) -> Str; }
@@ -682,7 +682,7 @@ fn right() -> () {
     val c = name(pick(0));
     val both: Shape + Other = Sq(6);
     val d = area(both);
-    val boxed: Box<Shape> = Box.new(Sq(7));
+    val boxed: SinglePtr<Shape> = SinglePtr.new(Sq(7));
     val e = area(boxed);
 }
 
@@ -2441,7 +2441,7 @@ error[E0604]: `Id<U>` doesn't implement `Eq`
 
 =====
 @derive(Eq, Ord, Hash, Debug, Copy, Default)
-struct Node { value: Int, next: Option<Box<Node>> }
+struct Node { value: Int, next: Option<SinglePtr<Node>> }
 @derive(Eq, Debug, Copy)
 enum Tree<T> { Leaf, Branch(T, List<Tree<T>>) }
 @derive(Eq, Debug, Copy, Default)
@@ -3347,7 +3347,7 @@ error[E0216]: `Node` contains itself, so its size has no end
    |
 11 | struct Node { value: Int, next: Option<Node> }
    |        ^^^^
-   = help: store the part elsewhere: `Box<Node>` or `List<Node>`
+   = help: store the part elsewhere: `SinglePtr<Node>` or `List<Node>`
 
 =====
 trait Plain {

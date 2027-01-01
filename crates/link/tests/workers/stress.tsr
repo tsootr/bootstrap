@@ -7,13 +7,13 @@ import std/sync.{Atomic, Mutex};
 struct Counts { alive: Atomic<Int>, sent: Atomic<Int>, received: Atomic<Int> }
 
 /// A value that is counted as long as it exists.
-struct Coin { n: Int, counts: Arc<Counts>, name: Str }
+struct Coin { n: Int, counts: SyncSharedPtr<Counts>, name: Str }
 
 impl Drop for Coin {
     fn drop(mut self) -> () { self.counts.alive.sub(1); }
 }
 
-fn coin(n: Int, counts: Arc<Counts>) -> Coin {
+fn coin(n: Int, counts: SyncSharedPtr<Counts>) -> Coin {
     counts.alive.add(1);
     Coin { n, counts: counts.copy(), name: "coin {n}" }
 }
@@ -24,7 +24,7 @@ fn take(c: Coin) -> () {
 }
 
 /// Sends one of two coins, to the channel that has room first.
-fn give(a: Sender<Coin>, b: Sender<Coin>, n: Int, counts: Arc<Counts>) -> () fails Closed {
+fn give(a: Sender<Coin>, b: Sender<Coin>, n: Int, counts: SyncSharedPtr<Counts>) -> () fails Closed {
     select {
         _ = try a.send(coin(n, counts)) => {},
         _ = try b.send(coin(n, counts)) => {},
@@ -32,7 +32,7 @@ fn give(a: Sender<Coin>, b: Sender<Coin>, n: Int, counts: Arc<Counts>) -> () fai
 }
 
 /// Several senders and receivers on two channels, in all ways.
-fn trade(capacity: Int, count: Int, counts: Arc<Counts>) -> () with Clock {
+fn trade(capacity: Int, count: Int, counts: SyncSharedPtr<Counts>) -> () with Clock {
     val (ta, ra) = channel<Coin>(capacity);
     val (tb, rb) = channel<Coin>(capacity);
     scope {
@@ -78,7 +78,7 @@ fn goes(to: Sender<Coin>, own c: Coin) -> Bool {
 }
 
 /// Tasks that are stopped in the middle of all kinds of waiting.
-fn storm(n: Int, counts: Arc<Counts>) -> () with Clock, Stdio {
+fn storm(n: Int, counts: SyncSharedPtr<Counts>) -> () with Clock, Stdio {
     val (tx, rx) = channel<Coin>(capacity: n % 3);
     val lock = Mutex.new(0);
     _ = timeout(1us * (n % 7 * 40)) {
@@ -100,7 +100,7 @@ fn storm(n: Int, counts: Arc<Counts>) -> () with Clock, Stdio {
 fn odd_only(n: Int) -> Int fails Closed { if n % 2 == 0 { fail Closed {} } n }
 
 /// Races, failures and panics.
-fn ends(n: Int, counts: Arc<Counts>) -> Int with Clock, Stdio {
+fn ends(n: Int, counts: SyncSharedPtr<Counts>) -> Int with Clock, Stdio {
     val c = coin(n, counts);
     val won = race {
         spawn { val d = coin(n, counts); sleep(1us * (n % 5 * 10)); d.n };
@@ -125,7 +125,7 @@ fn ends(n: Int, counts: Arc<Counts>) -> Int with Clock, Stdio {
 }
 
 fn main() -> () with Clock, Stdio {
-    val counts = Arc.new(Counts { alive: Atomic.new(0), sent: Atomic.new(0), received: Atomic.new(0) });
+    val counts = SyncSharedPtr.new(Counts { alive: Atomic.new(0), sent: Atomic.new(0), received: Atomic.new(0) });
     for capacity in [0, 1, 3, 50] {
         trade(capacity, 400, counts);
         println("{capacity}: {counts.sent.load()} {counts.received.load()} {counts.alive.load()}");
@@ -134,10 +134,10 @@ fn main() -> () with Clock, Stdio {
     println("storms: {counts.alive.load()}");
     parallel for n in 0..300 { storm(n, counts); }
     println("storms at once: {counts.alive.load()}");
-    val sum = Arc.new(Atomic<Int>.new(0));
+    val sum = SyncSharedPtr.new(Atomic<Int>.new(0));
     parallel for n in 0..600 { sum.add(ends(n, counts)); }
     println("ends: {sum.load()} {counts.alive.load()}");
-    val lock = Arc.new(Mutex.new(0));
+    val lock = SyncSharedPtr.new(Mutex.new(0));
     parallel for n in 0..8 { for i in 0..2000 { lock.lock(fn(mut x) => { x += 1; }); } }
     println("lock: {lock.lock(fn(mut x) => x)}");
 }

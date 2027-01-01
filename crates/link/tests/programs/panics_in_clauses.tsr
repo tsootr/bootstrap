@@ -74,7 +74,7 @@ fn main() -> () with Stdio {
             grow(&r);
         });
     }
-    val g: Box<Goes> = Box.new(Ratio { a: 1, b: 1 });
+    val g: SinglePtr<Goes> = SinglePtr.new(Ratio { a: 1, b: 1 });
     for n in 0..3 { report(fn() => g.go(n)); }
     scope {
         val t = spawn { whole(0) };

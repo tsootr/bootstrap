@@ -15,10 +15,8 @@ use syntax::{Element, Node, SyntaxKind};
 /// `@derive(Error)` exists (phase 3), so that their methods can be
 /// `@builtin`.
 pub const TYPES: &[&str] = &[
-    "Arc",
-    "Box",
     "Bytes",
-    "Cell",
+    "CheckedPtr",
     "Code",
     "List",
     "Map",
@@ -30,13 +28,15 @@ pub const TYPES: &[&str] = &[
     "ParseFloatError",
     "ParseIntError",
     "Range",
-    "Rc",
     "Result",
+    "SharedPtr",
+    "SinglePtr",
     "Spawner",
     "Str",
+    "SyncSharedPtr",
     "Task",
     "Type",
-    "Weak",
+    "WeakPtr",
 ];
 
 /// Types written in Tsootr that have `@builtin` methods: what reflection

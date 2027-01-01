@@ -61,12 +61,10 @@ fn yield_span(f: &Function, next: BlockId) -> Span {
 /// only reads.
 fn changes(db: &Db, f: &Function, report: &mut Report) {
     for i in f.blocks.iter().flat_map(|b| &b.insts) {
-        if let Op::Project {
-            mutable: true,
-            callee,
-            ..
-        } = i.op.inner()
+        // The access of a `mut self` changes its value, but not always what it lends.
+        if let Op::Project { callee, .. } = i.op.inner()
             && let Callee::Fn { func, .. } = &**callee
+            && matches!(func, FnRef::Subscript { mutable: true, .. })
         {
             let lent = lends(db, func, &mut Vec::new());
             let read = lent.params.iter().find(|(_, name)| &**name != "self");
@@ -86,7 +84,7 @@ struct From {
     /// It can be in a value of the `subscript` itself: in this variable, or
     /// in one without a name.
     own: Option<Option<LocalId>>,
-    /// The `Rc` or `Arc` that it can be in.
+    /// The `SharedPtr` or `SyncSharedPtr` that it can be in.
     shared: Option<Ty>,
 }
 
@@ -96,7 +94,7 @@ struct Lent {
     /// The parameters that it only reads and can lend a part of, with their
     /// names.
     params: Vec<(usize, Rc<str>)>,
-    /// The `Rc` or `Arc` that the part can be in.
+    /// The `SharedPtr` or `SyncSharedPtr` that the part can be in.
     shared: Option<Ty>,
 }
 
@@ -165,7 +163,7 @@ fn lent_from(db: &Db, f: &Function, place: &Place, within: &mut Vec<FnRef>) -> F
     from
 }
 
-/// The `Rc` or `Arc` through which `place` is reached.
+/// The `SharedPtr` or `SyncSharedPtr` through which `place` is reached.
 fn shared_in(db: &Db, f: &Function, place: &Place) -> Option<Ty> {
     let mut whole = place.clone();
     while let Some(last) = whole.proj.pop() {

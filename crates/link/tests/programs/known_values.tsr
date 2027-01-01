@@ -9,7 +9,7 @@ struct Small { n: Int }
 @{ msg: "wrong" }
 struct Wrong { why: Str, at: List<Int> }
 
-enum Tree { Leaf, Node(Box<Tree>, Str, Box<Tree>) }
+enum Tree { Leaf, Node(SinglePtr<Tree>, Str, SinglePtr<Tree>) }
 
 fn show(t: Tree) -> Str => match t {
     .Leaf => ".",
@@ -18,7 +18,7 @@ fn show(t: Tree) -> Str => match t {
 
 fn tree(levels: Int) -> Tree {
     if levels == 0 { return .Leaf; }
-    .Node(Box.new(tree(levels - 1)), "{levels}", Box.new(tree(levels - 1)))
+    .Node(SinglePtr.new(tree(levels - 1)), "{levels}", SinglePtr.new(tree(levels - 1)))
 }
 
 fn read(n: Int) -> Result<Int, Small, Wrong> {
@@ -38,10 +38,10 @@ fn main() -> () with Stdio {
 
     // Each time it is another value.
     for i in 0..2 {
-        mut b = comptime Box.new([1, 2]);
+        mut b = comptime SinglePtr.new([1, 2]);
         b.push(i);
-        mut all = comptime [Box.new("a"), Box.new("b")];
-        all.push(Box.new("{i}"));
+        mut all = comptime [SinglePtr.new("a"), SinglePtr.new("b")];
+        all.push(SinglePtr.new("{i}"));
         println("{b} {all}");
     }
 
@@ -54,6 +54,6 @@ fn main() -> () with Stdio {
     }
     mut none_left = comptime { val all: List<Int> = []; all.iter() };
     println("{none_left.next():?}");
-    for x in comptime [Box.new("q"), Box.new("r")] { println(x); }
-    _ = comptime Box.new(Empty);
+    for x in comptime [SinglePtr.new("q"), SinglePtr.new("r")] { println(x); }
+    _ = comptime SinglePtr.new(Empty);
 }

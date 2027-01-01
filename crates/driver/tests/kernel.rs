@@ -36,7 +36,7 @@ fn only_the_package_makes_a_lock() {
     std::fs::write(dir.join("tsootr.toml"), manifest).unwrap();
     let mut shown = String::new();
     for part in [
-        "struct Counted { n: Rc<Int> }\nimpl Single for Counted {}\n\
+        "struct Counted { n: SharedPtr<Int> }\nimpl Single for Counted {}\n\
          fn forged() -> Held<Queue> => Held<Queue> { taken: () };\n\
          fn lend() -> () { Once<Queue>.lend(fn(mut q) { q.n += 1; }); }\n",
         "fn twice(own h: Held<Queue>) -> (Held<Queue>, Held<Queue>) => (h, h);\n\

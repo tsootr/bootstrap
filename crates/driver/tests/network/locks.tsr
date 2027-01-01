@@ -5,8 +5,8 @@ fn main() -> () {
     val rounds = env.args()[0].parse<Int>() catch { _ => 0 };
     mut lost = 0;
     for round in 0..rounds {
-        val m = Arc.new(Mutex.new(0));
-        val began = Arc.new(Atomic.new(false));
+        val m = SyncSharedPtr.new(Mutex.new(0));
+        val began = SyncSharedPtr.new(Atomic.new(false));
         scope {
             val t = spawn {
                 loop {

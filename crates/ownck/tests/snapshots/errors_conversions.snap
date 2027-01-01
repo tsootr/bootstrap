@@ -24,13 +24,13 @@ error[E0902]: `Local` can't be converted to `Error`, which can cross into anothe
    |
 28 |     failed(l); // E0902
    |     ^^^^^^^^^
-   = help: change the field to `Arc<Int>`
-   = note: field `r` has type `Rc<Int>`, which is not `Send`
+   = help: change the field to `SyncSharedPtr<Int>`
+   = note: field `r` has type `SharedPtr<Int>`, which is not `Send`
 
 error[E0902]: `Local` can't be converted to `Error`, which can cross into another task
   --> src/test.tsr:29:5
    |
 29 |     failed_maybe(l); // E0902
    |     ^^^^^^^^^^^^^^^
-   = help: change the field to `Arc<Int>`
-   = note: field `r` has type `Rc<Int>`, which is not `Send`
+   = help: change the field to `SyncSharedPtr<Int>`
+   = note: field `r` has type `SharedPtr<Int>`, which is not `Send`

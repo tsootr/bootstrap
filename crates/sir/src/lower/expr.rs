@@ -566,17 +566,13 @@ impl<'t> Lowerer<'_, 't> {
                     return self.value(*lhs);
                 }
                 let result = self.ty(n);
-                let a = if self.is_place(*lhs) {
+                // A plain operand is read before the other one runs.
+                let a = if self.is_place(*lhs) && matches!(self.pool.kind(l), TyKind::Scalar(_)) {
+                    Operand::Value(self.read_part(*lhs), l)
+                } else if self.is_place(*lhs) {
                     Operand::Place(self.place(*lhs, false), l, self.span_of(*lhs))
                 } else {
                     Operand::Value(self.value(*lhs), l)
-                };
-                // A plain operand is read before the other one runs.
-                let a = match a {
-                    Operand::Place(p, t, _) if matches!(self.pool.kind(t), TyKind::Scalar(_)) => {
-                        Operand::Value(self.b.load(Load::Use, p), t)
-                    }
-                    a => a,
                 };
                 let v = self.arith(op, a, *rhs, result);
                 self.at(n);
@@ -670,8 +666,7 @@ impl<'t> Lowerer<'_, 't> {
             // Like that of `+`, a part of a temporary is read before `rhs`
             // runs, and the temporary is destroyed after the operator.
             let a = if self.is_place(lhs) {
-                let p = self.place(lhs, false);
-                self.b.load(Load::Use, p)
+                self.read_part(lhs)
             } else {
                 self.expr(lhs, ty)
             };

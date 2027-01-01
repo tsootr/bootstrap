@@ -2,18 +2,18 @@
 import std/sync.{Atomic};
 
 /// Counts how many of them exist.
-struct Coin { n: Int, alive: Arc<Atomic<Int>> }
+struct Coin { n: Int, alive: SyncSharedPtr<Atomic<Int>> }
 impl Drop for Coin {
     fn drop(mut self) -> () {
         self.alive.sub(1);
     }
 }
-fn coin(n: Int, alive: Arc<Atomic<Int>>) -> Coin {
+fn coin(n: Int, alive: SyncSharedPtr<Atomic<Int>>) -> Coin {
     alive.add(1);
     Coin { n, alive }
 }
 
-struct Shelf<T> { items: List<T>, alive: Arc<Atomic<Int>> }
+struct Shelf<T> { items: List<T>, alive: SyncSharedPtr<Atomic<Int>> }
 impl<T> Shelf<T> {
     subscript (self, own key: Coin, late: Int) -> T {
         val mine = coin(key.n * 100, self.alive);
@@ -24,7 +24,7 @@ impl<T> Shelf<T> {
         if late == mine.n + more.n { panic("after {parts}"); }
     }
 }
-struct Tree { name: Str, below: List<Tree>, alive: Arc<Atomic<Int>> }
+struct Tree { name: Str, below: List<Tree>, alive: SyncSharedPtr<Atomic<Int>> }
 impl Tree {
     /// The name of the first tree at this depth.
     subscript (self, depth: Int) -> Str {
@@ -68,7 +68,7 @@ fn message<T>(r: Result<T, TaskPanicked>) -> Str => match r {
 };
 
 fn main() -> () {
-    val alive = Arc.new(Atomic<Int>.new(0));
+    val alive = SyncSharedPtr.new(Atomic<Int>.new(0));
     {
         mut s = Shelf { items: ["zero", "one", "two"], alive };
         println(s[coin(1, alive), 0]);

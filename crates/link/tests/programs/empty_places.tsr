@@ -15,14 +15,14 @@ fn main() -> () {
     println(fns[1].is_none());
     val deep: [[Option<Task>; 2]; 2] = [places(), [none; 2]];
     println(deep[1][1].is_none());
-    val nested: [Option<Option<Box<Int>>>; 3] = [none; 3];
+    val nested: [Option<Option<SinglePtr<Int>>>; 3] = [none; 3];
     println(nested[2].is_none());
     val nothing: [Option<Task>; 0] = [none; 0];
     println(nothing.len());
     mut n = 0;
     for i in 0..20000 {
-        mut boxes: [Option<Box<Int>>; 3] = [none; 3];
-        boxes[i % 3] = some(Box.new(i));
+        mut boxes: [Option<SinglePtr<Int>>; 3] = [none; 3];
+        boxes[i % 3] = some(SinglePtr.new(i));
         n += if boxes[0].is_some() { 1 } else { 0 };
     }
     println(n);

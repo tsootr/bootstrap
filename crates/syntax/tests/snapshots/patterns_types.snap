@@ -11,6 +11,6 @@
 (FN_DECL fn last (PARAM_LIST ( (PARAM f : (FN_TYPE fn ( ) -> (TUPLE_TYPE ( )) (FAILS_CLAUSE fails (PATH_TYPE (PATH E)) , (PATH_TYPE (PATH F))))) , )) (RET_TYPE -> (TUPLE_TYPE ( ))) (BLOCK { }))
 (FN_DECL fn h (PARAM_LIST ( (PARAM f : (FN_TYPE fn ( (PATH_TYPE (PATH Int)) , mut (PATH_TYPE (PATH Str)) ) -> (PATH_TYPE (PATH Bool)) (FAILS_CLAUSE fails (PATH_TYPE (PATH E))))) , (PARAM d : (TRAIT_SUM_TYPE (BOUNDS (PATH_TYPE (PATH Show)) + (PATH_TYPE (PATH Eq))))) , (PARAM t : (TUPLE_TYPE ( (PATH_TYPE (PATH Int)) , (PATH_TYPE (PATH Str)) ))) , (PARAM a : (ARRAY_TYPE [ (PATH_TYPE (PATH Byte)) ; (LITERAL 32) ])) , (PARAM s : (PATH_TYPE (PATH Simd) (TYPE_ARGS < (PATH_TYPE (PATH UInt8)) , (LITERAL 32) >))) )) (RET_TYPE -> (PATH_TYPE (PATH Self . Msg))) (BLOCK { }))
 
-== fn g(x: Map<Str, List<Arc<Mutex<Store>>>>) -> () {}
-(FN_DECL fn g (PARAM_LIST ( (PARAM x : (PATH_TYPE (PATH Map) (TYPE_ARGS < (PATH_TYPE (PATH Str)) , (PATH_TYPE (PATH List) (TYPE_ARGS < (PATH_TYPE (PATH Arc) (TYPE_ARGS < (PATH_TYPE (PATH Mutex) (TYPE_ARGS < (PATH_TYPE (PATH Store)) >)) >)) >)) >))) )) (RET_TYPE -> (TUPLE_TYPE ( ))) (BLOCK { }))
+== fn g(x: Map<Str, List<SyncSharedPtr<Mutex<Store>>>>) -> () {}
+(FN_DECL fn g (PARAM_LIST ( (PARAM x : (PATH_TYPE (PATH Map) (TYPE_ARGS < (PATH_TYPE (PATH Str)) , (PATH_TYPE (PATH List) (TYPE_ARGS < (PATH_TYPE (PATH SyncSharedPtr) (TYPE_ARGS < (PATH_TYPE (PATH Mutex) (TYPE_ARGS < (PATH_TYPE (PATH Store)) >)) >)) >)) >))) )) (RET_TYPE -> (TUPLE_TYPE ( ))) (BLOCK { }))
 

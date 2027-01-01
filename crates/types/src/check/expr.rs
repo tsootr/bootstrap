@@ -1591,7 +1591,18 @@ impl Checker<'_> {
                 mutable: false,
             };
             let callee = Def::Fn(FnFrom::of(func).used(&map));
-            self.note_call(node, callee, Some(Convention::Read), args, &params, ret);
+            let recv = match sig.receiver {
+                Some(Receiver::Mut) => Convention::Mut,
+                _ => Convention::Read,
+            };
+            // What is assigned or lent with `&` is checked as a whole.
+            if recv == Convention::Mut
+                && self.written != Some(node.range())
+                && let Some(base) = exprs(node).first()
+            {
+                self.check_root_mutable(strip(*base));
+            }
+            self.note_call(node, callee, Some(recv), args, &params, ret);
             return Some(ret);
         }
         None
@@ -1748,7 +1759,7 @@ impl Checker<'_> {
             self.push(match name {
                 "copy" => d.help(
                     "a function type doesn't say what its value captured, so it isn't `Copy`; \
-                     several owners can share a struct that holds it, in an `Rc`",
+                     several owners can share a struct that holds it, in a `SharedPtr`",
                 ),
                 _ => d,
             });
@@ -2529,7 +2540,7 @@ impl Checker<'_> {
                 return self.attr_call(&name, args, span, ty);
             }
         }
-        // The methods of `Box`, `Rc` and `Arc` come before those of the
+        // The methods of `SinglePtr`, `SharedPtr` and `SyncSharedPtr` come before those of the
         // value inside.
         let mut private = None;
         let found = loop {

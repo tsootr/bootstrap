@@ -22,7 +22,7 @@ enum Space {
     List(Ty),
     /// An array of a known length.
     Array(Ty, usize),
-    /// `Box`, `Rc` or `Arc`: patterns match the value inside.
+    /// `SinglePtr`, `SharedPtr` or `SyncSharedPtr`: patterns match the value inside.
     Wrapper(Ty),
     /// Too many values to list: numbers, text.
     Infinite,

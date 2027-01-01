@@ -1,4 +1,4 @@
-//! `Box`, `Rc`, `Arc`, `Weak` and `Cell`.
+//! `SinglePtr`, `SharedPtr`, `SyncSharedPtr`, `WeakPtr` and `CheckedPtr`.
 
 use super::{Args, Native, Run, num};
 use crate::memory::Cell;
@@ -68,7 +68,7 @@ fn step(m: &mut Machine<'_>, n: &Native, a: Args<'_>, op: BinOp) -> Result<Value
 fn take(m: &mut Machine<'_>, _: &Native, a: Args<'_>) -> Result<Value, Stop> {
     let c = cell(m, &a[0])?;
     if c.value.is_empty() || c.readers > 0 {
-        return panic("the cell is already in use");
+        return panic("the runtime checked pointer is already in use");
     }
     Ok(std::mem::take(&mut c.value))
 }
@@ -80,35 +80,35 @@ fn put(m: &mut Machine<'_>, _: &Native, a: Args<'_>) -> Result<Value, Stop> {
 }
 
 pub const TABLE: &[(&str, Run)] = &[
-    ("Box.new", |_, _, a| {
+    ("SinglePtr.new", |_, _, a| {
         Ok(Value::Box(Box::new(std::mem::take(&mut a[0]))))
     }),
-    ("Box.into_inner", |m, _, a| {
+    ("SinglePtr.into_inner", |m, _, a| {
         match std::mem::take(&mut a[0]) {
             Value::Box(v) => Ok(*v),
-            v => m.wrong(&v, "a `Box`"),
+            v => m.wrong(&v, "a `SinglePtr`"),
         }
     }),
-    ("Rc.new", new),
-    ("Rc.count", count),
-    ("Rc.ptr_eq", ptr_eq),
-    ("Rc.is_only", is_only),
-    ("Rc.take", take),
-    ("Rc.put", put),
-    ("Copy for Rc.copy", copy),
-    ("Rc.downgrade", |m, _, a| {
+    ("SharedPtr.new", new),
+    ("SharedPtr.count", count),
+    ("SharedPtr.ptr_eq", ptr_eq),
+    ("SharedPtr.is_only", is_only),
+    ("SharedPtr.take", take),
+    ("SharedPtr.put", put),
+    ("Copy for SharedPtr.copy", copy),
+    ("SharedPtr.downgrade", |m, _, a| {
         let id = handle(m, &a[0])?;
         cell(m, &a[0])?.weak += 1;
         Ok(Value::Weak(id))
     }),
-    ("Arc.new", new),
-    ("Arc.count", count),
-    ("Arc.ptr_eq", ptr_eq),
-    ("Arc.is_only", is_only),
-    ("Arc.take", take),
-    ("Arc.put", put),
-    ("Copy for Arc.copy", copy),
-    ("Weak.get", |m, _, a| {
+    ("SyncSharedPtr.new", new),
+    ("SyncSharedPtr.count", count),
+    ("SyncSharedPtr.ptr_eq", ptr_eq),
+    ("SyncSharedPtr.is_only", is_only),
+    ("SyncSharedPtr.take", take),
+    ("SyncSharedPtr.put", put),
+    ("Copy for SyncSharedPtr.copy", copy),
+    ("WeakPtr.get", |m, _, a| {
         let id = handle(m, &a[0])?;
         let c = cell(m, &a[0])?;
         if c.strong == 0 {
@@ -117,7 +117,7 @@ pub const TABLE: &[(&str, Run)] = &[
         c.strong += 1;
         Ok(Value::option(Some(Value::Handle(id))))
     }),
-    ("Copy for Weak.copy", copy),
+    ("Copy for WeakPtr.copy", copy),
     ("Atomic.load", |m, _, a| Ok(shared_value(m, &a[0])?.clone())),
     ("Atomic.swap", |m, _, a| {
         let x = m.follow(&a[1])?.clone();
@@ -139,20 +139,20 @@ pub const TABLE: &[(&str, Run)] = &[
     }),
     ("Atomic.add", |m, n, a| step(m, n, a, BinOp::Add)),
     ("Atomic.sub", |m, n, a| step(m, n, a, BinOp::Sub)),
-    ("Cell.new", new),
-    ("Cell.take", take),
-    ("Cell.put", put),
-    ("Cell.look", |m, _, a| {
+    ("CheckedPtr.new", new),
+    ("CheckedPtr.take", take),
+    ("CheckedPtr.put", put),
+    ("CheckedPtr.look", |m, _, a| {
         let id = handle(m, &a[0])?;
         let c = cell(m, &a[0])?;
         if c.value.is_empty() {
-            return panic("the cell is already in use");
+            return panic("the runtime checked pointer is already in use");
         }
         c.readers += 1;
         c.strong += 1;
         Ok(Value::Handle(id))
     }),
-    ("Cell.looked", |m, _, a| {
+    ("CheckedPtr.looked", |m, _, a| {
         cell(m, &a[0])?.readers -= 1;
         Ok(Value::Unit)
     }),

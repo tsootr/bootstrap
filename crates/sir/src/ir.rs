@@ -87,7 +87,7 @@ pub enum Proj {
     Overlay(u32),
     /// A field of a variant of an enum. The enum holds that variant.
     Variant(u32, u32),
-    /// The value inside `Box`, `Rc` or `Arc`.
+    /// The value inside `SinglePtr`, `SharedPtr` or `SyncSharedPtr`.
     Deref,
     /// An element of an array or a list. Panics when the index is out of bounds.
     Index(ValueId),
@@ -210,7 +210,7 @@ pub enum Const {
 pub enum Load {
     /// Not decided yet. Raw stage only.
     Use,
-    /// The place keeps its value. For plain types, `Rc` and `Arc`.
+    /// The place keeps its value. For plain types, `SharedPtr` and `SyncSharedPtr`.
     Copy,
     /// The place is left without a value.
     Move,

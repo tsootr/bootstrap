@@ -53,10 +53,10 @@ error[E0120]: `b` is only read: its pattern has no `mut`
    |                                                                   ^
    = help: write `mut b` in the pattern
 
-error[E0120]: the value in `r` is shared, so it can't be changed through `Rc`
-  --> src/main.tsr:6:32
+error[E0120]: the value in `r` is shared, so it can't be changed through `SharedPtr`
+  --> src/main.tsr:6:39
    |
- 6 |   val r = Rc.new(some(1)); if &r is some(mut c) { c += 1; }
-   |                                ^
-   = help: change it in `make_mut(…)`, or keep it in a `Cell`: `Rc<Cell<T>>`
+ 6 |   val r = SharedPtr.new(some(1)); if &r is some(mut c) { c += 1; }
+   |                                       ^
+   = help: change it in `make_mut(…)`, or keep it in a `CheckedPtr`: `SharedPtr<CheckedPtr<T>>`
 

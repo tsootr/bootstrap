@@ -244,7 +244,7 @@ const EXPRS: &[&str] = &[
     "match $ { x => x }",
     "match some($) { some(x) => x, none => panic(\"\") }",
     "loop { break $ }",
-    "Box($)",
+    "SinglePtr($)",
     "Shared($)",
     "$.clone()",
     "$.len()",
@@ -281,7 +281,7 @@ const STATEMENTS: &[&str] = &[
 const TYPES: &[&str] = &[
     "Option<$>",
     "List<$>",
-    "Box<$>",
+    "SinglePtr<$>",
     "Shared<$>",
     "($, $)",
     "[$; 2]",

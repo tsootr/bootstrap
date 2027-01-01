@@ -1,7 +1,7 @@
 //! Uses far more memory than the program can have, so all of it has to be
 //! given back.
 
-struct Node { name: Str, next: Option<Box<Node>>, items: List<Rc<Str>> }
+struct Node { name: Str, next: Option<SinglePtr<Node>>, items: List<SharedPtr<Str>> }
 
 @derive(Error, Debug)
 enum Bad {
@@ -12,10 +12,10 @@ enum Bad {
 fn long(n: Int) -> Str => "0123456789".repeat(100 + n % 7);
 
 fn chain(n: Int) -> Node {
-    val word = Rc.new(long(n));
+    val word = SharedPtr.new(long(n));
     mut out = Node { name: long(n), next: none, items: [word, word] };
     for i in 0..5 {
-        out = Node { name: long(i), next: some(Box.new(out)), items: [word] };
+        out = Node { name: long(i), next: some(SinglePtr.new(out)), items: [word] };
     }
     out
 }
@@ -48,7 +48,7 @@ fn main() -> () with Stdio {
         mut xs = List.from_fn(20, fn(k) => long(k));
         xs.truncate(10);
         for x in xs { if x.len() > 1040 { break; } sum += 1; }
-        val cell = Cell.new(long(i));
+        val cell = CheckedPtr.new(long(i));
         cell.update(fn(mut s) => s += "x");
         sum += cell.read(fn(s) => s.len());
         mut m: Map<Str, List<Int>> = Map.new();

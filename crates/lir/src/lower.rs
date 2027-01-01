@@ -1126,8 +1126,8 @@ impl Lower<'_, '_, '_> {
         {
             let name = match &*item.name {
                 "Str" | "Bytes" => Some("keep_text"),
-                "Rc" | "Arc" => Some("keep_handle"),
-                "Weak" => Some("keep_weak"),
+                "SharedPtr" | "SyncSharedPtr" => Some("keep_handle"),
+                "WeakPtr" => Some("keep_weak"),
                 _ => None,
             };
             if let Some(name) = name {

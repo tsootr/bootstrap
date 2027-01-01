@@ -45,7 +45,7 @@ pub enum Ctor {
     List(usize),
     /// A list with `prefix` items, then `..`, then `suffix` items.
     ListRest(usize, usize),
-    /// The value inside `Box`, `Rc` or `Arc`, which the pattern matches.
+    /// The value inside `SinglePtr`, `SharedPtr` or `SyncSharedPtr`, which the pattern matches.
     Deref,
     /// A literal or a range of a type with too many values to list: a
     /// `match` on it needs a pattern that matches every value.
@@ -302,7 +302,7 @@ impl Checker<'_> {
         if let Some(inside) = self.wrapped(ty)
             && self.takes_apart(node, inside)
         {
-            if self.as_lang(ty, "Box").is_none() {
+            if self.as_lang(ty, "SinglePtr").is_none() {
                 self.matched_shared = Some(ty);
             }
             let p = self.pat(node, inside, kind, out);

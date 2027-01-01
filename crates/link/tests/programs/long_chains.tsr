@@ -1,12 +1,12 @@
 //! Destroying a value never uses up the stack, however deep it is: here is
 //! every way in which values can be nested without a limit.
 
-struct Boxed { next: Option<Box<Boxed>> }
-struct Shared { next: Option<Rc<Shared>> }
-struct Tree { inside: List<Tree>, unit: Box<()> }
-struct Celled { next: Option<Rc<Cell<Celled>>> }
-struct Pair { both: [Option<Box<Pair>>; 2] }
-enum Sum { One(Int), Plus(Box<Sum>, Box<Sum>) }
+struct Boxed { next: Option<SinglePtr<Boxed>> }
+struct Shared { next: Option<SharedPtr<Shared>> }
+struct Tree { inside: List<Tree>, unit: SinglePtr<()> }
+struct Celled { next: Option<SharedPtr<CheckedPtr<Celled>>> }
+struct Pair { both: [Option<SinglePtr<Pair>>; 2] }
+enum Sum { One(Int), Plus(SinglePtr<Sum>, SinglePtr<Sum>) }
 
 trait Link {
     fn n(self) -> Int;
@@ -33,7 +33,7 @@ fn above(own a: Above) -> Above {
     using Depth = a { Above { n } }
 }
 
-struct Loud { name: Int, next: Option<Box<Loud>>, last: Option<Box<Loud>> }
+struct Loud { name: Int, next: Option<SinglePtr<Loud>>, last: Option<SinglePtr<Loud>> }
 impl Drop for Loud with Stdio {
     fn drop(mut self) -> () {
         if self.name % 20000 == 0 { println("drop {self.name}"); }
@@ -44,8 +44,8 @@ fn leaf(name: Int) -> Loud with Stdio => Loud { name, next: none, last: none };
 fn loud(len: Int) -> Loud with Stdio {
     mut l = leaf(1);
     for i in 2..len {
-        val last = if i % 20000 == 10000 { some(Box.new(leaf(-2 * i))) } else { none };
-        l = Loud { name: i, next: some(Box.new(l)), last };
+        val last = if i % 20000 == 10000 { some(SinglePtr.new(leaf(-2 * i))) } else { none };
+        l = Loud { name: i, next: some(SinglePtr.new(l)), last };
     }
     l
 }
@@ -54,10 +54,10 @@ val LEN: Int = 60000;
 
 fn boxes() -> () {
     mut a = Boxed { next: none };
-    for _ in 0..LEN { a = Boxed { next: some(Box.new(a)) }; }
+    for _ in 0..LEN { a = Boxed { next: some(SinglePtr.new(a)) }; }
     mut b = Pair { both: [none, none] };
     for i in 0..LEN {
-        val more = some(Box.new(b));
+        val more = some(SinglePtr.new(b));
         b = Pair { both: if i % 2 == 0 { [more, none] } else { [none, more] } };
     }
 }
@@ -65,24 +65,24 @@ fn boxes() -> () {
 fn sums() -> () {
     mut a = Sum.One(1);
     for i in 0..LEN {
-        val one = Box.new(Sum.One(i));
-        a = if i % 2 == 0 { Sum.Plus(one, Box.new(a)) } else { Sum.Plus(Box.new(a), one) };
+        val one = SinglePtr.new(Sum.One(i));
+        a = if i % 2 == 0 { Sum.Plus(one, SinglePtr.new(a)) } else { Sum.Plus(SinglePtr.new(a), one) };
     }
 }
 
 fn shared() -> () with Stdio {
     mut a = Shared { next: none };
-    for _ in 0..LEN { a = Shared { next: some(Rc.new(a)) }; }
+    for _ in 0..LEN { a = Shared { next: some(SharedPtr.new(a)) }; }
     val kept = a.next;
     discard(a);
     println("{kept is some(_)}");
     mut b = Celled { next: none };
-    for _ in 0..LEN { b = Celled { next: some(Rc.new(Cell.new(b))) }; }
+    for _ in 0..LEN { b = Celled { next: some(SharedPtr.new(CheckedPtr.new(b))) }; }
 }
 
 fn lists() -> () {
-    mut a = Tree { inside: [], unit: Box.new(()) };
-    for _ in 0..LEN { a = Tree { inside: [a], unit: Box.new(()) }; }
+    mut a = Tree { inside: [], unit: SinglePtr.new(()) };
+    for _ in 0..LEN { a = Tree { inside: [a], unit: SinglePtr.new(()) }; }
 }
 
 fn traits() -> () with Stdio {

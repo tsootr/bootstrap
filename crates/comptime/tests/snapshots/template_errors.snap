@@ -96,7 +96,7 @@ error[E0201]: expected `Int`, found `Str`
    |                  ^^^^^^^
 
 == a plan that can't be a constant
-error[E1304]: a constant can't hold a `Cell<Int>`
+error[E1304]: a constant can't hold a `CheckedPtr<Int>`
   --> test.tsr:68:29
    |
 68 | fn main() -> () { println("{cells"x"}"); }

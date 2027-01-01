@@ -1,4 +1,4 @@
-//! Reading through `Box`, `Rc` and `Arc`: where a `T` is only read, one of
+//! Reading through `SinglePtr`, `SharedPtr` and `SyncSharedPtr`: where a `T` is only read, one of
 //! them is accepted (`https://github.com/tsootr/reference/blob/main/memory.md`, reading through).
 
 use super::expr::{exprs, strip};
@@ -10,11 +10,12 @@ use resolve::Pkg;
 use syntax::{Node, SyntaxKind as K};
 
 impl Checker<'_> {
-    /// The type inside `ty` when it is `Box`, `Rc` or `Arc`.
+    /// The type inside `ty` when it is `SinglePtr`, `SharedPtr` or `SyncSharedPtr`.
     pub(crate) fn wrapped(&self, ty: Ty) -> Option<Ty> {
         match self.kind(self.infer.shallow(ty)) {
             TyKind::Adt(i, args)
-                if i.pkg == Pkg::Std && matches!(&*i.name, "Box" | "Rc" | "Arc") =>
+                if i.pkg == Pkg::Std
+                    && matches!(&*i.name, "SinglePtr" | "SharedPtr" | "SyncSharedPtr") =>
             {
                 Some(self.infer.shallow(args[0]))
             }
@@ -32,7 +33,7 @@ impl Checker<'_> {
     /// Reads `node`, of type `ty`, through one wrapper, if it is one.
     pub(crate) fn step_through(&mut self, node: Node, ty: Ty) -> Option<Ty> {
         let inside = self.wrapped(ty)?;
-        let shared = self.as_lang(ty, "Box").is_none().then_some(ty);
+        let shared = self.as_lang(ty, "SinglePtr").is_none().then_some(ty);
         let id = strip(node).id();
         match self.through.iter_mut().rev().find(|t| t.0 == id) {
             Some(t) => {
@@ -166,7 +167,7 @@ impl Checker<'_> {
         self.push(d)
     }
 
-    /// Whether a part of the place `node` was read through `Rc` or `Arc`,
+    /// Whether a part of the place `node` was read through `SharedPtr` or `SyncSharedPtr`,
     /// so that it can't change (`E0120`). Reports it.
     pub(crate) fn check_not_shared(&mut self, node: Node) -> bool {
         if self.through.is_empty() {
@@ -191,15 +192,19 @@ impl Checker<'_> {
 
     /// `E0120`: the value of `node`, a wrapper of type `ty`, is shared.
     pub(crate) fn shared(&mut self, node: Node, ty: Ty) {
-        let name = if self.as_lang(ty, "Rc").is_some() {
-            "Rc"
+        let name = if self.as_lang(ty, "SharedPtr").is_some() {
+            "SharedPtr"
         } else {
-            "Arc"
+            "SyncSharedPtr"
         };
         let text = node.text().trim();
         let msg =
             format!("the value in `{text}` is shared, so it can't be changed through `{name}`");
-        let cell = if name == "Rc" { "Cell" } else { "Mutex" };
+        let cell = if name == "SharedPtr" {
+            "CheckedPtr"
+        } else {
+            "Mutex"
+        };
         let d = Diagnostic::error(codes::E0120, self.span(node), msg).help(format!(
             "change it in `make_mut(…)`, or keep it in a `{cell}`: `{name}<{cell}<T>>`"
         ));

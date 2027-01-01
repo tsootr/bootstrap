@@ -279,7 +279,7 @@ fn nested(left: Int) -> Int {
     panic("nested")
 }
 
-enum Chain { End, Link(Box<Chain>) }
+enum Chain { End, Link(SinglePtr<Chain>) }
 
 fn at(xs: List<Int>, i: Int) -> Int => xs[i];
 
@@ -314,7 +314,7 @@ fn reuse() -> () {
 
 fn deep() -> () {
     mut c = Chain.End;
-    for _ in 0..20_000 { c = Chain.Link(Box.new(c)); }
+    for _ in 0..20_000 { c = Chain.Link(SinglePtr.new(c)); }
     show("built");
 }
 

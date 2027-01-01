@@ -101,16 +101,16 @@ fn generic<T: Send>(x: T) -> () {}
 fn passed_on(f: fn() -> Int) -> () {
     generic(f); // E0902
 }
-fn returned(own r: Rc<Int>) -> fn() -> Int {
+fn returned(own r: SharedPtr<Int>) -> fn() -> Int {
     fn() => r.count() // E0902
 }
-fn stored(own r: Rc<Int>, own t: Router) -> () {
+fn stored(own r: SharedPtr<Int>, own t: Router) -> () {
     t.add(fn(n) => n + r.count()); // E0902
     val b = Button { on: fn() => r.count() }; // E0902
     val fs = [fn() => 1, fn() => r.count()]; // E0902
     val o = some(fn() => r.count()); // E0902
 }
-fn through_variables(own r: Rc<Int>, c: Bool) -> () {
+fn through_variables(own r: SharedPtr<Int>, c: Bool) -> () {
     mut f = fn() => 1;
     if c { f = fn() => r.count(); } // E0902
     val g = f;
@@ -118,16 +118,16 @@ fn through_variables(own r: Rc<Int>, c: Bool) -> () {
     val h = if c { fn() => 1 } else { fn() => r.count() }; // E0902
     generic(h);
 }
-fn from_inside(own r: Rc<Int>) -> () {
+fn from_inside(own r: SharedPtr<Int>) -> () {
     mut f = fn() => 1;
     run(fn() { f = fn() => r.count(); }); // E0902
 }
-fn nested(own r: Rc<Int>) -> () {
+fn nested(own r: SharedPtr<Int>) -> () {
     val f = fn() => r.count();
     val g = fn() => f() + 1;
     scope { spawn g(); } // E0902
 }
-fn fine(own r: Rc<Int>, own a: Arc<Int>, own t: Router) -> Int {
+fn fine(own r: SharedPtr<Int>, own a: SyncSharedPtr<Int>, own t: Router) -> Int {
     val f = fn() => r.count();
     val g = f;
     t.add(fn(n) => n + a.count());
@@ -161,7 +161,7 @@ fn not_owned_fn(f: fn() -> Int) -> () {
     conversions, "errors_conversions", r#"
 trait Named { fn name(self) -> Str; }
 impl Named for File { fn name(self) -> Str => self.name.copy(); }
-struct Local { r: Rc<Int> }
+struct Local { r: SharedPtr<Int> }
 impl Show for Local { fn show(self) -> Str => "local"; }
 impl Debug for Local { fn debug(self) -> Str => "Local"; }
 impl Error for Local {}
@@ -192,18 +192,18 @@ fn not_send(l: Local) -> () {
     through_wrappers, "errors_wrappers", r#"
 struct User { name: Str, tags: List<Str> }
 impl User { fn give(own self) -> List<Str> => self.tags; }
-enum Tree { Leaf(List<Str>), Node(Box<Tree>, Box<Tree>) }
+enum Tree { Leaf(List<Str>), Node(SinglePtr<Tree>, SinglePtr<Tree>) }
 fn save_all(own xs: List<Str>) -> () {}
-fn a(own x: Box<User>, own r: Rc<User>) -> List<Str> {
+fn a(own x: SinglePtr<User>, own r: SharedPtr<User>) -> List<Str> {
     save_all(r.tags); // E0303
     save_all(x.tags); // E0303
     save(r.name);
     save(x.name);
     x.give() // E0303
 }
-fn b(own t: Box<Tree>) -> List<Str> => match t { .Leaf(s) => s, _ => [] }; // E0303
-fn c(own x: Box<User>) -> List<Str> => x.into_inner().give();
-fn d(own r: Rc<User>) -> (Rc<User>, Rc<User>) => (r, r);
+fn b(own t: SinglePtr<Tree>) -> List<Str> => match t { .Leaf(s) => s, _ => [] }; // E0303
+fn c(own x: SinglePtr<User>) -> List<Str> => x.into_inner().give();
+fn d(own r: SharedPtr<User>) -> (SharedPtr<User>, SharedPtr<User>) => (r, r);
 "#;
     moves, "errors_moves", r#"
 fn after_move(own f: File) -> () {
@@ -658,7 +658,7 @@ fn right(mut out: List<Int>, mut t: Two, xs: List<Int>) -> () {
     parallel for i, x in xs.enumerate() { t.a[i] = x; t.b[i] = x; }
     parallel for mut x in out { x += xs.len(); }
 }
-fn wrong(mut out: List<Int>, mut m: Map<Int, Int>, mut t: Two, own r: Rc<Int>) -> () {
+fn wrong(mut out: List<Int>, mut m: Map<Int, Int>, mut t: Two, own r: SharedPtr<Int>) -> () {
     mut n = 0;
     parallel for i in 0..3 { n += i; } // E0901
     parallel for i in 0..3 { out[0] = i; } // E0901
@@ -703,7 +703,7 @@ fn sent(own f: File, tx: Sender<File>) -> () {
     select { _ = tx.send(f) catch {} => {}, default => {} }
     eat(f); // E0301
 }
-fn timeouts(own f: File, own r: Rc<Int>) -> () with Clock {
+fn timeouts(own f: File, own r: SharedPtr<Int>) -> () with Clock {
     mut n = 1;
     timeout(1s) { n += 1; look(f); val m = r; } catch {};
     show(n);
@@ -711,7 +711,7 @@ fn timeouts(own f: File, own r: Rc<Int>) -> () with Clock {
     look(f); // E0301
     timeout(1s) { spawn { show(r); } } catch {}; // E0902
 }
-fn races(own r: Rc<Int>, own f: File) -> () {
+fn races(own r: SharedPtr<Int>, own f: File) -> () {
     race { spawn { look(f); }; spawn { look(f); } };
     mut n = 0;
     race { spawn { n += 1; }; spawn show(n) }; // E0901
@@ -719,9 +719,9 @@ fn races(own r: Rc<Int>, own f: File) -> () {
 }
 "#;
     task_captures, "errors_task_captures", r#"
-struct Session { user: Rc<File>, n: Int }
+struct Session { user: SharedPtr<File>, n: Int }
 struct Deep { session: Session }
-enum Shared { One(Rc<Int>), None }
+enum Shared { One(SharedPtr<Int>), None }
 fn run<T>(own x: T) -> () {}
 fn show(n: Int) -> () {}
 
@@ -736,7 +736,7 @@ fn copies(s: Spawner) -> () {
     mut m = 1;
     s.spawn { m += 1; } // E0305
 }
-fn handles(own r: Rc<File>, own c: Cell<Int>, s: Session, own d: Deep, own a: Arc<File>) -> () {
+fn handles(own r: SharedPtr<File>, own c: CheckedPtr<Int>, s: Session, own d: Deep, own a: SyncSharedPtr<File>) -> () {
     scope {
         spawn look(r); // E0902
         spawn c.replace(1); // E0902
@@ -754,12 +754,12 @@ fn owned(s: Spawner, f: File, xs: List<List<Str>>, ts: List<Str>) -> () {
         for (i, t) in ts.enumerate() { spawn save(t); }
     }
 }
-fn more(own r: Rc<Cell<Int>>, own xs: List<Rc<File>>, own e: Shared) -> () {
+fn more(own r: SharedPtr<CheckedPtr<Int>>, own xs: List<SharedPtr<File>>, own e: Shared) -> () {
     scope {
         spawn run(r); // E0902
         spawn xs.len(); // E0902
         spawn run(e); // E0902
-        val t = spawn { Rc.new(1) }; // E0902
+        val t = spawn { SharedPtr.new(1) }; // E0902
     }
 }
 fn generic<T, U: Send>(own a: T, own b: U) -> () {
@@ -768,7 +768,7 @@ fn generic<T, U: Send>(own a: T, own b: U) -> () {
         spawn run(b);
     }
 }
-fn functions(f: fn() -> Int, own r: Rc<Int>) -> () {
+fn functions(f: fn() -> Int, own r: SharedPtr<Int>) -> () {
     val n = 2;
     val g = fn() => n + 1;
     val h = fn() => n + r.count();
@@ -847,7 +847,7 @@ impl M {
 "#;
     lent_parts, "errors_lent_parts", r#"
 struct N { n: Int }
-struct S { slot: Option<Int>, m: Map<Str, Int>, r: Rc<N> }
+struct S { slot: Option<Int>, m: Map<Str, Int>, r: SharedPtr<N> }
 impl S {
     subscript(self, i: Int) -> Int { if self.slot is some(n) { yield n; } else { panic("") } }
     subscript(self, i: Int, j: Int) -> Int {

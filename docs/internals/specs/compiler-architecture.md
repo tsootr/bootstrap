@@ -91,7 +91,7 @@ Running compile-time code on the same SIR as the compiled program means both fol
 The interpreter is built from these parts:
 
 - **An explicit list of frames.** The loop over the instructions never calls itself. A panic can then leave frame by frame, the depth has a limit (50,000 calls), and a task can be put aside while another one runs.
-- **Values without addresses.** A variable lives in its frame. The value inside an `Rc`, an `Arc` or a `Cell` lives in a table with the number of its strong and weak handles. Tests check that the table is empty at the end.
+- **Values without addresses.** A variable lives in its frame. The value inside a `SharedPtr`, a `SyncSharedPtr` or a `CheckedPtr` lives in a table with the number of its strong and weak handles. Tests check that the table is empty at the end.
 - **Destroying from a list of work.** A frame without code destroys a value and then its parts, so a long chain of boxes needs no deep recursion.
 - **Tasks that take turns.** One task runs at a time. It gives way when it waits, and after 10,000 instructions, to the task that has been ready the longest. A program therefore always runs in the same order. The frames of all tasks are in one list, so a task can borrow a variable of another one.
 - **Waiting is running again.** An instruction that has to wait changes nothing. When its task wakes up, it runs again from the start. The task keeps the moment at which the instruction began to wait, so that a time limit isn't counted again.

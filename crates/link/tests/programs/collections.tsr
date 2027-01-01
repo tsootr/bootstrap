@@ -5,7 +5,7 @@ impl Drop for Loud with Stdio {
         if self.n == 13 { panic("bad 13"); }
     }
 }
-struct Node { name: Str, next: Option<Rc<Node>> }
+struct Node { name: Str, next: Option<SharedPtr<Node>> }
 @derive(Debug, Eq, Copy, Hash)
 enum K { A, B(Str), C(Int, List<Str>) }
 
@@ -19,10 +19,10 @@ fn maps() -> () with Stdio {
     println("{ks:?} {ks == ks.copy()} {ks:#?}");
 }
 fn cells() -> () with Stdio {
-    val c = Cell.new([1, 2]);
+    val c = CheckedPtr.new([1, 2]);
     c.update(fn(mut xs) => xs.push(3));
     println("{c.read(fn(ys) => ys.copy()):?}");
-    val a = Rc.new(Node { name: "end", next: none });
+    val a = SharedPtr.new(Node { name: "end", next: none });
     val b = Node { name: "start", next: some(a) };
     println("{b.name} {b.next.map(fn(n) => n.name.copy()):?} {a.count()}");
     val w = a.downgrade();

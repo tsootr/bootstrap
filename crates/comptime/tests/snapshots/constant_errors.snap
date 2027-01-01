@@ -18,11 +18,11 @@ error[E1303]: the value of `E1` took more than 10000000 steps
    |               ^^^^^^^^^
    = help: if it does end, raise `comptime_steps` under `[build]` in `tsootr.toml`
 
-error[E1304]: a constant can't hold a `Cell<Int>`
-  --> test.tsr:7:20
+error[E1304]: a constant can't hold a `CheckedPtr<Int>`
+  --> test.tsr:7:26
    |
- 7 | val F: Cell<Int> = Cell.new(1);
-   |                    ^^^^^^^^^^^
+ 7 | val F: CheckedPtr<Int> = CheckedPtr.new(1);
+   |                          ^^^^^^^^^^^^^^^^^
    = help: create the value while the program runs, and pass it where it is needed
 
 error[E1302]: the value of `H` panicked: index 5 is out of bounds for length 2
@@ -107,11 +107,11 @@ error[E0410]: a length can't be negative, and `NEGATIVE` is -1
    |                                   ^^^^^^^^
 
 == in the function that is called
-error[E1304]: a constant can't hold a `Rc<Int>`
+error[E1304]: a constant can't hold a `SharedPtr<Int>`
   --> test.tsr:8:13
    |
- 8 |     println(comptime Rc.new(1).copy());
-   |             ^^^^^^^^^^^^^^^^^^^^^^^^^
+ 8 |     println(comptime SharedPtr.new(1).copy());
+   |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
    = help: create the value while the program runs, and pass it where it is needed
 
 error[E1302]: the `comptime` expression panicked: division by zero
@@ -223,11 +223,11 @@ error[E1304]: a constant can't hold a value with a `drop` method, `Noisy`
    |         ^^^^^^^^^^
    = help: create the value while the program runs, and pass it where it is needed
 
-error[E1304]: a constant can't hold a `Rc<Int>`
-  --> test.tsr:6:26
+error[E1304]: a constant can't hold a `SharedPtr<Int>`
+  --> test.tsr:6:33
    |
- 6 | val C: Option<Rc<Int>> = none;
-   |                          ^^^^
+ 6 | val C: Option<SharedPtr<Int>> = none;
+   |                                 ^^^^
    = help: create the value while the program runs, and pass it where it is needed
 
 == no capabilities

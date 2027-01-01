@@ -31,6 +31,6 @@ fn main() -> () {
         n += x[2].len() + y[1][0];
     }
     println(n);
-    val r = [Rc.new(4); 3];
+    val r = [SharedPtr.new(4); 3];
     println(r[0].count());
 }

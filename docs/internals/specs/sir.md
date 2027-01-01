@@ -81,8 +81,8 @@ A method of an `impl` with a `with` clause takes capabilities from its value. It
 1. A local is storage: a parameter, a variable of the program, or a temporary (`_4`). When two variables have the same name, the later ones are written with their number: `x#5`.
 2. A local that isn't a parameter exists from `live x` to `dead x`. At `dead`, its scope in the source ends.
    In the owned stage, a name of a pattern or a loop is no storage any more. The list of locals says what it stands for, `val x: Str is *v3[v5]`, and the code uses that place itself. Its `live` and `dead` stay, because a [debugger](lir.md#debuggers) needs to know where the name has a meaning.
-3. A *place* names storage or a part of it. It starts at a local, at an access (`*v3`) or at a module-level `val`, and goes on with fields (`user.name`), fields of a variant (`shape.(Circle).0`) elements of an array or a list (`cells[v2]`), and the value inside a `Box`, `Rc` or `Arc` (`expr.*`). An index outside the array or list panics.
-4. A place that starts at a default parameter, at a read access or at a module-level `val` is read only. So is one that goes through an `Rc` or an `Arc`. Nothing can be moved out of a place that goes through `.*`.
+3. A *place* names storage or a part of it. It starts at a local, at an access (`*v3`) or at a module-level `val`, and goes on with fields (`user.name`), fields of a variant (`shape.(Circle).0`) elements of an array or a list (`cells[v2]`), and the value inside a `SinglePtr`, `SharedPtr` or `SyncSharedPtr` (`expr.*`). An index outside the array or list panics.
+4. A place that starts at a default parameter, at a read access or at a module-level `val` is read only. So is one that goes through a `SharedPtr` or a `SyncSharedPtr`. Nothing can be moved out of a place that goes through `.*`.
 
 ## Instructions
 
@@ -200,7 +200,7 @@ The pass turns raw SIR into owned SIR and reports the ownership errors of [memor
 
 It follows *paths*: a variable, and the fields of it that the function names on their own. An element of a collection stands for the whole collection.
 
-1. **Last uses.** Going backwards, it finds which paths are used later. A `load.use` becomes `load.copy` for a plain type, and for `Str`, `Rc`, `Arc` and what is made of them, and `load.move` at the last use of a path that the function owns. Anything else is an error (`E0301`, `E0302`, `E0303`).
+1. **Last uses.** Going backwards, it finds which paths are used later. A `load.use` becomes `load.copy` for a plain type, and for `Str`, `SharedPtr`, `SyncSharedPtr` and what is made of them, and `load.move` at the last use of a path that the function owns. Anything else is an error (`E0301`, `E0302`, `E0303`).
 2. **Names.** A `bind` disappears: every use of the name becomes a use of the place it stands for. The part is moved out where the program needs to own it.
 3. **Initialisation.** Going forwards, it finds which paths hold a value. A `store.any` becomes `store.init` or `store.replace`. A variable used without a value, or a `val` assigned twice, is an error (`E0304`).
 4. **Accesses.** It compares every read, change and move with the accesses that are open and with the other arguments of the same call (`E0310`, `E0311`). What a closure borrows goes with it: through the adapters of `Iterator` and into the variable of a `for` loop, until the chain is used up.

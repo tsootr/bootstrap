@@ -69,7 +69,7 @@ fn main() -> () with Stdio, Clock {
     timed("a box", n, fn() => {
         mut s = 0;
         for i in 0..n {
-            val b = Box.new(i);
+            val b = SinglePtr.new(i);
             s += b.copy();
         }
         s

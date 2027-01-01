@@ -219,7 +219,7 @@ fn not_send_within(
         TyKind::Array(t, _) => any(&[t]),
         TyKind::Adt(item, args) => {
             let std = item.pkg == Pkg::Std;
-            if std && matches!(&*item.name, "Rc" | "Weak" | "Cell") {
+            if std && matches!(&*item.name, "SharedPtr" | "WeakPtr" | "CheckedPtr") {
                 return itself();
             }
             if crate::system::is_address(db, &item) {
@@ -355,14 +355,14 @@ fn declares_plain(db: &Db, item: &ItemRef) -> bool {
 }
 
 /// Whether values of `ty` are copied implicitly although the type isn't
-/// `Plain`: `Str`, `Bytes`, `Rc` and `Arc`, whose copies share what is on the heap and
+/// `Plain`: `Str`, `Bytes`, `SharedPtr` and `SyncSharedPtr`, whose copies share what is on the heap and
 /// count it, and an `Option` or a tuple of these and plain types.
 pub fn is_counted(db: &Db, ty: Ty, bounds: &[(Ty, Ty)]) -> bool {
     fn cheap(db: &Db, ty: Ty, bounds: &[(Ty, Ty)]) -> bool {
         match pool(db).kind(ty) {
             TyKind::Tuple(items) => items.iter().all(|t| cheap(db, *t, bounds)),
             TyKind::Adt(i, args) if i.pkg == Pkg::Std => match &*i.name {
-                "Str" | "Bytes" | "Rc" | "Arc" => true,
+                "Str" | "Bytes" | "SharedPtr" | "SyncSharedPtr" => true,
                 "Option" => args.iter().all(|t| cheap(db, *t, bounds)),
                 _ => is_plain(db, ty, bounds),
             },
@@ -372,11 +372,14 @@ pub fn is_counted(db: &Db, ty: Ty, bounds: &[(Ty, Ty)]) -> bool {
     !is_plain(db, ty, bounds) && cheap(db, ty, bounds)
 }
 
-/// The type inside `Box<T>`, `Rc<T>` or `Arc<T>`, whose value is read
+/// The type inside `SinglePtr<T>`, `SharedPtr<T>` or `SyncSharedPtr<T>`, whose value is read
 /// through the wrapper (`https://github.com/tsootr/reference/blob/main/memory.md`, shared ownership).
 pub fn wrapped(db: &Db, ty: Ty) -> Option<Ty> {
     match pool(db).kind(ty) {
-        TyKind::Adt(i, args) if i.pkg == Pkg::Std && matches!(&*i.name, "Box" | "Rc" | "Arc") => {
+        TyKind::Adt(i, args)
+            if i.pkg == Pkg::Std
+                && matches!(&*i.name, "SinglePtr" | "SharedPtr" | "SyncSharedPtr") =>
+        {
             args.first().copied()
         }
         _ => None,

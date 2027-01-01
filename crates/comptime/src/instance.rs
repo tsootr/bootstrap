@@ -704,7 +704,10 @@ impl Machine<'_> {
                 TyKind::Array(t, _) => any(&[t]),
                 TyKind::Dyn(_) | TyKind::ErrorSet(_) | TyKind::Fn(..) => true,
                 TyKind::Adt(item, args) => {
-                    let handle = matches!(&*item.name, "Rc" | "Arc" | "Weak" | "Cell");
+                    let handle = matches!(
+                        &*item.name,
+                        "SharedPtr" | "SyncSharedPtr" | "WeakPtr" | "CheckedPtr"
+                    );
                     let inside = parts(db, ty);
                     (item.pkg == Pkg::Std && handle)
                         || any(&inside)
@@ -718,7 +721,7 @@ impl Machine<'_> {
                 TyKind::Tuple(ts) => any(&ts),
                 TyKind::Array(t, _) => any(&[t]),
                 TyKind::Adt(item, _) => {
-                    let on_heap = ["Str", "Bytes", "Box", "List", "OwnItems"];
+                    let on_heap = ["Str", "Bytes", "SinglePtr", "List", "OwnItems"];
                     (item.pkg == Pkg::Std && on_heap.contains(&&*item.name)) || any(&parts(db, ty))
                 }
                 _ => false,

@@ -182,7 +182,7 @@ fn pass_on(mut s: Shape) -> () { grow(&s); }
 fn main() -> () {
     mut a: Shape = Dot(1);
     grow(&a);
-    mut b: Box<Shape> = Box.new(Dot(1));
+    mut b: SinglePtr<Shape> = SinglePtr.new(Dot(1));
     grow(&b);
     mut c = Dot(1);
     grow(&c);
@@ -190,7 +190,7 @@ fn main() -> () {
     grow(&d);
     mut e: Other = Dot(1);
     grow(&e);
-    mut f = Box.new(Dot(1));
+    mut f = SinglePtr.new(Dot(1));
     grow(&f);
     val g: fn(mut Shape) -> () = grow;
     g(&c);
@@ -209,7 +209,7 @@ fn right() -> () {
     opt(&b);
     mut c: fn() -> Int fails Bad = fn() => 1;
     swap(&c);
-    mut d = Box.new(1);
+    mut d = SinglePtr.new(1);
     num(&d);
 }
 
@@ -325,19 +325,19 @@ fn opt(s: Option<Int>) -> () {}
 fn items(it: Iterator<Item = Int>) -> () {}
 
 fn right() -> () {
-    area(Box.new(Sq {}));
-    area(Rc.new(Box.new(Sq {})));
-    opt(Arc.new(1));
-    items(Box.new([1].iter()));
+    area(SinglePtr.new(Sq {}));
+    area(SharedPtr.new(SinglePtr.new(Sq {})));
+    opt(SyncSharedPtr.new(1));
+    items(SinglePtr.new([1].iter()));
 }
 
 fn wrong() -> () {
-    taken(Box.new(Sq {}));
-    mut c = Box.new(Sq {});
+    taken(SinglePtr.new(Sq {}));
+    mut c = SinglePtr.new(Sq {});
     changed(&c);
-    area(Box.new(Un {}));
-    opt(Box.new("a"));
-    items(Box.new(["a"].iter()));
+    area(SinglePtr.new(Un {}));
+    opt(SinglePtr.new("a"));
+    items(SinglePtr.new(["a"].iter()));
 }
 "#,
     // A trait type is a type of its own: what converts to it, and what doesn't.
@@ -372,7 +372,7 @@ fn right() -> () {
     val c = name(pick(0));
     val both: Shape + Other = Sq(6);
     val d = area(both);
-    val boxed: Box<Shape> = Box.new(Sq(7));
+    val boxed: SinglePtr<Shape> = SinglePtr.new(Sq(7));
     val e = area(boxed);
 }
 
@@ -881,7 +881,7 @@ fn main() -> () {
 }
 "#,
     r#"@derive(Eq, Ord, Hash, Debug, Copy, Default)
-struct Node { value: Int, next: Option<Box<Node>> }
+struct Node { value: Int, next: Option<SinglePtr<Node>> }
 @derive(Eq, Debug, Copy)
 enum Tree<T> { Leaf, Branch(T, List<Tree<T>>) }
 @derive(Eq, Debug, Copy, Default)

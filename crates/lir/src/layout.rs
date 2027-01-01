@@ -127,7 +127,7 @@ impl Layouts {
         if let Some(l) = self.known.get(&ty) {
             return l.clone();
         }
-        // A type inside itself has a size only behind a `Box`.
+        // A type inside itself has a size only behind a `SinglePtr`.
         let shown = display(m.db, ty);
         self.known
             .insert(ty, Err(format!("the recursive type `{shown}`")));
@@ -164,7 +164,9 @@ impl Layouts {
             && item.pkg == Pkg::Std
         {
             match &*item.name {
-                "Box" | "Rc" | "Arc" | "Weak" | "Cell" => return Ok(Layout::of(8, 8)),
+                "SinglePtr" | "SharedPtr" | "SyncSharedPtr" | "WeakPtr" | "CheckedPtr" => {
+                    return Ok(Layout::of(8, 8));
+                }
                 "List" => return Ok(Layout::of(24, 8)),
                 // The address of what the runtime knows about it.
                 "Task" | "Spawner" => {

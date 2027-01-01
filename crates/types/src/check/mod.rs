@@ -255,9 +255,9 @@ pub struct Checker<'a> {
     /// The expressions that name a constant.
     pub(crate) constants: Vec<u32>,
     /// The expressions read through a wrapper: the node, how many wrappers,
-    /// and the first of them that is `Rc` or `Arc`.
+    /// and the first of them that is `SharedPtr` or `SyncSharedPtr`.
     pub(crate) through: Vec<(u32, u32, Option<Ty>)>,
-    /// The `Rc` or `Arc` that the last patterns looked into.
+    /// The `SharedPtr` or `SyncSharedPtr` that the last patterns looked into.
     pub(crate) matched_shared: Option<Ty>,
     /// Whether a pattern was taken as one for every value, only because the
     /// checker knows too little about it.

@@ -253,7 +253,7 @@ pub enum Fixed {
     Captured,
     /// It is a module-level `val`.
     Module,
-    /// It is inside this `Box`, `Rc` or `Arc`.
+    /// It is inside this `SinglePtr`, `SharedPtr` or `SyncSharedPtr`.
     Wrapped(Place, Ty),
     /// It is inside a value of a type that implements `Drop`.
     Drops(Ty),

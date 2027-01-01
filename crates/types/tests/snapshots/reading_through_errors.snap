@@ -1,46 +1,46 @@
-error[E0120]: the value in `r` is shared, so it can't be changed through `Rc`
+error[E0120]: the value in `r` is shared, so it can't be changed through `SharedPtr`
   --> src/main.tsr:9:5
    |
  9 |     r.older();
    |     ^
-   = help: change it in `make_mut(…)`, or keep it in a `Cell`: `Rc<Cell<T>>`
+   = help: change it in `make_mut(…)`, or keep it in a `CheckedPtr`: `SharedPtr<CheckedPtr<T>>`
 
-error[E0120]: the value in `r` is shared, so it can't be changed through `Rc`
+error[E0120]: the value in `r` is shared, so it can't be changed through `SharedPtr`
   --> src/main.tsr:10:5
    |
 10 |     r.age = 3;
    |     ^
-   = help: change it in `make_mut(…)`, or keep it in a `Cell`: `Rc<Cell<T>>`
+   = help: change it in `make_mut(…)`, or keep it in a `CheckedPtr`: `SharedPtr<CheckedPtr<T>>`
 
-error[E0120]: the value in `r` is shared, so it can't be changed through `Rc`
+error[E0120]: the value in `r` is shared, so it can't be changed through `SharedPtr`
   --> src/main.tsr:11:5
    |
 11 |     r.age += 1;
    |     ^
-   = help: change it in `make_mut(…)`, or keep it in a `Cell`: `Rc<Cell<T>>`
+   = help: change it in `make_mut(…)`, or keep it in a `CheckedPtr`: `SharedPtr<CheckedPtr<T>>`
 
-error[E0120]: the value in `r` is shared, so it can't be changed through `Rc`
+error[E0120]: the value in `r` is shared, so it can't be changed through `SharedPtr`
   --> src/main.tsr:12:11
    |
 12 |     grow(&r);
    |           ^
-   = help: change it in `make_mut(…)`, or keep it in a `Cell`: `Rc<Cell<T>>`
+   = help: change it in `make_mut(…)`, or keep it in a `CheckedPtr`: `SharedPtr<CheckedPtr<T>>`
 
-error[E0120]: the value in `xs` is shared, so it can't be changed through `Arc`
+error[E0120]: the value in `xs` is shared, so it can't be changed through `SyncSharedPtr`
   --> src/main.tsr:14:18
    |
 14 |     for mut n in xs { n += 1; }
    |                  ^^
-   = help: change it in `make_mut(…)`, or keep it in a `Mutex`: `Arc<Mutex<T>>`
+   = help: change it in `make_mut(…)`, or keep it in a `Mutex`: `SyncSharedPtr<Mutex<T>>`
 
-error[E0120]: the value in `t` is shared, so it can't be changed through `Rc`
+error[E0120]: the value in `t` is shared, so it can't be changed through `SharedPtr`
   --> src/main.tsr:16:12
    |
 16 |     match &t { .Node(.Leaf(mut n)) => n = 1, _ => {} }
    |            ^
-   = help: change it in `make_mut(…)`, or keep it in a `Cell`: `Rc<Cell<T>>`
+   = help: change it in `make_mut(…)`, or keep it in a `CheckedPtr`: `SharedPtr<CheckedPtr<T>>`
 
-error[E0201]: expected `User`, found `Rc<User>`
+error[E0201]: expected `User`, found `SharedPtr<User>`
   --> src/main.tsr:17:10
    |
 17 |     keep(r);

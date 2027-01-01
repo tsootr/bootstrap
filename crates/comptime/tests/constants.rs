@@ -186,9 +186,9 @@ fn types_that_refer_to_each_other() {
     };
     let fine = all(&[("fine", &program("Int"))]);
     assert!(!fine.contains("error"), "{fine}");
-    let wrong = all(&[("wrong", &program("Cell<Int>"))]);
+    let wrong = all(&[("wrong", &program("CheckedPtr<Int>"))]);
     assert!(
-        wrong.contains("a constant can't hold a `Cell<Int>`"),
+        wrong.contains("a constant can't hold a `CheckedPtr<Int>`"),
         "{wrong}"
     );
 }
@@ -206,7 +206,7 @@ val B: Int = A + 1;
 val C: Int = A;
 val D: Int = 1 / zero();
 val E1: Int = forever();
-val F: Cell<Int> = Cell.new(1);
+val F: CheckedPtr<Int> = CheckedPtr.new(1);
 val G: Int = deep(0);
 val H = [1, 2][zero() + 5];
 val I: Int = parse("x");
@@ -269,7 +269,7 @@ fn fill(comptime k: Int) -> Int {
 }
 fn outer(comptime j: Int) -> Int => fill(j);
 fn main() -> () {
-    println(comptime Rc.new(1).copy());
+    println(comptime SharedPtr.new(1).copy());
     println(comptime 1 / (2 - 2));
     println(fill(0));
     println(outer(-1));
@@ -324,7 +324,7 @@ val A: fn(Int) -> Int = fn(x) => x;
 struct Noisy(Int);
 impl Drop for Noisy { fn drop(mut self) -> () {} }
 val B = [Noisy(1)];
-val C: Option<Rc<Int>> = none;
+val C: Option<SharedPtr<Int>> = none;
 fn main() -> () {}
 "#
             ),

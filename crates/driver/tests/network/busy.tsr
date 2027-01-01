@@ -27,7 +27,7 @@ fn main() -> () fails Error {
     val listener = try TcpListener.bind("127.0.0.1:0");
     mut (input, output) = (try TcpStream.connect(listener.local_addr().show())).split();
     val (conn, _) = try listener.accept();
-    val enough = Arc.new(Atomic.new(false));
+    val enough = SyncSharedPtr.new(Atomic.new(false));
     scope {
         spawn { serve(conn) catch e { println("{e}"); }; };
         val busy = spawn compute(enough);

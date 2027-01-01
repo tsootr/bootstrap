@@ -737,7 +737,7 @@ struct NoBound<T> { at: Ptr<T> }
 @system
 impl<T> Send for NoBound<T> {}
 
-struct Counted { at: Ptr<Int>, r: Rc<Int> }
+struct Counted { at: Ptr<Int>, r: SharedPtr<Int> }
 // Safety: fine.
 @system
 impl Send for Counted {}
@@ -789,9 +789,9 @@ fn main() -> () {
     }
     discard(sent(p));
     discard(sent([p]));
-    val s: Shared<Rc<Int>> = Shared { at: Ptr.null() };
+    val s: Shared<SharedPtr<Int>> = Shared { at: Ptr.null() };
     discard(sent(s));
-    val n: ByNumber<Rc<Int>> = ByNumber { at: 1 };
+    val n: ByNumber<SharedPtr<Int>> = ByNumber { at: 1 };
     discard(sent(n));
     scope { spawn { discard(n.at); } }
 }
@@ -840,12 +840,12 @@ import std/sync.{Mutex};
 
 fn main() -> () {
     val (tx, rx) = channel<Ptr<Int>>(capacity: 1);
-    val (tr, rr) = channel<Rc<Int>>(capacity: 1);
-    val shared = Arc.new(Ptr<Int>.null());
+    val (tr, rr) = channel<SharedPtr<Int>>(capacity: 1);
+    val shared = SyncSharedPtr.new(Ptr<Int>.null());
     val locked = Mutex.new(Ptr<Int>.null());
     scope {
         spawn { _ = tx.send(Ptr.null()) catch {}; }
-        spawn { _ = tr.send(Rc.new(1)) catch {}; }
+        spawn { _ = tr.send(SharedPtr.new(1)) catch {}; }
         spawn { println(shared.is_null()); }
         spawn { println(locked.lock(fn(p) => p.is_null())); }
         println(rx.recv() is some(p));

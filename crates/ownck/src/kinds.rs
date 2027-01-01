@@ -11,7 +11,7 @@ use types::{Scalar, Ty, TyKind, pool};
 pub enum Kind {
     /// Copied implicitly, and nothing to destroy.
     Plain,
-    /// `Str`, `Rc`, `Arc` and what is made of them: moved at the last use and
+    /// `Str`, `SharedPtr`, `SyncSharedPtr` and what is made of them: moved at the last use and
     /// copied at any other.
     Counted,
     /// Moved. A copy has to be written.

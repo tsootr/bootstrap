@@ -14,37 +14,37 @@ error[E0305]: this task gets a copy of `m`, so it can't change `m`
    = help: return the value from the task, and use it with `join()`
    = note: a task borrows only variables declared outside its scope
 
-error[E0902]: `Rc<File>` can't be sent to another task
+error[E0902]: `SharedPtr<File>` can't be sent to another task
   --> src/test.tsr:21:20
    |
 21 |         spawn look(r); // E0902
    |                    ^
-   = help: use `Arc<File>` to share it between tasks
-   = note: `Rc` counts its owners without synchronisation
+   = help: use `SyncSharedPtr<File>` to share it between tasks
+   = note: `SharedPtr` counts its owners without synchronisation
 
-error[E0902]: `Cell<Int>` can't be sent to another task
+error[E0902]: `CheckedPtr<Int>` can't be sent to another task
   --> src/test.tsr:22:15
    |
 22 |         spawn c.replace(1); // E0902
    |               ^
    = help: use `Atomic<Int>` to share it between tasks
-   = note: a `Cell` is changed without synchronisation
+   = note: a `CheckedPtr` is changed without synchronisation
 
 error[E0902]: `Session` can't be sent to another task
   --> src/test.tsr:23:20
    |
 23 |         spawn show(s.n); // E0902
    |                    ^
-   = help: change the field to `Arc<File>`
-   = note: field `user` has type `Rc<File>`, which is not `Send`
+   = help: change the field to `SyncSharedPtr<File>`
+   = note: field `user` has type `SharedPtr<File>`, which is not `Send`
 
 error[E0902]: `Deep` can't be sent to another task
   --> src/test.tsr:24:20
    |
 24 |         spawn show(d.session.n); // E0902
    |                    ^
-   = help: change the field to `Arc<File>`
-   = note: field `session.user` has type `Rc<File>`, which is not `Send`
+   = help: change the field to `SyncSharedPtr<File>`
+   = note: field `session.user` has type `SharedPtr<File>`, which is not `Send`
 
 error[E0303]: this task has to own `f`, which is borrowed
   --> src/test.tsr:30:18
@@ -63,37 +63,37 @@ error[E0303]: this task has to own `x`, which is borrowed
    = help: copy it before the `spawn`: `val x = x.copy();`
    = note: a task borrows only variables declared outside its scope
 
-error[E0902]: `Rc<Cell<Int>>` can't be sent to another task
+error[E0902]: `SharedPtr<CheckedPtr<Int>>` can't be sent to another task
   --> src/test.tsr:39:19
    |
 39 |         spawn run(r); // E0902
    |                   ^
-   = help: use `Arc<Atomic<Int>>` to share it between tasks
-   = note: `Rc` counts its owners without synchronisation
+   = help: use `SyncSharedPtr<Atomic<Int>>` to share it between tasks
+   = note: `SharedPtr` counts its owners without synchronisation
 
-error[E0902]: `List<Rc<File>>` can't be sent to another task
+error[E0902]: `List<SharedPtr<File>>` can't be sent to another task
   --> src/test.tsr:40:15
    |
 40 |         spawn xs.len(); // E0902
    |               ^^
-   = help: use `Arc<File>` to share it between tasks
-   = note: `Rc<File>` is not `Send`: `Rc` counts its owners without synchronisation
+   = help: use `SyncSharedPtr<File>` to share it between tasks
+   = note: `SharedPtr<File>` is not `Send`: `SharedPtr` counts its owners without synchronisation
 
 error[E0902]: `Shared` can't be sent to another task
   --> src/test.tsr:41:19
    |
 41 |         spawn run(e); // E0902
    |                   ^
-   = help: use `Arc<Int>` to share it between tasks
-   = note: `Rc<Int>` is not `Send`: `Rc` counts its owners without synchronisation
+   = help: use `SyncSharedPtr<Int>` to share it between tasks
+   = note: `SharedPtr<Int>` is not `Send`: `SharedPtr` counts its owners without synchronisation
 
-error[E0902]: `Rc<Int>` can't be returned from a task
+error[E0902]: `SharedPtr<Int>` can't be returned from a task
   --> src/test.tsr:42:17
    |
-42 |         val t = spawn { Rc.new(1) }; // E0902
-   |                 ^^^^^^^^^^^^^^^^^^^
-   = help: use `Arc<Int>` to share it between tasks
-   = note: `Rc` counts its owners without synchronisation
+42 |         val t = spawn { SharedPtr.new(1) }; // E0902
+   |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^
+   = help: use `SyncSharedPtr<Int>` to share it between tasks
+   = note: `SharedPtr` counts its owners without synchronisation
 
 error[E0902]: `T` can't be sent to another task
   --> src/test.tsr:47:19
@@ -116,6 +116,6 @@ error[E0902]: `fn() -> Int` can't be sent to another task
    |
 58 |         spawn h(); // E0902
    |               ^
-   = help: use `Arc<Int>` to share it between tasks
-   = note: `h` captured `r` of type `Rc<Int>`
-   = note: `Rc` counts its owners without synchronisation
+   = help: use `SyncSharedPtr<Int>` to share it between tasks
+   = note: `h` captured `r` of type `SharedPtr<Int>`
+   = note: `SharedPtr` counts its owners without synchronisation

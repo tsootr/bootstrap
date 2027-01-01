@@ -3,11 +3,11 @@ error[E0305]: this closure outlives the call, so it can't change `n`
    |
  6 |     stays(fn() => n += 1); // E0305
    |                   ^
-   = help: return the value from the closure, or share it with `Rc<Cell<T>>`
+   = help: return the value from the closure, or share it with `SharedPtr<CheckedPtr<T>>`
 
 error[E0305]: this closure outlives the call, so it can't change `f`
   --> src/test.tsr:12:25
    |
 12 |     stays(fn() => fill(&f)); // E0305
    |                         ^
-   = help: return the value from the closure, or share it with `Rc<Cell<T>>`
+   = help: return the value from the closure, or share it with `SharedPtr<CheckedPtr<T>>`

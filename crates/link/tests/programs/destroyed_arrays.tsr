@@ -44,11 +44,11 @@ fn nested() -> () with Stdio {
 }
 
 /// A chain that is too long for the stack, in an array.
-struct Node { next: Option<Box<Node>> }
+struct Node { next: Option<SinglePtr<Node>> }
 
 fn deep() -> () with Stdio {
-    mut all: [Option<Box<Node>>; 18] = [none; 18];
-    for _ in 0..200000 { all[17] = some(Box.new(Node { next: all[17].take() })); }
+    mut all: [Option<SinglePtr<Node>>; 18] = [none; 18];
+    for _ in 0..200000 { all[17] = some(SinglePtr.new(Node { next: all[17].take() })); }
     println("deep");
 }
 

@@ -440,7 +440,7 @@ fn check_item(cx: &Ctx, node: Node, out: &mut BodyResult) {
             msg,
         );
         out.diagnostics.push(d.help(format!(
-            "store the part elsewhere: `Box<{0}>` or `List<{0}>`",
+            "store the part elsewhere: `SinglePtr<{0}>` or `List<{0}>`",
             item.name
         )));
     }

@@ -26,12 +26,12 @@ error[E0120]: nothing can be changed through this `[…]`: it gives access to it
    |     ^^^^^^^^^^
    = help: change the variable itself
 
-error[E0120]: nothing can be changed through this `[…]`: it gives access to a part of a shared Rc<N>
+error[E0120]: nothing can be changed through this `[…]`: it gives access to a part of a shared SharedPtr<N>
   --> src/test.tsr:24:5
    |
 24 |     o[1, 2, 3, 4] = 1; // E0120
    |     ^^^^^^^^^^^^^
-   = help: put what changes in a `Cell` or a `Mutex`
+   = help: put what changes in a `CheckedPtr` or a `Mutex`
 
 error[E0310]: cannot mutate `q.ys` while it is borrowed by this index
   --> src/test.tsr:37:34

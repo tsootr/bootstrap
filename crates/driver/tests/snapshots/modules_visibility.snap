@@ -208,10 +208,10 @@ error[E1202]: constant `SECRET` of `S` is private to module `~/a`
    = help: add `pub` to `SECRET`
 
 error[E1202]: method `low` of `S` is private to module `~/a`
-  --> src/main.tsr:8:30
+  --> src/main.tsr:8:36
    |
- 8 |     println(Box.new(S.new()).low());
-   |                              ^^^
+ 8 |     println(SinglePtr.new(S.new()).low());
+   |                                    ^^^
    = help: add `pub` to `low`
 
 error[E1202]: subscript `[]` of `Grid` is private to module `~/a`

@@ -143,8 +143,8 @@ fn main() -> () { f(true); f(false); }"#
                 r#"
     val xs = [n("a"), n("b")];
     val o = some(n("c"));
-    val b = Box.new(n("d"));
-    val r = Rc.new(n("e"));
+    val b = SinglePtr.new(n("d"));
+    val r = SharedPtr.new(n("e"));
     val s = r.copy();
     println("end");"#
             ),
@@ -331,7 +331,7 @@ struct Re { a: Int, b: Int }
 impl Shape for Sq { fn area(self) -> Int => self.0 * self.0; fn name(self) -> Str => "square"; }
 impl Shape for Re { fn area(self) -> Int => self.a * self.b; }
 fn main() -> () {
-    val all: List<Box<Shape>> = [Box.new(Sq(3)), Box.new(Re { a: 2, b: 5 })];
+    val all: List<SinglePtr<Shape>> = [SinglePtr.new(Sq(3)), SinglePtr.new(Re { a: 2, b: 5 })];
     for s in all { println("{s.name()} {s.area()}"); }
 }"#
             ),
@@ -351,7 +351,7 @@ fn main() -> () {
     println(a.area());
     replace(&a);
     println(a.area());
-    mut b: Box<Shape> = Box.new(Sq(1));
+    mut b: SinglePtr<Shape> = SinglePtr.new(Sq(1));
     grow(&b);
     println(b.area());
 }"#
@@ -386,7 +386,7 @@ fn main() -> () {
     println(name(pick(1)));
     val both: Shape + Other = Sq(6);
     println(area(both));
-    val boxed: Box<Shape> = Box.new(Sq(7));
+    val boxed: SinglePtr<Shape> = SinglePtr.new(Sq(7));
     println("{area(boxed)} {area(boxed)}");
     val q: Queue<Int> = Sq(8);
     println(q.first());
@@ -459,7 +459,7 @@ fn main() -> () {
     val o: Option<Dup> = xs[2].copy(); val p = o.copy();
     match p { some(x) => println("opt {x.n()}"), none => {} }
     match o?.copy() { some(x) => println("guard {x.n()}"), none => {} }
-    val bx: Box<Dup> = Box.new(o ?? xs[0].copy()); println("box {bx.copy().n()}");
+    val bx: SinglePtr<Dup> = SinglePtr.new(o ?? xs[0].copy()); println("box {bx.copy().n()}");
 }"#
             ),
             (
@@ -472,7 +472,7 @@ impl Named for Sq { fn name(self) -> Str => self.t.0.copy(); }
 impl Shape for Sq { fn area(self) -> Int => self.n * self.n; }
 impl Shape for Int { fn area(self) -> Int => self; }
 impl Named for Int { fn name(self) -> Str => "int"; }
-struct Hold { b: Box<Sq> }
+struct Hold { b: SinglePtr<Sq> }
 @derive(Error, Debug) enum Bad { @{ msg: "oops" } Oops }
 fn sq(n: Int, s: Str) -> Sq with Stdio => Sq { n: n, t: N(s.copy()) };
 fn area(s: Shape) -> Int => s.area();
@@ -483,16 +483,16 @@ fn show(s: Show) -> Str => s.show();
 fn run(f: fn() -> Int fails Bad) -> Int => f() catch { _ => 0 };
 fn next(i: Named) -> Str => name(i);
 fn main() -> () {
-    val b = Box.new(sq(2, "b")); val r = Rc.new(sq(3, "r")); val a = Arc.new(sq(4, "a"));
+    val b = SinglePtr.new(sq(2, "b")); val r = SharedPtr.new(sq(3, "r")); val a = SyncSharedPtr.new(sq(4, "a"));
     println("{area(b)} {area(r)} {area(a)} {name(b)} {name(r)} {maybe(b)} {maybe(r)} {b.n}");
-    val d: Shape = sq(5, "d"); val bd: Box<Shape> = Box.new(d);
+    val d: Shape = sq(5, "d"); val bd: SinglePtr<Shape> = SinglePtr.new(d);
     println("{area(bd)} {name(bd)} {maybe(bd)} {next(bd)} {bd.area()}");
-    val nn = Box.new(Rc.new(sq(6, "n"))); println("{area(nn)} {name(nn)} {maybe(nn)}");
-    println(area(Box.new(sq(7, "t"))));
-    val s = Box.new("abc".copy()); println("{len(s)} {show(s)} {s}");
-    val h = Hold { b: Box.new(sq(8, "h")) }; val l = [Box.new(sq(9, "l"))]; println("{area(h.b)} {area(l[0])} {name(l[0])}");
-    val i = Box.new(3); println("{area(i)} {maybe(i)}");
-    val k = 4; val f: Box<fn() -> Int> = Box.new(fn() => k); println("{run(f)} {run(f)}");
+    val nn = SinglePtr.new(SharedPtr.new(sq(6, "n"))); println("{area(nn)} {name(nn)} {maybe(nn)}");
+    println(area(SinglePtr.new(sq(7, "t"))));
+    val s = SinglePtr.new("abc".copy()); println("{len(s)} {show(s)} {s}");
+    val h = Hold { b: SinglePtr.new(sq(8, "h")) }; val l = [SinglePtr.new(sq(9, "l"))]; println("{area(h.b)} {area(l[0])} {name(l[0])}");
+    val i = SinglePtr.new(3); println("{area(i)} {maybe(i)}");
+    val k = 4; val f: SinglePtr<fn() -> Int> = SinglePtr.new(fn() => k); println("{run(f)} {run(f)}");
     println("end");
 }"#
             ),
@@ -642,7 +642,7 @@ impl Sub<D> for R { fn sub(self, other: D) -> R => R { n: self.n - other.d }; }
 fn all<Z: T<Int>>(z: Z) -> Str => "{z.pair(1, "x")} {z.may("m") catch { _ => "" }}";
 fn main() -> () {
     println("{all(W { b: 4 })} {W { b: 4 }.kind()} {W { b: 4 }.call(fn(w) => w.b + 1)}");
-    val d: Box<Loud> = Box.new(7);
+    val d: SinglePtr<Loud> = SinglePtr.new(7);
     println("{d.say("n") catch { _ => "" }} {(R { n: 5 } - R { n: 2 }).d} {(R { n: 5 } - D { d: 1 }).n}");
 }"#
             ),
@@ -697,7 +697,7 @@ fn main() -> () {
                 "derives of recursive and generic types",
                 r#"
 @derive(Eq, Ord, Hash, Debug, Copy, Default)
-struct Node { value: Int, next: Option<Box<Node>> }
+struct Node { value: Int, next: Option<SinglePtr<Node>> }
 @derive(Eq, Debug, Copy)
 enum Tree<T> { Leaf, Branch(T, List<Tree<T>>) }
 @derive(Eq, Hash, Debug, Copy)
@@ -718,7 +718,7 @@ struct Low { n: Int }
 fn low() -> Str fails Low { fail Low { n: 2 } }
 fn failing() -> Str fails Failure<Int> => try low();
 fn main() -> () {
-    val a = Node { value: 1, next: some(Box.new(Node.default())) };
+    val a = Node { value: 1, next: some(SinglePtr.new(Node.default())) };
     println("{a == a.copy()} {a < Node.default()} {a:?}");
     val t: Tree<Str> = .Branch("x", [.Leaf, .Branch("y", [])]);
     println("{t == t.copy()} {t:?}");
@@ -790,7 +790,7 @@ fn main() -> () {
             (
                 "a tree read through boxes",
                 r#"
-enum Expr { Num(Int), Add(Box<Expr>, Box<Expr>), Mul(Box<Expr>, Box<Expr>) }
+enum Expr { Num(Int), Add(SinglePtr<Expr>, SinglePtr<Expr>), Mul(SinglePtr<Expr>, SinglePtr<Expr>) }
 fn eval(e: Expr) -> Int {
     match e {
         Num(n) => n,
@@ -798,16 +798,16 @@ fn eval(e: Expr) -> Int {
         Mul(a, b) => eval(a) * eval(b),
     }
 }
-fn num(n: Int) -> Box<Expr> => Box.new(Expr.Num(n));
+fn num(n: Int) -> SinglePtr<Expr> => SinglePtr.new(Expr.Num(n));
 fn main() -> () {
-    println(eval(Expr.Add(num(2), Box.new(Expr.Mul(num(3), num(4))))));
+    println(eval(Expr.Add(num(2), SinglePtr.new(Expr.Mul(num(3), num(4))))));
 }"#
             ),
         ])
     );
 }
 
-/// Values that share each other are never destroyed; `Weak` breaks the
+/// Values that share each other are never destroyed; `WeakPtr` breaks the
 /// circle.
 #[test]
 fn cycles() {
@@ -817,9 +817,9 @@ fn cycles() {
             (
                 "a cycle",
                 r#"
-struct Node { next: Cell<Option<Rc<Node>>>, name: N }
+struct Node { next: CheckedPtr<Option<SharedPtr<Node>>>, name: N }
 fn main() -> () {
-    val a = Rc.new(Node { next: Cell.new(none), name: n("a") });
+    val a = SharedPtr.new(Node { next: CheckedPtr.new(none), name: n("a") });
     a.next.replace(some(a.copy()));
     println("end");
 }"#
@@ -827,9 +827,9 @@ fn main() -> () {
             (
                 "with a weak reference",
                 r#"
-struct Node { next: Cell<Option<Weak<Node>>>, name: N }
+struct Node { next: CheckedPtr<Option<WeakPtr<Node>>>, name: N }
 fn main() -> () {
-    val a = Rc.new(Node { next: Cell.new(none), name: n("a") });
+    val a = SharedPtr.new(Node { next: CheckedPtr.new(none), name: n("a") });
     a.next.replace(some(a.downgrade()));
     println("end");
 }"#
@@ -1251,7 +1251,7 @@ fn main() -> () {
     show("Duration", any<Duration>()); show("()", any<()>());
     show("Set", any<Set<UInt8>>()); show("Map", any<Map<Bool, Char>>());
     show("Option", any<Option<Int>>()); show("Result", any<Result<Bool, Char>>());
-    show("Rc, Arc, Box", any<(Rc<Bool>, Arc<Bool>, Box<Bool>)>());
+    show("SharedPtr, SyncSharedPtr, SinglePtr", any<(SharedPtr<Bool>, SyncSharedPtr<Bool>, SinglePtr<Bool>)>());
     show("arrays", any<[UInt8; 3]>()); show("Tree", any<Tree>());
     all(any<Point>(), fn(p) => p.x in 3..5);
     all(any<Float>(), fn(x) => !x.is_nan() && x.abs() < Float.INFINITY);
@@ -1314,13 +1314,13 @@ enum Color { Red, Green, Blue }
 @derive(Arbitrary, Debug)
 struct Both<A, B: Copy> { a: A, b: Option<B> }
 @derive(Arbitrary, Debug)
-enum Tree { Node(left: Box<Tree>, right: Box<Tree>), Many(List<Tree>), Leaf(Bool) }
+enum Tree { Node(left: SinglePtr<Tree>, right: SinglePtr<Tree>), Many(List<Tree>), Leaf(Bool) }
 @derive(Arbitrary, Debug)
-enum Expr { Block(Box<Stmt>), Num(Int8), Two(Box<Expr>, Box<Expr>) }
+enum Expr { Block(SinglePtr<Stmt>), Num(Int8), Two(SinglePtr<Expr>, SinglePtr<Expr>) }
 @derive(Arbitrary, Debug)
 enum Stmt { Expr(Expr), Seq(List<Stmt>) }
 @derive(Arbitrary, Debug)
-struct Chain { x: Bool, next: Option<Box<Chain>> }
+struct Chain { x: Bool, next: Option<SinglePtr<Chain>> }
 
 fn show<T: Debug>(g: Gen<T>) -> () with Stdio {
     println(g.samples(4).map(fn(x) => "{x:?}").join(" | "));
@@ -1344,9 +1344,9 @@ fn main() -> () {
                 r#"
 import std/testing.{Arbitrary};
 @derive(Arbitrary, Debug)
-struct A { b: Box<B> }
+struct A { b: SinglePtr<B> }
 @derive(Arbitrary, Debug)
-struct B { a: Box<A> }
+struct B { a: SinglePtr<A> }
 fn main() -> () { println("{A.arbitrary().samples(1):?}"); }
 "#
             ),
@@ -1427,17 +1427,17 @@ fn main() -> () {
 "#
             ),
             (
-                "keys and values of any type, through `Cell` and `Rc`",
+                "keys and values of any type, through `CheckedPtr` and `SharedPtr`",
                 r#"
 fn first<K: Hash, V>(m: Map<K, V>, k: K) -> Bool => m[k] is some(_);
 fn bump<K: Hash>(mut m: Map<K, List<Int>>, k: K) -> () { if &m[k] is some(mut v) { v.push(1); } }
 struct S { m: Map<Str, Int> }
 fn main() -> () {
     mut m = [1: [2]]; bump(&m, 1); println("{m} {first(m, 1)} {first(m, 2)}");
-    val c = Rc.new(Cell.new(S { m: ["a": 1] }));
+    val c = SharedPtr.new(CheckedPtr.new(S { m: ["a": 1] }));
     c.update(fn(mut s) => { if &s.m["a"] is some(mut v) { v += 1; } });
     println(c.read(fn(s) => s.m["a"] ?? 0));
-    val r = Rc.new(S { m: ["a": 5] }); if r.m["a"] is some(x) { println(x); }
+    val r = SharedPtr.new(S { m: ["a": 5] }); if r.m["a"] is some(x) { println(x); }
     for k in ["a", "b"] { match r.m[k] { some(y) if y > 9 => println("big"), some(y) => println(y), none => println("no {k}") } }
 }
 "#
@@ -1489,7 +1489,7 @@ fn main() -> () {
     );
 }
 
-/// Texts, `Rc` and what is made of them are copied without a word, and each
+/// Texts, `SharedPtr` and what is made of them are copied without a word, and each
 /// copy is counted.
 #[test]
 fn implicit_copies() {
@@ -1511,14 +1511,14 @@ fn change(own t: Team) -> Str with Stdio { mut l = t.lead; l += "?"; println("{l
 fn main() -> () {
     println(lead(Team { lead: "bo", tags: ("x", 1) }));
     println(change(Team { lead: "cy", tags: ("x", 1) }));
-    val shared = Rc.new(Team { lead: "di", tags: ("y", 2) }); val tags = shared.tags;
+    val shared = SharedPtr.new(Team { lead: "di", tags: ("y", 2) }); val tags = shared.tags;
     println("{shared.lead} {tags} {title()}{title()}");
     println(longest("ab", "c"));
     val p = P { name: "ada", n: 1 };
     val q = p.name; mut r = p.name; r += "!"; println("{p.name} {q} {r} {name(p)}");
     println(size_of_it(q) + size_of_it(q));
     val o: Option<Str> = some("x"); val o2 = o; println("{o ?? "-"} {o2 ?? "-"}");
-    val c = Rc.new([1]); val t = (c, "t", 5); val t2 = t; println("{c.count()} {t2.1}{t.1}");
+    val c = SharedPtr.new([1]); val t = (c, "t", 5); val t2 = t; println("{c.count()} {t2.1}{t.1}");
     val oc = some(c); val oc2 = oc; println(c.count()); println("{oc.is_some()} {oc2.is_some()}");
     val xs = ["a", "b"]; val ys = xs.map(fn(x) => x); println("{xs} {ys}");
     mut l = []; for x in xs { l.push(x); } l.push(xs[0]); println(l);
@@ -1593,7 +1593,7 @@ fn main() -> () {
     c.update("k", look);
     val z = 10;
     println([(1, "own")].map(fn((n, s)) => (s.copy(), n + z)));
-    val total = Rc.new(Cell.new((1, 2)));
+    val total = SharedPtr.new(CheckedPtr.new((1, 2)));
     total.update(fn((a, b)) => println(a + b));
 }
 "#
@@ -1734,7 +1734,7 @@ fn streams() {
 import std/io;
 import std/io.{Read, Write, Reader, Writer, IoError, Stdio};
 import std/sync.{Mutex};
-struct Rec { out: Arc<Mutex<Str>> }
+struct Rec { out: SyncSharedPtr<Mutex<Str>> }
 impl Stdio for Rec {
     fn read(self, max: Int) -> Bytes fails IoError => "in";
     fn write(self, data: Bytes) -> () fails IoError {
@@ -1764,7 +1764,7 @@ fn main() -> () fails Error {
     println((try out.finish()).finish().len());
     mut from = Slow { left: 3 }; mut to = io.to_bytes();
     println("{try io.copy(&from, &to)} {to.finish().len()} {count(&from) catch { _ => -1 }}");
-    val seen = Arc.new(Mutex.new(""));
+    val seen = SyncSharedPtr.new(Mutex.new(""));
     using Stdio = Rec { out: seen } {
         println("hi"); print(3); eprintln("lost");
         mut w = io.stdout(); try w.writeln("buffered"); try w.write("!");
@@ -1811,7 +1811,7 @@ struct Order {
 @derive(Data, Debug) struct Id(Int);
 @derive(Data, Debug) struct Two(Int, Str);
 @derive(Data, Debug) struct Unit {}
-@derive(Data, Debug) struct Outer { a: Int, @data(flatten) item: Item, z: Id, two: Two, u: Unit, m: Map<Str, Float>, k: Map<Int, Bool>, s: Set<Int>, next: Option<Box<Id>> }
+@derive(Data, Debug) struct Outer { a: Int, @data(flatten) item: Item, z: Id, two: Two, u: Unit, m: Map<Str, Float>, k: Map<Int, Bool>, s: Set<Int>, next: Option<SinglePtr<Id>> }
 @derive(Data, Debug) struct Page<T> { items: List<T>, to: Int, from: Int }
 fn back<T: Data + Debug>(x: T) -> () with Stdio {
     val text = json.encode(x);
@@ -1827,7 +1827,7 @@ fn main() -> () fails Error {
     back([Any.No, .N(1), .S("s"), .P(3, 4), .I(item: Item { sku: "s", qty: 1 }), .L([.N(1), .No])]);
     back([Ev.SignUp(user: "ann"), .LogOut]);
     back(Cfg { user_name: "a", max_age: 2, retry_count_max: some(3) }); tryit<Cfg>(r"""{"userName": "b"}"""); tryit<Cfg>(r"""{"userName": "b", "x": 1}""");
-    back(Outer { a: 1, item: Item { sku: "i", qty: 3 }, z: Id(9), two: Two(1, "b"), u: Unit {}, m: ["x": 1.5, "y": 2.0], k: [1: true, 2: false], s: Set.of([3, 1]), next: some(Box.new(Id(4))) });
+    back(Outer { a: 1, item: Item { sku: "i", qty: 3 }, z: Id(9), two: Two(1, "b"), u: Unit {}, m: ["x": 1.5, "y": 2.0], k: [1: true, 2: false], s: Set.of([3, 1]), next: some(SinglePtr.new(Id(4))) });
     back(Page { items: [1, 2], to: 1, from: 2 });
     println(json.encode(Outer { a: 1, item: Item { sku: "i", qty: 3 }, z: Id(9), two: Two(1, "b"), u: Unit {}, m: [:], k: [:], s: Set.new(), next: none }, pretty: true));
     for t in [r"""{"id":1}""", r"""{"id":1.5}""", "[1]", "", "\{", r"""{"id" 1}""", r"""{id: 1}""", r"""{"id": 1,}""", r"""{"id": 01}""", r"""{"id": nul}""", "\{\"id\": 1\n  \"x\"\}", r"""{"id": 1, "customerId": 2, "items": [{"sku": "a", "qty": 1}, {"sku": "b", "qty": true}]}""", r"""{"id": 1, "customerId": 2, "items": [], "x": [1, {"a": null}]} x""", r"""{"id": 99999999999999999999}"""] { tryit<Order>(t); }

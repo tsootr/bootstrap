@@ -24,7 +24,7 @@ Set: {70, 0, 255} | {2, 218, 255, 1, 235, 78, 0, 243, 205, 186} | {255, 154} | {
 Map: [true: '@', false: '\t'] | [false: 'P', true: '\\'] | [true: 'f', false: '@'] | [false: '&', true: 'j'] | [false: '.', true: 'E']
 Option: none | some(-8346079845500723675) | some(-33459) | some(-1) | some(6304636654576177928)
 Result: ok(true) | err('_') | ok(true) | ok(false) | ok(false)
-Rc, Arc, Box: (false, true, false) | (true, false, false) | (false, true, true) | (false, false, false) | (false, false, true)
+SharedPtr, SyncSharedPtr, SinglePtr: (false, true, false) | (true, false, false) | (false, true, true) | (false, false, false) | (false, false, true)
 arrays: [0, 70, 0] | [8, 218, 255] | [255, 255, 154] | [255, 0, 255] | [70, 8, 3]
 Tree: Leaf(1039343067777871686) | Node([]) | Leaf(-9223372036854775808) | Leaf(-136) | Leaf(4)
 range: 1 | 9 | 99 | 99 | 79

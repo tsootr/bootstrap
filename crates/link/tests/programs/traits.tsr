@@ -15,7 +15,7 @@ fn main() -> () fails Error {
     mut xs = [1, 2];
     xs.push(3);
     for x in xs { println(x); }
-    val b = Box.new(5);
+    val b = SinglePtr.new(5);
     println(b);
     println(try g(3));
 }

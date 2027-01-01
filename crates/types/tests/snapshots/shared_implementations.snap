@@ -10,7 +10,7 @@ error[E0604]: `Counted` doesn't implement `Send`
    |
  5 | impl One for Counted { fn one(self) -> Int => self.n.count(); }
    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-   = help: a type is `Send` if all its fields are, such as `Arc`, `Atomic` and `Mutex`
+   = help: a type is `Send` if all its fields are, such as `SyncSharedPtr`, `Atomic` and `Mutex`
    = note: `One` requires `Send`
 
 error[E0604]: `Held<T>` doesn't implement `Send`
@@ -18,6 +18,6 @@ error[E0604]: `Held<T>` doesn't implement `Send`
    |
  7 | impl<T> One for Held<T> { fn one(self) -> Int => 1; }
    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-   = help: a type is `Send` if all its fields are, such as `Arc`, `Atomic` and `Mutex`
+   = help: a type is `Send` if all its fields are, such as `SyncSharedPtr`, `Atomic` and `Mutex`
    = note: `One` requires `Send`
 

@@ -73,7 +73,7 @@ fn main() -> () {
     report(fn() => first(["a", "b"], 1));
     report(fn() => first(["a", "b"], 2));
     report(fn() => first<Int>([], -3));
-    val s: Box<Shape> = Box.new(Square { side: -2.0 });
+    val s: SinglePtr<Shape> = SinglePtr.new(Square { side: -2.0 });
     report(fn() => s.scaled(0.0));
     report(fn() => s.scaled(2.0));
     report(fn() => [1, 2, 3].map(fn(n) => first([1, 2], n)));

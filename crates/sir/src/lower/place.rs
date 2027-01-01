@@ -165,6 +165,19 @@ impl<'t> Lowerer<'_, 't> {
         Arg::ReadAs(place, list)
     }
 
+    /// A copy of the place `n`, before something else runs. The access of a
+    /// `subscript` ends with it, and a temporary stays.
+    pub(super) fn read_part(&mut self, n: Node<'t>) -> ValueId {
+        let mark = self.open();
+        let p = self.place(n, false);
+        let v = self.b.load(Load::Use, p);
+        let only_lent = |e: &Entry| matches!(e, Entry::Access(_));
+        if self.entries.len() > mark && self.entries[mark..].iter().all(|e| only_lent(&e.entry)) {
+            self.close(mark);
+        }
+        v
+    }
+
     /// `n`, a part of a variable that the same call changes. What a
     /// `subscript` lends is copied when its type is copied implicitly, and
     /// the access ends before the call.
@@ -234,8 +247,9 @@ impl<'t> Lowerer<'_, 't> {
             && let Def::Fn(u) = &call.callee
             && let FnRef::Subscript { imp, index, .. } = u.func
         {
-            let whole = self.place(base, mutable);
-            let recv = match mutable {
+            let changes = mutable || call.recv == Some(Convention::Mut);
+            let whole = self.place(base, changes);
+            let recv = match changes {
                 true => Arg::Mut(whole),
                 false => Arg::Read(whole),
             };
@@ -250,7 +264,7 @@ impl<'t> Lowerer<'_, 't> {
             let args = self.args(n, call, &used, Some(recv));
             self.at(n);
             let ty = self.known(n, call.ret);
-            let access = self.b.project_as(mutable, callee(&used), args, ty);
+            let access = self.b.project_as(changes, callee(&used), args, ty);
             self.hold(access, true);
             return access.into();
         }

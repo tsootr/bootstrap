@@ -457,7 +457,7 @@ fn block_follows_braces(p: &Parser) -> bool {
     }
 }
 
-/// Whether `cm` can name a struct type: `Point`, `geo.Point`, `Box<T>`, `Self`.
+/// Whether `cm` can name a struct type: `Point`, `geo.Point`, `SinglePtr<T>`, `Self`.
 fn is_path_like(cm: CompletedMarker) -> bool {
     matches!(cm.kind(), NAME_REF | FIELD_EXPR | GENERIC_EXPR | SELF_TYPE)
 }

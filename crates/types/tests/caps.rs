@@ -458,7 +458,7 @@ fn shared_implementations() {
     let main = r#"
 capability trait Num { fn get(self) -> Int; fn next(mut self) -> Int; }
 capability trait One { fn one(self) -> Int; }
-struct Counted { n: Rc<Int> }
+struct Counted { n: SharedPtr<Int> }
 impl One for Counted { fn one(self) -> Int => self.n.count(); }
 struct Held<T> { n: T }
 impl<T> One for Held<T> { fn one(self) -> Int => 1; }

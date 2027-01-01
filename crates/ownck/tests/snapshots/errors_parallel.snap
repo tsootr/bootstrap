@@ -1,10 +1,10 @@
-error[E0902]: `Rc<Int>` can't be sent to another task
+error[E0902]: `SharedPtr<Int>` can't be sent to another task
   --> src/test.tsr:20:35
    |
 20 |     parallel for i in 0..3 { show(r); } // E0902
    |                                   ^
-   = help: use `Arc<Int>` to share it between tasks
-   = note: `Rc` counts its owners without synchronisation
+   = help: use `SyncSharedPtr<Int>` to share it between tasks
+   = note: `SharedPtr` counts its owners without synchronisation
 
 error[E0901]: `n` is mutated by several passes of this `parallel for`
   --> src/test.tsr:11:30

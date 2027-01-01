@@ -759,19 +759,19 @@ fn main() -> () { val a = self; println("{self.d}"); }
     assert_snapshot!("lent_places", check(main));
 }
 
-/// `Box`, `Rc` and `Arc` are read through, also in patterns; what is shared
+/// `SinglePtr`, `SharedPtr` and `SyncSharedPtr` are read through, also in patterns; what is shared
 /// can't change.
 #[test]
 fn reading_through() {
     let good = r#"
 struct User { name: Str, age: Int, tags: List<Str> }
 impl User { fn older(mut self) -> () { self.age += 1; } }
-enum Expr { Num(Int), Add(Box<Expr>, Rc<Expr>) }
+enum Expr { Num(Int), Add(SinglePtr<Expr>, SharedPtr<Expr>) }
 fn eval(e: Expr) -> Int {
     match e { .Num(n) => n, .Add(.Num(a), .Num(b)) => a + b, .Add(a, b) => eval(a) + eval(b) }
 }
 fn grow(mut u: User) -> () { u.age += 1; }
-fn go(own b: Box<User>, r: Rc<User>, n: Arc<Int>, xs: Box<List<Int>>, deep: Rc<Box<User>>) -> () {
+fn go(own b: SinglePtr<User>, r: SharedPtr<User>, n: SyncSharedPtr<Int>, xs: SinglePtr<List<Int>>, deep: SharedPtr<SinglePtr<User>>) -> () {
     mut u = b;
     u.older();
     u.age += n;
@@ -784,7 +784,7 @@ fn go(own b: Box<User>, r: Rc<User>, n: Arc<Int>, xs: Box<List<Int>>, deep: Rc<B
     val same = r.copy();
     val count = r.count();
     val back = u.into_inner();
-    val opt: Option<Box<User>> = none;
+    val opt: Option<SinglePtr<User>> = none;
     val age = opt?.age;
     val tags = opt?.tags;
 }
@@ -793,10 +793,10 @@ fn go(own b: Box<User>, r: Rc<User>, n: Arc<Int>, xs: Box<List<Int>>, deep: Rc<B
     let bad = r#"
 struct User { age: Int }
 impl User { fn older(mut self) -> () { self.age += 1; } }
-enum Tree { Leaf(Int), Node(Rc<Tree>) }
+enum Tree { Leaf(Int), Node(SharedPtr<Tree>) }
 fn grow(mut u: User) -> () { u.age += 1; }
 fn keep(own u: User) -> () {}
-fn change(own x: Rc<User>, own list: Arc<List<Int>>, own tree: Box<Tree>) -> () {
+fn change(own x: SharedPtr<User>, own list: SyncSharedPtr<List<Int>>, own tree: SinglePtr<Tree>) -> () {
     mut r = x;
     r.older();
     r.age = 3;
@@ -1160,7 +1160,7 @@ fn main() -> () {
     val f = main.x;
     val h = [1].first;
     val i = P { name: "a" }.hi;
-    val j = Rc.new(P { name: "a" }).name;
+    val j = SharedPtr.new(P { name: "a" }).name;
     val k = ["a": 1].keys;
 }
 "#;
@@ -1236,7 +1236,7 @@ fn g(o: Option<Int>) -> () { match &o { some(mut v) => v += 1, none => {} } }
 fn main() -> () { val x = some(1); match &x { some(mut v) => v += 1, none => {} }
   match &f() { some(mut w) => w += 1, none => {} } if &f() is some(mut z) { z += 1; } if &x is some(mut y) { y += 1; }
   mut o = some(1); if o is some(a) { a += 1; } if &o is some(b) { b += 1; }
-  val r = Rc.new(some(1)); if &r is some(mut c) { c += 1; }
+  val r = SharedPtr.new(some(1)); if &r is some(mut c) { c += 1; }
 }
 "#;
     assert_snapshot!("matched_places", check(source));
@@ -1282,7 +1282,7 @@ fn main() -> () {
     match Path { s: "x" } { "x" => {}, _ => {} }
     take(if true { name } else { "b" });
     val many: List<Path> = [name, "b"];
-    val r: Rc<Path> = "x";
+    val r: SharedPtr<Path> = "x";
 }
 "#;
     assert_snapshot!("literals_that_do_not_convert", check(source));

@@ -237,9 +237,9 @@ fn derive_errors() {
             "`Arbitrary`: values that never end",
             r#"
 @derive(Arbitrary)
-struct Endless { next: Box<Endless> }
+struct Endless { next: SinglePtr<Endless> }
 @derive(Arbitrary)
-enum Forever { A(Box<Forever>), B(Box<Forever>, Int) }
+enum Forever { A(SinglePtr<Forever>), B(SinglePtr<Forever>, Int) }
 @derive(Arbitrary)
 enum Empty {}
 fn main() -> () {}

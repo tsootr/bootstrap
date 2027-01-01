@@ -2,19 +2,19 @@ import std/fs;
 import std/fs.{Path};
 import std/sync.{Atomic};
 
-struct Counted(Arc<Atomic<Int>>);
+struct Counted(SyncSharedPtr<Atomic<Int>>);
 impl Drop for Counted { fn drop(mut self) -> () { self.0.sub(1); } }
-fn counted(n: Arc<Atomic<Int>>) -> Counted { n.add(1); Counted(n) }
+fn counted(n: SyncSharedPtr<Atomic<Int>>) -> Counted { n.add(1); Counted(n) }
 
 /// Reads input that doesn't come, until it is cancelled.
-fn blocked(n: Arc<Atomic<Int>>) -> () with Stdio {
+fn blocked(n: SyncSharedPtr<Atomic<Int>>) -> () with Stdio {
     val c = counted(n);
     val b = Stdio.read(1) catch { _ => b"error" };
     println("got {b:?}");
     discard(c);
 }
 
-fn files(dir: Path, i: Int, n: Arc<Atomic<Int>>) -> () with Fs {
+fn files(dir: Path, i: Int, n: SyncSharedPtr<Atomic<Int>>) -> () with Fs {
     val c = counted(n);
     val p = dir / "f{i}";
     val text = "{i},".repeat(300);
@@ -26,7 +26,7 @@ fn files(dir: Path, i: Int, n: Arc<Atomic<Int>>) -> () with Fs {
 }
 
 fn main() -> () with Clock, Fs, Stdio, Env {
-    val n = Arc.new(Atomic<Int>.new(0));
+    val n = SyncSharedPtr.new(Atomic<Int>.new(0));
     val dir = Path.from(Env.args()[0]);
     // More of them than helpers.
     val start = Instant.now();

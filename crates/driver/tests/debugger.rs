@@ -284,7 +284,7 @@ struct Point { x: Int, y: Float }
 enum Shape { Circle(Int), Named(Str, Bool), Empty }
 @derive(Show)
 enum Color { Red, Green }
-struct Node { value: Int, next: Option<Box<Node>> }
+struct Node { value: Int, next: Option<SinglePtr<Node>> }
 
 fn show(own s: Shape, p: Point, mut n: Int) -> Int with Stdio {
     match s {
@@ -316,7 +316,7 @@ fn main() -> () {
     val pair = (1, \"two\");
     val maybe: Option<Int> = some(7);
     val arr: [Int16; 3] = [1, 2, 3];
-    val node = Node { value: 1, next: some(Box.new(Node { value: 2, next: none })) };
+    val node = Node { value: 1, next: some(SinglePtr.new(Node { value: 2, next: none })) };
     val old = \"text\";
     val new = old;
     println(show(.Named(\"abc\", true), Point { x: 3, y: 4.5 }, &n));
@@ -464,7 +464,7 @@ const SHOWN: &str = "\
 struct Point { x: Int, y: Float }
 enum Shape { Circle(Int), Named(Str, Bool), Empty }
 struct Tree { name: Str, kids: List<Tree> }
-struct Ring { next: Cell<Option<Rc<Ring>>> }
+struct Ring { next: CheckedPtr<Option<SharedPtr<Ring>>> }
 
 fn main() -> () {
     val c = 'x';
@@ -476,10 +476,10 @@ fn main() -> () {
     val empty: Shape = .Empty;
     val failed: Result<Int, Str> = .err(\"no\");
     val tree = Tree { name: \"root\", kids: [Tree { name: \"kid\", kids: [] }] };
-    val shared = Rc.new(Point { x: 3, y: 4.5 });
-    val boxed = Box.new([1, 2]);
+    val shared = SharedPtr.new(Point { x: 3, y: 4.5 });
+    val boxed = SinglePtr.new([1, 2]);
     val add = fn(k: Int) => k + 1;
-    val ring = Rc.new(Ring { next: Cell.new(none) });
+    val ring = SharedPtr.new(Ring { next: CheckedPtr.new(none) });
     ring.next.replace(some(ring.copy()));
     println(add(Int(small)));
     println(\"{c}{text}{pair.1}{some_list.len()}{tree.name}{shared.x}{boxed.len()}\");
@@ -504,14 +504,14 @@ fn values_as_tsootr_writes_them() {
             "tree",
             r#"{name = "root", kids = [{name = "kid", kids = []}]}"#,
         ),
-        ("shared", "Rc({x = 3, y = 4.5})"),
+        ("shared", "SharedPtr({x = 3, y = 4.5})"),
         ("shared.value.x", "3"),
-        ("boxed", "Box([1, 2])"),
+        ("boxed", "SinglePtr([1, 2])"),
         ("add", "fn main.{closure 0}"),
         // A circle ends somewhere.
         (
             "ring",
-            "Rc({next = Cell(some(Rc({next = Cell(some(Rc({next = Cell(...)})))})))})",
+            "SharedPtr({next = CheckedPtr(some(SharedPtr({next = CheckedPtr(some(SharedPtr({next = CheckedPtr(...)})))})))})",
         ),
     ];
     printed(&app, WITH_SCRIPT, &[("app.tsr:21", &values)]);

@@ -471,7 +471,7 @@ impl<'a, 't> Lowerer<'a, 't> {
         }
     }
 
-    /// Through how many of `Box`, `Rc` and `Arc` the value of `n` is read.
+    /// Through how many of `SinglePtr`, `SharedPtr` and `SyncSharedPtr` the value of `n` is read.
     fn through(&self, n: Node) -> u32 {
         let n = expr::strip(n);
         // For `x?.f`, the fact is about the value inside the `Option`.

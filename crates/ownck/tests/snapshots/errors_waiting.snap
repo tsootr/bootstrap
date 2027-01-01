@@ -13,13 +13,13 @@ error[E0301]: `f` was moved on line 8
  9 |     eat(f); // E0301
    |         ^ used here
 
-error[E0902]: `Rc<Int>` can't be sent to another task
+error[E0902]: `SharedPtr<Int>` can't be sent to another task
   --> src/test.tsr:17:32
    |
 17 |     timeout(1s) { spawn { show(r); } } catch {}; // E0902
    |                                ^
-   = help: use `Arc<Int>` to share it between tasks
-   = note: `Rc` counts its owners without synchronisation
+   = help: use `SyncSharedPtr<Int>` to share it between tasks
+   = note: `SharedPtr` counts its owners without synchronisation
 
 error[E0301]: `f` was moved on line 15
   --> src/test.tsr:16:10
@@ -29,13 +29,13 @@ error[E0301]: `f` was moved on line 15
 16 |     look(f); // E0301
    |          ^ used here
 
-error[E0902]: `Rc<Int>` can't be sent to another task
+error[E0902]: `SharedPtr<Int>` can't be sent to another task
   --> src/test.tsr:23:28
    |
 23 |     race { spawn { val x = r; } }; // E0902
    |                            ^
-   = help: use `Arc<Int>` to share it between tasks
-   = note: `Rc` counts its owners without synchronisation
+   = help: use `SyncSharedPtr<Int>` to share it between tasks
+   = note: `SharedPtr` counts its owners without synchronisation
 
 error[E0901]: `n` is mutated by one task and used by another in the same scope
   --> src/test.tsr:22:42

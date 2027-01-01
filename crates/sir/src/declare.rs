@@ -89,7 +89,9 @@ fn find(db: &Db, func: &FnRef) -> Option<Found> {
             let impls: Rc<Impls> = db.get::<ModuleImpls>(&(imp.pkg, imp.module));
             let imp = impls.impls.get(imp.index as usize)?;
             let mut sig = imp.subscripts.get(*index as usize)?.clone();
-            sig.receiver = Some(if *mutable {
+            // With `mut self`, the code around the `yield` can change the value
+            // also when what it lends is only read.
+            sig.receiver = Some(if *mutable || sig.receiver == Some(Receiver::Mut) {
                 Receiver::Mut
             } else {
                 Receiver::Read

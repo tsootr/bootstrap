@@ -1,4 +1,4 @@
-//! The heap: the values that `Rc`, `Arc`, `Weak`, `Cell` and provided
+//! The heap: the values that `SharedPtr`, `SyncSharedPtr`, `WeakPtr`, `CheckedPtr` and provided
 //! capabilities point to, each with its counts.
 
 use crate::value::{Caps, CellId, Value};
@@ -11,7 +11,7 @@ pub struct Cell {
     pub ty: Ty,
     pub strong: u32,
     pub weak: u32,
-    /// How many `Cell.read` look at the value.
+    /// How many `CheckedPtr.read` look at the value.
     pub readers: u32,
 }
 

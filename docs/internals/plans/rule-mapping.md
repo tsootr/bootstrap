@@ -74,7 +74,7 @@ The rules of the language move to the [rule registry](https://github.com/tsootr/
 | Functions that don't allocate, 8 | R2057 |
 | Parameter conventions, the table | R0336, R0337, R0338 |
 | the entry of `E0302` in diagnostics | R0379 |
-| `make_mut` in [std/sync](https://github.com/tsootr/lang/blob/main/docs/std/sync.md#rct-and-arct) | R2058 |
+| `make_mut` in [std/sync](https://github.com/tsootr/lang/blob/main/docs/std/sync.md#sharedptrt-and-syncsharedptrt) | R2058 |
 
 ## names-and-bindings.md
 

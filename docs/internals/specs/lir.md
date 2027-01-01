@@ -29,8 +29,8 @@ The layout of a type is its size, its alignment and the offset of each part. A p
 | `Str` | 24 bytes: the address of the text, its length in bytes, and the address of the *owner*, the counted memory that holds the text. The owner is 0 for text that is part of the program. Storing short texts inside the 24 bytes comes later (*planned*) |
 | `Bytes` | like `Str` |
 | `List<T>` | 24 bytes: the address of the items, their number, and the number of items there is room for. The room is 0 for items that are part of the program |
-| `Box<T>` | the address of the value |
-| `Rc<T>`, `Arc<T>`, `Weak<T>`, `Cell<T>` | the address of the value. The 32 bytes in front of it hold how often a `Cell` is in use, the number of handles that keep the value, and the number of `Weak` handles |
+| `SinglePtr<T>` | the address of the value |
+| `SharedPtr<T>`, `SyncSharedPtr<T>`, `WeakPtr<T>`, `CheckedPtr<T>` | the address of the value. The 32 bytes in front of it hold how often a `CheckedPtr` is in use, the number of handles that keep the value, and the number of `WeakPtr` handles |
 | function value | 16 bytes: the address of the code, and the address of what the closure captured, or 0. That memory starts with the address of the function that destroys it, or 0 |
 | value of a trait type | 16 bytes: the address of the value, and the address of the [table of its type](#calls-through-a-trait-type) |
 | `Result<T, Never>` | the same as `T` |
@@ -211,7 +211,7 @@ A float is shown with whole numbers of any size, so that every digit is exact. T
 
 The allocator rounds a size up to a power of two, from 16 bytes to 1 MiB, and keeps a list of free blocks for each. Each thread has lists of its own. A full list goes to a list of lists for all threads, and a thread without free blocks takes one from there before it asks the system for memory. Only that step needs a lock. Larger blocks get pages of their own, which go back to the system when they are freed. The size is passed to `free`, so a block has no header. An allocator with finer sizes replaces it later ([runtime](https://github.com/tsootr/reference/blob/main/runtime.md#allocator)).
 
-Several values can have the memory of a `Str`, a `Bytes`, an `Arc` or an implementation, in different tasks. The number of these values changes with one instruction, `lock xadd`. A program without tasks leaves out the `lock`, which is the expensive part.
+Several values can have the memory of a `Str`, a `Bytes`, a `SyncSharedPtr` or an implementation, in different tasks. The number of these values changes with one instruction, `lock xadd`. A program without tasks leaves out the `lock`, which is the expensive part.
 
 ### The checks of system code
 

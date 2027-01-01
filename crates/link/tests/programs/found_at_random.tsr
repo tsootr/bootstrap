@@ -59,7 +59,7 @@ impl Drop for Key with Stdio {
         println("drop {self.name}");
     }
 }
-struct Shelf { items: List<Str>, seen: Cell<List<Str>> }
+struct Shelf { items: List<Str>, seen: CheckedPtr<List<Str>> }
 impl Shelf {
     subscript (self, key: Key) -> Str {
         if key.name == "none" { panic("no key"); }
@@ -160,7 +160,7 @@ fn name_of<T: Named>(t: T) -> T.Kind => t.named();
 fn size_of_it<T: Sized>(t: T) -> T.Kind => t.sized();
 struct Held<T: Sized> { size: T.Kind }
 
-struct Node { next: Option<Box<Node>> }
+struct Node { next: Option<SinglePtr<Node>> }
 
 fn main() -> () with Stdio, Process {
     // Blocks before the body of a loop, a `guard` and a `match`.
@@ -187,7 +187,7 @@ fn main() -> () with Stdio, Process {
     println("{x} {y.n} {k.last + k.all[0]}");
 
     // A value lent to a `subscript` exists until the access ends.
-    val s = Shelf { items: ["zero", "one", "two"], seen: Cell.new([]) };
+    val s = Shelf { items: ["zero", "one", "two"], seen: CheckedPtr.new([]) };
     println(s[Key { name: "ab" }]);
     match isolate(fn() => s[Key { name: "none" }].len()) {
         ok(_) => {}
@@ -244,7 +244,7 @@ fn main() -> () with Stdio, Process {
 
     // The end of the program leaves a long chain.
     mut a = Node { next: none };
-    for _ in 0..100000 { a = Node { next: some(Box.new(a)) }; }
+    for _ in 0..100000 { a = Node { next: some(SinglePtr.new(a)) }; }
     exit(3);
 }
 

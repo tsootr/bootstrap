@@ -93,7 +93,7 @@ pub const GROUPS: &[(&str, &[(&str, &str)])] = &[
             (
                 "a task that never waits gives way",
                 r#"
-    val done = Rc.new(0);
+    val done = SharedPtr.new(0);
     scope {
         spawn { mut i = 0; while i < 5000 { i += 1; } println("long"); }
         spawn println("short");
@@ -340,7 +340,7 @@ fn main() -> () {
             (
                 "a timeout borrows, moves, and isn't another task for `Send`",
                 r#"
-    val shared = Rc.new(5);
+    val shared = SharedPtr.new(5);
     mut count = 0;
     val moved = n("moved");
     val five = timeout(1s) { count += 1; val m = moved; println("in"); shared.copy() } catch { _ => return };
@@ -633,7 +633,7 @@ fn main() -> () {
                 "atomics",
                 r#"import std/sync.{Atomic};
 // ---
-    val total = Arc.new(Atomic<Int>.new(0));
+    val total = SyncSharedPtr.new(Atomic<Int>.new(0));
     parallel for i in 1..=100 { total.add(i); }
     println("{total.load()} {total.sub(50)} {total.swap(7)} {total.load()}");
     println("{total.compare_swap(7, 8)} {total.compare_swap(7, 9)}");

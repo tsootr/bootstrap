@@ -142,7 +142,7 @@ fn main() -> () {
     println(S.new().low());
     println(S.made().near());
     println(S.SECRET + S.OPEN);
-    println(Box.new(S.new()).low());
+    println(SinglePtr.new(S.new()).low());
     println(Grid.new()[1]);
 }
 -- src/a/x.tsr

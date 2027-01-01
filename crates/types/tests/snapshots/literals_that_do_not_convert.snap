@@ -58,9 +58,9 @@ error[E0201]: expected `Path`, found `Str`
    |                             ^^^^
    = help: only a literal converts by itself; write `Path.from(…)`
 
-error[E0201]: expected `Rc<Path>`, found `Str`
-  --> src/main.tsr:24:23
+error[E0201]: expected `SharedPtr<Path>`, found `Str`
+  --> src/main.tsr:24:30
    |
-24 |     val r: Rc<Path> = "x";
-   |                       ^^^
+24 |     val r: SharedPtr<Path> = "x";
+   |                              ^^^
 
