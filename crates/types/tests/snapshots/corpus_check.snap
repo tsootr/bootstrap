@@ -1,7 +1,7 @@
-blocks clean: 221
-blocks with errors: 231
+blocks clean: 222
+blocks with errors: 232
 example files clean: 17 of 29
-errors by code: {"E0003": 10, "E0124": 686, "E0203 (std)": 1, "E0204 (std)": 22, "E0604 (std)": 85, "E1206": 145, "E1207": 21}
+errors by code: {"E0003": 10, "E0124": 686, "E0203 (std)": 1, "E0204 (std)": 22, "E0604 (std)": 88, "E1206": 145, "E1207": 21}
 compile_fail with the code: 19
 compile_fail without it: 0
 

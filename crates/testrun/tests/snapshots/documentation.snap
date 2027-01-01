@@ -1,4 +1,4 @@
-384 passed, 145 failed; 343 ran, 171 compared
+386 passed, 145 failed; 345 ran, 171 compared
 
 docs/book/02-basics.md, block 14
   error[E1206]: no module `std/log` in the standard library

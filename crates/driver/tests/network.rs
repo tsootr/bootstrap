@@ -288,6 +288,12 @@ fn products() {
     base::assert_snapshot!("products", same("products", &[]));
 }
 
+/// JSON Web Tokens and one-time codes.
+#[test]
+fn tokens() {
+    base::assert_snapshot!("tokens", same("tokens", &[]));
+}
+
 /// Signatures, and the files of their keys.
 #[test]
 fn signatures() {

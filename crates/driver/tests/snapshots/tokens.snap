@@ -1,0 +1,42 @@
+3 {"keys":[{"kty":"RSA","n":"0rfh7BQczU8YxrRyJasteGQOuGOz4OnDBz5O3LAta_dVyFgQB00_MJ2ibuMrxz-nqUQK7ykda76VUuyUPMsf0jAu_7L69xJx4sJ5oQMDpuOBUftbLI7pcQs4KFPPNAcvL1KEYycMtTTntK2h7CXEH3zM-FTBDzmBm6HddwkS-dZZx-CgLF2JQJkch-hdLVqufU45Gv3wVGqi6gxLYVSaIRQQx4lCPuZa_m2e0Pa6f1QPEcr7w4jSMFl-IGZ0Gc37uNb2pxs5zwfHzZ76w0_Ht34uxkS3GGKb4gbQCsdpX0YmioDePM96CWEWcptiqAFWYKA-lmeJJs6MfqSYgEo1Uw","e":"AQAB","use":"sig","alg":"RS256","kid":"a"},{"kty":"EC","crv":"P-256","x":"OC1qNekasJZ-0Q8QiiJSaQNFHwZnP6pa7aL_uuvppc4","y":"SBvImMXCQN_mNFuZO6PExsQiMVkcKkuQ12LYrX2JaDY","use":"sig","alg":"ES256","kid":"b"},{"kty":"OKP","crv":"Ed25519","x":"r-DpLUcUlKDTM9oGXdaUT6tl71lHKVNKAJ8s3bKjU5k","use":"sig","alg":"EdDSA","kid":"c"}]}
+user-7 admin, the token is meant for another service
+the token is meant for another service
+malformed token
+user-7 admin, the token is meant for another service
+the token is meant for another service
+malformed token
+user-7 admin, the token is meant for another service
+the token is meant for another service
+malformed token
+user-7 admin
+the token isn't signed with a known key
+*** eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6Im5ldyJ9.eyJzdWIiOiJ1c2VyLTgiLCJyb2xlIjoiw7wgXCJ4XCIiLCJpYXQiOjE3NzIzNTU2MDAsImV4cCI6MTc3MjM1NTY5MCwiaXNzIjoibWUifQ.htqfCFHpgX62K6JHn_2PN32JeVTBni7XmYG4iXhhvOQ
+user-8 ü "x", the token is from another issuer
+the token isn't signed with a known key
+*** eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyLTgiLCJyb2xlIjoiw7wgXCJ4XCIiLCJpYXQiOjE3NzIzNTU2MDAsImV4cCI6MTc3MjM1NTY5MCwiaXNzIjoibWUifQ.4Tv21DEtfofxxNiP-EuU9nFyE1csOPfB0RTzqALvbk42PHCQROtvg175o_94RXEG-LeToGtjnvgb9BbIRBVtAA
+user-8 ü "x", the token is from another issuer
+the token isn't signed with a known key
+*** eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyLTgiLCJyb2xlIjoiw7wgXCJ4XCIiLCJpYXQiOjE3NzIzNTU2MDAsImV4cCI6MTc3MjM1NTY5MCwiaXNzIjoibWUifQ.Yv7kLRAWagbcpXKcQCvo7tabmmzeCID112saVWOnXd7EPk0ciillsFuGtkzalYGTyuZazXSnMp_aFwVs94yztA
+user-8 ü "x", the token is from another issuer
+the token isn't signed with a known key
+user-8 ü "x"
+the token expired at 2026-03-01T09:00:02Z
+malformed token
+invalid key: it has 5 bytes, but needs at least 32
+***
+invalid key: it isn't a key for Ed25519, P-256 or checking RSA
+***
+287082
+081804
+050471
+005924
+279037
+some(66666666) none
+some(66666666) none
+none none
+none none
+true
+otpauth://totp/My%20Shop:ada%2Bx%40example.com?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&issuer=My%20Shop
+true
+invalid key: it isn't base32
+***
