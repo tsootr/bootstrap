@@ -42,8 +42,8 @@ fn on_page_fault(at: sys.Interrupted, code: UInt) -> () {
     _ = at;
     if sys.start_value() == SKIPS {
         line("skipping it");
-        // Safety: the read has three bytes.
-        @system { at.go_on_with(sys.Interrupted { address: at.address + 3, ..at }); }
+        // Safety: the read has three bytes, or seven with an offset of 32 bits.
+        @system { at.go_on_with(sys.Interrupted { address: at.address + size(at.address), ..at }); }
         return;
     }
     line("fault at, code:");
@@ -121,7 +121,15 @@ fn main() -> Never {
     line(if ticks() > before { "woke up" } else { "no tick" });
     line(if sys.interrupts_off() { "were on" } else { "were off" });
     line(if sys.interrupts_off() { "were on" } else { "were off" });
-    if start == FAULTS || start == SKIPS { number(poke(0x1_2345_6789_000)); }
+    if start == FAULTS { number(poke(0x1_2345_6789_000)); }
+    // What a skipped read leaves behind depends on the compiler.
+    if start == SKIPS { _ = poke(0x1_2345_6789_000); }
     line("end");
     end(0)
+}
+
+/// How many bytes the read at this address has. The third one says it.
+fn size(at: UInt) -> UInt {
+    // Safety: this is code of the program.
+    @system { if sys.Ptr<Byte>.at(at + 2).read() < 0x80 { 3 } else { 7 } }
 }

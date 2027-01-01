@@ -11,6 +11,7 @@ use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{Duration, Instant};
 
+mod compiler;
 mod image;
 
 /// A package, and which of its programs boots: `debug` or `release`.
@@ -92,7 +93,7 @@ impl Dir {
         for (from, to) in [(program, "main.tsr"), ("serial.tsr", "serial.tsr")] {
             std::fs::copy(sources().join(from), d.0.join("src").join(to)).unwrap();
         }
-        run(Command::new(env!("CARGO_BIN_EXE_tsootr"))
+        run(compiler::tsootr()
             .arg("build")
             .args((mode == "release").then_some("--release"))
             .current_dir(&d.0));

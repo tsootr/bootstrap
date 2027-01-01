@@ -5,6 +5,8 @@ use std::fmt::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
+mod compiler;
+
 /// A directory that is removed at the end.
 struct Dir(PathBuf);
 
@@ -31,9 +33,9 @@ fn package(name: &str, main: &str, system: bool) -> Dir {
 }
 
 fn tsootr(dir: &Dir, command: &str) -> Output {
-    let mut c = Command::new(env!("CARGO_BIN_EXE_tsootr"));
+    let mut c = compiler::tsootr();
     c.arg(command).current_dir(&dir.0);
-    c.env_remove("CI").env_remove("TSOOTR_STD");
+    c.env_remove("CI");
     c.output().unwrap()
 }
 

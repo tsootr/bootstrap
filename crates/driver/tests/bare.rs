@@ -11,6 +11,7 @@ use image::{Segment, segments};
 use std::path::PathBuf;
 use std::process::Command;
 
+mod compiler;
 mod image;
 
 /// A package in a directory of its own, for `none-x64`.
@@ -116,7 +117,7 @@ impl Package {
 
     /// What the compiler prints, and whether it succeeds.
     fn tsootr(&self, args: &[&str]) -> (bool, String) {
-        let mut c = Command::new(env!("CARGO_BIN_EXE_tsootr"));
+        let mut c = compiler::tsootr();
         let out = c.args(args).current_dir(&self.0).output().unwrap();
         let text = String::from_utf8([out.stdout, out.stderr].concat()).unwrap();
         let dir = format!("{}/", self.0.display());

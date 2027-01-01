@@ -2,7 +2,8 @@
 
 use base::assert_snapshot;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+
+mod compiler;
 
 /// Writes files into a new directory. A line `== path` begins each one.
 fn write(name: &str, files: &str) -> PathBuf {
@@ -20,13 +21,9 @@ fn write(name: &str, files: &str) -> PathBuf {
 
 /// The exit code, and what is written to standard output and standard error.
 fn audit(dir: &Path, args: &[&str]) -> (i32, String, String) {
-    let mut c = Command::new(env!("CARGO_BIN_EXE_tsootr"));
+    let mut c = compiler::tsootr();
     c.args(["audit", "--system"]).args(args).current_dir(dir);
-    let out = c
-        .env_remove("CI")
-        .env_remove("TSOOTR_STD")
-        .output()
-        .unwrap();
+    let out = c.env_remove("CI").output().unwrap();
     let text = |b: Vec<u8>| {
         let text = String::from_utf8(b).unwrap();
         text.replace(&dir.display().to_string(), "…")
@@ -260,9 +257,7 @@ fn refuses_what_it_cant_list() {
     note(&["app", "--format", "json"]);
     std::fs::remove_dir_all(dir.join("io")).unwrap();
     note(&["app"]);
-    let out = Command::new(env!("CARGO_BIN_EXE_tsootr"))
-        .arg("audit")
-        .output();
+    let out = compiler::tsootr().arg("audit").output();
     let out = out.unwrap();
     assert_eq!(out.status.code(), Some(2));
     all.push_str(&String::from_utf8(out.stderr).unwrap());
@@ -368,9 +363,9 @@ fn main() -> Never { loop {} }
 "#;
 
 fn caps(dir: &Path, args: &[&str]) -> (i32, String, String) {
-    let mut c = Command::new(env!("CARGO_BIN_EXE_tsootr"));
+    let mut c = compiler::tsootr();
     c.args(["audit", "--caps"]).args(args).current_dir(dir);
-    let out = c.env_remove("TSOOTR_STD").output().unwrap();
+    let out = c.output().unwrap();
     let text = |b| String::from_utf8(b).unwrap();
     (
         out.status.code().unwrap(),

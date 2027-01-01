@@ -2,7 +2,8 @@
 //! (`docs/internals/plans/kernel-building-blocks.md`).
 
 use base::assert_snapshot;
-use std::process::Command;
+
+mod compiler;
 
 /// Its own tests pass, also with `--sys-check`. They are compiled, because
 /// functions of the package can't allocate.
@@ -10,7 +11,7 @@ use std::process::Command;
 fn tests_of_the_package() {
     let dir = base::folders::repo().join("examples/projects/kernel");
     for args in [&["test"][..], &["test", "--sys-check"]] {
-        let mut c = Command::new(env!("CARGO_BIN_EXE_tsootr"));
+        let mut c = compiler::tsootr();
         let out = c.args(args).current_dir(&dir).output().unwrap();
         let text = String::from_utf8([out.stdout, out.stderr].concat()).unwrap();
         assert!(
@@ -46,7 +47,7 @@ fn only_the_package_makes_a_lock() {
              impl Single for Queue {{}}\n{part}fn main() -> () {{}}\n"
         );
         std::fs::write(dir.join("src/main.tsr"), main).unwrap();
-        let mut c = Command::new(env!("CARGO_BIN_EXE_tsootr"));
+        let mut c = compiler::tsootr();
         let out = c.arg("check").current_dir(&dir).output().unwrap();
         shown += &String::from_utf8([out.stdout, out.stderr].concat()).unwrap();
     }

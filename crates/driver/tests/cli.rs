@@ -1,10 +1,9 @@
 use std::process::Command;
 
+mod compiler;
+
 fn tsootr(args: &[&str]) -> (i32, String, String) {
-    let out = Command::new(env!("CARGO_BIN_EXE_tsootr"))
-        .args(args)
-        .output()
-        .unwrap();
+    let out = compiler::tsootr().args(args).output().unwrap();
     (
         out.status.code().unwrap(),
         String::from_utf8(out.stdout).unwrap(),
@@ -150,10 +149,9 @@ fn check_in(dir: &std::path::Path, args: &[&str]) -> (i32, String, String) {
 }
 
 fn tsootr_in(dir: &std::path::Path, args: &[&str]) -> (i32, String, String) {
-    let out = Command::new(env!("CARGO_BIN_EXE_tsootr"))
+    let out = compiler::tsootr()
         .args(args)
         .current_dir(dir)
-        .env_remove("TSOOTR_STD")
         .output()
         .unwrap();
     (
@@ -406,7 +404,7 @@ fn run_checks_the_contracts_that_the_mode_says() {
         (Some("--contracts=none"), 0, "20\n-2\n", ""),
     ] {
         let args: Vec<&str> = ["build"].into_iter().chain(mode).chain(["a.tsr"]).collect();
-        let built = Command::new(env!("CARGO_BIN_EXE_tsootr"))
+        let built = compiler::tsootr()
             .args(&args)
             .current_dir(&dir)
             .output()
@@ -461,7 +459,7 @@ fn dump_sir_prints_bodies() {
 
 /// `tsootr test` in the package `dir`.
 fn tsootr_test(dir: &std::path::Path, args: &[&str]) -> (i32, String, String) {
-    let out = Command::new(env!("CARGO_BIN_EXE_tsootr"))
+    let out = compiler::tsootr()
         .arg("test")
         .args(args)
         .current_dir(dir)
@@ -485,7 +483,7 @@ fn lints(levels: &str, source: &str, ci: bool) -> Vec<String> {
     let dir = temp_files(&format!("lints{n}"), &[("tsootr.toml", &manifest)]);
     std::fs::create_dir_all(dir.join("src")).unwrap();
     std::fs::write(dir.join("src/main.tsr"), source).unwrap();
-    let mut c = Command::new(env!("CARGO_BIN_EXE_tsootr"));
+    let mut c = compiler::tsootr();
     c.args(["check"]).current_dir(&dir).env_remove("CI");
     if ci {
         c.env("CI", "true");
@@ -861,7 +859,7 @@ fn files_on_the_disk_and_in_memory() {
     assert_ne!(real, mem);
     let dir = temp_files("files", &[("real.tsr", real), ("mem.tsr", &mem)]);
     for name in ["real.tsr", "mem.tsr"] {
-        let out = Command::new(env!("CARGO_BIN_EXE_tsootr"))
+        let out = compiler::tsootr()
             .args(["run", name])
             .current_dir(&dir)
             .output()
@@ -1170,7 +1168,7 @@ fn errors_of_the_standard_library() {
     let std = dir.join("std");
     copy(&base::folders::std(), &std);
     let build = || {
-        let mut c = Command::new(env!("CARGO_BIN_EXE_tsootr"));
+        let mut c = compiler::tsootr();
         c.arg("build").current_dir(&dir).env("TSOOTR_STD", &std);
         let out = c.output().unwrap();
         let err = String::from_utf8(out.stderr).unwrap();
@@ -1197,7 +1195,7 @@ fn new_packages() {
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir(&dir).unwrap();
     let run = |at: &str, args: &[&str]| {
-        let mut c = Command::new(env!("CARGO_BIN_EXE_tsootr"));
+        let mut c = compiler::tsootr();
         let out = c.args(args).current_dir(dir.join(at)).output().unwrap();
         let text = String::from_utf8([out.stdout, out.stderr].concat()).unwrap();
         (out.status.code().unwrap(), text)

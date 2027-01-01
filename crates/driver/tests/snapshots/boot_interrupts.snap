@@ -21,7 +21,7 @@ panic: page fault
   at src/main.tsr:53:5 in `on_page_fault`
 interrupted at 0x…
   at src/main.tsr:73:15 in `poke`
-  at src/main.tsr:124:51 in `main`
+  at src/main.tsr:124:33 in `main`
 exit status: 3
 == 2
 wrong results:
@@ -30,6 +30,5 @@ woke up
 were on
 were off
 skipping it
-20015998341120
 end
 exit status: 1
