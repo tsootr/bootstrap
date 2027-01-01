@@ -153,6 +153,9 @@ pub enum Bin {
     Shl,
     ShrS,
     ShrU,
+    /// By any amount, for 32 and 64 bits.
+    Rotl,
+    Rotr,
     /// The divisor isn't 0, and the result fits.
     DivS,
     DivU,
@@ -224,8 +227,8 @@ pub struct Call {
     pub line: Option<DataId>,
 }
 
-/// What only an instruction of the processor can do. All but `Cpuid` are
-/// refused in a process.
+/// What only an instruction of the processor can do. Those with `privileged`
+/// are refused in a process.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Special {
     /// Reads as many bytes as the result has from a port.
@@ -239,6 +242,13 @@ pub enum Special {
     WriteMsr,
     /// Writes four numbers of 32 bits to the address in the last value.
     Cpuid,
+    /// Encrypts eight blocks with AES: their address, that of the keys, and the
+    /// number of rounds.
+    AesBlocks,
+    /// The product of two numbers without carries, and the address for it.
+    Carryless,
+    /// CRC-32C of eight more bytes.
+    Crc,
     /// The table of segments: its address, and its last byte in the highest
     /// 16 bits.
     LoadGdt,
@@ -272,15 +282,28 @@ impl Special {
             | Special::WriteMsr
             | Special::LoadGdt
             | Special::LoadIdt
-            | Special::LoadSegments => 2,
-            Special::Cpuid => 3,
+            | Special::LoadSegments
+            | Special::Crc => 2,
+            Special::Cpuid | Special::AesBlocks | Special::Carryless => 3,
         }
+    }
+
+    /// Whether only a program without a system can use it.
+    pub fn privileged(self) -> bool {
+        !matches!(
+            self,
+            Special::Cpuid | Special::AesBlocks | Special::Carryless | Special::Crc
+        )
     }
 
     pub fn has_result(self) -> bool {
         matches!(
             self,
-            Special::PortRead | Special::ReadControl(_) | Special::ReadMsr | Special::InterruptsOff
+            Special::PortRead
+                | Special::ReadControl(_)
+                | Special::ReadMsr
+                | Special::InterruptsOff
+                | Special::Crc
         )
     }
 }

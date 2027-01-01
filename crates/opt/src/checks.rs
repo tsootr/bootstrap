@@ -5,7 +5,7 @@
 
 use crate::retain;
 use base::idx::{Idx, IndexVec};
-use lir::{Bin, Cmp, Func, Inst, Kind, Val};
+use lir::{Bin, Cmp, Conv, Func, Inst, Kind, Val};
 
 /// The number that the bits of `n` stand for in a value of this kind.
 pub(crate) fn number(k: Kind, signed: bool, n: u64) -> i128 {
@@ -53,6 +53,11 @@ pub(crate) fn answer(
                 _ => x ^ y,
             };
             Some((*to, n))
+        }
+        // The number of bits of a shift is an `Int` at first.
+        Inst::Conv(op @ (Conv::ExtendS | Conv::ExtendU | Conv::Truncate), to, v) => {
+            let n = number(vals[*v], *op == Conv::ExtendS, of(*v)?) as u64;
+            Some((*to, number(vals[*to], false, n) as u64))
         }
         _ => None,
     }

@@ -93,6 +93,8 @@ pub enum One {
 /// Shifts by `cl`.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Shift {
+    Rol = 0,
+    Ror = 1,
     Shl = 4,
     Shr = 5,
     Sar = 7,

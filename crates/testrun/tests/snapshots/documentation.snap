@@ -87,7 +87,7 @@ lang/docs/std/config.md, block 2
 lang/docs/std/config.md, block 3
   error: it uses code of this page that has errors
 lang/docs/std/crypto-raw.md, block 1
-  error[E1206]: no module `std/crypto/raw` in the standard library
+  error[E1207]: no item `aes` in module `std/crypto/raw`
 lang/docs/std/crypto-raw.md, block 2
   error: it uses code of this page that has errors
 lang/docs/std/csv.md, block 1

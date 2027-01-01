@@ -3,6 +3,7 @@
 
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, UdpSocket};
+use std::path::Path;
 use std::process::{Command, Stdio};
 use std::time::Duration;
 
@@ -196,27 +197,70 @@ fn digests() {
     base::assert_snapshot!("digests", same("digests", &[]));
 }
 
-/// A release build executes the same instructions whatever the secret is.
+/// The functions that take a secret do the same whatever it is, and so do the
+/// building blocks of `std/crypto/raw`, with and without the instructions of
+/// the processor. Both ways have the same results, and so has the interpreter.
 #[test]
 #[cfg(target_arch = "x86_64")]
 fn constant_time() {
-    let tool = base::folders::std().join("../tools/constant-time");
+    let library = base::folders::std();
+    let tool = library.join("../tools/constant-time");
     let dir = std::env::temp_dir().join(format!("tsootr-constant-time-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    std::fs::copy(tool.join("secrets.tsr"), dir.join("secrets.tsr")).unwrap();
-    let built = Command::new(env!("CARGO_BIN_EXE_tsootr"))
-        .args(["build", "--release", "secrets.tsr"])
-        .current_dir(&dir)
-        .output()
-        .unwrap();
-    assert!(built.status.success(), "{}", text(&built));
-    let out = Command::new("python3")
-        .arg(tool.join("trace.py"))
-        .arg(dir.join("target/release/secrets"))
-        .output()
-        .unwrap();
+    // Only the library can use the module, so this copy has it open.
+    let open = dir.join("std");
+    let mut copy = Command::new("cp");
+    assert!(
+        copy.arg("-r")
+            .arg(&library)
+            .arg(&open)
+            .status()
+            .unwrap()
+            .success()
+    );
+    for file in std::fs::read_dir(open.join("crypto/raw")).unwrap() {
+        let path = file.unwrap().path();
+        let code = std::fs::read_to_string(&path).unwrap();
+        std::fs::write(path, code.replace("\nexport(package)", "\nexport")).unwrap();
+    }
+    let done = |c: &mut Command| {
+        let out = c.current_dir(&dir).output().unwrap();
+        assert!(out.status.success(), "{}", text(&out));
+        String::from_utf8(out.stdout).unwrap()
+    };
+    let tsootr = |args: &[&str], library: &Path| {
+        let mut c = Command::new(env!("CARGO_BIN_EXE_tsootr"));
+        done(c.args(args).env("TSOOTR_STD", library))
+    };
+    let trace = |program: &str, cpu: &str| {
+        let mut c = Command::new("python3");
+        let program = dir.join("target/release").join(program);
+        done(
+            c.arg(tool.join("trace.py"))
+                .arg(program)
+                .env("TSOOTR_CPU", cpu),
+        );
+    };
+    for file in ["secrets.tsr", "raw.tsr"] {
+        std::fs::copy(tool.join(file), dir.join(file)).unwrap();
+    }
+    tsootr(&["build", "--release", "secrets.tsr"], &library);
+    trace("secrets", "all");
+    tsootr(&["build", "--release", "raw.tsr"], &open);
+    let says = tsootr(&["run", "raw.tsr"], &open);
+    for cpu in ["all", "baseline"] {
+        let mut c = Command::new(dir.join("target/release/raw"));
+        assert_eq!(done(c.env("TSOOTR_CPU", cpu)), says, "{cpu}");
+        trace("raw", cpu);
+    }
     std::fs::remove_dir_all(&dir).unwrap();
-    assert!(out.status.success(), "{}", text(&out));
+    base::assert_snapshot!("raw", says);
+}
+
+/// Rotations by known and unknown numbers of bits.
+#[test]
+fn rotations() {
+    base::assert_snapshot!("rotations", same("rotations", &[]));
 }
 
 /// Secrets on a command line, and the completion scripts. Bash runs its own.

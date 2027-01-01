@@ -1275,6 +1275,22 @@ impl Gen<'_> {
                 self.divide(*op, size, r, ra, by);
                 self.defined(*v);
             }
+            Inst::Bin(op @ (Bin::Shl | Bin::ShrS | Bin::ShrU | Bin::Rotl | Bin::Rotr), v, a, b)
+                if self.vals[b.index()].known.is_some() =>
+            {
+                let size = self.kind(*v).size();
+                let by = self.vals[b.index()].known.unwrap_or(0);
+                let ra = self.int(*a);
+                self.used(i);
+                let r = self.new_int(*v);
+                self.asm.extend(*op == Bin::ShrS, size, RAX, ra);
+                let work = size.max(4);
+                // The processor looks at as many bits of the amount.
+                let by = by as u8 & (work as u8 * 8 - 1);
+                self.asm.shift_imm(shift(*op), work, RAX, by);
+                self.asm.mov(r, RAX);
+                self.defined(*v);
+            }
             Inst::Bin(op, v, a, b) => {
                 let size = self.kind(*v).size();
                 let (ra, rb) = (self.int(*a), self.int(*b));
@@ -1582,6 +1598,7 @@ impl Gen<'_> {
             Special::ReadMsr => &[RCX],
             Special::WriteMsr => &[RCX, RAX],
             Special::Cpuid => &[RAX, RCX, RSI],
+            Special::AesBlocks | Special::Carryless => &[RAX, RDX, RCX],
             _ => &[RAX, RDX],
         };
         for (a, r) in args.iter().zip(to) {
@@ -1603,6 +1620,15 @@ impl Gen<'_> {
                     self.asm.store(4, Mem(RSI, n as i32 * 4), r);
                 }
             }
+            Special::AesBlocks => self.asm.code.extend(AES_BLOCKS),
+            // movq xmm0, rax; movq xmm1, rdx; pclmulqdq xmm0, xmm1, 0;
+            // movups [rcx], xmm0
+            Special::Carryless => self.asm.code.extend([
+                0x66, 0x48, 0x0f, 0x6e, 0xc0, 0x66, 0x48, 0x0f, 0x6e, 0xca, 0x66, 0x0f, 0x3a, 0x44,
+                0xc1, 0x00, 0x0f, 0x11, 0x01,
+            ]),
+            // crc32 rax, rdx
+            Special::Crc => self.asm.code.extend([0xf2, 0x48, 0x0f, 0x38, 0xf1, 0xc2]),
             Special::LoadGdt | Special::LoadIdt => {
                 // The processor reads the last byte of the table, in 16 bits,
                 // and then its address.
@@ -1832,15 +1858,10 @@ impl Gen<'_> {
         };
         let signed = matches!(op, Bin::ShrS | Bin::DivS | Bin::RemS);
         match op {
-            Bin::Shl | Bin::ShrS | Bin::ShrU => {
+            Bin::Shl | Bin::ShrS | Bin::ShrU | Bin::Rotl | Bin::Rotr => {
                 self.asm.mov(RCX, b);
                 self.asm.extend(signed, size, RAX, a);
-                let op = match op {
-                    Bin::Shl => Shift::Shl,
-                    Bin::ShrS => Shift::Sar,
-                    _ => Shift::Shr,
-                };
-                self.asm.shift(op, work, RAX);
+                self.asm.shift(shift(op), work, RAX);
             }
             Bin::DivS | Bin::DivU | Bin::RemS | Bin::RemU => {
                 self.asm.extend(signed, size, RCX, b);
@@ -1967,3 +1988,83 @@ fn condition(op: Cmp, signed: bool) -> Cond {
         (Cmp::Ge, false) => Cond::AboveEqual,
     }
 }
+
+/// The instruction for a shift or a rotation.
+fn shift(op: Bin) -> Shift {
+    match op {
+        Bin::Shl => Shift::Shl,
+        Bin::ShrS => Shift::Sar,
+        Bin::Rotl => Shift::Rol,
+        Bin::Rotr => Shift::Ror,
+        _ => Shift::Shr,
+    }
+}
+
+/// Encrypts eight blocks with AES: those at `rax`, with the keys at `rdx` and
+/// the number of rounds in `ecx`. Only `xmm0` and `xmm1` are free, so the
+/// others come back at the end.
+#[rustfmt::skip]
+const AES_BLOCKS: [u8; 294] = [
+    0x48, 0x83, 0xec, 0x70, // sub rsp,0x70
+    0x0f, 0x11, 0x14, 0x24, // movups XMMWORD PTR [rsp],xmm2
+    0x0f, 0x11, 0x5c, 0x24, 0x10, // movups XMMWORD PTR [rsp+0x10],xmm3
+    0x0f, 0x11, 0x64, 0x24, 0x20, // movups XMMWORD PTR [rsp+0x20],xmm4
+    0x0f, 0x11, 0x6c, 0x24, 0x30, // movups XMMWORD PTR [rsp+0x30],xmm5
+    0x0f, 0x11, 0x74, 0x24, 0x40, // movups XMMWORD PTR [rsp+0x40],xmm6
+    0x0f, 0x11, 0x7c, 0x24, 0x50, // movups XMMWORD PTR [rsp+0x50],xmm7
+    0x44, 0x0f, 0x11, 0x44, 0x24, 0x60, // movups XMMWORD PTR [rsp+0x60],xmm8
+    0x44, 0x0f, 0x10, 0x02, // movups xmm8,XMMWORD PTR [rdx]
+    0x0f, 0x10, 0x00, // movups xmm0,XMMWORD PTR [rax]
+    0x0f, 0x10, 0x48, 0x10, // movups xmm1,XMMWORD PTR [rax+0x10]
+    0x0f, 0x10, 0x50, 0x20, // movups xmm2,XMMWORD PTR [rax+0x20]
+    0x0f, 0x10, 0x58, 0x30, // movups xmm3,XMMWORD PTR [rax+0x30]
+    0x0f, 0x10, 0x60, 0x40, // movups xmm4,XMMWORD PTR [rax+0x40]
+    0x0f, 0x10, 0x68, 0x50, // movups xmm5,XMMWORD PTR [rax+0x50]
+    0x0f, 0x10, 0x70, 0x60, // movups xmm6,XMMWORD PTR [rax+0x60]
+    0x0f, 0x10, 0x78, 0x70, // movups xmm7,XMMWORD PTR [rax+0x70]
+    0x66, 0x41, 0x0f, 0xef, 0xc0, // pxor xmm0,xmm8
+    0x66, 0x41, 0x0f, 0xef, 0xc8, // pxor xmm1,xmm8
+    0x66, 0x41, 0x0f, 0xef, 0xd0, // pxor xmm2,xmm8
+    0x66, 0x41, 0x0f, 0xef, 0xd8, // pxor xmm3,xmm8
+    0x66, 0x41, 0x0f, 0xef, 0xe0, // pxor xmm4,xmm8
+    0x66, 0x41, 0x0f, 0xef, 0xe8, // pxor xmm5,xmm8
+    0x66, 0x41, 0x0f, 0xef, 0xf0, // pxor xmm6,xmm8
+    0x66, 0x41, 0x0f, 0xef, 0xf8, // pxor xmm7,xmm8
+    0x48, 0x83, 0xc2, 0x10, // add rdx,0x10
+    0x44, 0x0f, 0x10, 0x02, // movups xmm8,XMMWORD PTR [rdx]
+    0xff, 0xc9, // dec ecx
+    0x74, 0x32, // je 0xb0
+    0x66, 0x41, 0x0f, 0x38, 0xdc, 0xc0, // aesenc xmm0,xmm8
+    0x66, 0x41, 0x0f, 0x38, 0xdc, 0xc8, // aesenc xmm1,xmm8
+    0x66, 0x41, 0x0f, 0x38, 0xdc, 0xd0, // aesenc xmm2,xmm8
+    0x66, 0x41, 0x0f, 0x38, 0xdc, 0xd8, // aesenc xmm3,xmm8
+    0x66, 0x41, 0x0f, 0x38, 0xdc, 0xe0, // aesenc xmm4,xmm8
+    0x66, 0x41, 0x0f, 0x38, 0xdc, 0xe8, // aesenc xmm5,xmm8
+    0x66, 0x41, 0x0f, 0x38, 0xdc, 0xf0, // aesenc xmm6,xmm8
+    0x66, 0x41, 0x0f, 0x38, 0xdc, 0xf8, // aesenc xmm7,xmm8
+    0xeb, 0xc2, // jmp 0x72
+    0x66, 0x41, 0x0f, 0x38, 0xdd, 0xc0, // aesenclast xmm0,xmm8
+    0x66, 0x41, 0x0f, 0x38, 0xdd, 0xc8, // aesenclast xmm1,xmm8
+    0x66, 0x41, 0x0f, 0x38, 0xdd, 0xd0, // aesenclast xmm2,xmm8
+    0x66, 0x41, 0x0f, 0x38, 0xdd, 0xd8, // aesenclast xmm3,xmm8
+    0x66, 0x41, 0x0f, 0x38, 0xdd, 0xe0, // aesenclast xmm4,xmm8
+    0x66, 0x41, 0x0f, 0x38, 0xdd, 0xe8, // aesenclast xmm5,xmm8
+    0x66, 0x41, 0x0f, 0x38, 0xdd, 0xf0, // aesenclast xmm6,xmm8
+    0x66, 0x41, 0x0f, 0x38, 0xdd, 0xf8, // aesenclast xmm7,xmm8
+    0x0f, 0x11, 0x00, // movups XMMWORD PTR [rax],xmm0
+    0x0f, 0x11, 0x48, 0x10, // movups XMMWORD PTR [rax+0x10],xmm1
+    0x0f, 0x11, 0x50, 0x20, // movups XMMWORD PTR [rax+0x20],xmm2
+    0x0f, 0x11, 0x58, 0x30, // movups XMMWORD PTR [rax+0x30],xmm3
+    0x0f, 0x11, 0x60, 0x40, // movups XMMWORD PTR [rax+0x40],xmm4
+    0x0f, 0x11, 0x68, 0x50, // movups XMMWORD PTR [rax+0x50],xmm5
+    0x0f, 0x11, 0x70, 0x60, // movups XMMWORD PTR [rax+0x60],xmm6
+    0x0f, 0x11, 0x78, 0x70, // movups XMMWORD PTR [rax+0x70],xmm7
+    0x0f, 0x10, 0x14, 0x24, // movups xmm2,XMMWORD PTR [rsp]
+    0x0f, 0x10, 0x5c, 0x24, 0x10, // movups xmm3,XMMWORD PTR [rsp+0x10]
+    0x0f, 0x10, 0x64, 0x24, 0x20, // movups xmm4,XMMWORD PTR [rsp+0x20]
+    0x0f, 0x10, 0x6c, 0x24, 0x30, // movups xmm5,XMMWORD PTR [rsp+0x30]
+    0x0f, 0x10, 0x74, 0x24, 0x40, // movups xmm6,XMMWORD PTR [rsp+0x40]
+    0x0f, 0x10, 0x7c, 0x24, 0x50, // movups xmm7,XMMWORD PTR [rsp+0x50]
+    0x44, 0x0f, 0x10, 0x44, 0x24, 0x60, // movups xmm8,XMMWORD PTR [rsp+0x60]
+    0x48, 0x83, 0xc4, 0x70, // add rsp,0x70
+];

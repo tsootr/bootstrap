@@ -395,9 +395,9 @@ impl Lower<'_, '_, '_> {
             ("compiler_fence", _) => Ok(Loc::None),
             (
                 "read_port" | "write_port" | "read_control" | "write_control" | "read_msr"
-                | "write_msr" | "cpuid_to" | "load_gdt_at" | "load_idt_at" | "load_segments"
-                | "load_task" | "forget_page" | "interrupts_off" | "interrupts_on"
-                | "wait_for_interrupt",
+                | "write_msr" | "cpuid_to" | "aes_blocks" | "carryless_to" | "crc32c_of"
+                | "load_gdt_at" | "load_idt_at" | "load_segments" | "load_task" | "forget_page"
+                | "interrupts_off" | "interrupts_on" | "wait_for_interrupt",
                 _,
             ) => self.special(sir, b, &given, r),
             ("take_memory", [Loc::Val(size)]) => {
@@ -550,6 +550,9 @@ impl Lower<'_, '_, '_> {
             ("read_msr", _) => Special::ReadMsr,
             ("write_msr", _) => Special::WriteMsr,
             ("cpuid_to", _) => Special::Cpuid,
+            ("aes_blocks", _) => Special::AesBlocks,
+            ("carryless_to", _) => Special::Carryless,
+            ("crc32c_of", _) => Special::Crc,
             ("load_gdt_at", _) => Special::LoadGdt,
             ("load_idt_at", _) => Special::LoadIdt,
             ("load_segments", _) => Special::LoadSegments,
@@ -825,6 +828,11 @@ impl Lower<'_, '_, '_> {
             return Ok(Some(to));
         }
         let v = match (name, vals) {
+            ("rotate_left" | "rotate_right", [a, n]) if k.size() >= 4 => {
+                let n = self.narrow(k, *n);
+                let left = name == "rotate_left";
+                self.bin(if left { Bin::Rotl } else { Bin::Rotr }, k, *a, n)
+            }
             ("rotate_left" | "rotate_right", [a, n]) => {
                 let bits = k.size() as u64 * 8;
                 let mask = self.num(Kind::I64, bits - 1);

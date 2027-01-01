@@ -155,6 +155,8 @@ impl Make {
                     Bin::Shl,
                     Bin::ShrS,
                     Bin::ShrU,
+                    Bin::Rotl,
+                    Bin::Rotr,
                     Bin::DivS,
                     Bin::DivU,
                     Bin::RemS,
@@ -370,6 +372,13 @@ fn run(f: &Func, input: u64) -> Option<Vec<(usize, u64)>> {
                         Bin::Shl => sa << ub,
                         Bin::ShrS => sa >> ub,
                         Bin::ShrU => ua >> ub,
+                        Bin::Rotl | Bin::Rotr => {
+                            let n = match op {
+                                Bin::Rotl => ub % bits,
+                                _ => (bits - ub % bits) % bits,
+                            };
+                            ua << n | ua >> (bits - n)
+                        }
                         _ if ub == 0 => return None,
                         Bin::DivS | Bin::RemS if sb == -1 => return None,
                         Bin::DivS => sa / sb,

@@ -11,7 +11,7 @@ use base::idx::Idx;
 use base::source::Span;
 use comptime::Machine;
 use db::Db;
-use lir::{Callee, FuncId, Inst, Program, Special, Symbol};
+use lir::{Callee, FuncId, Inst, Program, Symbol};
 use resolve::manifest::Image;
 use resolve::{PackageManifest, Pkg};
 use sir::FnRef;
@@ -335,7 +335,7 @@ pub fn instructions(mono: &mono::Program, p: &Program) -> Vec<Diagnostic> {
     for f in p.funcs.iter() {
         for (i, at) in insts(f) {
             let refused = match i {
-                Inst::Special(what, ..) => *what != Special::Cpuid,
+                Inst::Special(what, ..) => what.privileged(),
                 Inst::Symbol(_, s) => matches!(s, Symbol::Halt | Symbol::Interrupt(..)),
                 _ => false,
             };

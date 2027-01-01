@@ -104,6 +104,9 @@ pub const SYSTEM: &[&str] = &[
     "more_pages",
     "show_panic",
     "cpuid_to",
+    "aes_blocks",
+    "carryless_to",
+    "crc32c_of",
     "destroys",
     "fence",
     "forget",
@@ -155,6 +158,7 @@ pub const SYSTEM: &[&str] = &[
 
 /// The other functions the compiler implements.
 pub const FUNCTIONS: &[&str] = &[
+    "has_instructions",
     "__field_default",
     "array_items",
     "array_of",
