@@ -257,6 +257,12 @@ fn constant_time() {
     base::assert_snapshot!("raw", says);
 }
 
+/// Hashes of passwords.
+#[test]
+fn passwords() {
+    base::assert_snapshot!("passwords", same("passwords", &[]));
+}
+
 /// Keys and encryption.
 #[test]
 fn sealing() {

@@ -1,5 +1,5 @@
 examples/archive/export.tsr: 22 errors, such as: no module `std/archive` in the standard library
-examples/cli/admin.tsr: 31 errors, such as: no item `ProgressBar` in module `std/term`
+examples/cli/admin.tsr: 28 errors, such as: no item `ProgressBar` in module `std/term`
 examples/gpu/rmsnorm.tsr: 21 errors, such as: no module `std/gpu` in the standard library
 examples/gpu/tiles.tsr: 26 errors, such as: no module `std/gpu` in the standard library
 examples/image/uploads.tsr: 12 errors, such as: no module `std/image` in the standard library

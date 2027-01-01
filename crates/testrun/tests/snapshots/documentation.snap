@@ -1,4 +1,4 @@
-379 passed, 147 failed; 338 ran, 167 compared
+382 passed, 145 failed; 341 ran, 169 compared
 
 docs/book/02-basics.md, block 14
   error[E1206]: no module `std/log` in the standard library
@@ -234,14 +234,10 @@ lang/docs/std/sql.md, block 5
   error: it uses code of this page that has errors
 lang/docs/std/term.md, block 1
   error[E1207]: no item `ProgressBar` in module `std/term`
-lang/docs/std/term.md, block 2
-  error[E1207]: no item `password` in module `std/crypto`
 lang/docs/std/term.md, block 6
   error[E0124]: no type `PromptError` in scope
 lang/docs/std/term.md, block 7
   error: it uses code of this page that has errors
-lang/docs/std/fixtures/term.tsr
-  error[E1207]: no item `PasswordHash` in module `std/crypto`
 lang/docs/std/testing.md, block 1
   error[E1207]: no item `CaptureLog` in module `std/testing`
 lang/docs/std/time-locale.md, block 1

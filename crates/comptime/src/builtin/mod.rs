@@ -4,6 +4,7 @@
 //! a method of a type parameter, or runs a closure, is written in Tsootr
 //! over them.
 
+mod argon2;
 pub mod bytes;
 pub mod code;
 pub mod hash;
@@ -90,6 +91,7 @@ pub fn key(db: &Db, func: &FnRef) -> String {
 pub fn find(key: &str) -> Option<Run> {
     let tables = [
         text::TABLE,
+        argon2::TABLE,
         bytes::TABLE,
         system::TABLE,
         network::TABLE,

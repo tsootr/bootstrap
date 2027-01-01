@@ -158,6 +158,7 @@ pub const SYSTEM: &[&str] = &[
 
 /// The other functions the compiler implements.
 pub const FUNCTIONS: &[&str] = &[
+    "argon2_memory",
     "has_instructions",
     "__field_default",
     "array_items",
