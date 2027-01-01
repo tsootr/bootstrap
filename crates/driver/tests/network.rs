@@ -166,6 +166,12 @@ fn this_process() {
     base::assert_snapshot!("this_process", same("process", &[]));
 }
 
+/// Secrets on a command line, and the completion scripts. Bash runs its own.
+#[test]
+fn completions() {
+    base::assert_snapshot!("completions", same("completions", &[]));
+}
+
 /// Dates, time zones, patterns and texts of times.
 #[test]
 fn dates() {

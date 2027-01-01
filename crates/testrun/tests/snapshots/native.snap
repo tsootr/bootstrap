@@ -1,4 +1,4 @@
-259 the same, 0 not supported
+262 the same, 0 not supported
 
 docs/book/01-getting-started.md, block 1
 docs/book/01-getting-started.md, block 2
@@ -136,7 +136,9 @@ examples/libs/crc32c.tsr, block 1
 lang/docs/std/archive.md, block 3
 lang/docs/std/cli.md, block 1
 lang/docs/std/cli.md, block 2
+lang/docs/std/cli.md, block 4
 lang/docs/std/cli.md, block 5
+lang/docs/std/cli.md, block 7
 lang/docs/std/config.md, block 3
 lang/docs/std/fs.md, block 1
 lang/docs/std/fs.md, block 2
@@ -212,6 +214,7 @@ lang/docs/std/process.md, block 3
 lang/docs/std/process.md, block 5
 lang/docs/std/process.md, block 6
 lang/docs/std/redis.md, block 8
+lang/docs/std/secret.md, block 1
 lang/docs/std/set.md, block 2
 lang/docs/std/str.md, block 1
 lang/docs/std/str.md, block 2

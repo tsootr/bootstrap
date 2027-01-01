@@ -1,4 +1,4 @@
-331 passed, 184 failed; 303 ran, 135 compared
+334 passed, 184 failed; 306 ran, 138 compared
 
 docs/book/02-basics.md, block 4
   error[E1206]: no module `std/math` in the standard library
@@ -72,7 +72,7 @@ lang/docs/std/archive.md, block 2
   error: it uses code of this page that has errors
 lang/docs/std/archive.md, block 3
   error: it uses code of this page that has errors
-lang/docs/std/cli.md, block 4
+lang/docs/std/cli.md, block 6
   error[E1206]: no module `std/config` in the standard library
 lang/docs/std/collections.md, block 1
   error[E1206]: no module `std/collections` in the standard library

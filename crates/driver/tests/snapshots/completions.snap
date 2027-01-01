@@ -1,0 +1,641 @@
+== secrets
+Args { global: Global { verbose: false, color: true, config: none, trace: false }, command: Serve(port: none, token: some(***)) }
+*** t0p false
+true false false ***
+== bash
+shop | serve export convert user
+shop s| serve
+shop --| --verbose --color --no-color --config --help --version
+shop -v --config a.txt u| user
+shop user | create disable
+shop user create --a| --admin
+shop export --format | json plain-text
+shop export --format = p| plain-text
+shop export -f js| json
+shop export --format =| json plain-text
+shop convert | json plain-text
+shop completions | bash zsh fish pwsh
+shop serve --verbose = | 
+shop -- s| 
+shop serve | 
+== Bash
+# The completion of shop for Bash.
+
+# What the option $2 takes after the command $1.
+_shop_takes() {
+    case "$1 $2" in
+        '0 --config') REPLY=files ;;
+        '0 -c') REPLY=files ;;
+        '1 --port') REPLY=files ;;
+        '1 --token') REPLY=files ;;
+        '1 --config') REPLY=files ;;
+        '1 -c') REPLY=files ;;
+        '2 --format') REPLY=0 ;;
+        '2 -f') REPLY=0 ;;
+        '2 --config') REPLY=files ;;
+        '2 -c') REPLY=files ;;
+        '3 --config') REPLY=files ;;
+        '3 -c') REPLY=files ;;
+        '4 --config') REPLY=files ;;
+        '4 -c') REPLY=files ;;
+        '5 --config') REPLY=files ;;
+        '5 -c') REPLY=files ;;
+        '6 --config') REPLY=files ;;
+        '6 -c') REPLY=files ;;
+        '7 --config') REPLY=files ;;
+        '7 -c') REPLY=files ;;
+        *) REPLY= ;;
+    esac
+}
+
+# The number of the command $2 below the command $1.
+_shop_enters() {
+    case "$1 $2" in
+        '0 serve') REPLY=1 ;;
+        '0 export') REPLY=2 ;;
+        '0 convert') REPLY=3 ;;
+        '0 user') REPLY=4 ;;
+        '0 completions') REPLY=7 ;;
+        '4 create') REPLY=5 ;;
+        '4 disable') REPLY=6 ;;
+        *) return 1 ;;
+    esac
+}
+
+# The values of the list $1.
+_shop_values() {
+    case $1 in
+        files) compopt -o default ;;
+        0) all=('json' 'plain-text') ;;
+        1) all=('bash' 'zsh' 'fish' 'pwsh') ;;
+    esac
+}
+
+_shop() {
+    local REPLY word i cur=${COMP_WORDS[COMP_CWORD]}
+    local at=0 place=0 wanted= only_places= repeats=
+    local all=() below=() flags=() places=()
+    COMPREPLY=()
+    for ((i = 1; i < COMP_CWORD; i++)); do
+        word=${COMP_WORDS[i]}
+        if [[ $word == '=' ]]; then
+            # Bash takes `--name=value` for three words.
+            wanted=${wanted:-nothing}
+        elif [[ -n $wanted ]]; then
+            wanted=
+        elif [[ -z $only_places && $word == -- ]]; then
+            only_places=1
+        elif [[ -z $only_places && $word == -?* ]]; then
+            _shop_takes "$at" "$word"
+            wanted=$REPLY
+        elif [[ -z $only_places ]] && _shop_enters "$at" "$word"; then
+            at=$REPLY
+            place=0
+        else
+            place=$((place + 1))
+        fi
+    done
+    if [[ $cur == '=' ]]; then
+        cur=
+        wanted=${wanted:-nothing}
+    fi
+    case $at in
+        0)
+            below=('serve' 'export' 'convert' 'user')
+            flags=('--verbose' '--color' '--no-color' '--config' '--help' '--version')
+            places=()
+            repeats=
+            ;;
+        1)
+            below=()
+            flags=('--port' '--token' '--verbose' '--color' '--no-color' '--config' '--help' '--version')
+            places=()
+            repeats=
+            ;;
+        2)
+            below=()
+            flags=('--format' '--verbose' '--color' '--no-color' '--config' '--help' '--version')
+            places=(files)
+            repeats=
+            ;;
+        3)
+            below=()
+            flags=('--verbose' '--color' '--no-color' '--config' '--help' '--version')
+            places=(0 files)
+            repeats=1
+            ;;
+        4)
+            below=('create' 'disable')
+            flags=('--verbose' '--color' '--no-color' '--config' '--help' '--version')
+            places=()
+            repeats=
+            ;;
+        5)
+            below=()
+            flags=('--admin' '--verbose' '--color' '--no-color' '--config' '--help' '--version')
+            places=(files)
+            repeats=
+            ;;
+        6)
+            below=()
+            flags=('--verbose' '--color' '--no-color' '--config' '--help' '--version')
+            places=()
+            repeats=
+            ;;
+        7)
+            below=()
+            flags=('--verbose' '--color' '--no-color' '--config' '--help' '--version')
+            places=(1)
+            repeats=
+            ;;
+    esac
+    if [[ -n $wanted ]]; then
+        _shop_values "$wanted"
+    elif [[ -z $only_places && $cur == -* ]]; then
+        all=("${flags[@]}")
+    elif [[ -z $only_places && ${#below[@]} -gt 0 ]]; then
+        all=("${below[@]}")
+    elif ((place < ${#places[@]})); then
+        _shop_values "${places[place]}"
+    elif [[ -n $repeats ]]; then
+        _shop_values "${places[${#places[@]} - 1]}"
+    fi
+    for word in "${all[@]}"; do
+        if [[ $word == "$cur"* ]]; then COMPREPLY+=("$word"); fi
+    done
+}
+
+complete -F _shop shop
+== Zsh
+#compdef shop
+# The completion of shop for Zsh.
+
+# What the option $2 takes after the command $1.
+_shop_takes() {
+    case "$1 $2" in
+        '0 --config') REPLY=files ;;
+        '0 -c') REPLY=files ;;
+        '1 --port') REPLY=files ;;
+        '1 --token') REPLY=files ;;
+        '1 --config') REPLY=files ;;
+        '1 -c') REPLY=files ;;
+        '2 --format') REPLY=0 ;;
+        '2 -f') REPLY=0 ;;
+        '2 --config') REPLY=files ;;
+        '2 -c') REPLY=files ;;
+        '3 --config') REPLY=files ;;
+        '3 -c') REPLY=files ;;
+        '4 --config') REPLY=files ;;
+        '4 -c') REPLY=files ;;
+        '5 --config') REPLY=files ;;
+        '5 -c') REPLY=files ;;
+        '6 --config') REPLY=files ;;
+        '6 -c') REPLY=files ;;
+        '7 --config') REPLY=files ;;
+        '7 -c') REPLY=files ;;
+        *) REPLY= ;;
+    esac
+}
+
+# The number of the command $2 below the command $1.
+_shop_enters() {
+    case "$1 $2" in
+        '0 serve') REPLY=1 ;;
+        '0 export') REPLY=2 ;;
+        '0 convert') REPLY=3 ;;
+        '0 user') REPLY=4 ;;
+        '0 completions') REPLY=7 ;;
+        '4 create') REPLY=5 ;;
+        '4 disable') REPLY=6 ;;
+        *) return 1 ;;
+    esac
+}
+
+# The values of the list $1.
+_shop_values() {
+    case $1 in
+        files) _files ;;
+        0) compadd -- 'json' 'plain-text' ;;
+        1) compadd -- 'bash' 'zsh' 'fish' 'pwsh' ;;
+        *) return 1 ;;
+    esac
+}
+
+_shop() {
+    local REPLY word cur=$words[CURRENT]
+    local -i i at=0 place=0
+    local wanted= only_places= repeats=
+    local -a below flags places
+    for ((i = 2; i < CURRENT; i++)); do
+        word=$words[i]
+        if [[ -n $wanted ]]; then
+            wanted=
+        elif [[ -z $only_places && $word == -- ]]; then
+            only_places=1
+        elif [[ -z $only_places && $word == -?* ]]; then
+            _shop_takes "$at" "$word"
+            wanted=$REPLY
+        elif [[ -z $only_places ]] && _shop_enters "$at" "$word"; then
+            at=$REPLY
+            place=0
+        else
+            place=$((place + 1))
+        fi
+    done
+    if [[ -z $wanted && -z $only_places && $cur == --*=* ]]; then
+        _shop_takes "$at" "${cur%%=*}"
+        wanted=${REPLY:-nothing}
+        compset -P 1 '*='
+    fi
+    case $at in
+        0)
+            below=('serve:Run the "server": it'\''s $HOME \\ `now`.' 'export:Write the orders.' 'convert:Convert files.' 'user:User accounts.')
+            flags=('--verbose:More output: what'\''s it doing?' '--color:Coloured output.' '--no-color' '--config:The settings.' '--help:Print help' '--version:Print version')
+            places=()
+            repeats=
+            ;;
+        1)
+            below=()
+            flags=('--port' '--token' '--verbose:More output: what'\''s it doing?' '--color:Coloured output.' '--no-color' '--config:The settings.' '--help:Print help' '--version:Print version')
+            places=()
+            repeats=
+            ;;
+        2)
+            below=()
+            flags=('--format' '--verbose:More output: what'\''s it doing?' '--color:Coloured output.' '--no-color' '--config:The settings.' '--help:Print help' '--version:Print version')
+            places=(files)
+            repeats=
+            ;;
+        3)
+            below=()
+            flags=('--verbose:More output: what'\''s it doing?' '--color:Coloured output.' '--no-color' '--config:The settings.' '--help:Print help' '--version:Print version')
+            places=(0 files)
+            repeats=1
+            ;;
+        4)
+            below=('create' 'disable')
+            flags=('--verbose:More output: what'\''s it doing?' '--color:Coloured output.' '--no-color' '--config:The settings.' '--help:Print help' '--version:Print version')
+            places=()
+            repeats=
+            ;;
+        5)
+            below=()
+            flags=('--admin' '--verbose:More output: what'\''s it doing?' '--color:Coloured output.' '--no-color' '--config:The settings.' '--help:Print help' '--version:Print version')
+            places=(files)
+            repeats=
+            ;;
+        6)
+            below=()
+            flags=('--verbose:More output: what'\''s it doing?' '--color:Coloured output.' '--no-color' '--config:The settings.' '--help:Print help' '--version:Print version')
+            places=()
+            repeats=
+            ;;
+        7)
+            below=()
+            flags=('--verbose:More output: what'\''s it doing?' '--color:Coloured output.' '--no-color' '--config:The settings.' '--help:Print help' '--version:Print version')
+            places=(1)
+            repeats=
+            ;;
+    esac
+    if [[ -n $wanted ]]; then
+        _shop_values "$wanted"
+    elif [[ -z $only_places && $cur == -* ]]; then
+        _describe -o option flags
+    elif [[ -z $only_places && $#below -gt 0 ]]; then
+        _describe command below
+    elif ((place < $#places)); then
+        _shop_values "$places[place + 1]"
+    elif [[ -n $repeats ]]; then
+        _shop_values "$places[-1]"
+    else
+        return 1
+    fi
+}
+
+if [[ $funcstack[1] == _shop ]]; then
+    _shop "$@"
+else
+    compdef _shop shop
+fi
+== Fish
+# The completion of shop for fish.
+
+# What the option $argv[2] takes after the command $argv[1].
+function __shop_takes
+    switch "$argv[1] $argv[2]"
+        case '0 --config'
+            echo files
+        case '0 -c'
+            echo files
+        case '1 --port'
+            echo files
+        case '1 --token'
+            echo files
+        case '1 --config'
+            echo files
+        case '1 -c'
+            echo files
+        case '2 --format'
+            echo 0
+        case '2 -f'
+            echo 0
+        case '2 --config'
+            echo files
+        case '2 -c'
+            echo files
+        case '3 --config'
+            echo files
+        case '3 -c'
+            echo files
+        case '4 --config'
+            echo files
+        case '4 -c'
+            echo files
+        case '5 --config'
+            echo files
+        case '5 -c'
+            echo files
+        case '6 --config'
+            echo files
+        case '6 -c'
+            echo files
+        case '7 --config'
+            echo files
+        case '7 -c'
+            echo files
+    end
+end
+
+# The number of the command $argv[2] below the command $argv[1].
+function __shop_enters
+    switch "$argv[1] $argv[2]"
+        case '0 serve'
+            echo 1
+        case '0 export'
+            echo 2
+        case '0 convert'
+            echo 3
+        case '0 user'
+            echo 4
+        case '0 completions'
+            echo 7
+        case '4 create'
+            echo 5
+        case '4 disable'
+            echo 6
+        case '*'
+            return 1
+    end
+end
+
+# The values of the list $argv[1] for the text $argv[3]. $argv[2] stands before each.
+function __shop_values
+    switch $argv[1]
+        case files
+            for file in (__fish_complete_path "$argv[3]")
+                echo -- "$argv[2]$file"
+            end
+        case 0
+            printf '%s\n' "$argv[2]"'json' "$argv[2]"'plain-text'
+        case 1
+            printf '%s\n' "$argv[2]"'bash' "$argv[2]"'zsh' "$argv[2]"'fish' "$argv[2]"'pwsh'
+    end
+end
+
+function __shop_complete
+    set -l at 0
+    set -l place 0
+    set -l wanted ''
+    set -l only_places ''
+    set -l repeats ''
+    set -l below
+    set -l flags
+    set -l places
+    set -l before (commandline -opc)
+    set -e before[1]
+    set -l cur (commandline -ct | string collect)
+    set -l front ''
+    for word in $before
+        if test -n "$wanted"
+            set wanted ''
+        else if test -z "$only_places" -a "x$word" = x--
+            set only_places 1
+        else if test -z "$only_places"; and string match -qr -- '^-.' "$word"
+            set wanted (__shop_takes $at "$word" | string collect)
+        else if test -z "$only_places"; and set -l number (__shop_enters $at "$word")
+            set at $number
+            set place 0
+        else
+            set place (math $place + 1)
+        end
+    end
+    if test -z "$wanted$only_places"; and string match -q -- '--*=*' "$cur"
+        set -l parts (string split -m 1 = -- "$cur")
+        set wanted (__shop_takes $at "$parts[1]" | string collect)
+        test -n "$wanted"; or set wanted nothing
+        set front "$parts[1]="
+        set cur "$parts[2]"
+    end
+    switch $at
+        case 0
+            set below 'serve'\t'Run the "server": it\'s $HOME \\ `now`.' 'export'\t'Write the orders.' 'convert'\t'Convert files.' 'user'\t'User accounts.'
+            set flags '--verbose'\t'More output: what\'s it doing?' '--color'\t'Coloured output.' '--no-color' '--config'\t'The settings.' '--help'\t'Print help' '--version'\t'Print version'
+            set places 
+            set repeats ''
+        case 1
+            set below
+            set flags '--port' '--token' '--verbose'\t'More output: what\'s it doing?' '--color'\t'Coloured output.' '--no-color' '--config'\t'The settings.' '--help'\t'Print help' '--version'\t'Print version'
+            set places 
+            set repeats ''
+        case 2
+            set below
+            set flags '--format' '--verbose'\t'More output: what\'s it doing?' '--color'\t'Coloured output.' '--no-color' '--config'\t'The settings.' '--help'\t'Print help' '--version'\t'Print version'
+            set places files
+            set repeats ''
+        case 3
+            set below
+            set flags '--verbose'\t'More output: what\'s it doing?' '--color'\t'Coloured output.' '--no-color' '--config'\t'The settings.' '--help'\t'Print help' '--version'\t'Print version'
+            set places 0 files
+            set repeats 1
+        case 4
+            set below 'create' 'disable'
+            set flags '--verbose'\t'More output: what\'s it doing?' '--color'\t'Coloured output.' '--no-color' '--config'\t'The settings.' '--help'\t'Print help' '--version'\t'Print version'
+            set places 
+            set repeats ''
+        case 5
+            set below
+            set flags '--admin' '--verbose'\t'More output: what\'s it doing?' '--color'\t'Coloured output.' '--no-color' '--config'\t'The settings.' '--help'\t'Print help' '--version'\t'Print version'
+            set places files
+            set repeats ''
+        case 6
+            set below
+            set flags '--verbose'\t'More output: what\'s it doing?' '--color'\t'Coloured output.' '--no-color' '--config'\t'The settings.' '--help'\t'Print help' '--version'\t'Print version'
+            set places 
+            set repeats ''
+        case 7
+            set below
+            set flags '--verbose'\t'More output: what\'s it doing?' '--color'\t'Coloured output.' '--no-color' '--config'\t'The settings.' '--help'\t'Print help' '--version'\t'Print version'
+            set places 1
+            set repeats ''
+    end
+    if test -n "$wanted"
+        __shop_values $wanted "$front" "$cur"
+    else if test -z "$only_places"; and string match -q -- '-*' "$cur"
+        printf '%s\n' $flags
+    else if test -z "$only_places" -a (count $below) -gt 0
+        printf '%s\n' $below
+    else if test $place -lt (count $places)
+        __shop_values $places[(math $place + 1)] '' "$cur"
+    else if test -n "$repeats"
+        __shop_values $places[-1] '' "$cur"
+    end
+end
+
+complete -c shop -f -a '(__shop_complete)'
+== Pwsh
+# The completion of shop for PowerShell.
+
+Register-ArgumentCompleter -Native -CommandName 'shop' -ScriptBlock {
+    param($wordToComplete, $commandAst, $cursorPosition)
+
+    # What each option takes after each command, the number of each command, and the values.
+    $takes = [System.Collections.Generic.Dictionary[string, string]]::new()
+    $takes['0 --config'] = 'files'
+    $takes['0 -c'] = 'files'
+    $takes['1 --port'] = 'files'
+    $takes['1 --token'] = 'files'
+    $takes['1 --config'] = 'files'
+    $takes['1 -c'] = 'files'
+    $takes['2 --format'] = '0'
+    $takes['2 -f'] = '0'
+    $takes['2 --config'] = 'files'
+    $takes['2 -c'] = 'files'
+    $takes['3 --config'] = 'files'
+    $takes['3 -c'] = 'files'
+    $takes['4 --config'] = 'files'
+    $takes['4 -c'] = 'files'
+    $takes['5 --config'] = 'files'
+    $takes['5 -c'] = 'files'
+    $takes['6 --config'] = 'files'
+    $takes['6 -c'] = 'files'
+    $takes['7 --config'] = 'files'
+    $takes['7 -c'] = 'files'
+    $enters = [System.Collections.Generic.Dictionary[string, int]]::new()
+    $enters['0 serve'] = 1
+    $enters['0 export'] = 2
+    $enters['0 convert'] = 3
+    $enters['0 user'] = 4
+    $enters['0 completions'] = 7
+    $enters['4 create'] = 5
+    $enters['4 disable'] = 6
+    $values = @{
+        '0' = @('json', 'plain-text')
+        '1' = @('bash', 'zsh', 'fish', 'pwsh')
+    }
+
+    $at = 0
+    $place = 0
+    $wanted = ''
+    $onlyPlaces = $false
+    $front = ''
+    $cur = "$wordToComplete"
+    foreach ($element in @($commandAst.CommandElements | Select-Object -Skip 1)) {
+        if ($element.Extent.EndOffset -ge $cursorPosition) { break }
+        $word = $element.Extent.Text
+        if ($wanted) {
+            $wanted = ''
+        } elseif (-not $onlyPlaces -and $word -eq '--') {
+            $onlyPlaces = $true
+        } elseif (-not $onlyPlaces -and $word.Length -gt 1 -and $word[0] -eq '-') {
+            $wanted = "$($takes["$at $word"])"
+        } elseif (-not $onlyPlaces -and $enters.ContainsKey("$at $word")) {
+            $at = $enters["$at $word"]
+            $place = 0
+        } else {
+            $place++
+        }
+    }
+    if (-not $wanted -and -not $onlyPlaces -and $cur -like '--*=*') {
+        $name, $cur = $cur -split '=', 2
+        $wanted = "$($takes["$at $name"])"
+        if (-not $wanted) { $wanted = 'nothing' }
+        $front = "$name="
+    }
+    switch ($at) {
+        0 {
+            $below = @(@('serve', 'Run the "server": it''s $HOME \ `now`.'), @('export', 'Write the orders.'), @('convert', 'Convert files.'), @('user', 'User accounts.'))
+            $flags = @(@('--verbose', 'More output: what''s it doing?'), @('--color', 'Coloured output.'), @('--no-color', '--no-color'), @('--config', 'The settings.'), @('--help', 'Print help'), @('--version', 'Print version'))
+            $places = @()
+            $repeats = $false
+        }
+        1 {
+            $below = @()
+            $flags = @(@('--port', '--port'), @('--token', '--token'), @('--verbose', 'More output: what''s it doing?'), @('--color', 'Coloured output.'), @('--no-color', '--no-color'), @('--config', 'The settings.'), @('--help', 'Print help'), @('--version', 'Print version'))
+            $places = @()
+            $repeats = $false
+        }
+        2 {
+            $below = @()
+            $flags = @(@('--format', '--format'), @('--verbose', 'More output: what''s it doing?'), @('--color', 'Coloured output.'), @('--no-color', '--no-color'), @('--config', 'The settings.'), @('--help', 'Print help'), @('--version', 'Print version'))
+            $places = @('files')
+            $repeats = $false
+        }
+        3 {
+            $below = @()
+            $flags = @(@('--verbose', 'More output: what''s it doing?'), @('--color', 'Coloured output.'), @('--no-color', '--no-color'), @('--config', 'The settings.'), @('--help', 'Print help'), @('--version', 'Print version'))
+            $places = @('0', 'files')
+            $repeats = $true
+        }
+        4 {
+            $below = @(@('create', 'create'), @('disable', 'disable'))
+            $flags = @(@('--verbose', 'More output: what''s it doing?'), @('--color', 'Coloured output.'), @('--no-color', '--no-color'), @('--config', 'The settings.'), @('--help', 'Print help'), @('--version', 'Print version'))
+            $places = @()
+            $repeats = $false
+        }
+        5 {
+            $below = @()
+            $flags = @(@('--admin', '--admin'), @('--verbose', 'More output: what''s it doing?'), @('--color', 'Coloured output.'), @('--no-color', '--no-color'), @('--config', 'The settings.'), @('--help', 'Print help'), @('--version', 'Print version'))
+            $places = @('files')
+            $repeats = $false
+        }
+        6 {
+            $below = @()
+            $flags = @(@('--verbose', 'More output: what''s it doing?'), @('--color', 'Coloured output.'), @('--no-color', '--no-color'), @('--config', 'The settings.'), @('--help', 'Print help'), @('--version', 'Print version'))
+            $places = @()
+            $repeats = $false
+        }
+        7 {
+            $below = @()
+            $flags = @(@('--verbose', 'More output: what''s it doing?'), @('--color', 'Coloured output.'), @('--no-color', '--no-color'), @('--config', 'The settings.'), @('--help', 'Print help'), @('--version', 'Print version'))
+            $places = @('1')
+            $repeats = $false
+        }
+    }
+    if (-not $wanted) {
+        if (-not $onlyPlaces -and $cur.StartsWith('-')) {
+            $all = $flags
+        } elseif (-not $onlyPlaces -and $below.Count -gt 0) {
+            $all = $below
+        } elseif ($place -lt $places.Count) {
+            $wanted = $places[$place]
+        } elseif ($repeats) {
+            $wanted = $places[-1]
+        }
+    }
+    if ($wanted -eq 'files') {
+        # Without a result, PowerShell offers files itself, but not behind a `=`.
+        if (-not $front) { return }
+        foreach ($file in [System.Management.Automation.CompletionCompleters]::CompleteFilename($cur)) {
+            [System.Management.Automation.CompletionResult]::new(
+                $front + $file.CompletionText, $file.ListItemText, $file.ResultType, $file.ToolTip)
+        }
+        return
+    }
+    if ($wanted) { $all = @($values[$wanted] | Where-Object { $_ } | ForEach-Object { , @($_, $_) }) }
+    foreach ($offer in $all) {
+        if ($offer[0].StartsWith($cur, [System.StringComparison]::Ordinal)) {
+            [System.Management.Automation.CompletionResult]::new(
+                $front + $offer[0], $offer[0], 'ParameterValue', $offer[1])
+        }
+    }
+}
