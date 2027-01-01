@@ -190,6 +190,35 @@ fn decimals() {
     base::assert_snapshot!("decimals", same("decimals", &[]));
 }
 
+/// Hashes, HMAC, constant-time operations, tokens and UUIDs.
+#[test]
+fn digests() {
+    base::assert_snapshot!("digests", same("digests", &[]));
+}
+
+/// A release build executes the same instructions whatever the secret is.
+#[test]
+#[cfg(target_arch = "x86_64")]
+fn constant_time() {
+    let tool = base::folders::std().join("../tools/constant-time");
+    let dir = std::env::temp_dir().join(format!("tsootr-constant-time-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::copy(tool.join("secrets.tsr"), dir.join("secrets.tsr")).unwrap();
+    let built = Command::new(env!("CARGO_BIN_EXE_tsootr"))
+        .args(["build", "--release", "secrets.tsr"])
+        .current_dir(&dir)
+        .output()
+        .unwrap();
+    assert!(built.status.success(), "{}", text(&built));
+    let out = Command::new("python3")
+        .arg(tool.join("trace.py"))
+        .arg(dir.join("target/release/secrets"))
+        .output()
+        .unwrap();
+    std::fs::remove_dir_all(&dir).unwrap();
+    assert!(out.status.success(), "{}", text(&out));
+}
+
 /// Secrets on a command line, and the completion scripts. Bash runs its own.
 #[test]
 fn completions() {

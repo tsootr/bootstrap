@@ -1,0 +1,68 @@
+""
+  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  38b060a751ac96384cd9327eb1b1e36a21fdb71114be07434c0cc7bf63f6e1da274edebfe76f65fbd51ad2f14898b95b
+  cf83e1357eefb8bdf1542850d66d8007d620e4050b5715dc83f4a921d36ce9ce47d0d13c5d85f2b0ff8318d2877eec2f63b931bd47417a81a538327af927da3e
+  af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262
+"abc"
+  ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
+  cb00753f45a35e8bb5a03d699ac65007272c32ab0eded1631a8b605a43ff5bed8086072ba1e7cc2358baeca134c825a7
+  ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f
+  6437b3ac38465133ffb63b75273a8db548c558465d79db03fd359c6cd5bd9d85
+"abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq"
+  248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1
+  3391fdddfc8dc7393707a65b1b4709397cf8b1d162af05abfe8f450de5f36bc6b0455a8520bc4e6f5fe95b1fe3c8452b
+  204a8fc6dda82f0a0ced7beb8e08a41657c16ef468b228a8279be331a703c33596fd15c13b1b07f9aa1d3bea57789ca031ad85c7a71dd70354ec631238ca3445
+  c19012cc2aaf0dc3d8e5c45a1b79114d2df42abb2a410bf54be09e891af06ff8
+1 6e340b9cffb37a98 bec021b4f368e306 b8244d028981d693 2d3adedff11b61f1
+55 463eb28e72f82e0a dcedb6b590edb4ef 6856647f269c2ee3 d04ec5f6f5e7daf5
+56 da2ae4d6b36748f2 7b9132d597b8873a 8b12b2f6fe400a51 60f238116f293669
+63 29af2686fd53374a dd66b519f51a9258 9dc9c5598e55dc42 e9bc37a594daad83
+64 fdeab9acf3710362 9f2c9eb7116b3d7a ee4320ebaf3fdb4f 4eed7141ea4a5cd4
+65 4bfd2c8b6f1eec7a 14b0a9ffce149426 02856cef735f9ace de1e5fa0be70df6d
+111 60780e9451bdc43c f5f9fe110d809d34 a1a111449b198d9b 929dcdaf9b6a6e50
+112 09373f127d34e61d 33ba080ec0ccb378 c5fbd731d19d2ae1 c881a3c5ba84905a
+127 92ca0fa6651ee2f9 d5fcfe2fcf6b3ef3 eab89674feaa34e2 d81293fda863f008
+128 471fb943aa23c511 ca23857733191245 1dffd5e3adb71d45 f17e570564b26578
+129 5099c6a56203f968 ef49ae5b9ad51433 1d9da57fbbdab09a 683aaae9f3c5ba37
+1023 1c5e88a585b61754 962bb195eccbf3ff c260dc7074f5d12c 10108970eeda3eb9
+1024 2bce1ba628720664 bd7443454c828292 9af3eed7e9dd1142 42214739f095a406
+1025 bc0b6b10b89b9487 fde60c0157845cf1 1f0cb287c12671e2 d00278ae47eb27b3
+2048 b2a8170614e23194 c162f3ec7dccf5a6 586dec844d81eca2 e776b6028c7cd22a
+2049 26e1e2808e3a6cf9 343e0fb036b3eaa8 c86261239b9dbf45 5f4d72f40d7a5f82
+3073 b870cdfe188c14fb af39ee386cc39565 22c0842940ca4dea 7124b49501012f81
+4097 a16560d668b843fb 27766edd7949ee5d 792d06a3e2418827 9b4052b38f1c5fc8
+false true ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb
+b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7 true false
+5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843 true false
+60e431591ee0b67f0d8a26aacbf5b77f8e0bc6213728c5140546040f0ee37f54 true false
+true false false true
+the task panicked: the key of an HMAC is empty: is a setting missing?
+[1, 2, 3, 4] [0, 0, 0, 0] true false true
+b"ab" b"cd" true
+false true true
+[10, -20, 30, -40]
+the task panicked: the table has 4 entries, and none at 4; the task panicked: the table has 4 entries, and none at -1
+the task panicked: `ct.select` needs `Bytes` of the same length
+7Y8B2-QUCx2JqYF7im9GswHdUNCm6Oucz8mrZvtkpxI 9699b7caad8d6837074f1f093777dfa2 22 64
+the task panicked: a token of 15 random bytes can be guessed: take 16 or more
+f4dc0f9d-990f-4c7a-839f-349395220456 4 none
+019ca8bb-b63b-774b-a806-0ef6c85f4b2c 7 some(2026-03-01T09:30:00.123Z)
+2ed6657d-e927-568b-95e1-2665a8aea6a2 20ecd233-a9e7-5067-a96f-fd6600ca3fda
+00000000-0000-0000-0000-000000000000 ffffffff-ffff-ffff-ffff-ffffffffffff 0 15 none
+0190f2a4-7c1e-7b3a-9f00-2d4c8e6b1a55 0190f2a47c1e7b3a9f002d4c8e6b1a55 0190f2a4-7c1e-7b3a-9f00-2d4c8e6b1a55 [1, 144, 242, 164, 124, 30, 123, 58, 159, 0, 45, 76, 142, 107, 26, 85] some(2024-07-27T05:23:04.35Z)
+["0190f2a4-7c1e-7b3a-9f00-2d4c8e6b1a55"]
+[0190f2a4-7c1e-7b3a-9f00-2d4c8e6b1a55]
+expected UUID at `$`, found "42"
+00000000-0000-0000-0000-000000000000
+0190f2a4-7c1e-7b3a-9f00-2d4c8e6b1a55
+0190f2a4-7c1e-7b3a-9f00-2d4c8e6b1a55
+invalid UUID "": it has to have 32 hexadecimal digits, or 36 characters with hyphens
+invalid UUID "42": it has to have 32 hexadecimal digits, or 36 characters with hyphens
+invalid UUID "{0190f2a4-7c1e-7b3a-9f00-2d4c8e6b1a55": the closing brace is missing
+invalid UUID "0190f2a4-7c1e-7b3a-9f00-2d4c8e6b1a55}": it has to have 32 hexadecimal digits, or 36 characters with hyphens
+invalid UUID "{0190f2a47c1e7b3a9f002d4c8e6b1a55}": it has to have 32 hexadecimal digits, or 36 characters with hyphens
+invalid UUID "0190f2a4-7c1e-7b3a-9f00-2d4c8e6b1a5g": it has a character that isn't a hexadecimal digit
+invalid UUID "0190f2a47-c1e-7b3a-9f00-2d4c8e6b1a55": a hyphen is missing at position 8
+invalid UUID "0190f2a4-7c1e-7b3a-9f00-2d4c8e6b1a-5": a hyphen is in the wrong place
+invalid UUID "0190f2a4-7c1é-7b3a-9f00-2d4c8e6b1a5": a hyphen is missing at position 13
+invalid UUID "éééééééééééééééé": it has a character that isn't a hexadecimal digit

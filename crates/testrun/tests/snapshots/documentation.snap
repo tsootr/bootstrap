@@ -1,4 +1,4 @@
-367 passed, 160 failed; 328 ran, 160 compared
+378 passed, 147 failed; 337 ran, 166 compared
 
 docs/book/02-basics.md, block 14
   error[E1206]: no module `std/log` in the standard library
@@ -8,8 +8,6 @@ docs/book/fixtures/03-control-flow.tsr
   error[E1206]: no module `std/collections` in the standard library
 docs/book/04-functions.md, block 2
   error[E1206]: no module `std/log` in the standard library
-docs/book/05-structs-and-variants.md, block 21
-  error[E1206]: no module `std/crypto` in the standard library
 docs/book/06-memory.md, block 17
   error[E1206]: no module `std/log` in the standard library
 docs/book/06-memory.md, block 22
@@ -92,22 +90,6 @@ lang/docs/std/crypto-raw.md, block 1
   error[E1206]: no module `std/crypto/raw` in the standard library
 lang/docs/std/crypto-raw.md, block 2
   error: it uses code of this page that has errors
-lang/docs/std/crypto.md, block 1
-  error[E1206]: no module `std/crypto` in the standard library
-lang/docs/std/crypto.md, block 2
-  error[E1206]: no module `std/crypto` in the standard library
-lang/docs/std/crypto.md, block 3
-  error: it uses code of this page that has errors
-lang/docs/std/crypto.md, block 4
-  error[E1206]: no module `std/crypto` in the standard library
-lang/docs/std/crypto.md, block 5
-  error[E1206]: no module `std/crypto` in the standard library
-lang/docs/std/crypto.md, block 6
-  error: it uses code of this page that has errors
-lang/docs/std/crypto.md, block 7
-  error[E1206]: no module `std/crypto/ct` in the standard library
-lang/docs/std/crypto.md, block 8
-  error[E1206]: no module `std/crypto` in the standard library
 lang/docs/std/csv.md, block 1
   error[E1206]: no module `std/data/csv` in the standard library
 lang/docs/std/csv.md, block 2
@@ -217,7 +199,7 @@ lang/docs/std/redis.md, block 4
 lang/docs/std/redis.md, block 5
   error[E0124]: no value `http` in scope
 lang/docs/std/redis.md, block 6
-  error[E1206]: no module `std/crypto` in the standard library
+  error: it uses code of this page that has errors
 lang/docs/std/redis.md, block 7
   error: it uses code of this page that has errors
 lang/docs/std/redis.md, block 8
@@ -253,13 +235,13 @@ lang/docs/std/sql.md, block 5
 lang/docs/std/term.md, block 1
   error[E1207]: no item `ProgressBar` in module `std/term`
 lang/docs/std/term.md, block 2
-  error[E1206]: no module `std/crypto` in the standard library
+  error[E1207]: no item `password` in module `std/crypto`
 lang/docs/std/term.md, block 6
   error[E0124]: no type `PromptError` in scope
 lang/docs/std/term.md, block 7
   error: it uses code of this page that has errors
 lang/docs/std/fixtures/term.tsr
-  error[E1206]: no module `std/crypto` in the standard library
+  error[E1207]: no item `PasswordHash` in module `std/crypto`
 lang/docs/std/testing.md, block 1
   error[E1207]: no item `CaptureLog` in module `std/testing`
 lang/docs/std/time-locale.md, block 1
@@ -293,14 +275,6 @@ lang/docs/std/unicode.md, block 1
 lang/docs/std/unicode.md, block 2
   error[E0204]: no method `graphemes` on `Str`
 lang/docs/std/unicode.md, block 3
-  error: it uses code of this page that has errors
-lang/docs/std/uuid.md, block 1
-  error[E1206]: no module `std/uuid` in the standard library
-lang/docs/std/uuid.md, block 2
-  error[E1306]: the derive `Data` returned code that doesn't parse: `>` can't follow another operator of the same kind: add parentheses
-lang/docs/std/uuid.md, block 3
-  error[E0124]: no type `Path` in module `std/http`
-lang/docs/std/uuid.md, block 4
   error: it uses code of this page that has errors
 lang/docs/std/wire.md, block 1
   error[E1206]: no module `std/wire` in the standard library

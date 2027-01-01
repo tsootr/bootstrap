@@ -1,4 +1,4 @@
-294 the same, 0 not supported
+304 the same, 0 not supported
 
 docs/book/01-getting-started.md, block 1
 docs/book/01-getting-started.md, block 2
@@ -57,6 +57,7 @@ docs/book/05-structs-and-variants.md, block 17
 docs/book/05-structs-and-variants.md, block 18
 docs/book/05-structs-and-variants.md, block 19
 docs/book/05-structs-and-variants.md, block 20
+docs/book/05-structs-and-variants.md, block 21
 docs/book/06-memory.md, block 1
 docs/book/06-memory.md, block 2
 docs/book/06-memory.md, block 4
@@ -145,6 +146,11 @@ lang/docs/std/cli.md, block 4
 lang/docs/std/cli.md, block 5
 lang/docs/std/cli.md, block 7
 lang/docs/std/config.md, block 3
+lang/docs/std/crypto.md, block 1
+lang/docs/std/crypto.md, block 2
+lang/docs/std/crypto.md, block 3
+lang/docs/std/crypto.md, block 4
+lang/docs/std/crypto.md, block 5
 lang/docs/std/encoding.md, block 1
 lang/docs/std/encoding.md, block 2
 lang/docs/std/encoding.md, block 3
@@ -290,7 +296,11 @@ lang/docs/std/url.md, block 2
 lang/docs/std/url.md, block 3
 lang/docs/std/url.md, block 4
 lang/docs/std/url.md, block 5
+lang/docs/std/uuid.md, block 1
+lang/docs/std/uuid.md, block 2
+lang/docs/std/uuid.md, block 3
 lang/docs/std/uuid.md, block 4
+lang/docs/std/uuid.md, block 5
 lang/docs/std/wire.md, block 3
 lang/docs/std/xml.md, block 3
 lang/docs/std/yaml.md, block 3
