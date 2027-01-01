@@ -1,4 +1,4 @@
-262 the same, 0 not supported
+268 the same, 0 not supported
 
 docs/book/01-getting-started.md, block 1
 docs/book/01-getting-started.md, block 2
@@ -225,11 +225,17 @@ lang/docs/std/str.md, block 6
 lang/docs/std/str.md, block 7
 lang/docs/std/str.md, block 8
 lang/docs/std/str.md, block 9
+lang/docs/std/sync.md, block 1
 lang/docs/std/sync.md, block 2
 lang/docs/std/sync.md, block 3
 lang/docs/std/sync.md, block 4
 lang/docs/std/sync.md, block 5
 lang/docs/std/sync.md, block 6
+lang/docs/std/sync.md, block 7
+lang/docs/std/sync.md, block 8
+lang/docs/std/sync.md, block 9
+lang/docs/std/sync.md, block 10
+lang/docs/std/sync.md, block 11
 lang/docs/std/task.md, block 1
 lang/docs/std/task.md, block 2
 lang/docs/std/task.md, block 3

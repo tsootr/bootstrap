@@ -1,0 +1,30 @@
+read together: 6
+[first reader, writer, reader of [1, 2, 3]]
+-1
+true
+true
+402
+402
+at most 2, 2 free
+-1
+true
+(0, none) some(1) 2
+2
+true
+computed
+[7] [7]
+none
+no luck
+true
+while it is made: none
+some("made once"), 1 call
+the channel is full
+2 ()
+5050 none
+the channel is closed
+the channel is closed
+some(1) some(1) none
+[6, 7, 8] missed 4
+[8] missed 0
+[]
+3 0

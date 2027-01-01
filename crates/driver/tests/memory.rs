@@ -194,13 +194,15 @@ fn refused() {
     assert_snapshot!("memory_refused", all);
 }
 
-/// Addresses are different in each run.
+/// Addresses are different in each run. They have 9 to 12 digits.
 fn without_addresses(text: &str) -> String {
-    let mut parts = text.split("0x7");
+    let mut parts = text.split("0x");
     let mut out = parts.next().unwrap().to_string();
     for p in parts {
-        out += "0x…";
-        out += p.trim_start_matches(|c: char| c.is_ascii_hexdigit());
+        let rest = p.trim_start_matches(|c: char| c.is_ascii_hexdigit());
+        let is_address = (9..=12).contains(&(p.len() - rest.len()));
+        out += if is_address { "0x…" } else { "0x" };
+        out += if is_address { rest } else { p };
     }
     out
 }

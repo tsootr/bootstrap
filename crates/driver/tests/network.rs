@@ -166,6 +166,12 @@ fn this_process() {
     base::assert_snapshot!("this_process", same("process", &[]));
 }
 
+/// Locks, semaphores, values that are made once, queues and broadcasts.
+#[test]
+fn shared_state() {
+    base::assert_snapshot!("shared_state", same("sync", &[]));
+}
+
 /// Secrets on a command line, and the completion scripts. Bash runs its own.
 #[test]
 fn completions() {

@@ -1,4 +1,4 @@
-334 passed, 184 failed; 306 ran, 138 compared
+340 passed, 180 failed; 309 ran, 143 compared
 
 docs/book/02-basics.md, block 4
   error[E1206]: no module `std/math` in the standard library
@@ -165,7 +165,7 @@ lang/docs/std/http.md, block 7
 lang/docs/std/http.md, block 8
   error[E0204]: no method `ws` on `Router`
 lang/docs/std/http.md, block 9
-  error[E0124]: no type `Subscriber` in scope
+  error[E0204]: no method `ws` on `Router`
 lang/docs/std/http.md, block 10
   error[E0124]: no derive `Query` in scope
 lang/docs/std/http.md, block 13
@@ -287,14 +287,6 @@ lang/docs/std/sql.md, block 3
 lang/docs/std/sql.md, block 4
   error[E1206]: no module `std/sql/mysql` in the standard library
 lang/docs/std/sql.md, block 5
-  error: it uses code of this page that has errors
-lang/docs/std/sync.md, block 1
-  error[E1207]: no item `RwLock` in module `std/sync`
-lang/docs/std/sync.md, block 7
-  error: it uses code of this page that has errors
-lang/docs/std/sync.md, block 8
-  error: it uses code of this page that has errors
-lang/docs/std/sync.md, block 9
   error: it uses code of this page that has errors
 lang/docs/std/term.md, block 1
   error[E1207]: no item `ProgressBar` in module `std/term`
