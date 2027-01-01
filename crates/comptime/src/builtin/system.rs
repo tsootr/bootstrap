@@ -4,8 +4,8 @@ use super::Run;
 use crate::run::{Fault, Machine, Stop};
 use crate::value::Value;
 use std::fs;
-use std::io::{Error, ErrorKind, Read, Write};
-use std::os::unix::fs::PermissionsExt;
+use std::io::{Error, ErrorKind, Read, Seek, SeekFrom, Write};
+use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 /// The `IoError` of `std/io` for an error of the system.
@@ -124,6 +124,11 @@ fn opened<'m>(m: &'m mut Machine<'_>, v: &Value) -> Result<(&'m mut fs::File, Va
     }
 }
 
+fn start_dir() -> Value {
+    let dir = std::env::current_dir();
+    Value::str(dir.map_or(".".into(), |d| d.to_string_lossy().into_owned()))
+}
+
 pub const TABLE: &[(&str, Run)] = &[
     ("Env for SystemEnv.var", |m, _, a| {
         let name = m.text(&a[1])?;
@@ -142,10 +147,10 @@ pub const TABLE: &[(&str, Run)] = &[
     ("Env for SystemEnv.program", |m, _, _| {
         Ok(Value::str(&*m.started.program))
     }),
-    ("SystemEnv.start_dir", |_, _, _| {
-        let dir = std::env::current_dir();
-        let dir = dir.map_or(".".into(), |d| d.to_string_lossy().into_owned());
-        Ok(Value::str(dir))
+    ("SystemEnv.start_dir", |_, _, _| Ok(start_dir())),
+    ("SystemFs.start_dir", |_, _, _| Ok(start_dir())),
+    ("SystemFs.temp_root", |_, _, _| {
+        Ok(Value::str(std::env::var("TMPDIR").unwrap_or_default()))
     }),
     ("Process for SystemProcess.exit", |m, _, a| {
         // The system keeps the lowest eight bits.
@@ -268,6 +273,60 @@ pub const TABLE: &[(&str, Run)] = &[
     }),
     ("Fs for SystemFs.create_dir", |m, _, a| {
         on_path(m, &a[1], |_, p| fs::create_dir(p).map(|()| Value::Unit))
+    }),
+    ("SystemFs.create_private_dir", |m, _, a| {
+        on_path(m, &a[1], |_, p| {
+            let made = fs::DirBuilder::new().mode(0o700).create(p);
+            made.map(|()| Value::Unit)
+        })
+    }),
+    ("Fs for SystemFs.create_link", |m, _, a| {
+        let target = m.follow(&a[1])?.clone();
+        let target = m.text(&m.many(&target)?[0])?.to_string();
+        on_path(m, &a[2], |_, p| {
+            std::os::unix::fs::symlink(target, p).map(|()| Value::Unit)
+        })
+    }),
+    ("Fs for SystemFs.read_link", |m, _, a| {
+        on_path(m, &a[1], |_, p| {
+            let target = fs::read_link(p).map_err(|e| match e.kind() {
+                ErrorKind::InvalidInput => Error::other("not a link"),
+                _ => e,
+            })?;
+            let text = target.into_os_string().into_string();
+            let text =
+                text.map_err(|t| Error::other(format!("{:?} isn't UTF-8", t.to_string_lossy())))?;
+            // As `Path.new` writes it.
+            let parts: Vec<&str> = text.split('/').filter(|p| !p.is_empty()).collect();
+            let root = if text.starts_with('/') { "/" } else { "" };
+            let text = format!("{root}{}", parts.join("/"));
+            Ok(Value::Many(vec![Value::str(text)]))
+        })
+    }),
+    ("Fs for SystemFs.link_metadata", |m, _, a| {
+        on_path(m, &a[1], |_, p| metadata(&fs::symlink_metadata(p)?))
+    }),
+    ("SystemFile.move_to", |m, _, a| {
+        let (n, from) = (m.int(&a[1])? as i64, m.int(&a[2])?);
+        let moved = match (from, u64::try_from(n)) {
+            (0, Ok(n)) => opened(m, &a[0])?.0.seek(SeekFrom::Start(n)),
+            (0, Err(_)) => Err(Error::from_raw_os_error(22)),
+            (1, _) => opened(m, &a[0])?.0.seek(SeekFrom::Current(n)),
+            _ => opened(m, &a[0])?.0.seek(SeekFrom::End(n)),
+        };
+        Ok(Value::result(match moved {
+            Ok(at) => Ok(Value::Int(at.into())),
+            Err(e) => Err(io_error(&e)),
+        }))
+    }),
+    ("FileHandle for SystemFile.set_len", |m, _, a| {
+        let n = u64::try_from(m.int(&a[1])?);
+        let (file, path) = opened(m, &a[0])?;
+        let out = match n {
+            Ok(n) => file.set_len(n).map(|()| Value::Unit),
+            Err(_) => Err(Error::from_raw_os_error(22)),
+        };
+        Ok(Value::result(out.map_err(|e| fs_error(&path, &e))))
     }),
     ("FileHandle for SystemFile.read", |m, _, a| {
         let max = m.int(&a[1])?.clamp(0, 1 << 24) as usize;

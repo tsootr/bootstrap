@@ -210,6 +210,22 @@ fn files() {
     base::assert_snapshot!("files", says);
 }
 
+/// Places in files, links, patterns and temporary directories: the same on the
+/// disk and in a `MemFs`.
+#[test]
+fn places_and_links() {
+    let says = same("links", &[]);
+    let (disk, memory) = says.split_once("== memory\n").unwrap();
+    assert_eq!(disk, format!("== disk\n{memory}"));
+    base::assert_snapshot!("places_and_links", says);
+}
+
+/// The same calls by many tasks at once.
+#[test]
+fn many_links() {
+    assert_eq!(same("many_links", &[]), "0 wrong, 800 files\n");
+}
+
 /// `FakeNet.respond`, up to a request that it has no response for.
 #[test]
 fn scripted_responses() {

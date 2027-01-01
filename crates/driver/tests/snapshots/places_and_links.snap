@@ -1,0 +1,116 @@
+== disk
+some(one) 4 5 some(wo)
+8 "three\n" 14
+-1 -1 14
+100 0 100
+cut one that is only read: failed: a.txt: invalid argument
+"one\ntwo\nthree\n\0\0end"
+some(one)
+4 "tw"
+"one\ntw\0\0"
+a negative length: failed: a.txt: invalid argument
+"one\ntw\0\0!"
+x x false
+../d Symlink File
+7 Dir
+read_link d/e: failed: d/e: not a link
+read_link d/missing: failed: d/missing: no such file or directory
+a link where something is: failed: d/e: already exists
+a link in no directory: failed: no/e: no such file or directory
+a round: failed: round: too many levels of symbolic links
+d/up/./up/link is some(d/e/x.txt)
+d/e/../link is some(d/e/x.txt)
+d/up/../a.txt is some(a.txt)
+. is some()
+d/dangling: d/nowhere: no such file or directory
+round: round: too many levels of symbolic links
+a.txt/b: a.txt/b: not a directory
+d/e/x.txt/ is some(d/e/x.txt)
+new [d/dangling Symlink, d/e Dir, d/link Symlink, d/nowhere File, d/up Symlink]
+e/x.txt
+true 5
+"g/*.txt": [g/a1.txt, g/a2.txt]
+"g/a?.txt": [g/a1.txt, g/a2.txt]
+"g/a[2-9].txt": [g/a2.txt]
+"g/a[!2-9].txt": [g/a1.txt]
+"g/[ab]*": [g/a1.txt, g/a2.txt, g/b.md]
+"g/*": [g/a1.txt, g/a2.txt, g/b.md, g/s, g/to-s]
+"g/.*": [g/.h, g/.hidden]
+"g/**/a1.txt": [g/a1.txt, g/s/a1.txt]
+"g/**/**/a1.txt": [g/a1.txt, g/s/a1.txt]
+"g/**": [g/a1.txt, g/a2.txt, g/b.md, g/s, g/s/[x].txt, g/s/a1.txt, g/s/t, g/s/t/é.txt, g/to-s]
+"g/s/t/?.txt": [g/s/t/é.txt]
+"g/*/a1.txt": [g/s/a1.txt, g/to-s/a1.txt]
+"g/b.md": [g/b.md]
+"g/no": []
+"no/*": []
+"g/b.md/*": []
+"**/t": [g/s/t]
+"g/s/[[]x].txt": [g/s/[x].txt]
+"": []
+"g/a*1*t": [g/a1.txt]
+"./g/b*": [./g/b.md]
+open: failed: g/[a: the pattern has a `[` without characters and a `]`
+empty: failed: g/[]: the pattern has a `[` without characters and a `]`
+true true 0
+false true
+true true
+false
+== memory
+some(one) 4 5 some(wo)
+8 "three\n" 14
+-1 -1 14
+100 0 100
+cut one that is only read: failed: a.txt: invalid argument
+"one\ntwo\nthree\n\0\0end"
+some(one)
+4 "tw"
+"one\ntw\0\0"
+a negative length: failed: a.txt: invalid argument
+"one\ntw\0\0!"
+x x false
+../d Symlink File
+7 Dir
+read_link d/e: failed: d/e: not a link
+read_link d/missing: failed: d/missing: no such file or directory
+a link where something is: failed: d/e: already exists
+a link in no directory: failed: no/e: no such file or directory
+a round: failed: round: too many levels of symbolic links
+d/up/./up/link is some(d/e/x.txt)
+d/e/../link is some(d/e/x.txt)
+d/up/../a.txt is some(a.txt)
+. is some()
+d/dangling: d/nowhere: no such file or directory
+round: round: too many levels of symbolic links
+a.txt/b: a.txt/b: not a directory
+d/e/x.txt/ is some(d/e/x.txt)
+new [d/dangling Symlink, d/e Dir, d/link Symlink, d/nowhere File, d/up Symlink]
+e/x.txt
+true 5
+"g/*.txt": [g/a1.txt, g/a2.txt]
+"g/a?.txt": [g/a1.txt, g/a2.txt]
+"g/a[2-9].txt": [g/a2.txt]
+"g/a[!2-9].txt": [g/a1.txt]
+"g/[ab]*": [g/a1.txt, g/a2.txt, g/b.md]
+"g/*": [g/a1.txt, g/a2.txt, g/b.md, g/s, g/to-s]
+"g/.*": [g/.h, g/.hidden]
+"g/**/a1.txt": [g/a1.txt, g/s/a1.txt]
+"g/**/**/a1.txt": [g/a1.txt, g/s/a1.txt]
+"g/**": [g/a1.txt, g/a2.txt, g/b.md, g/s, g/s/[x].txt, g/s/a1.txt, g/s/t, g/s/t/é.txt, g/to-s]
+"g/s/t/?.txt": [g/s/t/é.txt]
+"g/*/a1.txt": [g/s/a1.txt, g/to-s/a1.txt]
+"g/b.md": [g/b.md]
+"g/no": []
+"no/*": []
+"g/b.md/*": []
+"**/t": [g/s/t]
+"g/s/[[]x].txt": [g/s/[x].txt]
+"": []
+"g/a*1*t": [g/a1.txt]
+"./g/b*": [./g/b.md]
+open: failed: g/[a: the pattern has a `[` without characters and a `]`
+empty: failed: g/[]: the pattern has a `[` without characters and a `]`
+true true 0
+false true
+true true
+false

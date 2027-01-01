@@ -3,7 +3,7 @@
 
 use crate::concrete::{Args, concrete_ty};
 use crate::lower::{ItemGenerics, prelude_item, subst};
-use crate::signature::{Field, ItemSignature, SigKind};
+use crate::signature::{Field, FnSig, ItemSignature, ModuleImpls, Receiver, SigKind};
 use crate::traits::TraitImpls;
 use crate::ty::{ItemRef, Ty, TyKind, display, pool};
 use base::source::FileId;
@@ -399,6 +399,31 @@ pub fn has_drop(db: &Db, ty: Ty) -> bool {
         crate::traits::impl_at(db, r)
             .is_some_and(|i| matches!(pool(db).kind(i.self_ty), TyKind::Adt(of, _) if of == item))
     })
+}
+
+/// Whether `ty` is a stream that has to be finished: it implements `Write` of
+/// `std/io`, and its method `finish` takes it and can fail.
+pub fn has_finish(db: &Db, ty: Ty) -> bool {
+    let TyKind::Adt(item, _) = pool(db).kind(ty) else {
+        return false;
+    };
+    let is_for = |t: Ty| matches!(pool(db).kind(t), TyKind::Adt(of, _) if of == item);
+    let finish = |m: &FnSig| {
+        &*m.name == "finish" && m.receiver == Some(Receiver::Own) && m.fails != Ty::NEVER
+    };
+    let own = db.get::<ModuleImpls>(&(item.pkg, item.module));
+    let mut own = own.impls.iter().filter(|i| i.trait_.is_none());
+    if !own.any(|i| is_for(i.self_ty) && i.methods.iter().any(finish)) {
+        return false;
+    }
+    let Some(write) = crate::lower::std_item(db, "io", "Write") else {
+        return false;
+    };
+    let index = db.get::<TraitImpls>(&());
+    index
+        .of(&write)
+        .iter()
+        .any(|r| crate::traits::impl_at(db, r).is_some_and(|i| is_for(i.self_ty)))
 }
 
 /// Whether `ty` implements the trait `name` of the prelude, in code of

@@ -29,6 +29,7 @@ fn main() -> () fails Error {
             mut (input, output) = conn.split();
             val q = input.read_line() catch { _ => return };
             output.write_str("{q ?? "?"} 12:00\n") catch { _ => return };
+            _ = output.finish() catch { _ => return };
         })
         .serve("quiet.test:1", fn(conn) => {})
         .fail("down.test", NetError.Reset);

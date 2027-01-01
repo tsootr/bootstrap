@@ -36,6 +36,7 @@ pub const NEEDLESS_TRY: &str = "needless-try";
 pub const PREFER_VAL: &str = "prefer-val";
 pub const EXPORT_ERROR_TYPE: &str = "export-error-type";
 pub const UNCHECKED_BLOCK: &str = "unchecked-block";
+pub const UNFLUSHED_WRITER: &str = "unflushed-writer";
 pub const UNNAMED_LITERAL_ARG: &str = "unnamed-literal-arg";
 pub const UNREAD_VARIABLE: &str = "unread-variable";
 pub const UNUSED_LABEL: &str = "unused-label";
@@ -55,6 +56,7 @@ pub const LINTS: &[Lint] = &[
     lint(UNCHECKED_BLOCK, LintLevel::Warn, true),
     lint("dead-store", LintLevel::Warn, false),
     lint("panic-on-absence", LintLevel::Warn, false),
+    lint(UNFLUSHED_WRITER, LintLevel::Warn, true),
     lint(UNNAMED_LITERAL_ARG, LintLevel::Warn, true),
     lint("lock-across-io", LintLevel::Warn, false),
     lint(EXPORT_ERROR_TYPE, LintLevel::Warn, true),

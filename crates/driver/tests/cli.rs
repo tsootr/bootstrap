@@ -615,6 +615,82 @@ fn lints_find_mistakes() {
     assert_eq!(lints("", LINTED, false), marked.collect::<Vec<_>>());
 }
 
+/// Streams that are finished, passed on or returned, and others (R3153).
+const STREAMS: &str = r#"import std/fs;
+import std/fs.{File};
+import std/io;
+import std/io.{BytesWriter, IoError, Write, Writer};
+
+struct Mine { n: Int }
+impl Write for Mine {
+    fn write(mut self, data: Bytes) -> () fails IoError { self.n += data.len(); }
+    fn flush(mut self) -> () fails IoError {}
+}
+impl Mine { fn finish(own self) -> Int fails IoError => self.n; }
+
+struct Calm;
+impl Write for Calm {
+    fn write(mut self, data: Bytes) -> () fails IoError {}
+    fn flush(mut self) -> () fails IoError {}
+}
+impl Calm { fn finish(own self) -> () {} }
+
+fn says(mut w: Writer<BytesWriter>) -> () fails IoError { try w.write_str("x"); }
+fn takes(own w: Writer<BytesWriter>) -> () fails IoError { _ = try w.finish(); }
+fn given(own w: Writer<BytesWriter>) -> () fails IoError { mut v = w; try v.write_str("x"); } // unflushed-writer
+fn made() -> Writer<BytesWriter> { mut r = Writer.new(io.to_bytes()); r.write_str("x") catch {}; r }
+
+fn main() -> () fails Error {
+    mut a = Writer.new(io.to_bytes()); // unflushed-writer
+    try a.write_str("x");
+    mut b = Writer.new(io.to_bytes()); // unflushed-writer
+    try says(&b);
+    mut c = Writer.new(io.to_bytes());
+    try says(&c);
+    try takes(c);
+    mut d = Mine { n: 1 }; // unflushed-writer
+    try d.writeln("x");
+    println(d.n);
+    mut e = Mine { n: 1 };
+    try e.writeln("x");
+    println(try e.finish());
+    mut f = Calm;
+    try f.writeln("x");
+    mut g = Writer.new(io.to_bytes());
+    if env.args().len() > 5 { _ = try g.finish(); } else { try g.write_str("y"); }
+    mut h = Writer.new(io.to_bytes()); // unflushed-writer
+    try scope { spawn { try h.write_str("x"); }; };
+    val i = Writer.new(io.to_bytes());
+    try scope { spawn { _ = try i.finish(); }; };
+    mut j = (try File.create("j.txt")).writer();
+    try j.write_str("x");
+    try j.flush();
+    mut q = (try File.create("j.txt")).writer(); // unflushed-writer
+    try q.write_str("x");
+    mut _k = made();
+    try _k.write_str("x");
+    val l = Writer.new(io.to_bytes());
+    val all = [l];
+    println(all.len());
+    val m = some(made());
+    println(m.is_some());
+    val (n, o) = (made(), 1); // unflushed-writer
+    println(o);
+    try fs.remove("j.txt");
+    try given(made());
+}
+"#;
+
+#[test]
+fn unfinished_streams() {
+    let marked = STREAMS
+        .lines()
+        .enumerate()
+        .filter(|(_, l)| l.contains("// unflushed-writer"));
+    let marked = marked.map(|(i, _)| format!("warning unflushed-writer {}", i + 1));
+    assert_eq!(lints("", STREAMS, false), marked.collect::<Vec<_>>());
+}
+
 /// Every command that checks a program shows what the lints found, and goes on
 /// (R2942).
 #[test]
