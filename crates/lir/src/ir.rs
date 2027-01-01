@@ -245,8 +245,9 @@ pub enum Special {
     /// Encrypts eight blocks with AES: their address, that of the keys, and the
     /// number of rounds.
     AesBlocks,
-    /// The product of two numbers without carries, and the address for it.
-    Carryless,
+    /// The code of AES-GCM for more blocks: the address of its state, that of
+    /// the blocks, and their number.
+    GcmBlocks,
     /// CRC-32C of eight more bytes.
     Crc,
     /// The table of segments: its address, and its last byte in the highest
@@ -284,7 +285,7 @@ impl Special {
             | Special::LoadIdt
             | Special::LoadSegments
             | Special::Crc => 2,
-            Special::Cpuid | Special::AesBlocks | Special::Carryless => 3,
+            Special::Cpuid | Special::AesBlocks | Special::GcmBlocks => 3,
         }
     }
 
@@ -292,7 +293,7 @@ impl Special {
     pub fn privileged(self) -> bool {
         !matches!(
             self,
-            Special::Cpuid | Special::AesBlocks | Special::Carryless | Special::Crc
+            Special::Cpuid | Special::AesBlocks | Special::GcmBlocks | Special::Crc
         )
     }
 

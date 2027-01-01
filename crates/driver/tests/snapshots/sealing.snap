@@ -1,0 +1,23 @@
+Ladies and Gentlemen of the class of '99: If I could offer you only one tip for the future, sunscreen would be it.
+154 of 154 changes
+decryption failed: the data or its context was changed, or the key is wrong
+decryption failed: the data or its context was changed, or the key is wrong
+decryption failed: the data or its context was changed, or the key is wrong
+decryption failed: the data or its context was changed, or the key is wrong
+decryption failed: the data or its context was changed, or the key is wrong
+decryption failed: the data or its context was changed, or the key is wrong
+decryption failed: the data or its context was changed, or the key is wrong
+0: 40 false true
+1: 41 false true
+63: 103 false true
+64: 104 false true
+65: 105 false true
+1000: 1040 false true
+10 bytes
+*** *** true false true
+invalid key: it has 0 bytes, but needs 32
+invalid key: it has 3 bytes, but needs 32
+invalid key: it isn't base64
+invalid key: it isn't base64
+invalid key: it has 5 bytes, but needs 32
+true

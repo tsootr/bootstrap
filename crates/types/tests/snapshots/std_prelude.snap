@@ -363,6 +363,7 @@ impl Bytes
     @builtin fn append(mut self, b: Bytes) -> ()
     @builtin fn reserve(mut self, more: Int) -> ()
     @builtin fn put<T: Fixed>(mut self, x: T, big: Bool) -> ()
+    @builtin fn put_words<comptime N: Int>(mut self, words: [UInt; N]) -> ()
     @builtin fn place_of(self, b: UInt8, start: Int) -> Option<Int>
     @builtin fn wrong_utf8(self) -> Int
     @builtin fn as_text(self) -> Str
@@ -416,6 +417,7 @@ impl BytesBuilder
     fn zeros(n: Int) -> BytesBuilder
     fn truncate(mut self, len: Int) -> ()
     fn write(mut self, b: Bytes) -> ()
+    fn write_words<comptime N: Int>(mut self, words: [UInt; N]) -> ()
     fn write_byte(mut self, b: UInt8) -> ()
     fn len(self) -> Int
     fn take(mut self) -> Bytes

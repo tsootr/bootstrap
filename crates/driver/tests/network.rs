@@ -257,6 +257,12 @@ fn constant_time() {
     base::assert_snapshot!("raw", says);
 }
 
+/// Keys and encryption.
+#[test]
+fn sealing() {
+    base::assert_snapshot!("sealing", same("sealing", &[]));
+}
+
 /// Rotations by known and unknown numbers of bits.
 #[test]
 fn rotations() {

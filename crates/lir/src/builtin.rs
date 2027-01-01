@@ -395,7 +395,7 @@ impl Lower<'_, '_, '_> {
             ("compiler_fence", _) => Ok(Loc::None),
             (
                 "read_port" | "write_port" | "read_control" | "write_control" | "read_msr"
-                | "write_msr" | "cpuid_to" | "aes_blocks" | "carryless_to" | "crc32c_of"
+                | "write_msr" | "cpuid_to" | "aes_blocks" | "gcm_blocks" | "crc32c_of"
                 | "load_gdt_at" | "load_idt_at" | "load_segments" | "load_task" | "forget_page"
                 | "interrupts_off" | "interrupts_on" | "wait_for_interrupt",
                 _,
@@ -551,7 +551,7 @@ impl Lower<'_, '_, '_> {
             ("write_msr", _) => Special::WriteMsr,
             ("cpuid_to", _) => Special::Cpuid,
             ("aes_blocks", _) => Special::AesBlocks,
-            ("carryless_to", _) => Special::Carryless,
+            ("gcm_blocks", _) => Special::GcmBlocks,
             ("crc32c_of", _) => Special::Crc,
             ("load_gdt_at", _) => Special::LoadGdt,
             ("load_idt_at", _) => Special::LoadIdt,

@@ -125,6 +125,16 @@ pub const TABLE: &[(&str, Run)] = &[
         }
         add(m, &a[0], &b)
     }),
+    ("Bytes.put_words", |m, _, a| {
+        let mut b = Vec::new();
+        for word in m.many(&a[1])?.to_vec() {
+            match word {
+                Value::Int(n) => b.extend((n as u64).to_le_bytes()),
+                other => return m.wrong(&other, "a number"),
+            }
+        }
+        add(m, &a[0], &b)
+    }),
     // Only compiled code has room that isn't used.
     ("Bytes.reserve", |_, _, _| Ok(Value::Unit)),
     // A list and an array have the same form.

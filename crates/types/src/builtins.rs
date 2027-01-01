@@ -105,7 +105,7 @@ pub const SYSTEM: &[&str] = &[
     "show_panic",
     "cpuid_to",
     "aes_blocks",
-    "carryless_to",
+    "gcm_blocks",
     "crc32c_of",
     "destroys",
     "fence",
