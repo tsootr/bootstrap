@@ -23,7 +23,7 @@ fn derives() {
             r##"
 trait Columns { fn columns() -> List<Str>; }
 /// Columns
-pub derive Columns(ty: Type) -> Impl
+export derive Columns(ty: Type) -> Impl
     attrs { column: Option<Str> = none, skip: Bool = false }
 {
     val names = ty.fields()
@@ -51,7 +51,7 @@ fn main() -> () {
             "an enum, a generic type and inherent methods",
             r##"
 trait Problem { fn status(self) -> Int; fn hidden(self) -> List<Str>; }
-pub derive Problem(ty: Type) -> Impl
+export derive Problem(ty: Type) -> Impl
     attrs { status: Int = 500, private: List<Field> = [] }
 {
     val arms = ty.variants().map(fn(v) => quote {
@@ -210,7 +210,7 @@ fn main() -> () { print(Server.options()); print(E.options()); println("{Server.
             "a name of the type",
             r##"
 trait Methods { fn name(self) -> Str; }
-derive Named(ty: Type) -> Impl { val n = ty.name(); quote { impl {ty} { pub fn type_name() -> Str => {n}; } } }
+derive Named(ty: Type) -> Impl { val n = ty.name(); quote { impl {ty} { fn type_name() -> Str => {n}; } } }
 @derive(Named) struct A {}
 fn main() -> () { println(A.type_name()); }
 "##,
@@ -219,7 +219,7 @@ fn main() -> () { println(A.type_name()); }
             "a panic in generated code",
             r##"
 derive Twice(ty: Type) -> Impl { quote { impl {ty} {
-    pub fn boom(self) -> Int { fall(self.{ident("i")}) }
+    fn boom(self) -> Int { fall(self.{ident("i")}) }
 } } }
 fn fall(n: Int) -> Int { panic("generated {n}") }
 @derive(Twice) struct A { i: Int, s: Str }
@@ -302,7 +302,7 @@ fn main() -> () { println(A.tag()); println(E3.x()); }
             "generated code that moves a value twice",
             r##"
 derive Twice(ty: Type) -> Impl { quote { impl {ty} {
-    pub fn twice(own self) -> ({ty}, {ty}) => (self, self);
+    fn twice(own self) -> ({ty}, {ty}) => (self, self);
 } } }
 @derive(Twice) struct A { i: Int, s: Str }
 fn main() -> () { val _ = A { i: 4, s: "" }.twice(); }

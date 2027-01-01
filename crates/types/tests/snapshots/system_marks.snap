@@ -3,7 +3,7 @@ error[E1902]: the signature of the public function `g` has an address
    |
  5 | pub fn g<T: From<Ptr<Int>>>(x: T) -> () {}
    |        ^
-   = help: hide the address in a type with private fields, or mark the function with `@system`
+   = help: hide the address in an `opaque` struct, or mark the function with `@system`
 
 error[E0609]: `@system impl Send` has to be for every `A`
   --> src/main.tsr:8:1

@@ -88,7 +88,7 @@ error[E1301]: `@deprecated` is written `@deprecated("what to use instead")`
 40 | @deprecated
    |  ^^^^^^^^^^
 
-error[E1301]: `@internal` is for `pub` items: others aren't documented anyway
+error[E1301]: `@internal` is for `export` items: others aren't documented anyway
   --> src/main.tsr:42:2
    |
 42 | @internal

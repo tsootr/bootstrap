@@ -317,7 +317,6 @@ struct Customer {
 @inline @inline
 fn twice() -> () {}
 
-@open
 fn not_a_struct() -> () {}
 
 @skip("later")
@@ -357,16 +356,10 @@ error[E1301]: `@inline` is written twice on function `twice`
 21 | @inline @inline
    |          ^^^^^^
 
-error[E1301]: `@open` doesn't apply to a function
-  --> src/main.tsr:24:2
-   |
-24 | @open
-   |  ^^^^
-
 error[E1301]: unknown attribute `inlin` on function `typo`
-  --> src/main.tsr:30:2
+  --> src/main.tsr:29:2
    |
-30 | @inlin
+29 | @inlin
    |  ^^^^^
    = help: did you mean `inline`?
 

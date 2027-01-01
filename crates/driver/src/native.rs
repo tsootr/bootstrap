@@ -34,7 +34,7 @@ impl comptime::Output for Nowhere {
 pub const LINUX_X64: &str = "linux-x64";
 
 /// `tsootr build [--bin name] [--target name] [--emit=exe|obj] [--strip]
-/// [--contracts=all|pub|none] [--release] [path]`.
+/// [--contracts=all|export|none] [--release] [path]`.
 pub fn run(args: &[String]) -> ExitCode {
     let mut args = args.to_vec();
     let taken = programs::take_bin(&mut args)

@@ -347,11 +347,11 @@ fn reflection() {
         r#"
 trait Named { fn label(self) -> Str; }
 @derive(Copy)
-struct User { pub id: Int, email: Str, name: Str = "x", tags: List<Str> }
+export struct User { id: Int, email: Str, name: Str = "x", tags: List<Str> }
 struct Pair<A, B>(A, B);
 @derive(Eq, Copy)
 @internal
-pub enum Shape { Dot, Circle(Float), Rect(w: Float, h: Float) }
+export enum Shape { Dot, Circle(Float), Rect(w: Float, h: Float) }
 struct Marker;
 type Ids = List<Int>;
 impl Named for User { fn label(self) -> Str => "u"; }
@@ -360,7 +360,7 @@ comptime fn field_names(ty: Type) -> List<Str> {
     ty.fields().map(fn(f) => f.name.copy())
 }
 comptime fn describe(ty: Type) -> Str {
-    val fs = ty.fields().map(fn(f) => "{f.name}: {f.ty}{if f.is_pub { " pub" } else { "" }}{if f.has_default { " =" } else { "" }}");
+    val fs = ty.fields().map(fn(f) => "{f.name}: {f.ty}{if f.is_open { " open" } else { "" }}{if f.has_default { " =" } else { "" }}");
     val vs = ty.variants().map(fn(v) => "{v.name}({v.fields.map(fn(f) => "{f.name}: {f.ty}").join(", ")})");
     "{ty} [{ty.name()}] {ty.kind()} {fs} {vs} {ty.attributes()}"
 }

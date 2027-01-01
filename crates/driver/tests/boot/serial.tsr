@@ -1,17 +1,17 @@
 import std/sys;
 
-pub fn send(b: Byte) -> () {
+export fn send(b: Byte) -> () {
     // Safety: 0x3F8 is the first serial port.
     @system { sys.port_write<UInt8>(0x3F8, b) }
 }
 
-pub fn line(s: Str) -> () {
+export fn line(s: Str) -> () {
     for b in s.bytes() { send(b); }
     send(10);
 }
 
 /// Ends the emulator, whose exit code is `2 * code + 1`.
-pub fn end(code: UInt32) -> Never {
+export fn end(code: UInt32) -> Never {
     // Safety: the port belongs to a device that the test adds.
     @system { sys.port_write<UInt32>(0xF4, code); }
     sys.halt()

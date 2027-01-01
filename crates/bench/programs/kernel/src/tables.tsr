@@ -64,7 +64,7 @@ fn time(name: Str, rounds: Int, f: fn() -> Int) -> () with Clock, Stdio {
     println("{name}: {best:.1} ns");
 }
 
-pub fn tables() -> () with Clock, Stdio {
+export(package) fn tables() -> () with Clock, Stdio {
     mut r = Ready { tasks: Table<Task, 64>.new(), queue: Queue<Task, 64>.new() };
     for _ in 0..64 { r.queue.add(r.tasks.add(Task { runs: 0, sum: 0, pad: [0; 4] })); }
     val size = sys.size_of<Node>();

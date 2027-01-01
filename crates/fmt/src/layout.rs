@@ -737,7 +737,7 @@ impl<'t> Layout<'t> {
             .iter()
             .any(|p| matches!(p.kind(), WHERE_CLAUSE | CONTRACT_CLAUSES));
 
-        // Attributes go before the group, each on its own line, and so does `pub`.
+        // Attributes go before the group, each on its own line, and so does `export`.
         let attrs = ps[..first_clause]
             .iter()
             .take_while(|p| matches!(p.kind(), ATTRIBUTE | ATTRIBUTE_BLOCK | VISIBILITY))
@@ -1162,7 +1162,7 @@ fn space(a: Tok, b: Tok, b_first: bool) -> bool {
                     | FN_KW
                     | SELF_KW
                     | SELF_TYPE_KW
-                    | PUB_KW
+                    | EXPORT_KW
                     | STRING
                     | PARALLEL_KW
             ) || (a.kind == GT && generic(a.parent))

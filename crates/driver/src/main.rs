@@ -44,7 +44,7 @@ commands:
                    object file for another linker, and --strip leaves out
                    what only a debugger needs; --bin NAME builds only
                    this binary of the package, and
-                   --contracts=all|pub|none says which contract clauses
+                   --contracts=all|export|none says which contract clauses
                    the program checks (default: all); --release makes a
                    program that checks no contract, in target/release
   check [path]     report every error of a package without building it (default:
@@ -66,7 +66,7 @@ commands:
                    --doc parses a documentation example
   run [path] [-- args]
                    check a package or a file, and run its main function;
-                   --contracts=all|pub|none says which contract clauses
+                   --contracts=all|export|none says which contract clauses
                    are checked (default: all), and --bin NAME which
                    binary of the package runs
   test [filter]    run the tests of the package whose names contain the filter;

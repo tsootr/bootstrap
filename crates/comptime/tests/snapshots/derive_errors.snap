@@ -116,9 +116,9 @@ error[E0201]: expected `Str`, found an integer literal
 error[E0301]: `self` was moved on line 3
   --> test.tsr:5:9
    |
- 3 |     pub fn twice(own self) -> ({ty}, {ty}) => (self, self);
-   |                                                ---- moved here
-   |                                                      ---- in the code generated here: used here
+ 3 |     fn twice(own self) -> ({ty}, {ty}) => (self, self);
+   |                                            ---- moved here
+   |                                                  ---- in the code generated here: used here
  5 | @derive(Twice) struct A { i: Int, s: Str }
    |         ^^^^^
    = note: the derive `Twice` generated this code for `A`; `tsootr expand` prints it

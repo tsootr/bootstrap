@@ -216,7 +216,7 @@ const MARKS: &[&str] = &[
     "defer ",
     "spawn ",
     "comptime ",
-    "pub ",
+    "export ",
     "return ",
     "not ",
     "-",
@@ -373,7 +373,7 @@ fn mutate(text: &str, block: bool, other: &Seed, rng: &mut Rng) -> String {
                 K::AMP,
                 K::OWN_KW,
                 K::TRY_KW,
-                K::PUB_KW,
+                K::EXPORT_KW,
                 K::DEFER_KW,
             ];
             let tokens = parsed.root().tokens();

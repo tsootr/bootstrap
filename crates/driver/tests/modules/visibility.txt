@@ -4,54 +4,58 @@ import ~/a;
 fn main() -> () { val x = a.make(); }
 -- src/a/x.tsr
 struct Hidden {}
-pub fn make() -> Hidden => Hidden {};
+export(package) fn make() -> Hidden => Hidden {};
 == less visible pkg
 -- src/main.tsr
 fn main() -> () {}
-pub(pkg) struct Mid {}
-pub struct Out { pub m: Mid }
-pub trait T { fn f(self, m: Mid) -> (); }
-pub type A = Mid;
-pub enum E { V(Mid) }
-pub fn g<X: Priv>(x: X) -> () {}
+export struct Shown { m: Mid }
+export readonly struct Read { m: Mid }
+export opaque struct Closed { m: Mid }
+impl Shown { fn gives(self) -> Mid => Mid {}; helper fn near(self) -> Mid => Mid {}; }
+export(package) struct Mid {}
+export(package) struct Out { m: Mid }
+export(package) trait T { fn f(self, m: Mid) -> (); }
+export(package) type A = Mid;
+export(package) enum E { V(Mid) }
+export(package) fn g<X: Priv>(x: X) -> () {}
 trait Priv {}
-== less visible in private
+== a private type where only the package sees it
 -- src/main.tsr
 fn main() -> () {}
 struct Mid {}
-pub struct Out { m: Mid }
-impl Out { fn f(self) -> Mid => Mid {}; pub fn g(self) -> Mid => Mid {}; }
+export(package) struct Out { m: Mid }
+impl Out { fn f(self) -> Mid => Mid {}; fn g(self) -> Mid => Mid {}; }
 == a public val
 -- src/main.tsr
 fn main() -> () { println(MADE.n); }
 struct Hidden { n: Int }
-pub val MADE = Hidden { n: 1 };
+export(package) val MADE = Hidden { n: 1 };
 == a private field and a private method
 -- src/main.tsr
 import ~/a;
 fn main() -> () { println(a.make().n()); }
 -- src/a/x.tsr
 struct Hidden { n: Int }
-pub struct Out { m: Hidden }
-impl Out { fn inside(self) -> Hidden => Hidden { n: self.m.n }; pub fn n(self) -> Int => self.inside().n; }
+export(package) struct Out { m: Hidden }
+impl Out { fn inside(self) -> Hidden => Hidden { n: self.m.n }; fn n(self) -> Int => self.inside().n; }
 struct Own {}
-impl Own { pub fn hidden(self) -> Hidden => Hidden { n: 1 }; }
-pub fn make() -> Out => Out { m: Hidden { n: Own {}.hidden().n + 1 } };
+impl Own { fn hidden(self) -> Hidden => Hidden { n: 1 }; }
+export(package) fn make() -> Out => Out { m: Hidden { n: Own {}.hidden().n + 1 } };
 == impl of a private trait
 -- src/main.tsr
 import ~/a;
 fn main() -> () { println(a.Num { n: 1 }.show2()); }
 -- src/a/x.tsr
-@open pub struct Num { n: Int }
+export(package) struct Num { n: Int }
 trait Show2 { fn show2(self) -> Int; }
 impl Show2 for Num { fn show2(self) -> Int => self.n; }
-== `pub(pkg)` and `@internal` in another module
+== `export(package)` and `@internal` in another module
 -- src/main.tsr
 import ~/a;
 fn main() -> () { println(a.near() + a.technical()); }
 -- src/a/x.tsr
-pub(pkg) fn near() -> Int => 1;
-@internal pub fn technical() -> Int => 2;
+export(package) fn near() -> Int => 1;
+@internal export(package) fn technical() -> Int => 2;
 == tests directory [test]
 -- src/main.tsr
 fn main() -> () {}
@@ -60,13 +64,13 @@ test "inside" {}
 test "black box" {}
 == tests that share helpers, and use the package [test]
 -- src/main.tsr
-pub fn double(n: Int) -> Int => n * 2;
+export fn double(n: Int) -> Int => n * 2;
 fn main() -> () {}
 -- src/bank/account.tsr
-pub struct Account { cents: Int }
+export opaque struct Account { cents: Int }
 impl Account {
-    pub fn new(cents: Int) -> Account => Account { cents };
-    pub fn cents(self) -> Int => self.cents;
+    fn new(cents: Int) -> Account => Account { cents };
+    fn cents(self) -> Int => self.cents;
 }
 -- tests/black.tsr
 import ~.{double};
@@ -90,17 +94,17 @@ fn main() -> () { this is another package }
 -- src/main.tsr
 fn main() -> () {}
 -- src/a/x.tsr
-pub(pkg) fn near() -> Int => 1;
-pub struct S { pub(pkg) n: Int, m: Int }
+export(package) fn near() -> Int => 1;
+export opaque struct S { n: Int, m: Int }
 impl S {
-    pub fn new() -> S => S { n: 1, m: 2 };
-    pub(pkg) fn mid(self) -> Int => self.n;
-    fn low(self) -> Int => self.m;
+    fn new() -> S => S { n: 1, m: 2 };
+    helper fn mid(self) -> Int => self.n;
+    helper fn low(self) -> Int => self.m;
 }
 fn far() -> Int => 1;
 -- src/b/y.tsr
 import ~/a.{near, S};
-pub fn sum() -> Int => near() + S.new().n + S.new().mid();
+export(package) fn sum() -> Int => near() + S.new().n + S.new().mid();
 -- tests/black.tsr
 import ~/a;
 import ~/a.{far, near, S};
@@ -113,64 +117,83 @@ test "t" {
 import ~/tests.{helper};
 fn main() -> () {}
 -- tests/black.tsr
-pub fn helper() -> Int => 1;
-== fields
+export fn helper() -> Int => 1;
+== fields of a `readonly` struct [test]
 -- src/main.tsr
-import ~/a;
-fn main() -> () { val s = a.make(); println("{s.shown} {s.hidden}"); }
+fn main() -> () {}
 -- src/a/x.tsr
-pub struct S { pub shown: Int, hidden: Int }
-pub fn make() -> S => S { shown: 1, hidden: 2 };
-== open fields
+export readonly struct S { shown: Int, more: List<Int> }
+export fn make() -> S => S { shown: 1, more: [] };
+-- src/b/y.tsr
+import ~/a.{make, S};
+export(package) fn change() -> S { mut s = make(); s.shown = 2; S { more: [1], ..s } }
+-- tests/black.tsr
+import ~/a.{make, S};
+test "t" {
+    mut s = make();
+    println(s.shown);
+    s = make();
+    s.shown = 2;
+    s.more.push(1);
+    match &s { S { shown: mut n, .. } => { n += 1; } }
+    s = S { shown: 1, more: [] };
+}
+== fields in the package
 -- src/main.tsr
 import ~/a.{S};
 fn main() -> () { println(S { n: 1 }.n); }
 -- src/a/x.tsr
-@open pub struct S { n: Int }
+export(package) struct S { n: Int }
 == private item
 -- src/main.tsr
 import ~/a;
 fn main() -> () { a.f(); }
 -- src/a/x.tsr
 fn f() -> () {}
-== private methods, functions and constants
+== helpers [test]
 -- src/main.tsr
+import ~/a.{S};
+fn main() -> () { println(S.made().near() + S.SECRET); }
+-- src/a/x.tsr
+export opaque struct S { n: Int }
+impl S {
+    val OPEN: Int = 3;
+    helper val SECRET: Int = 4;
+    fn new() -> S => S { n: S.SECRET };
+    helper fn made() -> S => S.new();
+    helper fn low(self) -> Int => self.n;
+    helper fn near(self) -> Int => self.low();
+}
+export struct T {}
+impl T { fn new() -> T => T {}; helper fn low(self) -> Int => 1; }
+export opaque struct Grid { items: List<Int> }
+impl Grid {
+    fn new() -> Grid => Grid { items: [1, 2] };
+    helper subscript(self, i: Int) -> Int { yield self.items[i]; }
+}
+-- tests/black.tsr
 import ~/a.{S, T, Grid};
 trait Loud { fn low(self) -> Str; }
 impl Loud for T { fn low(self) -> Str => "loud"; }
-fn main() -> () {
+test "t" {
     println(S.new().low());
     println(S.made().near());
     println(S.SECRET + S.OPEN);
     println(SinglePtr.new(S.new()).low());
+    println(T.new().low());
     println(Grid.new()[1]);
 }
--- src/a/x.tsr
-pub struct S { n: Int }
-impl S {
-    pub val OPEN: Int = 3;
-    val SECRET: Int = 4;
-    pub fn new() -> S => S { n: S.SECRET };
-    fn made() -> S => S.new();
-    fn low(self) -> Int => self.n;
-    pub(pkg) fn near(self) -> Int => self.low();
-}
-pub struct T {}
-impl T { pub fn new() -> T => T {}; fn low(self) -> Int => 1; }
-pub struct Grid { items: List<Int> }
-impl Grid {
-    pub fn new() -> Grid => Grid { items: [1, 2] };
-    subscript(self, i: Int) -> Int { yield self.items[i]; }
-}
-== a private method doesn't hide that of a trait
+== a `helper` doesn't hide the method of a trait [test]
 -- src/main.tsr
+fn main() -> () {}
+-- src/a/x.tsr
+export struct T {}
+impl T { fn new() -> T => T {}; helper fn low(self) -> Int => T.made(); helper fn made() -> Int => 1; }
+-- tests/black.tsr
 import ~/a.{T};
 trait Loud { fn low(self) -> Str; fn made() -> Str; }
 impl Loud for T { fn low(self) -> Str => "loud"; fn made() -> Str => "a trait"; }
-fn main() -> () { println(T.new().low()); println(T.made()); }
--- src/a/x.tsr
-pub struct T {}
-impl T { pub fn new() -> T => T {}; fn low(self) -> Int => T.made(); fn made() -> Int => 1; }
+test "t" { println(T.new().low()); println(T.made()); }
 == a hidden type through its module
 -- src/main.tsr
 import ~/a;
@@ -179,6 +202,6 @@ fn takes(p: a.Private, o: a.Open) -> () {}
 struct S { p: a.Private }
 fn any<X: a.Hidden>(x: X) -> () {}
 -- src/a/a.tsr
-pub struct Open { pub n: Int }
+export(package) struct Open { n: Int }
 struct Private { n: Int }
 trait Hidden { fn f(self) -> Int; }

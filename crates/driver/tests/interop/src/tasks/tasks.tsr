@@ -75,7 +75,7 @@ fn moved() -> () with Stdio {
 }
 
 /// `interop tasks`.
-pub fn run() -> () with Stdio, Clock {
+export(package) fn run() -> () with Stdio, Clock {
     many();
     slow();
     cancelled() catch e { println(e) };

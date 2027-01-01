@@ -17,10 +17,10 @@ fn main() -> () { println(lib.x()); }
 import ~/lib;
 fn main() -> () { println(lib.x()); }
 -- src/lib/lib.tsr
-pub fn x() -> Int => 1;
+export(package) fn x() -> Int => 1;
 == library only [check]
 -- src/lib.tsr
-pub fn x() -> Int => 1;
+export fn x() -> Int => 1;
 == edition [check]
 -- tsootr.toml
 [package]

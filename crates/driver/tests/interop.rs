@@ -213,8 +213,8 @@ fn report(p: &Package) -> String {
 /// Compiled tests say the same as interpreted ones.
 #[test]
 fn tests_report_alike() {
-    let c = "@extern(c, \"abs\")\npub fn abs(n: Int32) -> Int32;\n";
-    let own = "pub fn abs(n: Int32) -> Int32 => n.abs();\n";
+    let c = "@extern(c, \"abs\")\nexport fn abs(n: Int32) -> Int32;\n";
+    let own = "export fn abs(n: Int32) -> Int32 => n.abs();\n";
     let [interpreted, compiled] = [("own", own), ("c", c)].map(|(name, abs)| {
         let p = Package::empty(&format!("tests-{name}"));
         let tests = include_str!("calls_c/tests.tsr");

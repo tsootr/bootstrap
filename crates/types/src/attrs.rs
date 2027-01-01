@@ -74,7 +74,6 @@ fn compiler_attr(name: &str) -> Option<&'static [Target]> {
     Some(match name {
         "derive" => &[Struct, Enum, Trait],
         "repr" | "secret" => TYPE,
-        "open" => &[Struct],
         "inline" | "cold" | "tailrec" | "must_use" | "no_alloc" | "kernel" | "tile_kernel"
         | "tune" | "multiversion" | "extern" | "blocking" | "supplies" | "interrupt" => FN,
         "deprecated" | "internal" => ANY,
@@ -93,14 +92,14 @@ fn wrong_value(name: &str, a: Node) -> Option<String> {
     let text = value.map_or("", |v| v.text().trim());
     let word = |words: &[&str]| label.is_none() && words.contains(&text);
     let forms = match name {
-        "cold" | "tailrec" | "must_use" | "no_alloc" | "internal" | "open" | "blocking"
-        | "interrupt" | "secret" | "kernel" | "tile_kernel" | "system" | "builtin"
+        "cold" | "tailrec" | "must_use" | "no_alloc" | "internal" | "blocking" | "interrupt"
+        | "secret" | "kernel" | "tile_kernel" | "system" | "builtin"
             if value.is_none() =>
         {
             return None;
         }
-        "cold" | "tailrec" | "must_use" | "no_alloc" | "internal" | "open" | "blocking"
-        | "interrupt" | "secret" | "kernel" | "tile_kernel" | "system" | "builtin" => {
+        "cold" | "tailrec" | "must_use" | "no_alloc" | "internal" | "blocking" | "interrupt"
+        | "secret" | "kernel" | "tile_kernel" | "system" | "builtin" => {
             format!("`@{name}`")
         }
         "inline" if value.is_none() || word(&["never"]) => return None,
@@ -161,7 +160,6 @@ const COMPILER_ATTRS: &[&str] = &[
     "must_use",
     "no_alloc",
     "only",
-    "open",
     "repr",
     "secret",
     "skip",
@@ -466,7 +464,7 @@ fn check_decl(
             } else if a.name == crate::no_alloc::NAME {
                 out.extend(crate::no_alloc::check(file, node, a.span));
             } else if a.name == "internal" && signature::written_vis(node) != Vis::Pub {
-                let msg = "`@internal` is for `pub` items: others aren't documented anyway";
+                let msg = "`@internal` is for `export` items: others aren't documented anyway";
                 out.push(Diagnostic::error(codes::E1301, a.span, msg));
             }
             continue;

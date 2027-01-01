@@ -36,8 +36,8 @@ fn lossless() {
 #[test]
 fn keywords_idents_and_punct() {
     assert_eq!(
-        toks("pub fn f(mut self) -> Self"),
-        "pub fn IDENT(f) ( mut self ) -> Self"
+        toks("export fn f(mut self) -> Self"),
+        "export fn IDENT(f) ( mut self ) -> Self"
     );
     assert_eq!(
         toks("a ?? b?.c ..= .. +%= -% *% != =>"),

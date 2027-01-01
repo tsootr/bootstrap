@@ -173,7 +173,10 @@ fn check_reports_errors_as_text_and_json() {
                 "src/main.tsr",
                 "import ~/users;\n\nfn main() -> () {\n    val n: Int = users.name();\n    println(\"{n}\");\n}\n",
             ),
-            ("src/users/users.tsr", "pub fn name() -> Str => \"Ada\";\n"),
+            (
+                "src/users/users.tsr",
+                "export fn name() -> Str => \"Ada\";\n",
+            ),
         ],
     );
     let (code, out, err) = check_in(&dir, &[]);
@@ -195,7 +198,7 @@ fn check_reports_errors_as_text_and_json() {
 
     std::fs::write(
         dir.join("src/users/users.tsr"),
-        "pub fn name() -> Int => 3;\n",
+        "export fn name() -> Int => 3;\n",
     )
     .unwrap();
     let (code, out, err) = check_in(&dir, &[]);
@@ -312,7 +315,7 @@ fn check_reads_the_modules() {
                 "import ~/target;\n\nfn f() -> Int => target.one();\n",
             ),
             ("src/a_test.tsr", bad),
-            ("src/target/one.tsr", "pub fn one()  -> Int => 1;\n"),
+            ("src/target/one.tsr", "export fn one()  -> Int => 1;\n"),
             ("src/.hidden/no.tsr", bad),
             ("target/no.tsr", bad),
             ("cmd/t/main.tsr", "fn main() -> () {}\n"),
@@ -373,7 +376,7 @@ fn check_reports_the_manifest_and_warnings() {
 
 #[test]
 fn run_checks_the_contracts_that_the_mode_says() {
-    let source = "pub fn half(n: Int) -> Int requires n > 0 ensures result < 9 => n / 2;\n\nfn main() -> () { println(\"{half(40)}\"); println(\"{half(-4)}\"); }\n";
+    let source = "export fn half(n: Int) -> Int requires n > 0 ensures result < 9 => n / 2;\n\nfn main() -> () { println(\"{half(40)}\"); println(\"{half(-4)}\"); }\n";
     let dir = temp_files("contracts", &[("a.tsr", source)]);
     let a = dir.join("a.tsr");
     let a = a.to_str().unwrap();
@@ -383,7 +386,7 @@ fn run_checks_the_contracts_that_the_mode_says() {
     for (args, code, out, message) in [
         (vec!["run", a], 101, "", ensures),
         (vec!["run", "--contracts=all", a], 101, "", ensures),
-        (vec!["run", "--contracts=pub", a], 101, "20\n", requires),
+        (vec!["run", "--contracts=export", a], 101, "20\n", requires),
         (vec!["run", "--contracts=none", a], 0, "20\n-2\n", ""),
         (
             vec!["run", "--contracts=some", a],
@@ -400,7 +403,7 @@ fn run_checks_the_contracts_that_the_mode_says() {
     for (mode, code, out, message) in [
         (None, 101, "", ensures),
         (Some("--contracts=all"), 101, "", ensures),
-        (Some("--contracts=pub"), 101, "20\n", requires),
+        (Some("--contracts=export"), 101, "20\n", requires),
         (Some("--contracts=none"), 0, "20\n-2\n", ""),
     ] {
         let args: Vec<&str> = ["build"].into_iter().chain(mode).chain(["a.tsr"]).collect();
@@ -679,18 +682,18 @@ fn lints_leave_out_derived_code() {
 /// else calls it.
 #[test]
 fn a_library_names_its_errors() {
-    let library = "@derive(Error, Debug) @{ msg: \"a\" } pub struct A;\n\
-         pub fn any() -> () fails Error { fail A; }\n\
-         pub fn one() -> () fails A { fail A; }\n\
+    let library = "@derive(Error, Debug) @{ msg: \"a\" } export struct A;\n\
+         export fn any() -> () fails Error { fail A; }\n\
+         export fn one() -> () fails A { fail A; }\n\
          fn inside() -> () fails Error { fail A; }\n\
-         pub(pkg) fn near() -> () fails Error { try inside(); }\n\
-         pub struct S;\n\
+         export(package) fn near() -> () fails Error { try inside(); }\n\
+         export struct S;\n\
          struct T;\n\
-         impl S { pub fn any(self) -> () fails Error { try near(); } }\n\
-         impl T { pub fn any(self) -> () fails Error { try near(); } }\n\
-         pub trait Runs { fn run(self) -> () fails Error; }\n\
+         impl S { fn any(self) -> () fails Error { try near(); } }\n\
+         impl T { fn any(self) -> () fails Error { try near(); } }\n\
+         export trait Runs { fn run(self) -> () fails Error; }\n\
          impl Runs for S { fn run(self) -> () fails Error { try T.any(); } }\n";
-    let found = [2, 8, 10].map(|l| format!("warning pub-error-type {l}"));
+    let found = [2, 8, 10].map(|l| format!("warning export-error-type {l}"));
     assert_eq!(lints("", library, false), found);
     let program = format!("{library}fn main() -> () {{}}\n");
     assert_eq!(lints("", &program, false), [""; 0]);
@@ -954,7 +957,7 @@ fn several_binaries() {
             "src/main.tsr",
             "import ~/db;\nfn main() -> () { println(\"server {db.name()}\"); }\n",
         ),
-        ("src/db/db.tsr", "pub fn name() -> Str => \"db\";\n"),
+        ("src/db/db.tsr", "export fn name() -> Str => \"db\";\n"),
         (
             "cmd/tool/main.tsr",
             "import ~/db;\nfn main() -> () { println(\"tool {db.name()} {five()}\"); }\n",
@@ -1079,7 +1082,7 @@ fn a_mode_leaves_out_invariants() {
     let dir = temp_files("invariants", &[("a.tsr", source)]);
     for (mode, code, out) in [
         ("--contracts=all", 101, ""),
-        ("--contracts=pub", 0, "3\n"),
+        ("--contracts=export", 0, "3\n"),
         ("--contracts=none", 0, "3\n"),
     ] {
         let (c, o, err) = tsootr_in(&dir, &["run", mode, "a.tsr"]);

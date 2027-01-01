@@ -172,7 +172,7 @@ fn end_of_braces(code: &[Token]) -> u32 {
 }
 
 /// The `fn` or `impl` that a mark before `from` is on, behind other
-/// attributes and `pub`.
+/// attributes and `export`.
 fn marked_word(code: &[Token], from: usize) -> Option<usize> {
     let word = |k: K| matches!(k, K::FN_KW | K::IMPL_KW);
     let ends = |k: K| matches!(k, K::STRUCT_KW | K::ENUM_KW | K::TRAIT_KW | K::SEMI);

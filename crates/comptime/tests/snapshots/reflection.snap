@@ -2,7 +2,7 @@
 [id, email, name, tags]
 true
 4
-User [User] Struct [id: Int pub, email: Str, name: Str =, tags: List<Str>] [] [derive]
+User [User] Struct [id: Int open, email: Str open, name: Str open =, tags: List<Str> open] [] [derive]
 Pair<Int, Shape> [Pair] Struct [0: Int, 1: Shape] [] []
 Shape [Shape] Enum [] [Dot(), Circle(0: Float), Rect(w: Float, h: Float)] [derive, internal]
 List<Int> [List] Struct [] [] [builtin]

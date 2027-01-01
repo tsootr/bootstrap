@@ -88,14 +88,14 @@ fn color_level(is_terminal: bool, var: &dyn Fn(&str) -> Option<String>) -> u8 {
     }
 }
 
-/// The clauses that `--contracts=all|pub|none` says to check.
+/// The clauses that `--contracts=all|export|none` says to check.
 pub fn contracts(flag: &str) -> Result<Contracts, String> {
     match flag.strip_prefix("--contracts=").unwrap_or_default() {
         "all" => Ok(Contracts::All),
-        "pub" => Ok(Contracts::Pub),
+        "export" => Ok(Contracts::Pub),
         "none" => Ok(Contracts::None),
         other => Err(format!(
-            "unknown mode `{other}` for `--contracts`\n  help: the modes are `all`, `pub` and `none`"
+            "unknown mode `{other}` for `--contracts`\n  help: the modes are `all`, `export` and `none`"
         )),
     }
 }
@@ -137,7 +137,7 @@ pub fn run(args: &[String]) -> ExitCode {
         [path] if !path.starts_with('-') => path,
         _ => {
             eprintln!(
-                "error: expected `tsootr run [--bin name] [--contracts=all|pub|none] [--sys-check] [path] [-- args]`"
+                "error: expected `tsootr run [--bin name] [--contracts=all|export|none] [--sys-check] [path] [-- args]`"
             );
             return ExitCode::from(2);
         }

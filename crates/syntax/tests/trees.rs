@@ -43,7 +43,7 @@ struct A {}
 const MAX: Int = 1;
 fn f() -> () { const n = 2; val const = 3; }
 ---
-pub class Foo<T>(a: Int) extends Bar { let x: Int; }
+export class Foo<T>(a: Int) extends Bar { let x: Int; }
 fn next() -> () {}
 ---
 actor A { }
@@ -53,7 +53,7 @@ macro m() { }
 struct A extends B { x: Int }
 trait C extends D, E { fn f(self) -> (); }
 ---
-pub async fn f() -> () {}
+export async fn f() -> () {}
 unsafe impl Send for A {}
 impl A { static async fn new() -> A {} }
 ---
@@ -108,14 +108,13 @@ import a. b;
 ---
 /// Adds.
 @inline
-pub fn add<T: Add + Copy>(a: T, mut b: T = 0) -> T fails E with Clock where T: Show requires a > 0 else "pos" { a + b }
+export fn add<T: Add + Copy>(a: T, mut b: T = 0) -> T fails E with Clock where T: Show requires a > 0 else "pos" { a + b }
 ---
 fn sum<K, I: Iterator<K, Item = List<Int>>>(own it: I) -> K where J: Iterator<Item = I.Item> {}
 ---
 fn short(x: Int) -> Int => x * 2;
 ---
-@derive(Eq, Debug) @open
-pub(pkg) struct User { pub id: Int, name: Str = "x", invariant id > 0 }
+@derive(Eq, Debug) export(package) struct User { id: Int, name: Str = "x", invariant id > 0 }
 ---
 struct UserId(Int);
 ---
@@ -134,9 +133,9 @@ test group "g" { test "t" {} }
 ---
 derive Columns(ty: Type) -> Impl attrs { table: Str = "" } { quote { impl Columns for {ty} {} } }
 ---
-pub trait Add<R = Self> { type Output = Self; fn add(self, other: R) -> Self.Output; }
+export trait Add<R = Self> { type Output = Self; fn add(self, other: R) -> Self.Output; }
 ---
-impl Opt { pub fn or(own self, other: Opt) -> Opt; fn match(self) -> Int => 1; }
+impl Opt { fn or(own self, other: Opt) -> Opt; helper fn match(self) -> Int => 1; }
 ---
 struct Token { type: Int, invariant: Bool, x: Int, invariant x > 0 }
 ---

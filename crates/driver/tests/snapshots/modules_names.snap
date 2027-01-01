@@ -2,7 +2,7 @@
 error[E0126]: `badDir` isn't in the style of a module, which is `snake_case`
   --> src/badDir/a.tsr:1:1
    |
- 1 | pub fn a() -> () {}
+ 1 | export(package) fn a() -> () {}
    | ^
    = help: call it `bad_dir`
 

@@ -65,7 +65,7 @@ impl Check<'_> {
         };
         let written = vis.describe();
         let who = match decl.vis {
-            Vis::Pkg => "is `pub(pkg)`".to_string(),
+            Vis::Pkg => "is `export(package)`".to_string(),
             _ => {
                 let module =
                     resolve::imports::module_name(self.db, item.pkg, item.module, self.pkg);
@@ -86,6 +86,14 @@ impl Check<'_> {
         );
     }
 
+    /// The types of a field or a member, which count only if other packages
+    /// see it.
+    fn outside(&mut self, name: &str, at: Span, vis: Vis, tys: &[Ty]) {
+        if vis == Vis::Pub {
+            self.types(name, at, vis, tys);
+        }
+    }
+
     fn function(&mut self, f: &FnSig, vis: Vis) {
         let mut tys: Vec<Ty> = f.params.iter().map(|p| p.ty).collect();
         tys.extend([f.ret, f.fails]);
@@ -97,7 +105,7 @@ impl Check<'_> {
         match &self.db.get::<ItemSignature>(item).kind {
             SigKind::Struct(fields) => {
                 for f in fields {
-                    self.types(name, at, less(vis, f.vis), &[f.ty]);
+                    self.outside(name, at, f.vis, &[f.ty]);
                 }
             }
             SigKind::Enum(variants) => {
@@ -140,15 +148,13 @@ pub(crate) fn check(db: &Db, pkg: Pkg, module: u32) -> Vec<Diagnostic> {
         c.item(&ItemRef { pkg, module, name }, &i.decl);
     }
     for imp in &db.get::<ModuleImpls>(&(pkg, module)).impls {
-        let TyKind::Adt(owner, _) = pool(db).kind(imp.self_ty) else {
-            continue;
-        };
-        if imp.trait_.is_some() {
+        if imp.trait_.is_some() || !matches!(pool(db).kind(imp.self_ty), TyKind::Adt(..)) {
             continue;
         }
-        let owner = declared(db, &owner).map_or(Vis::Module, |d| d.vis);
         for f in imp.methods.iter().chain(&imp.consts).chain(&imp.subscripts) {
-            c.function(f, less(owner, f.vis));
+            if f.vis == Vis::Pub {
+                c.function(f, f.vis);
+            }
         }
     }
     c.out

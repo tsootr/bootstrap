@@ -10,7 +10,7 @@ const PROGRAM: &str = r#"fn main() -> () {
 "#;
 
 const LIBRARY: &str = r#"/// A greeting for `name`.
-pub fn greeting(name: Str) -> Str => "Hello, {name}!";
+export fn greeting(name: Str) -> Str => "Hello, {name}!";
 
 test "a greeting has the name" {
     expect_eq(greeting("world"), "Hello, world!");

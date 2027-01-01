@@ -210,7 +210,7 @@ fn wrong(ys: List<Int>) -> () {
     // E0209
     "enum E {\n    A(Int),\n    B(Int),\n    C,\n}\n\nfn f(e: E) -> Int {\n    match e {\n        .A(x) | .C => 0,\n        _ => 1,\n    }\n}\n",
     // E1203
-    "@open\npub struct Point {\n    pub x: Float,\n    y: Float,\n}\n\n@open\nstruct Hidden {\n    a: Int,\n}\n",
+    "export struct Point {\n    x: Float,\n    invariant x > 0.0,\n}\n\nopaque struct Hidden {\n    a: Int,\n}\n\nimpl Hidden {\n    helper fn f() -> () {}\n}\n",
     // A derive may share the name of a trait.
     "trait Columns {\n    fn columns() -> List<Str>;\n}\n\npub derive Columns(ty: Type) -> Impl {\n    quote {}\n}\n",
     // E0210
@@ -347,62 +347,62 @@ fn main() -> () {
     assert_snapshot!("body_options", out);
 }
 
-/// A private field of a struct of another module (`E1202`).
+/// A field of an `opaque` struct of another package (`E1202`), which the files in
+/// `tests/` count as.
 #[test]
 fn private_fields() {
     let (db, sources) = load(&[
         (
             "src/users/user.tsr",
-            "pub struct User {\n    pub name: Str,\n    password_hash: Str,\n}\n\npub fn make() -> User => User { name: \"a\", password_hash: \"b\" };\n",
+            "export opaque struct User {\n    name: Str,\n    password_hash: Str,\n}\n\nexport fn make() -> User => User { name: \"a\", password_hash: \"b\" };\n",
         ),
         (
-            "src/main.tsr",
-            "import ~/users.{User, make};\n\nfn main() -> () {\n    val u = make();\n    val n = u.name;\n    val h = u.password_hash;\n    val v = User { name: \"x\", password_hash: \"y\" };\n}\n",
+            "tests/outside.tsr",
+            "import ~/users.{User, make};\n\nfn f() -> () {\n    val u = make();\n    val n = u.name;\n    val h = u.password_hash;\n    val v = User { name: \"x\", password_hash: \"y\" };\n}\n",
         ),
     ]);
     assert_snapshot!("body_private_fields", errors(&db, &sources, Pkg::Local(0)));
 }
 
-/// Outside its module, a struct with a private field can't be built, not
+/// Outside its package, a `readonly` or `opaque` struct can't be built, not
 /// even when the field is left out or comes from `..base`.
 #[test]
 fn private_construction() {
     let (db, sources) = load(&[
         (
             "src/users/user.tsr",
-            r#"pub struct Email(Str);
+            r#"export opaque struct Email(Str);
 
 impl Email {
-    fn raw(s: Str) -> Email => Email(s);
-    pub fn parse(s: Str) -> Option<Email> => some(Email.raw(s));
+    helper fn raw(s: Str) -> Email => Email(s);
+    fn parse(s: Str) -> Option<Email> => some(Email.raw(s));
 }
 
-@open
-pub struct Label(Str);
+export struct Label(Str);
 
-pub struct Even(Int);
+export opaque struct Even(Int);
 
-pub struct Options {
-    pub size: Int = 1,
+export readonly struct Options {
+    size: Int = 1,
     secret: Int = 2,
 }
 
-pub struct Range2 {
-    pub lo: Int,
+export readonly struct Range2 {
+    lo: Int,
     hi: Int,
     invariant self.lo <= self.hi;
 }
 
-pub fn options() -> Options => Options {};
+export fn options() -> Options => Options {};
 "#,
         ),
         (
-            "src/main.tsr",
+            "tests/outside.tsr",
             r#"import ~/users.{Email, Label, Even, Options, Range2, options};
 
 fn apply(f: fn(own Int) -> Even) -> () {}
 
-fn main() -> () {
+fn f() -> () {
     val a = Email("junk");
     val b = Email.parse("a@b.c");
     val c = Label("fine");
@@ -424,13 +424,13 @@ fn main() -> () {
 #[test]
 fn incremental() {
     let (mut db, _) = load(&[
-        ("src/a.tsr", "pub fn one() -> Int {\n    1\n}\n"),
+        ("src/a.tsr", "export fn one() -> Int {\n    1\n}\n"),
         ("src/b.tsr", "fn two() -> Int {\n    one() + 1\n}\n"),
     ]);
     let tree = db.get::<Modules>(&Pkg::Local(0));
     let (a, b) = (tree.modules[0].files[0], tree.modules[0].files[1]);
     assert!(db.get::<CheckDiagnostics>(&Pkg::Local(0)).is_empty());
-    db.set::<resolve::FileText>(a, "pub fn one() -> Int {\n    2 + 3\n}\n".into());
+    db.set::<resolve::FileText>(a, "export fn one() -> Int {\n    2 + 3\n}\n".into());
     db.set_logging(true);
     assert!(db.get::<CheckDiagnostics>(&Pkg::Local(0)).is_empty());
     let log = db.take_log();
@@ -443,7 +443,7 @@ fn incremental() {
         "{log:?}"
     );
     // A change of a signature checks the files that use it again.
-    db.set::<resolve::FileText>(a, "pub fn one() -> Str {\n    \"x\"\n}\n".into());
+    db.set::<resolve::FileText>(a, "export fn one() -> Str {\n    \"x\"\n}\n".into());
     assert!(!db.get::<CheckDiagnostics>(&Pkg::Local(0)).is_empty());
     let log = db.take_log();
     assert!(

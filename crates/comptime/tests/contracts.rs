@@ -350,9 +350,9 @@ fn main() -> () { println("{A} {B} {C.n}"); }
 #[test]
 fn modes() {
     let program = r#"
-pub fn api(n: Int) -> Int requires n > 0 ensures result == 1 => n;
+export fn api(n: Int) -> Int requires n > 0 ensures result == 1 => n;
 fn inside(n: Int) -> Int requires n > 0 => n;
-pub trait Shape { fn area(self, k: Int) -> Int requires k > 0; }
+export trait Shape { fn area(self, k: Int) -> Int requires k > 0; }
 trait Small { fn size(self, k: Int) -> Int requires k > 0; }
 struct Sq { side: Int, invariant side > 0, }
 impl Shape for Sq { fn area(self, k: Int) -> Int => k; }
@@ -369,7 +369,7 @@ fn main() -> () {
     let mut out = String::new();
     for (name, mode) in [
         ("all", Contracts::All),
-        ("pub", Contracts::Pub),
+        ("export", Contracts::Pub),
         ("none", Contracts::None),
     ] {
         out.push_str(&all_in(mode, &[(name, program)]));

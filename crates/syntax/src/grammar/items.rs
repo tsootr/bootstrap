@@ -20,7 +20,7 @@ const ITEM_START: &[SyntaxKind] = &[
     TEST_KW,
     BENCH_KW,
     FUZZ_KW,
-    PUB_KW,
+    EXPORT_KW,
     AT,
     CAPABILITY_KW,
     COMPTIME_KW,
@@ -144,9 +144,9 @@ pub(crate) fn item(p: &mut Parser) -> bool {
     item_in(p, Within::Module)
 }
 
-/// The error for `pub` in a function (R1249).
-pub(crate) const PUB_IN_BLOCK: &str =
-    "`pub` can't stand in a function: nothing outside sees what is declared here";
+/// The error for `export` in a function (R1249).
+pub(crate) const EXPORT_IN_BLOCK: &str =
+    "`export` can't stand in a function: nothing outside sees what is declared here";
 
 /// The error for any other declaration in a function (R0464).
 const ONLY_FUNCTIONS: &str = "only a function can be declared in a function; if this is meant to be outside, a `}` is missing before it";
@@ -163,10 +163,10 @@ enum Within {
 fn item_in(p: &mut Parser, within: Within) -> bool {
     let m = p.start();
     let has_attrs = attributes(p);
-    if within == Within::Block && p.at(PUB_KW) {
-        p.error(PUB_IN_BLOCK);
+    if within == Within::Block && at_export(p) {
+        p.error(EXPORT_IN_BLOCK);
     }
-    let has_vis = visibility(p);
+    let has_vis = visibility(p, within);
     foreign::modifiers(p);
     if within == Within::Block
         && matches!(
@@ -309,20 +309,106 @@ fn attr_args(p: &mut Parser) {
     p.expect(R_PAREN);
 }
 
-/// `pub` or `pub(pkg)`; returns whether present.
-fn visibility(p: &mut Parser) -> bool {
-    if !p.at(PUB_KW) {
+/// Whether `export` stands here, or `pub`, which other languages write.
+pub(crate) fn at_export(p: &mut Parser) -> bool {
+    p.at(EXPORT_KW) || at_pub(p)
+}
+
+/// Whether the name `pub` stands here as the word of another language: before
+/// an item, a name, or `(…)` and one of them.
+fn at_pub(p: &mut Parser) -> bool {
+    if !p.at_word("pub") {
+        return false;
+    }
+    let after = match p.nth(1) {
+        L_PAREN if p.nth_at(2, IDENT) && p.nth_at(3, R_PAREN) => 4,
+        _ => 1,
+    };
+    p.nth_at(after, IDENT) || ITEM_START.contains(&p.look(after))
+}
+
+/// Takes `export` or `pub`, with `(package)` after it.
+fn export_word(p: &mut Parser) {
+    let is_foreign = at_pub(p);
+    p.bump();
+    if p.at(L_PAREN) {
+        p.bump();
+        if p.at_word("package") || is_foreign {
+            p.bump();
+        } else {
+            p.error_expected("`package`");
+        }
+        p.expect(R_PAREN);
+    }
+}
+
+/// `export`, `export(package)`, and the words that say what other packages
+/// can do: `readonly` or `opaque` before `struct`, and `helper` before a
+/// member of an `impl` block. Returns whether any is present.
+fn visibility(p: &mut Parser, within: Within) -> bool {
+    let word = |p: &mut Parser, n: usize| {
+        ["readonly", "opaque", "helper"]
+            .into_iter()
+            .find(|w| p.nth_word(n, w))
+            .filter(|_| {
+                ITEM_START.contains(&p.look(n + 1))
+                    || p.look(n + 1) == SUBSCRIPT_KW
+                    || p.nth_word(n + 1, "subscript")
+            })
+    };
+    if !at_export(p) && word(p, 0).is_none() {
         return false;
     }
     let m = p.start();
-    p.bump();
-    if p.at(L_PAREN) && p.nth_word(1, "pkg") {
+    if at_export(p) {
+        let inside = matches!(within, Within::Impl | Within::Trait);
+        if at_pub(p) {
+            let help = match (inside, p.nth_at(1, L_PAREN)) {
+                (true, _) => "remove it: a member is as visible as its type",
+                (_, true) => "write `export(package)`",
+                _ => "write `export`",
+            };
+            p.foreign("Tsootr has no `pub`", help);
+        } else if within == Within::Impl {
+            p.error("a member is as visible as its type: remove `export`, or write `helper` to keep it inside the package");
+        } else if within == Within::Trait {
+            p.error("a trait says who sees its functions, so `export` can't stand here");
+        }
+        export_word(p);
+    }
+    if let Some(w) = word(p, 0) {
+        let fits = match w {
+            "helper" => within == Within::Impl,
+            _ => p.nth_at(1, STRUCT_KW),
+        };
+        if !fits {
+            let what = match w {
+                "helper" => "members of an `impl` block",
+                _ => "structs",
+            };
+            p.error(format!("`{w}` is only for {what}"));
+        }
         p.bump();
-        p.bump();
-        p.expect(R_PAREN);
     }
     m.complete(p, VISIBILITY);
     true
+}
+
+/// A field has no visibility of its own (R0508): reports one.
+fn field_visibility(p: &mut Parser) {
+    let pub_ = at_pub(p);
+    // A field can be named by a keyword.
+    if !pub_ && !(p.at(EXPORT_KW) && !p.nth_at(1, COLON)) {
+        return;
+    }
+    let m = p.start();
+    let help = "the struct says what other packages can do with its fields";
+    match pub_ {
+        true => p.foreign("Tsootr has no `pub`", format!("remove it: {help}")),
+        false => p.error(format!("a field has no `export` of its own: {help}")),
+    }
+    export_word(p);
+    m.complete(p, VISIBILITY);
 }
 
 /// `fn name<T>(params) -> R fails E with C where … requires … { body }`,
@@ -527,11 +613,11 @@ fn struct_decl(p: &mut Parser) -> SyntaxKind {
     STRUCT_DECL
 }
 
-/// `@attr pub name: Type = default`
+/// `@attr name: Type = default`
 fn field(p: &mut Parser) {
     let m = p.start();
     attributes(p);
-    visibility(p);
+    field_visibility(p);
     member_name(p);
     p.expect(COLON);
     type_(p);

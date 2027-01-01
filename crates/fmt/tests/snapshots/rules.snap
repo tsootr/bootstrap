@@ -13,7 +13,7 @@ val v = f(.Red, a >= b);
 
 === spacing in types and attributes
 @inline
-pub(pkg) fn f<T: Show>(x: List<Map<Str, T>>, y: [Byte; 32]) -> () {}
+export(package) fn f<T: Show>(x: List<Map<Str, T>>, y: [Byte; 32]) -> () {}
 
 === keywords as names
 fn none(a: Int) -> () {
@@ -143,8 +143,8 @@ val a = match shape {
 
 === comments beside the code they are about
 struct A { /* a */ b: Int }
-pub(  // a
-    pkg
+export(  // a
+    package
 ) fn f(
     a: Int,  // b
     // c
@@ -210,7 +210,6 @@ fn sum<K, I: Iterator<Item = (K, Int)>>(own it: I) -> Int
 
 === attributes
 @derive(Eq, Debug)
-@open
 struct A { x: Int }
 
 === imports: grouped and sorted

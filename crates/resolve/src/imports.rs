@@ -415,7 +415,7 @@ fn check_item(
     if !visible(db, item.decl.vis, pkg, module, owner.pkg, owner.module) {
         let message = match item.decl.vis {
             Vis::Pkg => format!(
-                "{} `{}` is `pub(pkg)`: visible only inside its package{}",
+                "{} `{}` is `export(package)`: visible only inside its package{}",
                 item.decl.kind.describe(),
                 name.name,
                 match pkg == owner.pkg {
@@ -431,8 +431,8 @@ fn check_item(
         };
         let outside = is_outside(db, owner.pkg, owner.module);
         let help = match (item.decl.vis, pkg == owner.pkg && !outside) {
-            (Vis::Module, true) => format!("add `pub(pkg)` or `pub` to `{}`", name.name),
-            _ => format!("add `pub` to `{}`", name.name),
+            (Vis::Module, true) => format!("add `export(package)` or `export` to `{}`", name.name),
+            _ => format!("add `export` to `{}`", name.name),
         };
         diagnostics.push(
             Diagnostic::error(codes::E1202, name.span, message)
@@ -444,7 +444,7 @@ fn check_item(
     true
 }
 
-/// Whether an item is `pub` or `pub(pkg)`.
+/// Whether an item is `export` or `export(package)`.
 fn is_public(item: Node) -> bool {
     item.child_nodes()
         .any(|n| n.kind() == SyntaxKind::VISIBILITY)

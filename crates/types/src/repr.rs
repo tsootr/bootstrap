@@ -155,13 +155,13 @@ pub fn generated(db: &Db, file: FileId) -> Vec<Part> {
         let numbers = numbers(file, node, &mut wrong);
         text += "impl ";
         this(&mut text);
-        text += " {\n    pub fn from_int(n: Int) -> Option<";
+        text += " {\n    fn from_int(n: Int) -> Option<";
         this(&mut text);
         text += "> => match n {\n";
         for (v, n) in &numbers {
             text += &format!("        {n} => some(.{v}),\n");
         }
-        text += "        _ => none,\n    };\n    pub fn to_int(self) -> Int => match self {\n";
+        text += "        _ => none,\n    };\n    fn to_int(self) -> Int => match self {\n";
         for (v, n) in &numbers {
             text += &format!("        .{v} => {n},\n");
         }

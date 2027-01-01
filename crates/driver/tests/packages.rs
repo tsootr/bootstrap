@@ -62,8 +62,8 @@ test "a library in a test" { expect_eq("{Meters(1.0)}", "1.0 m"); }
 name = "acme/units"
 VERSION
 == libs/units/src/units.tsr
-@open @derive(Plain, Eq, Debug)
-pub struct Meters(Float);
+@derive(Plain, Eq, Debug)
+export struct Meters(Float);
 impl Show for Meters { fn show(self) -> Str => "{self.0} m"; }
 == libs/shapes/tsootr.toml
 [package]
@@ -81,18 +81,18 @@ shapes
 == libs/shapes/src/shapes.tsr
 import acme/units.{Meters};
 
-pub trait Shape {
+export trait Shape {
     fn area(self) -> Float;
     fn name(self) -> Str => "a shape";
 }
-@open pub struct Square(Meters);
+export struct Square(Meters);
 impl Shape for Square { fn area(self) -> Float => self.0.0 * self.0.0; }
-pub fn about() -> Str => comptime.embed_file("about.txt").trim();
-pub fn largest<T: Shape + Copy>(all: List<T>) -> Float =>
+export fn about() -> Str => comptime.embed_file("about.txt").trim();
+export fn largest<T: Shape + Copy>(all: List<T>) -> Float =>
     all.iter().map(fn(s) => s.area()).fold(0.0, fn(a, b) => a.max(b));
-pub fn at(xs: List<Int>, n: Int) -> Int => xs[n];
+export fn at(xs: List<Int>, n: Int) -> Int => xs[n];
 fn few(on: Bool, count: Int, size: Int) -> Int => if on { count } else { size };
-pub fn some_lint() -> Int => few(true, 1, 2);
+export fn some_lint() -> Int => few(true, 1, 2);
 == libs/shapes/src/shapes_test.tsr
 import acme/fakes;
 import acme/units.{Meters};
@@ -102,12 +102,12 @@ import ~.{Shape};
 import acme/units.{Meters};
 
 @extern(c, "sqrt") fn c_sqrt(x: Float) -> Float;
-@open pub struct Circle { radius: Meters }
+export struct Circle { radius: Meters }
 impl Shape for Circle {
     fn area(self) -> Float => 3.0 * self.radius.0 * self.radius.0;
     fn name(self) -> Str => "a circle";
 }
-pub fn root(m: Meters) -> Float => c_sqrt(m.0);
+export fn root(m: Meters) -> Float => c_sqrt(m.0);
 == libs/shapes/examples/show/tsootr.toml
 [package]
 name = "show"
@@ -125,7 +125,7 @@ VERSION
 "acme/shapes" = { path = "../shapes" }
 == libs/fakes/src/fakes.tsr
 import acme/shapes;
-pub fn side() -> Float { _ = shapes.about(); 2.0 }
+export fn side() -> Float { _ = shapes.about(); 2.0 }
 "#;
 
 /// The program uses the files, the C library and the packages of its
@@ -232,21 +232,21 @@ test "fakes" { fake(); }
 name = "acme/fakes"
 VERSION
 == fakes/src/fakes.tsr
-pub fn fake() -> () {}
+export fn fake() -> () {}
 == lib/tsootr.toml
 [package]
 name = "acme/lib"
 VERSION
 == lib/src/lib.tsr
-pub struct Lock { n: Int }
-pub(pkg) fn hidden() -> () {}
+export opaque struct Lock { n: Int }
+export(package) fn hidden() -> () {}
 fn closed() -> () {}
-pub fn wrong() -> Int => "text";
+export fn wrong() -> Int => "text";
 == lib/src/lib_test.tsr
 test "not part of the application" { nothing(); }
 == lib/src/inner/inner.tsr
 import ~.{Lock};
-pub fn open(lock: Lock) -> () {}
+export fn open(lock: Lock) -> () {}
 "#;
 
 /// Mistakes in `tsootr.toml`, and what one package can't use of another.
@@ -283,7 +283,7 @@ fn main() -> () { println(lib.one()); }
 name = "acme/lib"
 VERSION
 == lib/src/lib.tsr
-pub fn one() -> Int => 1;
+export fn one() -> Int => 1;
 "#;
     let dir = write("beside", files);
     assert_eq!(
@@ -341,7 +341,7 @@ VERSION
 "acme/unseen" = { path = "../unseen" }
 == port/src/port.tsr
 import acme/io;
-pub fn speed() -> Int => io.speed();
+export fn speed() -> Int => io.speed();
 == io/tsootr.toml
 [package]
 name = "acme/io"
@@ -349,7 +349,7 @@ VERSION
 [system]
 code = true
 == io/src/io.tsr
-pub fn speed() -> Int => 9600;
+export fn speed() -> Int => 9600;
 == probe/tsootr.toml
 [package]
 name = "acme/probe"
@@ -357,7 +357,7 @@ VERSION
 [system]
 code = true
 == probe/src/probe.tsr
-pub fn probe() -> () {}
+export fn probe() -> () {}
 == unseen/tsootr.toml
 [package]
 name = "acme/unseen"
@@ -502,14 +502,14 @@ fn arrow(p: Ptr<Int>) -> Int
 // Safety: the caller answers for `p`.
 => @system { p.read() };
 
-pub fn shown(p: Ptr<Int>) -> Int => 1;
-pub fn shown_list() -> List<Ptr<Int>> => [];
-pub struct Keeper { p: Ptr<Int> }
+export fn shown(p: Ptr<Int>) -> Int => 1;
+export fn shown_list() -> List<Ptr<Int>> => [];
+export opaque struct Keeper { p: Ptr<Int> }
 impl Keeper {
-    pub fn inner(self) -> Option<Ptr<Int>> => some(self.p);
-    pub fn is_null(self) -> Bool => self.p.is_null();
+    fn inner(self) -> Option<Ptr<Int>> => some(self.p);
+    fn is_null(self) -> Bool => self.p.is_null();
 }
-pub trait Finds { fn find(self) -> Ptr<Int>; }
+export trait Finds { fn find(self) -> Ptr<Int>; }
 
 @system
 struct Old { n: Int }
@@ -900,8 +900,8 @@ VERSION
 code = true
 == zero/src/zero.tsr
 import std/sys;
-pub trait SizeOf { fn size(self) -> Int; }
-pub derive SizeOf(ty: Type) -> Impl {
+export trait SizeOf { fn size(self) -> Int; }
+export derive SizeOf(ty: Type) -> Impl {
     quote {
         impl SizeOf for {ty} {
             fn size(self) -> Int {

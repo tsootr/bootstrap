@@ -182,9 +182,11 @@ stable_hash_fields!(FnSig {
 pub struct Field {
     pub name: Option<Rc<str>>,
     pub ty: Ty,
-    /// Who can see the field: its own modifier, or the struct's when the
-    /// struct is `@open`. Fields of variants have the enum's visibility.
+    /// Who can read the field: who sees the struct, but only its package
+    /// if it is `opaque`. Fields of variants have the enum's visibility.
     pub vis: Vis,
+    /// Who can change the field and give it in a literal.
+    pub change: Vis,
     /// Whether a struct literal may leave the field out.
     pub has_default: bool,
 }
@@ -194,6 +196,7 @@ impl StableHash for Field {
         self.name.stable_hash(h);
         self.ty.stable_hash(h);
         h.write_u64(self.vis as u64);
+        h.write_u64(self.change as u64);
         self.has_default.stable_hash(h);
     }
 }
@@ -728,6 +731,20 @@ fn member_name(node: Node) -> Option<Rc<str>> {
     })
 }
 
+/// The visibility of a member of an `impl` block: `helper` stands for the
+/// package, and [`member_visibility`] puts that of the type.
+fn member_vis(node: Node) -> Vis {
+    match written_word(node) {
+        Some("helper") => Vis::Pkg,
+        _ => Vis::Module,
+    }
+}
+
+fn of_member(mut sig: FnSig, node: Node) -> FnSig {
+    sig.vis = member_vis(node);
+    sig
+}
+
 /// The visibility written on a declaration node.
 pub fn written_vis(node: Node) -> Vis {
     match node
@@ -735,8 +752,7 @@ pub fn written_vis(node: Node) -> Vis {
         .find(|n| n.kind() == SyntaxKind::VISIBILITY)
     {
         None => Vis::Module,
-        Some(v) if v.tokens().any(|t| t.text() == "pkg") => Vis::Pkg,
-        Some(_) => Vis::Pub,
+        Some(v) => Vis::written(v),
     }
 }
 
@@ -745,46 +761,80 @@ pub fn has_attr(node: Node, name: &str) -> bool {
     crate::builtins::attr_named(node, name).is_some()
 }
 
-/// `E1203`: where `@open` can't apply (`https://github.com/tsootr/reference/blob/main/types.md`, structs
-/// rule 9).
-fn check_open(l: &mut Lower, node: Node) {
-    let Some(attr) = crate::builtins::attr_named(node, "open") else {
-        return;
-    };
+/// The word after `export` on a declaration: `readonly`, `opaque` or
+/// `helper`.
+pub fn written_word(node: Node) -> Option<&'static str> {
+    let vis = node
+        .child_nodes()
+        .find(|n| n.kind() == SyntaxKind::VISIBILITY)?;
+    let words = ["readonly", "opaque", "helper"];
+    let found = vis.tokens().find_map(|t| {
+        let mut all = words.into_iter();
+        all.find(|w| *w == t.text())
+    });
+    found
+}
+
+/// `E1203`: `readonly` and `opaque` on a struct that other packages don't
+/// see, and an invariant in a struct whose fields they can change.
+fn check_access(l: &mut Lower, node: Node) {
     let name = crate::builtins::item_name(node).map_or(String::new(), |t| t.text().to_string());
-    let span = l.span(attr);
-    if written_vis(node) == Vis::Module {
-        let d = Diagnostic::error(
-            codes::E1203,
-            span,
-            format!("`@open` struct `{name}` is private"),
-        )
-        .help(format!("make it `pub struct {name}`, or remove `@open`"));
-        l.diagnostics.push(d);
+    let whole = written_vis(node);
+    if let Some(word) = written_word(node) {
+        if whole != Vis::Pub {
+            let span = match crate::builtins::item_name(node) {
+                Some(t) => Span::new(l.file, t.range().0, t.range().1),
+                None => l.span(node),
+            };
+            let msg = format!("`{word}` struct `{name}` isn't visible in other packages");
+            let help = format!("write `export {word} struct {name}`, or remove `{word}`");
+            l.diagnostics
+                .push(Diagnostic::error(codes::E1203, span, msg).help(help));
+        }
+        return;
     }
     let fields = node
         .child_nodes()
         .filter(|n| n.kind() == SyntaxKind::FIELD_LIST)
         .flat_map(|f| f.child_nodes());
-    for f in fields {
-        match f.kind() {
-            SyntaxKind::FIELD if f.child_nodes().any(|n| n.kind() == SyntaxKind::VISIBILITY) => {
-                let field = member_name(f).unwrap_or_default();
-                let d = Diagnostic::error(
-                    codes::E1203,
-                    l.span(f),
-                    format!("field `{field}` of `@open` struct `{name}` has its own visibility"),
-                )
-                .help("remove `pub`; `@open` already makes every field `pub`");
-                l.diagnostics.push(d);
-            }
-            SyntaxKind::INVARIANT => {
-                let d = Diagnostic::error(codes::E1203, l.span(f), format!("`@open` struct `{name}` declares an invariant"))
-                    .help("an open field can be set from any module, so the invariant can't be kept; remove `@open` and make the fields private");
-                l.diagnostics.push(d);
-            }
-            _ => {}
+    for f in fields.filter(|f| f.kind() == SyntaxKind::INVARIANT && whole == Vis::Pub) {
+        let msg = format!(
+            "other packages can change the fields of `{name}`, so its invariant can't be kept"
+        );
+        let help =
+            format!("write `export readonly struct {name}` or `export opaque struct {name}`");
+        l.diagnostics
+            .push(Diagnostic::error(codes::E1203, l.span(f), msg).help(help));
+    }
+}
+
+/// Who sees the members of an `impl` block of `self_ty` without a trait
+/// (R1224): who sees the type, but only its package after `helper`.
+fn member_visibility(l: &mut Lower, list: Node, self_ty: Ty, members: &mut [&mut FnSig]) {
+    let owner = match l.pool.kind(self_ty) {
+        TyKind::Adt(item, _) => {
+            crate::exposed::declared(l.db, &item).map_or(Vis::Module, |d| d.vis)
         }
+        _ => Vis::Pub,
+    };
+    for m in list.child_nodes() {
+        if written_word(m) != Some("helper") {
+            continue;
+        }
+        if owner != Vis::Pub {
+            let vis = m.child_nodes().find(|n| n.kind() == SyntaxKind::VISIBILITY);
+            let shown = display(l.db, self_ty);
+            let msg = format!("`helper` in an `impl` of `{shown}`, which other packages don't see");
+            let d = Diagnostic::error(codes::E1203, l.span(vis.unwrap_or(m)), msg);
+            l.diagnostics
+                .push(d.help("remove `helper`: the members are only visible inside the package"));
+        }
+    }
+    for sig in members {
+        sig.vis = match sig.vis {
+            Vis::Pkg => crate::exposed::less(owner, Vis::Pkg),
+            _ => owner,
+        };
     }
 }
 
@@ -796,10 +846,14 @@ fn stored(l: &mut Lower, node: Node) -> Ty {
 }
 
 fn struct_fields(l: &mut Lower, node: Node) -> Vec<Field> {
-    check_open(l, node);
-    let open = has_attr(node, "open");
-    let struct_vis = written_vis(node);
-    let vis_of = |f: Node| if open { struct_vis } else { written_vis(f) };
+    check_access(l, node);
+    let whole = written_vis(node);
+    let inside = crate::exposed::less(whole, Vis::Pkg);
+    let (vis, change) = match written_word(node) {
+        Some("opaque") => (inside, inside),
+        Some("readonly") => (whole, inside),
+        _ => (whole, whole),
+    };
     let mut out = Vec::new();
     for list in node.child_nodes() {
         match list.kind() {
@@ -812,7 +866,8 @@ fn struct_fields(l: &mut Lower, node: Node) -> Vec<Field> {
                     out.push(Field {
                         name: member_name(f),
                         ty,
-                        vis: vis_of(f),
+                        vis,
+                        change,
                         has_default,
                     });
                 }
@@ -827,7 +882,8 @@ fn struct_fields(l: &mut Lower, node: Node) -> Vec<Field> {
                     out.push(Field {
                         name: Some(i.to_string().into()),
                         ty,
-                        vis: if open { struct_vis } else { Vis::Module },
+                        vis,
+                        change,
                         has_default: false,
                     });
                 }
@@ -866,6 +922,7 @@ fn enum_variants(l: &mut Lower, node: Node) -> Vec<Variant> {
                 name: if named { member_name(f) } else { None },
                 ty,
                 vis,
+                change: vis,
                 has_default: false,
             });
         }
@@ -1116,16 +1173,28 @@ fn lower_impl(db: &Db, file: FileId, node: Node, out: &mut Impls) {
     {
         for m in list.child_nodes() {
             match m.kind() {
-                SyntaxKind::FN_DECL => methods.push(fn_sig(&mut l, m)),
-                SyntaxKind::CONTRACT_DECL => methods.push(contract_sig(&mut l, m)),
+                SyntaxKind::FN_DECL => methods.push(of_member(fn_sig(&mut l, m), m)),
+                SyntaxKind::CONTRACT_DECL => methods.push(of_member(contract_sig(&mut l, m), m)),
                 SyntaxKind::SUBSCRIPT_DECL => {
-                    subscripts.push(subscript_sig(&mut l, m));
+                    subscripts.push(of_member(subscript_sig(&mut l, m), m));
                 }
                 SyntaxKind::ASSOC_TYPE => assoc.push(assoc_type(&mut l, m)),
-                SyntaxKind::CONST_DECL => consts.push(assoc_const(&mut l, m)),
+                SyntaxKind::CONST_DECL => consts.push(of_member(assoc_const(&mut l, m), m)),
                 _ => {}
             }
         }
+    }
+    if trait_.is_none() {
+        let members = methods.iter_mut().chain(&mut consts).chain(&mut subscripts);
+        let mut members: Vec<&mut FnSig> = members.collect();
+        if let Some(list) = node
+            .child_nodes()
+            .find(|n| n.kind() == SyntaxKind::ITEM_LIST)
+        {
+            member_visibility(&mut l, list, self_ty, &mut members);
+        }
+    } else {
+        no_helpers(&mut l, node);
     }
     let (lo, hi) = node.range();
     // Which type it is depends on the `impl` blocks, and so on this one.
@@ -1163,6 +1232,22 @@ fn lower_impl(db: &Db, file: FileId, node: Node, out: &mut Impls) {
         span: Span::new(file, lo, hi),
     });
     out.diagnostics.append(&mut l.diagnostics);
+}
+
+/// `E1203`: `helper` in an `impl` of a trait, which says who sees its members.
+fn no_helpers(l: &mut Lower, node: Node) {
+    let lists = node.child_nodes();
+    for m in lists
+        .filter(|n| n.kind() == SyntaxKind::ITEM_LIST)
+        .flat_map(|n| n.child_nodes())
+    {
+        if written_word(m) == Some("helper") {
+            let vis = m.child_nodes().find(|n| n.kind() == SyntaxKind::VISIBILITY);
+            let msg = "`helper` in an `impl` of a trait, whose members are as visible as the trait";
+            let d = Diagnostic::error(codes::E1203, l.span(vis.unwrap_or(m)), msg);
+            l.diagnostics.push(d.help("remove `helper`"));
+        }
+    }
 }
 
 /// What `Self.Out` is in the block `node`, which implements `trait_` for

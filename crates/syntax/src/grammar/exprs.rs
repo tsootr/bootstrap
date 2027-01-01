@@ -1284,6 +1284,10 @@ pub(crate) fn statement(p: &mut Parser) {
         }
         _ => {}
     }
+    if p.at(IDENT) && items::at_export(p) {
+        p.err_and_bump(items::EXPORT_IN_BLOCK);
+        return;
+    }
     if items::item_in_block(p) {
         return;
     }
@@ -1297,8 +1301,8 @@ pub(crate) fn statement(p: &mut Parser) {
     };
     let Some(e) = e else {
         m.abandon(p);
-        let message = if p.at(PUB_KW) {
-            items::PUB_IN_BLOCK.to_string()
+        let message = if items::at_export(p) {
+            items::EXPORT_IN_BLOCK.to_string()
         } else {
             format!("expected a statement, found {}", p.found())
         };

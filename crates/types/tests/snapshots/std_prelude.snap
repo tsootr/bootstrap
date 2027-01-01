@@ -44,7 +44,7 @@ trait Error: Show + Debug
     @builtin fn code(self) -> Str
 struct F8E4M3;
 struct F8E5M2;
-struct Field { name: Str, ty: Type, is_pub: Bool, has_default: Bool, owner: Type, variant: Int, index: Int }
+struct Field { name: Str, ty: Type, is_open: Bool, has_default: Bool, owner: Type, variant: Int, index: Int }
 struct FilterIter<I: Iterator> { it: I, f: fn(I.Item) -> Bool }
 struct FilterMapIter<I: Iterator, U> { it: I, f: fn(own I.Item) -> Option<U> }
 trait Fixed

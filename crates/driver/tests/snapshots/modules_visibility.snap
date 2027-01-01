@@ -1,72 +1,53 @@
 == less visible type
-error[E1202]: `make` is `pub`, but it uses `Hidden`, which is private to module `~/a`
-  --> src/a/x.tsr:2:8
+error[E1202]: `make` is `export(package)`, but it uses `Hidden`, which is private to module `~/a`
+  --> src/a/x.tsr:2:20
    |
  1 | struct Hidden {}
    |        ------ declared here
- 2 | pub fn make() -> Hidden => Hidden {};
-   |        ^^^^
-   = help: add `pub` to `Hidden`, or let fewer places see `make`
+ 2 | export(package) fn make() -> Hidden => Hidden {};
+   |                    ^^^^
+   = help: add `export(package)` to `Hidden`, or let fewer places see `make`
 
 1 error
 == less visible pkg
-error[E1202]: `Out` is `pub`, but it uses `Mid`, which is `pub(pkg)`
-  --> src/main.tsr:3:12
+error[E1202]: `Shown` is `export`, but it uses `Mid`, which is `export(package)`
+  --> src/main.tsr:2:15
    |
- 2 | pub(pkg) struct Mid {}
-   |                 --- declared here
- 3 | pub struct Out { pub m: Mid }
-   |            ^^^
-   = help: add `pub` to `Mid`, or let fewer places see `Out`
+ 2 | export struct Shown { m: Mid }
+   |               ^^^^^
+ 6 | export(package) struct Mid {}
+   |                        --- declared here
+   = help: add `export` to `Mid`, or let fewer places see `Shown`
 
-error[E1202]: `f` is `pub`, but it uses `Mid`, which is `pub(pkg)`
-  --> src/main.tsr:4:18
+error[E1202]: `Read` is `export`, but it uses `Mid`, which is `export(package)`
+  --> src/main.tsr:3:24
    |
- 2 | pub(pkg) struct Mid {}
-   |                 --- declared here
- 4 | pub trait T { fn f(self, m: Mid) -> (); }
-   |                  ^
-   = help: add `pub` to `Mid`, or let fewer places see `f`
+ 3 | export readonly struct Read { m: Mid }
+   |                        ^^^^
+ 6 | export(package) struct Mid {}
+   |                        --- declared here
+   = help: add `export` to `Mid`, or let fewer places see `Read`
 
-error[E1202]: `A` is `pub`, but it uses `Mid`, which is `pub(pkg)`
-  --> src/main.tsr:5:10
+error[E1202]: `gives` is `export`, but it uses `Mid`, which is `export(package)`
+  --> src/main.tsr:5:17
    |
- 2 | pub(pkg) struct Mid {}
-   |                 --- declared here
- 5 | pub type A = Mid;
-   |          ^
-   = help: add `pub` to `Mid`, or let fewer places see `A`
+ 5 | impl Shown { fn gives(self) -> Mid => Mid {}; helper fn near(self) -> Mid => Mid {}; }
+   |                 ^^^^^
+ 6 | export(package) struct Mid {}
+   |                        --- declared here
+   = help: add `export` to `Mid`, or let fewer places see `gives`
 
-error[E1202]: `E` is `pub`, but it uses `Mid`, which is `pub(pkg)`
-  --> src/main.tsr:6:10
-   |
- 2 | pub(pkg) struct Mid {}
-   |                 --- declared here
- 6 | pub enum E { V(Mid) }
-   |          ^
-   = help: add `pub` to `Mid`, or let fewer places see `E`
-
-4 errors
-== less visible in private
-error[E1202]: `g` is `pub`, but it uses `Mid`, which is private to module `~`
-  --> src/main.tsr:4:48
-   |
- 2 | struct Mid {}
-   |        --- declared here
- 4 | impl Out { fn f(self) -> Mid => Mid {}; pub fn g(self) -> Mid => Mid {}; }
-   |                                                ^
-   = help: add `pub` to `Mid`, or let fewer places see `g`
-
-1 error
+3 errors
+== a private type where only the package sees it
 == a public val
-error[E1202]: `MADE` is `pub`, but it uses `Hidden`, which is private to module `~`
-  --> src/main.tsr:3:9
+error[E1202]: `MADE` is `export(package)`, but it uses `Hidden`, which is private to module `~`
+  --> src/main.tsr:3:21
    |
  2 | struct Hidden { n: Int }
    |        ------ declared here
- 3 | pub val MADE = Hidden { n: 1 };
-   |         ^^^^
-   = help: add `pub` to `Hidden`, or let fewer places see `MADE`
+ 3 | export(package) val MADE = Hidden { n: 1 };
+   |                     ^^^^
+   = help: add `export(package)` to `Hidden`, or let fewer places see `MADE`
 
 1 error
 == a private field and a private method
@@ -79,8 +60,14 @@ error[E0204]: no method `show2` on `Num`
    |                                          ^^^^^
 
 1 error
-== `pub(pkg)` and `@internal` in another module
-3
+== `export(package)` and `@internal` in another module
+error[E1301]: `@internal` is for `export` items: others aren't documented anyway
+  --> src/a/x.tsr:2:2
+   |
+ 2 | @internal export(package) fn technical() -> Int => 2;
+   |  ^^^^^^^^
+
+1 error
 == tests directory [test]
   ✓ inside
   ✓ black box
@@ -102,56 +89,56 @@ error[E1202]: function `far` is private to module `~/a`
    |
  8 | fn far() -> Int => 1;
    |    --- declared here
-   = help: add `pub` to `far`
+   = help: add `export` to `far`
 
-error[E1202]: function `near` is `pub(pkg)`: visible only inside its package, and not in `tests/`
+error[E1202]: function `near` is `export(package)`: visible only inside its package, and not in `tests/`
   --> tests/black.tsr:2:18
    |
  2 | import ~/a.{far, near, S};
    |                  ^^^^
-  ::: src/a/x.tsr:1:13
+  ::: src/a/x.tsr:1:20
    |
- 1 | pub(pkg) fn near() -> Int => 1;
-   |             ---- declared here
-   = help: add `pub` to `near`
+ 1 | export(package) fn near() -> Int => 1;
+   |                    ---- declared here
+   = help: add `export` to `near`
 
-error[E1202]: function `near` is `pub(pkg)`: visible only inside its package
+error[E1202]: function `near` is `export(package)`: visible only inside its package
   --> tests/black.tsr:5:17
    |
  5 |     expect_eq(a.near() + s.n + s.m + s.mid() + s.low(), 0);
    |                 ^^^^
-  ::: src/a/x.tsr:1:13
+  ::: src/a/x.tsr:1:20
    |
- 1 | pub(pkg) fn near() -> Int => 1;
-   |             ---- declared here
+ 1 | export(package) fn near() -> Int => 1;
+   |                    ---- declared here
 
-error[E1202]: field `n` of `S` is `pub(pkg)`: visible only inside its package
+error[E1202]: field `n` of `S` can't be used here: `S` is `opaque` outside its package
   --> tests/black.tsr:5:28
    |
  5 |     expect_eq(a.near() + s.n + s.m + s.mid() + s.low(), 0);
    |                            ^
-   = help: add `pub` to the field `n`, or `@open` to the struct `S`
+   = help: use a function of `~/a` such as `S.new`
 
-error[E1202]: field `m` of `S` is private to module `~/a`
+error[E1202]: field `m` of `S` can't be used here: `S` is `opaque` outside its package
   --> tests/black.tsr:5:34
    |
  5 |     expect_eq(a.near() + s.n + s.m + s.mid() + s.low(), 0);
    |                                  ^
-   = help: add `pub` to the field `m`, or `@open` to the struct `S`
+   = help: use a function of `~/a` such as `S.new`
 
-error[E1202]: method `mid` of `S` is `pub(pkg)`: visible only inside its package
+error[E1202]: method `mid` of `S` is a `helper`: visible only inside its package
   --> tests/black.tsr:5:40
    |
  5 |     expect_eq(a.near() + s.n + s.m + s.mid() + s.low(), 0);
    |                                        ^^^
-   = help: add `pub` to `mid`
+   = help: remove `helper` from `mid`
 
-error[E1202]: method `low` of `S` is private to module `~/a`
+error[E1202]: method `low` of `S` is a `helper`: visible only inside its package
   --> tests/black.tsr:5:50
    |
  5 |     expect_eq(a.near() + s.n + s.m + s.mid() + s.low(), 0);
    |                                                  ^^^
-   = help: add `pub` to `low`
+   = help: remove `helper` from `low`
 
 7 errors
 == tests aren't a module that others can import
@@ -162,16 +149,52 @@ error[E1206]: no module `~/tests` in this package
    |        ^^^^^^^
 
 1 error
-== fields
-error[E1202]: field `hidden` of `S` is private to module `~/a`
-  --> src/main.tsr:2:59
+== fields of a `readonly` struct [test]
+error[E1001]: this test requires capability `Stdio`
+  --> tests/black.tsr:4:5
    |
- 2 | fn main() -> () { val s = a.make(); println("{s.shown} {s.hidden}"); }
-   |                                                           ^^^^^^
-   = help: add `pub` to the field `hidden`, or `@open` to the struct `S`
+ 4 |     println(s.shown);
+   |     ^^^^^^^
+   |     ------- `println` uses `Stdio`
+   = help: provide it with `using Stdio = … { … }`
 
-1 error
-== open fields
+error[E0120]: field `shown` of `S` can't be changed here: `S` is `readonly` outside its package
+  --> tests/black.tsr:6:5
+   |
+ 6 |     s.shown = 2;
+   |     ^^^^^^^
+   = help: use a method of `S`, or replace the whole value
+
+error[E0120]: field `more` of `S` can't be changed here: `S` is `readonly` outside its package
+  --> tests/black.tsr:7:5
+   |
+ 7 |     s.more.push(1);
+   |     ^^^^^^
+   = help: use a method of `S`, or replace the whole value
+
+error[E0120]: field `shown` of `S` can't be changed here: `S` is `readonly` outside its package
+  --> tests/black.tsr:8:31
+   |
+ 8 |     match &s { S { shown: mut n, .. } => { n += 1; } }
+   |                               ^
+   = help: use a method of `S`, or replace the whole value
+
+error[E1202]: field `shown` of `S` can't be given here: `S` is `readonly` outside its package
+  --> tests/black.tsr:9:13
+   |
+ 9 |     s = S { shown: 1, more: [] };
+   |             ^^^^^
+   = help: use a function of `~/a`
+
+error[E1202]: field `more` of `S` can't be given here: `S` is `readonly` outside its package
+  --> tests/black.tsr:9:23
+   |
+ 9 |     s = S { shown: 1, more: [] };
+   |                       ^^^^
+   = help: use a function of `~/a`
+
+6 errors
+== fields in the package
 1
 == private item
 error[E1202]: function `f` is private to module `~/a`
@@ -185,46 +208,109 @@ error[E1202]: function `f` is private to module `~/a`
    |    - declared here
 
 1 error
-== private methods, functions and constants
-error[E1202]: method `low` of `S` is private to module `~/a`
-  --> src/main.tsr:5:21
+== helpers [test]
+error[E1001]: this test requires capability `Stdio`
+  --> tests/black.tsr:5:5
+   |
+ 5 |     println(S.new().low());
+   |     ^^^^^^^
+   |     ------- `println` uses `Stdio`
+   = help: provide it with `using Stdio = … { … }`
+
+error[E1202]: method `low` of `S` is a `helper`: visible only inside its package
+  --> tests/black.tsr:5:21
    |
  5 |     println(S.new().low());
    |                     ^^^
-   = help: add `pub` to `low`
+   = help: remove `helper` from `low`
 
-error[E1202]: function `made` of `S` is private to module `~/a`
-  --> src/main.tsr:6:15
+error[E1001]: this test requires capability `Stdio`
+  --> tests/black.tsr:6:5
+   |
+ 6 |     println(S.made().near());
+   |     ^^^^^^^
+   |     ------- `println` uses `Stdio`
+   = help: provide it with `using Stdio = … { … }`
+
+error[E1202]: function `made` of `S` is a `helper`: visible only inside its package
+  --> tests/black.tsr:6:15
    |
  6 |     println(S.made().near());
    |               ^^^^
-   = help: add `pub` to `made`
+   = help: remove `helper` from `made`
 
-error[E1202]: constant `SECRET` of `S` is private to module `~/a`
-  --> src/main.tsr:7:15
+error[E1001]: this test requires capability `Stdio`
+  --> tests/black.tsr:7:5
+   |
+ 7 |     println(S.SECRET + S.OPEN);
+   |     ^^^^^^^
+   |     ------- `println` uses `Stdio`
+   = help: provide it with `using Stdio = … { … }`
+
+error[E1202]: constant `SECRET` of `S` is a `helper`: visible only inside its package
+  --> tests/black.tsr:7:15
    |
  7 |     println(S.SECRET + S.OPEN);
    |               ^^^^^^
-   = help: add `pub` to `SECRET`
+   = help: remove `helper` from `SECRET`
 
-error[E1202]: method `low` of `S` is private to module `~/a`
-  --> src/main.tsr:8:36
+error[E1001]: this test requires capability `Stdio`
+  --> tests/black.tsr:8:5
+   |
+ 8 |     println(SinglePtr.new(S.new()).low());
+   |     ^^^^^^^
+   |     ------- `println` uses `Stdio`
+   = help: provide it with `using Stdio = … { … }`
+
+error[E1202]: method `low` of `S` is a `helper`: visible only inside its package
+  --> tests/black.tsr:8:36
    |
  8 |     println(SinglePtr.new(S.new()).low());
    |                                    ^^^
-   = help: add `pub` to `low`
+   = help: remove `helper` from `low`
 
-error[E1202]: subscript `[]` of `Grid` is private to module `~/a`
-  --> src/main.tsr:9:13
+error[E1001]: this test requires capability `Stdio`
+  --> tests/black.tsr:9:5
    |
- 9 |     println(Grid.new()[1]);
-   |             ^^^^^^^^^^^^^
-   = help: add `pub` to the `subscript`
+ 9 |     println(T.new().low());
+   |     ^^^^^^^
+   |     ------- `println` uses `Stdio`
+   = help: provide it with `using Stdio = … { … }`
 
-5 errors
-== a private method doesn't hide that of a trait
-loud
-a trait
+error[E1001]: this test requires capability `Stdio`
+  --> tests/black.tsr:10:5
+   |
+10 |     println(Grid.new()[1]);
+   |     ^^^^^^^
+   |     ------- `println` uses `Stdio`
+   = help: provide it with `using Stdio = … { … }`
+
+error[E1202]: subscript `[]` of `Grid` is a `helper`: visible only inside its package
+  --> tests/black.tsr:10:13
+   |
+10 |     println(Grid.new()[1]);
+   |             ^^^^^^^^^^^^^
+   = help: remove `helper` from the `subscript`
+
+11 errors
+== a `helper` doesn't hide the method of a trait [test]
+error[E1001]: this test requires capability `Stdio`
+  --> tests/black.tsr:4:12
+   |
+ 4 | test "t" { println(T.new().low()); println(T.made()); }
+   |            ^^^^^^^
+   |            ------- `println` uses `Stdio`
+   = help: provide it with `using Stdio = … { … }`
+
+error[E1001]: this test requires capability `Stdio`
+  --> tests/black.tsr:4:36
+   |
+ 4 | test "t" { println(T.new().low()); println(T.made()); }
+   |                                    ^^^^^^^
+   |                                    ------- `println` uses `Stdio`
+   = help: provide it with `using Stdio = … { … }`
+
+2 errors
 == a hidden type through its module
 error[E1202]: struct `Private` is private to module `~/a`
   --> src/main.tsr:2:35

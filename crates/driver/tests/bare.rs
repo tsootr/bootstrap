@@ -41,7 +41,7 @@ import std/sys;
 
 struct Screen { mark: UInt, len: Int, bytes: [Byte; 60000] }
 
-pub fn show(line: Str) -> () {
+export fn show(line: Str) -> () {
     // Safety: only this function uses the memory, and stays inside it.
     @system {
         val at = sys.static_of<Screen>();

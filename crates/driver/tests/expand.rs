@@ -109,10 +109,10 @@ fn package() {
             ),
             (
                 "src/meta/meta.tsr",
-                r#"pub trait Table { fn table() -> Str; fn columns(self) -> List<Str>; }
-pub struct Row { pub text: Str }
+                r#"export trait Table { fn table() -> Str; fn columns(self) -> List<Str>; }
+export struct Row { text: Str }
 fn quoted(s: Str) -> Str => "<{s}>";
-pub derive Table(ty: Type) -> Impl attrs { table: Str, sql: Option<Str> = none } {
+export derive Table(ty: Type) -> Impl attrs { table: Str, sql: Option<Str> = none } {
     val cols = ty.fields().map(fn(f) => quote { quoted({f.attr("sql") ?? f.name.copy()}), });
     quote {
         impl Table for {ty} {
@@ -127,10 +127,10 @@ pub derive Table(ty: Type) -> Impl attrs { table: Str, sql: Option<Str> = none }
                 "src/model/model.tsr",
                 r#"import ~/meta.{Table};
 /// Another `Row` than the one of `meta`.
-struct Row { n: Int }
+export struct Row { n: Int }
 @derive(Table) @table("users")
-pub struct User { pub id: Int, @sql("e_mail") pub email: Str, row: Option<Row> }
-impl User { pub fn new() -> User => User { id: 1, email: "a", row: none }; }
+export struct User { id: Int, @sql("e_mail") email: Str, row: Option<Row> }
+impl User { fn new() -> User => User { id: 1, email: "a", row: none }; }
 "#,
             ),
             (

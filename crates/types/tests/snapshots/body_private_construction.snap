@@ -1,35 +1,35 @@
-error[E1202]: the field of `Email` is private to module `~/users`
-  --> src/main.tsr:6:13
+error[E1202]: the field of `Email` can't be used here: `Email` is `opaque` outside its package
+  --> tests/outside.tsr:6:13
    |
  6 |     val a = Email("junk");
    |             ^^^^^
-   = help: add `@open` to the struct `Email`, or use a function of `~/users` such as `Email.parse`
+   = help: use a function of `~/users` such as `Email.parse`
 
-error[E1202]: the field of `Even` is private to module `~/users`
-  --> src/main.tsr:9:11
+error[E1202]: the field of `Even` can't be used here: `Even` is `opaque` outside its package
+  --> tests/outside.tsr:9:11
    |
  9 |     apply(Even);
    |           ^^^^
-   = help: add `@open` to the struct `Even`, or use a function of `~/users`
+   = help: use a function of `~/users`
 
-error[E1202]: field `secret` of `Options` is private to module `~/users`
-  --> src/main.tsr:10:13
+error[E1202]: field `size` of `Options` can't be given here: `Options` is `readonly` outside its package
+  --> tests/outside.tsr:10:23
    |
 10 |     val d = Options { size: 3 };
-   |             ^^^^^^^
-   = help: add `pub` to the field `secret`, or `@open` to the struct `Options`
+   |                       ^^^^
+   = help: use a function of `~/users`
 
-error[E1202]: field `secret` of `Options` is private to module `~/users`
-  --> src/main.tsr:11:13
+error[E1202]: field `size` of `Options` can't be given here: `Options` is `readonly` outside its package
+  --> tests/outside.tsr:11:23
    |
 11 |     val e = Options { size: 3, ..options() };
-   |             ^^^^^^^
-   = help: add `pub` to the field `secret`, or `@open` to the struct `Options`
+   |                       ^^^^
+   = help: use a function of `~/users`
 
-error[E1202]: field `hi` of `Range2` is private to module `~/users`
-  --> src/main.tsr:12:13
+error[E1202]: field `lo` of `Range2` can't be given here: `Range2` is `readonly` outside its package
+  --> tests/outside.tsr:12:22
    |
 12 |     val f = Range2 { lo: 1 };
-   |             ^^^^^^
-   = help: add `pub` to the field `hi`, or use a function of `~/users`
+   |                      ^^
+   = help: use a function of `~/users`
 

@@ -32,7 +32,7 @@ b a [c, a] b - []
 == several values, doc comments and default values
 Server: "The server.\n  Indented.\n\nEnd."
 --port some('p') some("PORT") none 3 false Port to listen on.
---other none none some(Field { name: "port", ty: Int, is_pub: false, has_default: true }) 5 true 
+--other none none some(Field { name: "port", ty: Int, is_open: false, has_default: true }) 5 true 
 --hosts none none none 3 false 
 E: ""
 A First. 3
@@ -45,6 +45,6 @@ A
 == a panic in generated code
 panic: generated 4
   at test.tsr:5:26 in `fall`
-  at test.tsr:3:32 in `A.boom`
+  at test.tsr:3:28 in `A.boom`
   at test.tsr:7:27 in `main`
 

@@ -180,7 +180,7 @@ pub enum Stop {
 pub enum Contracts {
     #[default]
     All,
-    /// The `requires` clauses of `pub` functions.
+    /// The `requires` clauses of `export` functions.
     Pub,
     None,
 }

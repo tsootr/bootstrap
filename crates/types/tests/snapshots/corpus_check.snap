@@ -2,7 +2,7 @@ blocks clean: 199
 blocks with errors: 235
 example files clean: 17 of 29
 errors by code: {"E0003": 10, "E0124": 665, "E0203 (std)": 1, "E0204 (std)": 37, "E0604 (std)": 88, "E1206": 182, "E1207": 26}
-compile_fail with the code: 23
+compile_fail with the code: 21
 compile_fail without it: 0
 
 docs/book/02-basics.md:108 ["E0120"]
@@ -14,15 +14,13 @@ docs/book/03-control-flow.md:352 ["E0215"]
 docs/book/04-functions.md:74 ["E0211"]
 docs/book/04-functions.md:124 ["E0410"]
 docs/book/04-functions.md:151 ["E0201"]
-docs/book/05-structs-and-enums.md:69 ["E1203"]
-docs/book/05-structs-and-enums.md:104 ["E0201"]
-docs/book/05-structs-and-enums.md:133 ["E1202"]
+docs/book/05-structs-and-enums.md:76 ["E1203"]
+docs/book/05-structs-and-enums.md:111 ["E0201"]
 docs/book/06-memory.md:118 ["E0609"]
 docs/book/09-traits-and-generics.md:214 ["E0604"]
 docs/book/09-traits-and-generics.md:259 ["E0601"]
 docs/book/09-traits-and-generics.md:296 ["E0602"]
 docs/book/10-modules-and-packages.md:56 ["E1201"]
-docs/book/10-modules-and-packages.md:112 ["E1202"]
 docs/book/12-capabilities.md:72 ["E1001"]
 docs/book/12-capabilities.md:247 ["E1001"]
 docs/book/13-concurrency.md:60 ["E0903"]

@@ -20,32 +20,32 @@ error[E1901]: `read` is `@system`: only a `@system` block can use it
    = help: write `@system { … }` around the call, below a comment that begins with `Safety:` and says why it is right
 
 error[E1902]: the signature of the public function `shown` has an address
-  --> src/main.tsr:18:8
+  --> src/main.tsr:18:11
    |
-18 | pub fn shown(p: Ptr<Int>) -> Int => 1;
-   |        ^^^^^
-   = help: hide the address in a type with private fields, or mark the function with `@system`
+18 | export fn shown(p: Ptr<Int>) -> Int => 1;
+   |           ^^^^^
+   = help: hide the address in an `opaque` struct, or mark the function with `@system`
 
 error[E1902]: the signature of the public function `shown_list` has an address
-  --> src/main.tsr:19:8
+  --> src/main.tsr:19:11
    |
-19 | pub fn shown_list() -> List<Ptr<Int>> => [];
-   |        ^^^^^^^^^^
-   = help: hide the address in a type with private fields, or mark the function with `@system`
+19 | export fn shown_list() -> List<Ptr<Int>> => [];
+   |           ^^^^^^^^^^
+   = help: hide the address in an `opaque` struct, or mark the function with `@system`
 
 error[E1902]: the signature of the public function `inner` has an address
-  --> src/main.tsr:22:12
+  --> src/main.tsr:22:8
    |
-22 |     pub fn inner(self) -> Option<Ptr<Int>> => some(self.p);
-   |            ^^^^^
-   = help: hide the address in a type with private fields, or mark the function with `@system`
+22 |     fn inner(self) -> Option<Ptr<Int>> => some(self.p);
+   |        ^^^^^
+   = help: hide the address in an `opaque` struct, or mark the function with `@system`
 
 error[E1902]: the signature of the public function `find` has an address
-  --> src/main.tsr:25:22
+  --> src/main.tsr:25:25
    |
-25 | pub trait Finds { fn find(self) -> Ptr<Int>; }
-   |                      ^^^^
-   = help: hide the address in a type with private fields, or mark the function with `@system`
+25 | export trait Finds { fn find(self) -> Ptr<Int>; }
+   |                         ^^^^
+   = help: hide the address in an `opaque` struct, or mark the function with `@system`
 
 error[E1901]: `@system` applies to a function, a block or an `impl` of `Send`
   --> src/main.tsr:27:1

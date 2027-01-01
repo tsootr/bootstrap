@@ -84,10 +84,10 @@ fn main() -> () { val u = User.new(); val i: Invoice = todo(); val x: A = todo()
             ),
             (
                 "src/users/user.tsr",
-                "pub struct User { id: Int }\nfn secret() -> () {}\npub(pkg) struct Admin {}\n",
+                "export opaque struct User { id: Int }\nfn secret() -> () {}\nexport(package) struct Admin {}\n",
             ),
-            ("src/users/more.tsr", "pub fn find() -> () {}\n"),
-            ("src/users/twice.tsr", "pub fn find() -> () {}\n"),
+            ("src/users/more.tsr", "export fn find() -> () {}\n"),
+            ("src/users/twice.tsr", "export fn find() -> () {}\n"),
             (
                 "src/billing/invoice.tsr",
                 "import ~/users.{User};\nimport ~/billing.{Invoice};\npub struct Invoice { user: User }\nfn main() -> () {}\n",
@@ -96,7 +96,7 @@ fn main() -> () { val u = User.new(); val i: Invoice = todo(); val x: A = todo()
     );
     let std_dir = temp_package(
         "errors-std",
-        &[("json/json.tsr", "pub fn parse() -> () {}\n")],
+        &[("json/json.tsr", "export fn parse() -> () {}\n")],
     );
     let (db, sources) = load(&dir, Some(&std_dir));
     assert_snapshot!("import_errors", rendered(&db, &sources));
@@ -119,7 +119,7 @@ import ~/page;
 fn main() -> () { val p: Path = todo(); val t = html\"<.Card/>\"; }
 ",
             ),
-            ("src/page/card.tsr", "pub struct Card {}\n"),
+            ("src/page/card.tsr", "export struct Card {}\n"),
             ("src/page/use.tsr", "import ~.{main};\nfn f() -> () {}\n"),
         ],
     );
@@ -130,7 +130,7 @@ fn main() -> () { val p: Path = todo(); val t = html\"<.Card/>\"; }
             ("log/log.tsr", ""),
             (
                 "fs/fs.tsr",
-                "pub struct Path {}\npub struct File {}\npub enum FsError {}\n",
+                "export struct Path {}\nexport struct File {}\nexport enum FsError {}\n",
             ),
         ],
     );
@@ -149,7 +149,7 @@ fn import_cycles() {
             ("src/b/b.tsr", "import ~/c;\npub fn g() -> () { c.h(); }\n"),
             ("src/c/c.tsr", "import ~/a;\npub fn h() -> () { a.f(); }\n"),
             // A test file may import a module that imports its own.
-            ("src/d/d.tsr", "pub fn k() -> () {}\n"),
+            ("src/d/d.tsr", "export fn k() -> () {}\n"),
             ("src/d/d_test.tsr", "import ~/e;\ntest \"t\" { e.m(); }\n"),
             ("src/e/e.tsr", "import ~/d;\npub fn m() -> () { d.k(); }\n"),
             (
@@ -178,7 +178,7 @@ fn prelude_names_are_hidden() {
                 "src/main.tsr",
                 "import ~/paths.{Path};\nfn max(a: Int) -> Int => a;\nfn main() -> () { val p: Path = todo(); max(1); }\n",
             ),
-            ("src/paths/paths.tsr", "pub struct Path {}\n"),
+            ("src/paths/paths.tsr", "export struct Path {}\n"),
         ],
     );
     let (db, sources) = load(&dir, None);
@@ -222,7 +222,7 @@ fn bodies_dont_rerun_scopes() {
         &[
             ("tsootr.toml", MANIFEST),
             ("src/main.tsr", "import ~/a;\nfn main() -> () { a.f(); }\n"),
-            ("src/a/a.tsr", "pub fn f() -> () {}\n"),
+            ("src/a/a.tsr", "export fn f() -> () {}\n"),
         ],
     );
     let (mut db, sources) = load(&dir, None);
@@ -232,7 +232,7 @@ fn bodies_dont_rerun_scopes() {
 
     // A body edit reruns the parse and the names used, nothing about scopes.
     let a = file_id(&sources, "a.tsr");
-    db.set::<FileText>(a, "pub fn f() -> () { println(\"x\"); }\n".into());
+    db.set::<FileText>(a, "export fn f() -> () { println(\"x\"); }\n".into());
     assert!(db.get::<PackageDiagnostics>(&0).is_empty());
     let log = db.take_log();
     assert_eq!(

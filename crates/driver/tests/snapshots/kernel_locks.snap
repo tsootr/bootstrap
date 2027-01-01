@@ -6,12 +6,12 @@ error[E0604]: `Counted` doesn't implement `Send`
    = help: a type is `Send` if all its fields are, such as `SyncSharedPtr`, `Atomic` and `Mutex`
    = note: `Single` requires `Send`
 
-error[E1202]: field `taken` of `Held` is private to module `kernel/once`
+error[E1202]: field `taken` of `Held` can't be used here: `Held` is `opaque` outside its package
   --> src/main.tsr:6:45
    |
  6 | fn forged() -> Held<Queue> => Held<Queue> { taken: () };
    |                                             ^^^^^
-   = help: add `pub` to the field `taken`, or `@open` to the struct `Held`
+   = help: use a function of `kernel/once`
 
 2 errors
 error[E0301]: `h` was moved on line 4

@@ -91,7 +91,7 @@ fn unit(m: usize, n: usize, deps: &[usize]) -> String {
         s,
         r#"/// A record of kind {n}, in module {m}.
 @derive(Eq, Debug, Copy)
-pub struct Item{n} {{
+export opaque struct Item{n} {{
     pub id: Int,
     pub name: Str,
     score: Float,
@@ -99,7 +99,7 @@ pub struct Item{n} {{
 }}
 
 /// What can happen to an `Item{n}`.
-pub enum Event{n} {{
+export enum Event{n} {{
     Created(id: Int),
     Renamed(id: Int, name: Str),
     Tagged(tag: Str),
@@ -108,7 +108,7 @@ pub enum Event{n} {{
 
 /// Why an `Item{n}` can't be found.
 @derive(Error, Debug)
-pub enum Missing{n} {{
+export enum Missing{n} {{
     @{{ msg: "no item {{id}}" }}
     NoSuchId(id: Int),
     @{{ msg: "no items" }}
@@ -117,7 +117,7 @@ pub enum Missing{n} {{
 
 impl Item{n} {{
     /// A new item with no tags.
-    pub fn new(id: Int, own name: Str) -> Item{n} {{
+    fn new(id: Int, own name: Str) -> Item{n} {{
         Item{n} {{ id, name, score: 0.0, tags: [] }}
     }}
 
@@ -139,7 +139,7 @@ impl Item{n} {{
 }}
 
 /// Applies `event` to `item`, and says whether it still exists.
-pub fn apply{n}(mut item: Item{n}, own event: Event{n}) -> Bool {{
+export fn apply{n}(mut item: Item{n}, own event: Event{n}) -> Bool {{
     match event {{
         .Created(id) => item.id == id,
         .Renamed(id, name) => {{
@@ -158,7 +158,7 @@ pub fn apply{n}(mut item: Item{n}, own event: Event{n}) -> Bool {{
 }}
 
 /// The item with `id`.
-pub fn find{n}(items: List<Item{n}>, id: Int) -> Item{n} fails Missing{n} {{
+export fn find{n}(items: List<Item{n}>, id: Int) -> Item{n} fails Missing{n} {{
     if items.is_empty() {{
         fail .Empty;
     }}
@@ -171,7 +171,7 @@ pub fn find{n}(items: List<Item{n}>, id: Int) -> Item{n} fails Missing{n} {{
 }}
 
 /// A score from a number of points.
-pub fn score{n}(points: Int) -> Int {{
+export fn score{n}(points: Int) -> Int {{
     mut total = 0;
     mut i = 0;
     while i < points {{
@@ -182,13 +182,13 @@ pub fn score{n}(points: Int) -> Int {{
 }}
 
 /// A short description of `item`.
-pub fn describe{n}(item: Item{n}) -> Str {{
+export fn describe{n}(item: Item{n}) -> Str {{
     val points = {dep_call};
     "item {{item.id}} ({{item.name}}): {{points}} points"
 }}
 
 /// Calls everything above, and says whether it did what it should.
-pub fn use{n}() -> Bool {{
+export fn use{n}() -> Bool {{
     mut item = Item{n}.new(1, "a");
     val renamed = apply{n}(&item, .Renamed(1, "b"));
     val tagged = apply{n}(&item, .Tagged("t"));

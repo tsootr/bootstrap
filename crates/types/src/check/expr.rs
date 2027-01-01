@@ -100,10 +100,29 @@ fn is_assertion(from: &FnFrom) -> bool {
     matches!(&from.func, FnRef::Item(i) if i.pkg == resolve::Pkg::Std)
 }
 
+/// A field of the struct `name`, for messages.
+pub(super) fn field_shown(name: &str, f: &Field) -> String {
+    match f.name.as_deref() {
+        Some(n) if !n.starts_with(|c: char| c.is_ascii_digit()) => {
+            format!("field `{n}` of `{name}`")
+        }
+        _ => format!("the field of `{name}`"),
+    }
+}
+
+/// How the item `name` becomes visible. `near` says whether it is used in
+/// its own package.
+fn wider(vis: Vis, name: &str, near: bool) -> String {
+    match near && vis == Vis::Module {
+        true => format!("add `export(package)` or `export` to `{name}`"),
+        false => format!("add `export` to `{name}`"),
+    }
+}
+
 /// Why something of the module `shown` can't be used from elsewhere.
 fn hidden(vis: Vis, shown: &str) -> String {
     match vis {
-        Vis::Pkg => "is `pub(pkg)`: visible only inside its package".into(),
+        Vis::Pkg => "is `export(package)`: visible only inside its package".into(),
         _ => format!("is private to module `{shown}`"),
     }
 }
@@ -1904,12 +1923,23 @@ impl Checker<'_> {
         let owner = from.map_or(at.0, |o| o.0);
         let shown = resolve::imports::module_name(self.db, at.0, at.1, owner);
         let of = self.show(ty);
-        let msg = format!("{what} `{name}` of {of} {}", hidden(vis, &shown));
+        let item = match self.kind(ty) {
+            TyKind::Adt(i, _) => crate::exposed::declared(self.db, &i).map(|d| (i.name, d.vis)),
+            _ => None,
+        };
+        // The type is visible, so the member says `helper`.
+        let helper = item.as_ref().is_none_or(|(_, v)| *v == Vis::Pub);
+        let why = match helper {
+            true => "is a `helper`: visible only inside its package".to_string(),
+            false => hidden(vis, &shown),
+        };
+        let msg = format!("{what} `{name}` of {of} {why}");
         let mut d = Diagnostic::error(codes::E1202, span, msg);
         if at.0 != Pkg::Std {
-            d = d.help(match what {
-                "subscript" => "add `pub` to the `subscript`".to_string(),
-                _ => format!("add `pub` to `{name}`"),
+            d = d.help(match (item, what) {
+                (Some((i, v)), _) if !helper => wider(v, &i, owner == at.0),
+                (_, "subscript") => "remove `helper` from the `subscript`".to_string(),
+                _ => format!("remove `helper` from `{name}`"),
             });
         }
         self.push(d);
@@ -1989,6 +2019,7 @@ impl Checker<'_> {
                     return self.no_field(node, ty, name, span);
                 }
                 self.check_field_visible(&item, f, span);
+                self.keeps_field(node, &item, f);
                 self.overlay_read(node, ty, name, f.ty, span);
                 self.noted = Some(Def::Field(i as u32));
                 return f.ty;
@@ -2054,59 +2085,65 @@ impl Checker<'_> {
         self.push(d)
     }
 
+    /// `E1202`: a field is read where it can't be.
     pub(crate) fn check_field_visible(&mut self, item: &ItemRef, f: &Field, span: Span) {
-        let from = self.lower.scope.owner.map(|o| (o.pkg, o.module));
-        if visible(self.db, f.vis, item.pkg, item.module, from) {
-            return;
+        if !self.sees_field(item, f.vis) {
+            self.field_hidden(item, f, span);
         }
+    }
+
+    /// `E1202`: a field is given in a value that is made where it can't be.
+    fn check_field_given(&mut self, item: &ItemRef, f: &Field, span: Span) {
+        if !self.sees_field(item, f.change) {
+            self.field_hidden(item, f, span);
+        }
+    }
+
+    /// Whether the code being checked is where `vis` reaches, for a struct.
+    pub(crate) fn sees_field(&self, item: &ItemRef, vis: Vis) -> bool {
+        let from = self.lower.scope.owner.map(|o| (o.pkg, o.module));
+        visible(self.db, vis, item.pkg, item.module, from)
+    }
+
+    fn field_hidden(&mut self, item: &ItemRef, f: &Field, span: Span) {
+        let from = self.lower.scope.owner.map(|o| (o.pkg, o.module));
         let owner = from.map_or(item.pkg, |o| o.0);
         let shown = resolve::imports::module_name(self.db, item.pkg, item.module, owner);
         let name = &item.name;
-        let fname = f.name.as_deref().unwrap_or("");
-        // A positional field can't be marked `pub`, and a struct with an
-        // invariant can't be `@open`.
-        let positional = fname.starts_with(|c: char| c.is_ascii_digit());
-        let open = (!self.has_invariant(item)).then(|| format!("`@open` to the struct `{name}`"));
-        let what = if positional {
-            format!("the field of `{name}`")
-        } else {
-            format!("field `{fname}` of `{name}`")
-        };
+        let whole = crate::exposed::declared(self.db, item).map_or(Vis::Module, |d| d.vis);
+        let what = field_shown(name, f);
         let mut use_fn = format!("use a function of `{shown}`");
         if let Some(m) = self.pub_constructor(item) {
             use_fn.push_str(&format!(" such as `{name}.{m}`"));
         }
-        let help = match (positional, open) {
-            (true, Some(open)) => format!("add {open}, or {use_fn}"),
-            (true, None) => use_fn,
-            (false, Some(open)) => format!("add `pub` to the field `{fname}`, or {open}"),
-            (false, None) => format!("add `pub` to the field `{fname}`, or {use_fn}"),
+        let (why, help) = match whole {
+            Vis::Pub if f.vis == Vis::Pub => (
+                format!("can't be given here: `{name}` is `readonly` outside its package"),
+                use_fn,
+            ),
+            Vis::Pub => (
+                format!("can't be used here: `{name}` is `opaque` outside its package"),
+                use_fn,
+            ),
+            _ => {
+                let add = wider(whole, name, owner == item.pkg);
+                (hidden(whole, &shown), format!("{add}, or {use_fn}"))
+            }
         };
-        let msg = format!("{what} {}", hidden(f.vis, &shown));
+        let msg = format!("{what} {why}");
         self.push(Diagnostic::error(codes::E1202, span, msg).help(help));
     }
 
-    /// `T(…)` outside the module of `T`: allowed only when its fields are
-    /// visible.
+    /// `T(…)` allowed only where its fields can be given.
     fn check_tuple_visible(&mut self, ty: Ty, fields: &[Field], span: Span) {
         if let TyKind::Adt(item, _) = self.kind(ty)
             && let Some(f) = fields.first()
         {
-            self.check_field_visible(&item, f, span);
+            self.check_field_given(&item, f, span);
         }
     }
 
-    fn has_invariant(&self, item: &ItemRef) -> bool {
-        crate::lower::with_item_node(self.db, item, |_, node| {
-            node.child_nodes()
-                .filter(|n| n.kind() == K::FIELD_LIST)
-                .flat_map(|l| l.child_nodes())
-                .any(|n| n.kind() == K::INVARIANT)
-        })
-        .unwrap_or(false)
-    }
-
-    /// The first `pub` function of `item`'s own `impl` blocks that has no
+    /// The first `export` function of `item`'s own `impl` blocks that has no
     /// receiver and returns the type: a way to build a value.
     fn pub_constructor(&self, item: &ItemRef) -> Option<Rc<str>> {
         let is_item =
@@ -2121,9 +2158,7 @@ impl Checker<'_> {
             for m in imp.methods.iter().filter(|m| m.receiver.is_none()) {
                 let built = is_item(m.ret)
                     || matches!(self.kind(m.ret), TyKind::Adt(_, a) if a.first().is_some_and(|t| is_item(*t)));
-                let parsed = self.db.get::<resolve::ParseFile>(&imp.file);
-                let head = &parsed.parse.text()[imp.span.lo as usize..m.name_span.lo as usize];
-                if built && head.trim_end().ends_with("pub fn") {
+                if built && m.vis == Vis::Pub {
                     return Some(m.name.clone());
                 }
             }
@@ -3531,7 +3566,7 @@ impl Checker<'_> {
                         }
                         continue;
                     };
-                    self.check_field_visible(item, &field, fspan);
+                    self.check_field_given(item, &field, fspan);
                     if given.contains(&name) {
                         self.err(
                             codes::E0210,
@@ -3586,24 +3621,23 @@ impl Checker<'_> {
             }
             return;
         }
-        // Outside the struct's module, a private field that is left out can't
-        // be filled in either: no literal can be written.
-        let from = self.lower.scope.owner.map(|o| (o.pkg, o.module));
+        // Where a field can't be given, it can't be filled in either: no
+        // literal can be written.
         let hidden: Vec<&Field> = fields
             .iter()
-            .filter(|f| !visible(self.db, f.vis, item.pkg, item.module, from))
+            .filter(|f| !self.sees_field(item, f.change))
             .collect();
         let is_given = |f: &Field| given.iter().any(|g| Some(&**g) == f.name.as_deref());
         if let Some(f) = hidden.first()
             && !hidden.iter().any(|f| is_given(f))
         {
-            self.check_field_visible(item, f, span);
+            self.check_field_given(item, f, span);
         }
         if !spread {
             let missing: Vec<&str> = fields
                 .iter()
                 .filter(|f| !f.has_default)
-                .filter(|f| visible(self.db, f.vis, item.pkg, item.module, from))
+                .filter(|f| self.sees_field(item, f.change))
                 .filter_map(|f| f.name.as_deref())
                 .filter(|n| !given.iter().any(|g| &**g == *n))
                 .collect();
@@ -4033,7 +4067,9 @@ impl Checker<'_> {
                 let Some(p) = pat else { return Vec::new() };
                 self.matched_shared = None;
                 self.pat_use = if changes { PatUse::Lent } else { PatUse::After };
+                self.in_place = changes;
                 let (_, locals) = self.test(p, t, LocalKind::Part(changes));
+                self.in_place = false;
                 self.pat_use = PatUse::After;
                 if changes {
                     self.check_matched(e);
@@ -4162,7 +4198,9 @@ impl Checker<'_> {
             self.scopes.push(Vec::new());
             let before = self.diags.len();
             self.guessed = false;
+            self.in_place = changes;
             let (pat, locals) = self.arm(p, st, LocalKind::Part(changes));
+            self.in_place = false;
             sure &= self.known_since(before);
             if unchecked && (self.matched_shared.is_some() || arm.id() == arms[0].id()) {
                 unchecked = self.check_matched(scrutinee);
@@ -4248,6 +4286,7 @@ impl Checker<'_> {
                 } else {
                     LocalKind::LoopVar
                 };
+                let mut lends = false;
                 if mutable && let Some(e) = iter {
                     // Other values, and those taken with `own`, give items of
                     // their own.
@@ -4256,6 +4295,7 @@ impl Checker<'_> {
                         || self.as_lang(it, "List").is_some()
                         || self.as_lang(it, "Map").is_some();
                     if in_place && !node.children().any(own) {
+                        lends = true;
                         self.check_root_mutable(e);
                     } else {
                         self.check_not_shared(e);
@@ -4270,7 +4310,9 @@ impl Checker<'_> {
                 }
                 if let Some(p) = pat {
                     self.in_for = true;
+                    self.in_place = lends;
                     let (pat_ir, locals) = self.pattern(p, elem, kind);
+                    self.in_place = false;
                     self.in_for = false;
                     self.key_pat = None;
                     self.irrefutable(&pat_ir, elem, p, "for");

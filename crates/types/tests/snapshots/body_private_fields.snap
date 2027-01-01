@@ -1,14 +1,28 @@
-error[E1202]: field `password_hash` of `User` is private to module `~/users`
-  --> src/main.tsr:6:15
+error[E1202]: field `name` of `User` can't be used here: `User` is `opaque` outside its package
+  --> tests/outside.tsr:5:15
+   |
+ 5 |     val n = u.name;
+   |               ^^^^
+   = help: use a function of `~/users`
+
+error[E1202]: field `password_hash` of `User` can't be used here: `User` is `opaque` outside its package
+  --> tests/outside.tsr:6:15
    |
  6 |     val h = u.password_hash;
    |               ^^^^^^^^^^^^^
-   = help: add `pub` to the field `password_hash`, or `@open` to the struct `User`
+   = help: use a function of `~/users`
 
-error[E1202]: field `password_hash` of `User` is private to module `~/users`
-  --> src/main.tsr:7:31
+error[E1202]: field `name` of `User` can't be used here: `User` is `opaque` outside its package
+  --> tests/outside.tsr:7:20
+   |
+ 7 |     val v = User { name: "x", password_hash: "y" };
+   |                    ^^^^
+   = help: use a function of `~/users`
+
+error[E1202]: field `password_hash` of `User` can't be used here: `User` is `opaque` outside its package
+  --> tests/outside.tsr:7:31
    |
  7 |     val v = User { name: "x", password_hash: "y" };
    |                               ^^^^^^^^^^^^^
-   = help: add `pub` to the field `password_hash`, or `@open` to the struct `User`
+   = help: use a function of `~/users`
 

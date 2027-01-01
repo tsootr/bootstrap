@@ -150,7 +150,7 @@ The rules of the language move to the [rule registry](https://github.com/tsootr/
 | Precedence, the table | R2136 |
 | Logical operators and Bitwise operators, the tables | R2144, R2147 |
 | Symbols with two meanings, the introduction | R2138 |
-| Special tokens | the [reference](https://github.com/tsootr/lang/blob/main/docs/reference/operators.md#symbols-with-two-meanings) |
+| Special tokens | the [reference](https://github.com/tsootr/lang/blob/main/docs/reference/L0100.md) |
 
 ## expressions.md
 
@@ -339,7 +339,7 @@ The rules of the language move to the [rule registry](https://github.com/tsootr/
 | How values are shown, 8 | R2229 |
 | Scalars, the table and its notes | R2201, R2202, R2203 |
 | Types the compiler implements | R2207, R2208 |
-| Text and bytes, Collections, Ownership and sharing, Time, the tables | the [overview](https://github.com/tsootr/lang/blob/main/docs/reference/built-in-types.md#overview); the methods are in std-docs |
+| Text and bytes, Collections, Ownership and sharing, Time, the tables | the [overview](https://github.com/tsootr/lang/blob/main/docs/reference/README.md#built-in-types); the methods are in std-docs |
 | Option and Result | R2204, R0115 |
 | Option and Result, that functions declare failure with `fails` | R0707, R0732 |
 | Concurrency, the table | R0901, R0957, R0974 |
@@ -838,7 +838,7 @@ The rules of the language move to the [rule registry](https://github.com/tsootr/
 | Changes since version 0, 12 | R2725 |
 | Changes since version 0, 13 | R0358 |
 | Changes since version 0, 14 | R2721 |
-| Lexical, Items, Types, Statements, Expressions, Patterns | the [grammar](https://github.com/tsootr/lang/blob/main/docs/reference/grammar.md) |
+| Lexical, Items, Types, Statements, Expressions, Patterns | the [grammar](https://github.com/tsootr/lang/blob/main/docs/reference/README.md#grammar) |
 | Lexical, the notes | R2701, R2703, R2704, R2705, R2706, R2707, R2708, R2709, R2710, R2711, R2712, R2713, R2714, R2715, R2716, R2717, R2718, R2719, R2720, R2721 |
 | Statement terminators | R0103, R0104, R0106, R0108, R0109, R0110, R2702 |
 | Ambiguity notes | R2142, R2143, R2722, R2723, R2724, R2725, R2726, R2727, R2728, R2729, R2730, R2731, R2732, R2734, R2140, R2138 |
@@ -941,7 +941,7 @@ The rules of the language move to the [rule registry](https://github.com/tsootr/
 | Lints, 10 | R0753 |
 | Lints, 11 | R0731 |
 | Lints, 12 | R2739 |
-| The table of commands | the [reference](https://github.com/tsootr/lang/blob/main/docs/reference/tool.md) |
+| The table of commands | the [reference](https://github.com/tsootr/lang/blob/main/docs/reference/README.md#the-tool) |
 | Commands that are planned | R2930 |
 | `tsootr.toml`, the table | R2901, R2904 |
 | `tsootr build` | R2907, R2908, R2909, R2910, R2911 |

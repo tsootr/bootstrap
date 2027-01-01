@@ -2,10 +2,10 @@
 contract violated: requires `n > 0` of `api`
   values:   n = 0
   caller:   test.tsr:20:24  <- blamed
-  callee:   test.tsr:12:8
+  callee:   test.tsr:12:11
 contract violated: ensures `result == 1` of `api`
   values:   result = 2
-  function: test.tsr:12:8  <- blamed
+  function: test.tsr:12:11  <- blamed
 contract violated: requires `n > 0` of `inside`
   values:   n = 0
   caller:   test.tsr:22:24  <- blamed
@@ -13,7 +13,7 @@ contract violated: requires `n > 0` of `inside`
 contract violated: requires `k > 0` of `Shape.area`
   values:   k = 0
   caller:   test.tsr:23:24  <- blamed
-  callee:   test.tsr:14:22
+  callee:   test.tsr:14:25
 contract violated: requires `k > 0` of `Small.size`
   values:   k = 0
   caller:   test.tsr:24:24  <- blamed
@@ -23,17 +23,17 @@ contract violated: invariant `side > 0` of `Sq`
   type:     test.tsr:16:8  <- blamed
 false
 
-== pub
+== export
 contract violated: requires `n > 0` of `api`
   values:   n = 0
   caller:   test.tsr:20:24  <- blamed
-  callee:   test.tsr:12:8
+  callee:   test.tsr:12:11
 fine
 fine
 contract violated: requires `k > 0` of `Shape.area`
   values:   k = 0
   caller:   test.tsr:23:24  <- blamed
-  callee:   test.tsr:14:22
+  callee:   test.tsr:14:25
 fine
 fine
 false

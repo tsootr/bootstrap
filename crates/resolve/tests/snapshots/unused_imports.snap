@@ -41,5 +41,5 @@ error[E1202]: function `main` is private to module `~`
    |
  7 | fn main() -> () { val p: Path = todo(); val t = html"<.Card/>"; }
    |    ---- declared here
-   = help: add `pub(pkg)` or `pub` to `main`
+   = help: add `export(package)` or `export` to `main`
 

@@ -9,10 +9,10 @@ const TAGS: &str = r##"
 import std/template.{TemplateFormat, Slot, TemplateError};
 
 @derive(Copy, Debug)
-pub struct Tag { name: Str, at: Int }
+export opaque struct Tag { name: Str, at: Int }
 
 /// Text with `<name>` before a value.
-pub struct tags;
+export struct tags;
 
 @derive(Copy, Debug)
 struct Piece(Str);

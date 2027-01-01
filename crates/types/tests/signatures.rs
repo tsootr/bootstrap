@@ -246,7 +246,7 @@ struct Mine;
             ),
             (
                 "src/shapes/shape.tsr",
-                "pub enum Shape { Circle(r: Float), Square(Float) }\n",
+                "export enum Shape { Circle(r: Float), Square(Float) }\n",
             ),
         ],
     );
@@ -268,11 +268,11 @@ fn builtin_misuse_in_std() {
             ("app/src/main.tsr", "fn main() -> () {}\n"),
             (
                 "std/prelude/p.tsr",
-                "@builtin\npub struct Int;\n@builtin\npub struct Gizmo;\n@builtin\npub fn panic(msg: Str) -> Never { loop {} }\n@builtin\npub val X: Int = 1;\npub struct Plain2 {}\nimpl Plain2 {\n    @builtin\n    pub fn f(self) -> Int;\n}\nimpl Int {\n    @builtin\n    pub fn g(self) -> Int { 1 }\n}\n",
+                "@builtin\nexport struct Int;\n@builtin\nexport struct Gizmo;\n@builtin\nexport fn panic(msg: Str) -> Never { loop {} }\n@builtin\nexport val X: Int = 1;\nexport struct Plain2 {}\nimpl Plain2 {\n    @builtin\n    fn f(self) -> Int;\n}\nimpl Int {\n    @builtin\n    fn g(self) -> Int { 1 }\n}\n",
             ),
             (
                 "std/sys/sys.tsr",
-                "pub struct Ptr<T> { at: UInt }\n@system\npub fn far() -> Int => 1;\n",
+                "export opaque struct Ptr<T> { at: UInt }\n@system\nexport fn far() -> Int => 1;\n",
             ),
             (
                 "std/heap/heap.tsr",
@@ -366,7 +366,7 @@ import std/interop.{CStr, Handle};
 struct Thing {}
 @extern(c, "a") fn a(x: Int8, y: Int16, z: Int32, u: Int, v: Byte, w: UInt16) -> UInt32;
 @extern(c, "b") @blocking fn b(x: Float, y: Float32, z: Bool, mut n: Int32) -> Float with Fs;
-@extern(c, "c") pub fn c(x: Str, y: Bytes, mut z: BytesBuilder) -> ();
+@extern(c, "c") export fn c(x: Str, y: Bytes, mut z: BytesBuilder) -> ();
 @extern(c, "d") fn d(x: CStr, y: Option<CStr>) -> Option<CStr>;
 @{ extern: (c, "e_1"), blocking }
 fn e(x: Handle<Thing>, y: Option<Handle<Thing>>, mut z: Option<Handle<Thing>>) -> Option<Handle<Thing>>;

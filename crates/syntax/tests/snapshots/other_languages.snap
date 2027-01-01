@@ -32,11 +32,11 @@
 !! 47..52: Tsootr has no `const`
    instead: write `val n = …`
 
-== pub class Foo<T>(a: Int) extends Bar { let x: Int; }
+== export class Foo<T>(a: Int) extends Bar { let x: Int; }
    fn next() -> () {}
-(ERROR_NODE (VISIBILITY pub) class Foo < T > ( a : Int ) extends Bar { let x : Int ; })
+(ERROR_NODE (VISIBILITY export) class Foo < T > ( a : Int ) extends Bar { let x : Int ; })
 (FN_DECL fn next (PARAM_LIST ( )) (RET_TYPE -> (TUPLE_TYPE ( ))) (BLOCK { }))
-!! 4..9: Tsootr has no classes
+!! 7..12: Tsootr has no classes
    instead: use `struct Foo { … }` with `impl Foo { … }`; for types that share functions, use a `trait`
 
 == actor A { }
@@ -61,19 +61,19 @@
 !! 38..45: Tsootr has no `extends`
    instead: write `trait A: B`
 
-== pub async fn f() -> () {}
+== export async fn f() -> () {}
    unsafe impl Send for A {}
    impl A { static async fn new() -> A {} }
-(FN_DECL (VISIBILITY pub) async fn f (PARAM_LIST ( )) (RET_TYPE -> (TUPLE_TYPE ( ))) (BLOCK { }))
+(FN_DECL (VISIBILITY export) async fn f (PARAM_LIST ( )) (RET_TYPE -> (TUPLE_TYPE ( ))) (BLOCK { }))
 (IMPL_DECL unsafe impl (PATH_TYPE (PATH Send)) for (PATH_TYPE (PATH A)) (ITEM_LIST { }))
 (IMPL_DECL impl (PATH_TYPE (PATH A)) (ITEM_LIST { (FN_DECL static async fn new (PARAM_LIST ( )) (RET_TYPE -> (PATH_TYPE (PATH A))) (BLOCK { })) }))
-!! 4..9: Tsootr has no `async`
+!! 7..12: Tsootr has no `async`
    instead: remove it: any function can wait, and `spawn` starts a task
-!! 26..32: Tsootr has no `unsafe`
+!! 29..35: Tsootr has no `unsafe`
    instead: remove it, or write `@system` in a package that contains system code
-!! 61..67: Tsootr has no `static`
+!! 64..70: Tsootr has no `static`
    instead: remove it: a function in an `impl` block without `self` belongs to the type
-!! 68..73: Tsootr has no `async`
+!! 71..76: Tsootr has no `async`
    instead: remove it: any function can wait, and `spawn` starts a task
 
 == fn f(inout x: Int, sink s: Str, y: inout Int, z: dyn Show) -> () {}

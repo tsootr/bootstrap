@@ -633,30 +633,39 @@ error[E0209]: `x` is bound in one alternative of the pattern but not in the othe
    |                 ^^
 
 =====
-@open
-pub struct Point {
-    pub x: Float,
-    y: Float,
+export struct Point {
+    x: Float,
+    invariant x > 0.0,
 }
 
-@open
-struct Hidden {
+opaque struct Hidden {
     a: Int,
 }
+
+impl Hidden {
+    helper fn f() -> () {}
+}
 -----
-error[E1203]: field `x` of `@open` struct `Point` has its own visibility
+error[E1203]: other packages can change the fields of `Point`, so its invariant can't be kept
   --> src/main.tsr:3:5
    |
- 3 |     pub x: Float,
-   |     ^^^^^^^^^^^^
-   = help: remove `pub`; `@open` already makes every field `pub`
+ 3 |     invariant x > 0.0,
+   |     ^^^^^^^^^^^^^^^^^
+   = help: write `export readonly struct Point` or `export opaque struct Point`
 
-error[E1203]: `@open` struct `Hidden` is private
-  --> src/main.tsr:7:1
+error[E1203]: `opaque` struct `Hidden` isn't visible in other packages
+  --> src/main.tsr:6:15
    |
- 7 | @open
-   | ^^^^^
-   = help: make it `pub struct Hidden`, or remove `@open`
+ 6 | opaque struct Hidden {
+   |               ^^^^^^
+   = help: write `export opaque struct Hidden`, or remove `opaque`
+
+error[E1203]: `helper` in an `impl` of `Hidden`, which other packages don't see
+  --> src/main.tsr:11:5
+   |
+11 |     helper fn f() -> () {}
+   |     ^^^^^^
+   = help: remove `helper`: the members are only visible inside the package
 
 =====
 trait Columns {

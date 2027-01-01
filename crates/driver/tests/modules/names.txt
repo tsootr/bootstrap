@@ -3,7 +3,7 @@
 import ~/badDir;
 fn main() -> () { badDir.a(); }
 -- src/badDir/a.tsr
-pub fn a() -> () {}
+export(package) fn a() -> () {}
 == style of names [check]
 -- src/main.tsr
 fn main() -> () { val maxSize = 1; println(maxSize); }

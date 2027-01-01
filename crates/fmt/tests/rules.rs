@@ -10,7 +10,7 @@ fn main()->(){println( "hi" ) ;}
 --- spacing
 val x=-a+b*c..=d;val y=xs[1..n];val z=&shape;val w=! done&&a||b;val b=~ x&m|a>>2^b<<n;val v=f(.Red,a>=b);
 --- spacing in types and attributes
-@inline pub ( pkg ) fn f < T : Show > ( x : List < Map < Str , T > > , y : [ Byte ; 32 ] ) -> ( ) { }
+@inline export ( package ) fn f < T : Show > ( x : List < Map < Str , T > > , y : [ Byte ; 32 ] ) -> ( ) { }
 --- keywords as names
 fn none ( a: Int ) -> ( ) { child.spawn ( 1 ) ; list.in [ 0 ]; return ( a ); }
 --- blank lines: kept, at most one, removed at block ends
@@ -74,8 +74,8 @@ val ready = configuration_is_loaded && connection_pool.size() > minimum_pool_siz
 val a = match shape { .Circle(_) | .Rectangle(_, _) | .Triangle(_, _, _) | .Polygon(_) | .Ellipse(_, _) | .Line(_) => 1, .A | .B => 2 };
 --- comments beside the code they are about
 struct A { /* a */ b: Int }
-pub( // a
-pkg) fn f(a: Int // b
+export( // a
+package) fn f(a: Int // b
 , // c
 b: Int) -> () {}
 /* a
@@ -100,7 +100,7 @@ impl<T> Show for Pool<T> with Stdio where T:Show { fn show(self) -> Str => ""; }
 --- associated types in bounds
 fn sum<K,I:Iterator<Item=(K,Int)>>(own it:I)->Int where K:Show,J:Iterator<Item=I.Item>{ 0 }
 --- attributes
-@derive(Eq, Debug) @open struct A { x: Int }
+@derive(Eq, Debug) struct A { x: Int }
 --- imports: grouped and sorted
 import ~/web;
 import std/sql.{Db, Row};

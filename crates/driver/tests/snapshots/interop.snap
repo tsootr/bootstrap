@@ -30,6 +30,6 @@ contract violated: requires `x > 0` of `checked`
   message:  only positive numbers
   values:   x = -5
   caller:   src/main.tsr:123:27  <- blamed
-  callee:   src/c/c.tsr:100:8
+  callee:   src/c/c.tsr:100:20
 C has the last word
 the library ends

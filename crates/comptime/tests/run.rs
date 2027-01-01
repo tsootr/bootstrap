@@ -868,7 +868,7 @@ fn main() -> () {
 @derive(Show, Copy)
 enum Color { Red, Green }
 struct Lim(Int);
-impl Lim { pub val TOP: Int = 40; fn up() -> Int => Self.TOP.min(7) + Lim.TOP.max(3); }
+impl Lim { val TOP: Int = 40; fn up() -> Int => Self.TOP.min(7) + Lim.TOP.max(3); }
 fn more() -> () with Stdio { println("{Color.Red.show()} {Lim.up()}"); }"#
         )])
     );
@@ -886,7 +886,7 @@ trait Bag { type Item: Default; fn none_of(self) -> Self.Item where Self.Item: D
 struct Ints(Int);
 impl Bag for Ints { type Item = Int; }
 struct Lim(Int);
-impl Lim { pub val TOP: Int = 40; fn new() -> Self => Lim(Self.TOP.min(7)); fn two() -> (Self, Self) => (Self.new(), Self.new()); }
+impl Lim { val TOP: Int = 40; fn new() -> Self => Lim(Self.TOP.min(7)); fn two() -> (Self, Self) => (Self.new(), Self.new()); }
 fn main() -> () { println(Ints(1).none_of()); println(Lim.two().1.0); println(Celsius.from(W.mk()).0); }
 struct W(Int);
 impl W { fn mk() -> Self => Self(3); }

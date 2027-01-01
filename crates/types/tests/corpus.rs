@@ -63,7 +63,7 @@ fn check_files(scratch: &Path, files: &[(String, String, bool)]) -> (Vec<Diagnos
     // methods that they generate are missing.
     let derives = files
         .iter()
-        .any(|(_, text, _)| text.contains("\npub derive "));
+        .any(|(_, text, _)| text.contains("\nexport derive "));
     out.retain(|d| !derives || code(d) != "E0204");
     (out, sources)
 }

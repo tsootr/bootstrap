@@ -1,7 +1,6 @@
 //! The lints that look at declarations and syntax
 //! (`https://github.com/tsootr/reference/blob/main/cli.md`, lints). Those about variables are in `sir`.
 
-use crate::exposed::{declared, less};
 use crate::shape::{fields, variants};
 use crate::signature::{FnSig, ItemSignature, ModuleImpls, SigKind};
 use crate::ty::{ItemRef, Ty, TyKind, pool};
@@ -9,7 +8,9 @@ use base::diag::Diagnostic;
 use base::source::{FileId, Span};
 use db::{Db, Query};
 use resolve::items::Vis;
-use resolve::lints::{COMMITTED_ONLY, LARGE_PLAIN, PUB_ERROR_TYPE, UNCHECKED_BLOCK, UNUSED_LABEL};
+use resolve::lints::{
+    COMMITTED_ONLY, EXPORT_ERROR_TYPE, LARGE_PLAIN, UNCHECKED_BLOCK, UNUSED_LABEL,
+};
 use resolve::{ModuleItems, Modules, PackageManifest, ParseFile, Pkg};
 use std::rc::Rc;
 use syntax::{Node, SyntaxKind as K};
@@ -69,7 +70,7 @@ fn public_errors(db: &Db, pkg: Pkg, module: u32, out: &mut Vec<Diagnostic>) {
             return;
         }
         let msg = format!("`{}` is public, and its error can be anything", f.name);
-        let d = Diagnostic::warning(PUB_ERROR_TYPE, f.name_span, msg);
+        let d = Diagnostic::warning(EXPORT_ERROR_TYPE, f.name_span, msg);
         out.push(d.help("name the error types after `fails`, so that callers can tell them apart"));
     };
     for i in &db.get::<ModuleItems>(&(pkg, module)).items {
@@ -81,11 +82,8 @@ fn public_errors(db: &Db, pkg: Pkg, module: u32, out: &mut Vec<Diagnostic>) {
         }
     }
     for imp in &db.get::<ModuleImpls>(&(pkg, module)).impls {
-        if let TyKind::Adt(owner, _) = pool(db).kind(imp.self_ty)
-            && imp.trait_.is_none()
-        {
-            let owner = declared(db, &owner).map_or(Vis::Module, |d| d.vis);
-            imp.methods.iter().for_each(|f| look(f, less(owner, f.vis)));
+        if matches!(pool(db).kind(imp.self_ty), TyKind::Adt(..)) && imp.trait_.is_none() {
+            imp.methods.iter().for_each(|f| look(f, f.vis));
         }
     }
 }

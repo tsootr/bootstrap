@@ -71,7 +71,7 @@ Arguments, parameters, generic parameters, type arguments, tuples, list and map 
   ];
   ```
 
-- `pub(pkg)` isn't a list, and never gets a comma.
+- `export(package)` isn't a list, and never gets a comma.
 - A list that has a blank line between two of its elements is always broken, and the blank line is kept.
 - **Hugging.** A list of arguments whose last argument is a closure with a block body, or a string written on several lines, isn't broken around its elements: the closure's block or the string is broken instead. The same holds for an only argument that is a struct, list or map literal, or a call.
 

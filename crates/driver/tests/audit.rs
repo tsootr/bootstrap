@@ -67,7 +67,7 @@ import std/sys;
 import std/sys.{Ptr, PtrMut};
 
 /// Pages that one task fills.
-pub struct Pages { first: PtrMut<Int>, count: Int }
+export opaque struct Pages { first: PtrMut<Int>, count: Int }
 
 // Safety: a `Pages` is the only owner of its memory,
 // which any thread can give back.
@@ -85,7 +85,7 @@ impl Pages {
     /// It isn't checked.
     @must_use
     @system
-    pub fn first(self) -> Int {
+    fn first(self) -> Int {
         // Not about the block.
 
         // Safety: the caller answers for it.
@@ -93,7 +93,7 @@ impl Pages {
         n + 1
     }
 
-    fn twice(self) -> Int {
+    helper fn twice(self) -> Int {
         /* Safety: both reads are
            of the same page. */
         @system {
@@ -114,14 +114,14 @@ trait Reads {
     fn get_it(self) -> Int;
 }
 
-pub fn count() -> Int => @system { sys.read_at<Int>(8) };
+export fn count() -> Int => @system { sys.read_at<Int>(8) };
 
 /// No text.
 @system
 fn bare() -> () {}
 
-pub trait SizeOf { fn size(self) -> Int; }
-pub derive SizeOf(ty: Type) -> Impl {
+export trait SizeOf { fn size(self) -> Int; }
+export derive SizeOf(ty: Type) -> Impl {
     quote {
         impl SizeOf for {ty} {
             fn size(self) -> Int {
@@ -158,7 +158,7 @@ VERSION
 [system]
 code = true
 == io/src/io.tsr
-pub fn speed() -> Int => 9600;
+export fn speed() -> Int => 9600;
 == probe/tsootr.toml
 [package]
 name = "acme/probe"
@@ -166,7 +166,7 @@ VERSION
 [system]
 code = true
 == probe/src/probe.tsr
-pub fn probe() -> () {}
+export fn probe() -> () {}
 == unseen/tsootr.toml
 [package]
 name = "acme/unseen"
@@ -174,7 +174,7 @@ VERSION
 [system]
 code = true
 == unseen/src/unseen.tsr
-pub fn unseen() -> () {}
+export fn unseen() -> () {}
 == work/tsootr.toml
 [workspace]
 members = ["one", "two"]
@@ -252,7 +252,11 @@ fn refuses_what_it_cant_list() {
     .unwrap();
     std::fs::write(dir.join("pages/src/pages_test.tsr"), "fn (\n").unwrap();
     assert_eq!(audit(&dir, &["app"]).0, 0);
-    std::fs::write(dir.join("io/src/io.tsr"), "pub fn speed( -> Int => 9600;\n").unwrap();
+    std::fs::write(
+        dir.join("io/src/io.tsr"),
+        "export fn speed( -> Int => 9600;\n",
+    )
+    .unwrap();
     note(&["app"]);
     note(&["app", "--format", "json"]);
     std::fs::remove_dir_all(dir.join("io")).unwrap();
@@ -328,7 +332,7 @@ VERSION
 code = true
 == store/src/store.tsr
 import std/fs.{Path};
-pub fn has(name: Str) -> Bool with Fs => fs.exists(Path.from(name));
+export fn has(name: Str) -> Bool with Fs => fs.exists(Path.from(name));
 == zlib/tsootr.toml
 [package]
 name = "acme/zlib"
@@ -336,7 +340,7 @@ VERSION
 [interop]
 c = true
 == zlib/src/zlib.tsr
-pub fn level() -> Int => 6;
+export fn level() -> Int => 6;
 == probe/tsootr.toml
 [package]
 name = "acme/probe"
@@ -344,7 +348,7 @@ VERSION
 [interop]
 c = true
 == probe/src/probe.tsr
-pub fn probe() -> Int => 1;
+export fn probe() -> Int => 1;
 == bare/tsootr.toml
 [package]
 name = "bare"

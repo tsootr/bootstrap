@@ -14,7 +14,7 @@ error[E1202]: function `secret` is private to module `~/users`
    |
  2 | fn secret() -> () {}
    |    ------ declared here
-   = help: add `pub(pkg)` or `pub` to `secret`
+   = help: add `export(package)` or `export` to `secret`
 
 error[E1210]: `Invoice` is imported twice
   --> src/main.tsr:4:19
@@ -82,12 +82,12 @@ error[E1210]: `Invoice` is already declared in module `~/billing`
    = help: import it under another name with `as`
 
 error[E1210]: `find` is declared twice in module `~/users`
-  --> src/users/twice.tsr:1:8
+  --> src/users/twice.tsr:1:11
    |
- 1 | pub fn find() -> () {}
-   |        ^^^^
-  ::: src/users/more.tsr:1:8
+ 1 | export fn find() -> () {}
+   |           ^^^^
+  ::: src/users/more.tsr:1:11
    |
- 1 | pub fn find() -> () {}
-   |        ---- the other declaration
+ 1 | export fn find() -> () {}
+   |           ---- the other declaration
 

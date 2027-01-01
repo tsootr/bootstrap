@@ -318,11 +318,11 @@ import ~/shapes.{area};
 /// println(twice(area(2)));
 /// // Output: 9
 /// ```
-pub fn twice(n: Int) -> Int => n * 2;
+export fn twice(n: Int) -> Int => n * 2;
 "#;
     let manifest = "[package]\nname = \"app\"\nversion = \"0.1.0\"\nedition = \"2026\"\n";
     let shapes = "/// ```tsootr\n/// println(area(3));\n/// // Output: 9\n/// ```\n\
-                  pub fn area(n: Int) -> Int => n * n;\n";
+                  export fn area(n: Int) -> Int => n * n;\n";
     let alone = "/// ```tsootr\n/// println(one());\n/// // Output: 1\n/// ```\n\
                  fn one() -> Int => 1;\n\nfn main() -> () {}\n";
     let out = pages(&[

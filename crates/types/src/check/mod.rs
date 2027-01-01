@@ -265,8 +265,14 @@ pub struct Checker<'a> {
     /// Whether the pattern is one that tests a value, as in `match`.
     pub(crate) tests_value: bool,
     pub(crate) pat_use: pat::PatUse,
+    /// Whether a name with `mut` in the pattern changes the matched place.
+    pub(crate) in_place: bool,
     /// The expressions `x[…]` that give a new value, and not a part of `x`.
     pub(crate) computed: Vec<u32>,
+    /// The values whose field is read here, by their node, and can't be
+    /// changed: outside the package of a `readonly` struct. With the field
+    /// and the struct for the message.
+    pub(crate) kept: Vec<(u32, String, Rc<str>)>,
     /// The range between the `[` and `]` that is checked next.
     pub(crate) open_range: Option<u32>,
     /// The call of `comptime.embed_file`.
@@ -370,7 +376,9 @@ impl<'a> Checker<'a> {
             guessed: false,
             tests_value: false,
             pat_use: pat::PatUse::After,
+            in_place: false,
             computed: Vec::new(),
+            kept: Vec::new(),
             open_range: None,
             embed: None,
             key_pat: None,
@@ -1607,6 +1615,47 @@ impl<'a> Checker<'a> {
         }
     }
 
+    /// Notes that the field `f` of the value `node` can't be changed here.
+    pub(crate) fn keeps_field(
+        &mut self,
+        node: Node,
+        item: &crate::ItemRef,
+        f: &crate::signature::Field,
+    ) {
+        if self.sees_field(item, f.vis) && !self.sees_field(item, f.change) {
+            let shown = expr::field_shown(&item.name, f);
+            self.kept.push((node.id(), shown, item.name.clone()));
+        }
+    }
+
+    /// The part of `place`, checked before, that is a field of a `readonly`
+    /// struct of another package: the field and the struct.
+    fn kept_in<'t>(&self, place: Node<'t>) -> Option<(Node<'t>, String, Rc<str>)> {
+        let mut inside = match place.kind() {
+            SyntaxKind::FIELD_EXPR | SyntaxKind::INDEX_EXPR | SyntaxKind::PAREN_EXPR => {
+                place.child_nodes()
+            }
+            _ => return None,
+        };
+        let base = inside.find(|n| expr::is_expr(n.kind()))?;
+        if place.kind() == SyntaxKind::FIELD_EXPR
+            && let Some(k) = self.kept.iter().find(|k| k.0 == base.id())
+        {
+            return Some((place, k.1.clone(), k.2.clone()));
+        }
+        self.kept_in(base)
+    }
+
+    /// `E0120`: a field of the `readonly` struct `name`.
+    pub(crate) fn field_kept(&mut self, span: Span, field: &str, name: &str) {
+        let msg =
+            format!("{field} can't be changed here: `{name}` is `readonly` outside its package");
+        let d = Diagnostic::error(base::diag::codes::E0120, span, msg);
+        self.push(d.help(format!(
+            "use a method of `{name}`, or replace the whole value"
+        )));
+    }
+
     /// `E0120`: the variable that a place is part of can change, and a
     /// constant can't. Another expression that isn't a place is accepted.
     pub(crate) fn check_root_mutable(&mut self, place: Node) {
@@ -1619,6 +1668,10 @@ impl<'a> Checker<'a> {
             let d = Diagnostic::error(base::diag::codes::E0120, self.span(c), msg);
             let help = "change the items one by one, or change a copy and put it back";
             self.push(d.help(help));
+            return;
+        }
+        if let Some((at, field, name)) = self.kept_in(place) {
+            self.field_kept(self.span(at), &field, &name);
             return;
         }
         if let Some(c) = self.constant_in(place) {

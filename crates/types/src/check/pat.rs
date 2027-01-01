@@ -550,7 +550,11 @@ impl Checker<'_> {
                     if let Some(f) = field {
                         self.check_field_visible(&item, f, self.span(*p));
                     }
+                    let before = out.len();
                     let sub = self.pat(*p, field.map_or(Ty::ERROR, |f| f.ty), kind, out);
+                    if let Some(f) = field {
+                        self.keeps_parts(&item, f, &out[before..]);
+                    }
                     if next < args.len() {
                         args[next] = sub;
                     }
@@ -1034,10 +1038,12 @@ impl Checker<'_> {
                             }
                             self.once(&mut seen, i, Some(n.text()), span);
                             let t = sfields[i].ty;
+                            let before = out.len();
                             args[i] = match sub {
                                 Some(p) => self.pat(*p, t, kind, out),
                                 None => self.bind(*n, t, kind, out),
                             };
+                            self.keeps_parts(&item, &sfields[i], &out[before..]);
                         }
                         None => {
                             let mut d = Diagnostic::error(
@@ -1071,6 +1077,23 @@ impl Checker<'_> {
             self.push(d);
         }
         Pat::Ctor(Ctor::Single, args)
+    }
+
+    /// `E0120`: the names `bound` in the pattern of the field `f` change it
+    /// where it is, which a `readonly` struct doesn't allow.
+    fn keeps_parts(
+        &mut self,
+        item: &crate::ty::ItemRef,
+        f: &crate::signature::Field,
+        bound: &[Local],
+    ) {
+        if !self.in_place || !self.sees_field(item, f.vis) || self.sees_field(item, f.change) {
+            return;
+        }
+        if let Some(l) = bound.iter().find(|l| l.kind == LocalKind::Mut) {
+            let shown = super::expr::field_shown(&item.name, f);
+            self.field_kept(l.span, &shown, &item.name);
+        }
     }
 
     fn struct_fields_pub(

@@ -140,7 +140,7 @@ kinds! {
         NONE_KW = "none",
         OWN_KW = "own",
         PARALLEL_KW = "parallel",
-        PUB_KW = "pub",
+        EXPORT_KW = "export",
         QUOTE_KW = "quote",
         RETURN_KW = "return",
         SCOPE_KW = "scope",

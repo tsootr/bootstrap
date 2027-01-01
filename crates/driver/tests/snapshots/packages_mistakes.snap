@@ -53,16 +53,16 @@ error[E1204]: this build has two packages with the name `acme/twin`
    = note: they are in `…/other/twin` and `…/twin`
 
 8 errors
-error[E1202]: function `hidden` is `pub(pkg)`: visible only inside its package
+error[E1202]: function `hidden` is `export(package)`: visible only inside its package
   --> src/main.tsr:2:24
    |
  2 | import acme/lib.{Lock, hidden};
    |                        ^^^^^^
-  ::: ../lib/src/lib.tsr:2:13
+  ::: ../lib/src/lib.tsr:2:20
    |
- 2 | pub(pkg) fn hidden() -> () {}
-   |             ------ declared here
-   = help: add `pub` to `hidden`
+ 2 | export(package) fn hidden() -> () {}
+   |                    ------ declared here
+   = help: add `export` to `hidden`
 
 error[E1206]: no module `acme/lib/deeper` in that package
   --> src/main.tsr:3:8
@@ -91,12 +91,12 @@ error[E1205]: no package `acme/none/at/all` in the dependencies of this package
    |        ^^^^^^^^^^^^^^^^
    = help: add it to `[dependencies]` in `tsootr.toml`
 
-error[E1202]: field `n` of `Lock` is private to module `acme/lib`
+error[E1202]: field `n` of `Lock` can't be used here: `Lock` is `opaque` outside its package
   --> src/main.tsr:9:17
    |
  9 |     open(Lock { n: 1 });
    |                 ^
-   = help: add `pub` to the field `n`, or `@open` to the struct `Lock`
+   = help: use a function of `acme/lib`
 
 error[E1202]: function `closed` is private to module `acme/lib`
   --> src/main.tsr:10:9
@@ -109,9 +109,9 @@ error[E1202]: function `closed` is private to module `acme/lib`
    |    ------ declared here
 
 error[E0201]: expected `Int`, found `Str`
-  --> ../lib/src/lib.tsr:4:26
+  --> ../lib/src/lib.tsr:4:29
    |
- 4 | pub fn wrong() -> Int => "text";
-   |                          ^^^^^^
+ 4 | export fn wrong() -> Int => "text";
+   |                             ^^^^^^
 
 8 errors

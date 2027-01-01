@@ -207,7 +207,6 @@ struct Customer {
 @inline @inline
 fn twice() -> () {}
 
-@open
 fn not_a_struct() -> () {}
 
 @skip("later")
@@ -354,7 +353,7 @@ fn impl_with_in_other_modules() {
     let (db, sources) = load(&[
         (
             "src/files/files.tsr",
-            "@open\npub struct Temp { path: Str }\nimpl Drop for Temp with Stdio {\n    fn drop(mut self) -> () { println(self.path); }\n}\n",
+            "\nexport struct Temp { path: Str }\nimpl Drop for Temp with Stdio {\n    fn drop(mut self) -> () { println(self.path); }\n}\n",
         ),
         (
             "src/main.tsr",

@@ -58,7 +58,7 @@ name = "one"
 version = "0.1.0"
 edition = "2026"
 -- one/src/lib.tsr
-pub val TEXT: Str = comptime.embed_file("a.txt");
+export val TEXT: Str = comptime.embed_file("a.txt");
 test "it is there" { assert(TEXT.starts_with("one")); }
 -- one/a.txt
 one

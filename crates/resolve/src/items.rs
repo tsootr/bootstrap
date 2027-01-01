@@ -122,19 +122,29 @@ impl ItemKind {
 pub enum Vis {
     /// No modifier: the item's module.
     Module,
-    /// `pub(pkg)`: the item's package.
+    /// `export(package)`: the item's package.
     Pkg,
-    /// `pub`: every package.
+    /// `export`: every package.
     Pub,
 }
 
 impl Vis {
-    /// How the visibility is written: `pub`, `pub(pkg)`, or nothing.
+    /// What the node `VISIBILITY` of a declaration says.
+    pub fn written(node: syntax::Node) -> Vis {
+        let has = |w: &[&str]| node.tokens().any(|t| w.contains(&t.text()));
+        match has(&["export", "pub"]) {
+            true if has(&["package", "pkg"]) => Vis::Pkg,
+            true => Vis::Pub,
+            false => Vis::Module,
+        }
+    }
+
+    /// How the visibility is written: `export`, `export(package)`, or nothing.
     pub fn describe(self) -> &'static str {
         match self {
             Vis::Module => "private",
-            Vis::Pkg => "`pub(pkg)`",
-            Vis::Pub => "`pub`",
+            Vis::Pkg => "`export(package)`",
+            Vis::Pub => "`export`",
         }
     }
 }
@@ -275,11 +285,7 @@ fn item(node: Node, kind: SyntaxKind, span: &dyn Fn((u32, u32)) -> Span) -> Opti
     for c in node.children() {
         match c {
             Element::Node(n) if n.kind() == SyntaxKind::VISIBILITY => {
-                vis = if n.tokens().any(|t| t.text() == "pkg") {
-                    Vis::Pkg
-                } else {
-                    Vis::Pub
-                };
+                vis = Vis::written(n);
             }
             Element::Token(t) if t.kind() == SyntaxKind::FN_KW => after_fn = true,
             Element::Token(t)

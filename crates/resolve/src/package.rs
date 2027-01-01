@@ -464,7 +464,7 @@ pub struct Module {
 
 impl Module {
     /// Whether it is in the directory `tests/` of the package. No import can
-    /// name it, and it sees only what is `pub`.
+    /// name it, and it sees only what is `export`.
     pub fn is_outside(&self) -> bool {
         self.path
             .strip_prefix(TESTS)

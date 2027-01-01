@@ -12,13 +12,13 @@ error: `--format` takes `text` or `json`
 error: unknown flag `--all` for `tsootr audit`
 ==== app: 1
 error[E0002]: expected a name, found `->`
-  --> io/src/io.tsr:1:15
+  --> io/src/io.tsr:1:18
    |
- 1 | pub fn speed( -> Int => 9600;
-   |               ^^
+ 1 | export fn speed( -> Int => 9600;
+   |                  ^^
 
 ==== app --format json: 1
-{"code":"E0002","severity":"error","message":"expected a name, found `->`","primary":{"file":"io/src/io.tsr","line":1,"col":15,"label":""},"secondary":[],"help":[],"notes":[],"fixes":[],"docs":"https://lang.tsootr.org/errors/E0002"}
+{"code":"E0002","severity":"error","message":"expected a name, found `->`","primary":{"file":"io/src/io.tsr","line":1,"col":18,"label":""},"secondary":[],"help":[],"notes":[],"fixes":[],"docs":"https://lang.tsootr.org/errors/E0002"}
 ==== app: 1
 error[E1204]: there is no package in the directory `../io`
   --> pages/tsootr.toml:6:1

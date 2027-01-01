@@ -387,7 +387,7 @@ fn every_adapter_is_known() {
     // What a chain of iterators borrows ends with the first other method.
     let file = base::folders::std().join("prelude/traits.tsr");
     let text = std::fs::read_to_string(file).unwrap();
-    let from = text.find("pub trait Iterator {").unwrap();
+    let from = text.find("export trait Iterator {").unwrap();
     let body = &text[from..from + text[from..].find("\n}").unwrap()];
     let mut found = Vec::new();
     for part in body.split("\n    fn ").skip(1) {

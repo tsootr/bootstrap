@@ -1336,8 +1336,8 @@ fn main() -> () {
 /// the file can see.
 #[test]
 fn traits_of_imported_modules() {
-    let paint = "pub trait Paint { fn red(self) -> Str; }\nimpl Paint for Str { fn red(self) -> Str => self.copy(); }\npub(pkg) trait Pale { fn pale(self) -> Str; }\nimpl Pale for Str { fn pale(self) -> Str => self.copy(); }\ntrait Hidden { fn hidden(self) -> Str; }\nimpl Hidden for Str { fn hidden(self) -> Str => self.copy(); }\n";
-    let other = "pub trait Other { fn pale(self) -> Str; }\nimpl Other for Str { fn pale(self) -> Str => self.copy(); }\n";
+    let paint = "export trait Paint { fn red(self) -> Str; }\nimpl Paint for Str { fn red(self) -> Str => self.copy(); }\nexport(package) trait Pale { fn pale(self) -> Str; }\nimpl Pale for Str { fn pale(self) -> Str => self.copy(); }\ntrait Hidden { fn hidden(self) -> Str; }\nimpl Hidden for Str { fn hidden(self) -> Str => self.copy(); }\n";
+    let other = "export trait Other { fn pale(self) -> Str; }\nimpl Other for Str { fn pale(self) -> Str => self.copy(); }\n";
     let main = "import ~/paint;\nimport ~/plain;\n\nfn main() -> () {\n    println(\"x\".red().pale());\n    println(\"x\".hidden());\n    val p: Paint = \"x\";\n}\n";
     let both = "import ~/paint;\nimport ~/other;\n\nfn both() -> () { println(\"x\".pale()); }\nfn one() -> () { println(\"x\".red()); }\n";
     let (db, sources) = load(&[

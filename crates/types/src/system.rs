@@ -292,10 +292,9 @@ impl Query for SystemChecks {
     }
 }
 
-/// Whether `pub` is written on a declaration, for everyone.
+/// Whether `export` is written on a declaration, for everyone.
 fn has_pub(node: Node) -> bool {
-    let mut words = node.child_nodes().filter(|n| n.kind() == K::VISIBILITY);
-    words.any(|n| n.text().trim() == "pub")
+    crate::signature::written_vis(node) == Vis::Pub
 }
 
 /// The mark of a declaration: what it applies to, and its `Safety:` text.
@@ -462,7 +461,7 @@ fn signature(db: &Db, in_sys: bool, sig: &FnSig, out: &mut Vec<Diagnostic>) {
             "" => "the signature of this public `subscript` has an address".to_string(),
             name => format!("the signature of the public function `{name}` has an address"),
         };
-        let help = "hide the address in a type with private fields, or mark the function with \
+        let help = "hide the address in an `opaque` struct, or mark the function with \
                     `@system`";
         out.push(Diagnostic::error(codes::E1902, sig.name_span, what).help(help));
     }
