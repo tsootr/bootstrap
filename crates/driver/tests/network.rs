@@ -200,6 +200,7 @@ fn digests() {
 /// The functions that take a secret do the same whatever it is, and so do the
 /// building blocks of `std/crypto/raw`, with and without the instructions of
 /// the processor. Both ways have the same results, and so has the interpreter.
+/// The curves take about a minute, so they run beside the others.
 #[test]
 #[cfg(target_arch = "x86_64")]
 fn constant_time() {
@@ -241,18 +242,22 @@ fn constant_time() {
                 .env("TSOOTR_CPU", cpu),
         );
     };
-    for file in ["secrets.tsr", "raw.tsr"] {
+    for file in ["secrets.tsr", "raw.tsr", "curves.tsr"] {
         std::fs::copy(tool.join(file), dir.join(file)).unwrap();
     }
     tsootr(&["build", "--release", "secrets.tsr"], &library);
-    trace("secrets", "all");
     tsootr(&["build", "--release", "raw.tsr"], &open);
+    tsootr(&["build", "--release", "curves.tsr"], &open);
     let says = tsootr(&["run", "raw.tsr"], &open);
-    for cpu in ["all", "baseline"] {
-        let mut c = Command::new(dir.join("target/release/raw"));
-        assert_eq!(done(c.env("TSOOTR_CPU", cpu)), says, "{cpu}");
-        trace("raw", cpu);
-    }
+    std::thread::scope(|s| {
+        s.spawn(|| trace("curves", "all"));
+        trace("secrets", "all");
+        for cpu in ["all", "baseline"] {
+            let mut c = Command::new(dir.join("target/release/raw"));
+            assert_eq!(done(c.env("TSOOTR_CPU", cpu)), says, "{cpu}");
+            trace("raw", cpu);
+        }
+    });
     std::fs::remove_dir_all(&dir).unwrap();
     base::assert_snapshot!("raw", says);
 }
@@ -261,6 +266,12 @@ fn constant_time() {
 #[test]
 fn passwords() {
     base::assert_snapshot!("passwords", same("passwords", &[]));
+}
+
+/// Signatures, and the files of their keys.
+#[test]
+fn signatures() {
+    base::assert_snapshot!("signatures", same("signatures", &[]));
 }
 
 /// Keys and encryption.

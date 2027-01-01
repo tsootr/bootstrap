@@ -1,0 +1,42 @@
+true true true
+true true true
+true true true
+*** *** 64 true
+true
+false
+false
+false
+false
+false
+false
+false
+false
+0 false
+true
+true
+false
+true
+true
+true
+-----BEGIN PRIVATE KEY-----
+MC4CAQAwBQYDK2VwBCIEIAABAgMEBQYHCAkKCwwNDg8QERITFBUWFxgZGhscHR4f
+-----END PRIVATE KEY-----
+-----BEGIN PUBLIC KEY-----
+MCowBQYDK2VwAyEAA6EHv/POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg=
+-----END PUBLIC KEY-----
+true
+A6EHv/POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg= PublicKey(A6EHv/POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg=) "A6EHv/POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg="
+true
+invalid key: it isn't a PEM file with one key
+invalid key: the file has a PUBLIC KEY, and not a PRIVATE KEY
+invalid key: it is protected by a password
+invalid key: the file has a EC PRIVATE KEY, and not a PRIVATE KEY
+invalid key: it isn't an Ed25519 key
+invalid key: it isn't a PEM file with one key
+invalid key: it isn't base64
+invalid key: it has 3 bytes, but needs 32
+invalid key: it isn't a usable Ed25519 key
+invalid key: it isn't a usable Ed25519 key
+invalid key: it isn't a usable Ed25519 key
+invalid key: it isn't a usable Ed25519 key
+invalid key: it has 5 bytes, but needs 32
