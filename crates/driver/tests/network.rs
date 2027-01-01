@@ -166,6 +166,14 @@ fn this_process() {
     base::assert_snapshot!("this_process", same("process", &[]));
 }
 
+/// Dates, time zones, patterns and texts of times.
+#[test]
+fn dates() {
+    let says = same("dates", &[]);
+    assert!(says.contains("2299-12-31 0 wrong"));
+    base::assert_snapshot!("dates", says);
+}
+
 /// The fakes of `std/testing` for the time and for random numbers.
 #[test]
 fn fakes() {

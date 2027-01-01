@@ -1,0 +1,153 @@
+== durations
+"0s": 0s
+"1.5s": 1.5s
+"1h30m": 1h30m
+"-250ms": -250ms
+"1d": 24h
+"0.5ns": 1ns
+"0.4ns": 0s
+"2h3m4.000000005s": 2h3m4.000000005s
+"106751d23h47m16.854775807s": 2562047h47m16.854775807s
+"106752d": invalid time "106752d": a `Duration` has at most 292 years
+"": invalid time "": expected a number at byte 0
+"5": invalid time "5": expected a unit such as `s` at byte 1
+"s": invalid time "s": expected a number at byte 0
+"1.s": invalid time "1.s": expected a digit at byte 2
+"1 s": invalid time "1 s": expected a unit such as `s` at byte 1
+"1x": invalid time "1x": expected a unit such as `s` at byte 1
+"1.5.5s": invalid time "1.5.5s": expected a unit such as `s` at byte 3
+"-": invalid time "-": expected a number at byte 1
+"1msx": invalid time "1msx": expected a unit such as `s` at byte 1
+0s 2562047h47m16.854775807s
+true
+1.5 -1e-9
+"PT0S" true
+"PT1.5S" true
+"PT1H" true
+"PT1H30M" true
+"-PT26H" true
+"PT0.000000001S" true
+"PT2562047H47M16.854775807S" true
+"-PT2562047H47M16.854775808S" true
+P1DT12H: 36h
+P2W: 336h
+PT0.5M: 30s
+1.5s: 1.5s
+expected duration such as PT1.5S at `$`, found "P"
+expected duration such as PT1.5S at `$`, found "PT"
+expected duration such as PT1.5S at `$`, found "P1M"
+expected duration such as PT1.5S at `$`, found "PT1S2H"
+expected duration such as PT1.5S at `$`, found "PT1H1H"
+== times
+"2026-03-01T09:30:00Z": 2026-03-01T09:30:00Z
+"2026-03-01t10:30:00.250+01:00": 2026-03-01T09:30:00.25Z
+"2026-03-01 10:30:00+01:00": 2026-03-01T09:30:00Z
+"2026-03-01T00:00:00.1234567899-00:30": 2026-03-01T00:30:00.123456789Z
+"1969-12-31T23:59:59.5Z": 1969-12-31T23:59:59.5Z
+"1677-09-21T00:12:43.145224192Z": 1677-09-21T00:12:43.145224192Z
+"1677-09-21T00:12:43.145224191Z": invalid time "1677-09-21T00:12:43.145224191Z": a `Time` is from 1677 to 2262
+"2262-04-11T23:47:16.854775807Z": 2262-04-11T23:47:16.854775807Z
+"2262-04-11T23:47:16.854775808Z": invalid time "2262-04-11T23:47:16.854775808Z": a `Time` is from 1677 to 2262
+"2026-02-29T00:00:00Z": invalid time "2026-02-29T00:00:00Z": there is no such date
+"2026-03-01T24:00:00Z": invalid time "2026-03-01T24:00:00Z": there is no such time of day
+"2026-03-01T23:59:60Z": invalid time "2026-03-01T23:59:60Z": there is no such time of day
+"2026-03-01": invalid time "2026-03-01": expected a `T` at byte 10
+"2026-03-01T09:30Z": invalid time "2026-03-01T09:30Z": expected `:` at byte 16
+"2026-03-01T09:30:00": invalid time "2026-03-01T09:30:00": expected an offset at byte 19
+"2026-03-01T09:30:00.Z": invalid time "2026-03-01T09:30:00.Z": expected a digit at byte 20
+"2026-03-01T09:30:00+0100": invalid time "2026-03-01T09:30:00+0100": expected `:` at byte 22
+"2026-03-01T09:30:00Zz": invalid time "2026-03-01T09:30:00Zz": expected the end at byte 20
+"2026-3-1T09:30:00Z": invalid time "2026-3-1T09:30:00Z": expected a month at byte 5
+"ä": invalid time "ä": expected a year at byte 0
+"": invalid time "": expected a year at byte 0
+1969-12-31T23:59:58.5Z 1969-12-31T23:59:58.5Z -2 -1500 1969-12-31
+1969-12-31T23:59:58Z 1969-12-31T23:00:00Z 1970-01-01T01:00:00Z true
+["1969-12-31T23:59:58.5Z","1970-01-01T00:00:00Z"]
+expected time such as 2026-03-01T09:30:00Z at `$`, found "noon"
+1969-12-31T23:59:58.5Z
+== dates
+2024-02-29: 2024-02-29
+2023-02-29: invalid time "2023-02-29": there is no such date
+1900-02-29: invalid time "1900-02-29": there is no such date
+2000-02-29: 2000-02-29
+0001-01-01: 0001-01-01
+0000-12-31: invalid time "0000-12-31": there is no such date
+9999-12-31: 9999-12-31
+2026-13-01: invalid time "2026-13-01": there is no such date
+2026-04-31: invalid time "2026-04-31": there is no such date
+2026-04-3: invalid time "2026-04-3": expected a day at byte 8
+x: invalid time "x": expected a year at byte 0
+2299-12-31 0 wrong
+[2026-02-28, 2026-03-31, 2027-01-31, 2027-02-28, 2025-12-31, 2025-11-30, 2025-02-28, 2028-02-29]
+Monday Friday May true 7
+29 -31 true
+"2026-01-31" true
+2026-03-01 2026-03-02 2026-03-01
+== zones
+"UTC": some(UTC)
+"Europe/Paris": some(Europe/Paris)
+"europe/paris": none
+"Zulu": some(Zulu)
+"Africa/Abidjan": some(Africa/Abidjan)
+"": none
+"Europe": none
++00:00
++05:30
+-03:30
++00:01:15
+true false
+1800-01-01T00:09:21+00:09:21 Europe/Paris 1800-01-01 0 9 21 0 9m21s
+2200-07-01T02:00:00+02:00 Europe/Paris 2200-07-01 2 0 0 0 2h
+2050-01-01T11:00:00+11:00 Australia/Sydney 2050-01-01 11 0 0 0 11h
+2050-07-01T10:00:00+10:00 Australia/Sydney 2050-07-01 10 0 0 0 10h
+2026-07-01T01:00:00+01:00 Europe/Dublin 2026-07-01 1 0 0 0 1h
+2026-07-01T05:30:00+05:30 Asia/Kolkata 2026-07-01 5 30 0 0 5h30m
+2026-06-30T21:30:00.5-02:30 America/St_Johns 2026-06-30 21 30 0 500000000 -2h30m
+2011-12-31T00:00:00+14:00 Pacific/Apia 2011-12-31 0 0 0 0 14h
+2011-12-31T12:00:00+14:00
+2011-12-30 12:00:00 doesn't exist in Pacific/Apia
+== local
+Asia/Tokyo
+Asia/Tokyo
+America/Argentina/Ushuaia
+Europe/Paris
+UTC
+== patterns
+"YYYY-MM-DD HH:mm:ss.SSS Z": "2026-03-01 09:05:07.042 +01:00"
+"dddd, D MMMM YYYY [at] h:mm a": "Sunday, 1 March 2026 at 9:05 AM"
+"ddd DD MMM, M H hh": "Sun 01 Mar, 3 9 09"
+"[YYYY] ü – []!": "YYYY ü – !"
+"": ""
+5/6/0987 Tuesday
+12 AM, 1 AM, 11 AM, 12 PM, 1 PM, 11 PM
+2026-10-25 02:30 +02:00: 2026-10-25T02:30:00+02:00
+2026-10-25 02:30 +01:00: 2026-10-25T02:30:00+01:00
+invalid time "2026-10-25 02:30 +03:00": +03:00 isn't the offset of Europe/Paris then
+2026-03-29 02:30: 2026-03-29T03:30:00+02:00
+SUN 1 mar 2026 12:05 am: 2026-03-01T00:05:00+01:00
+Sunday 1 March 2026 12:05 PM: 2026-03-01T12:05:00+01:00
+invalid time "Mon 1 Mar 2026": 2026-03-01 is a Sunday
+invalid time "1 Foo 2026": expected the name of a month at byte 2
+invalid time "31.2.2026": there is no such date
+invalid time "1.2.2026 25:00": there is no such time of day
+invalid time "1.2.2026 13 PM": there is no such time of day
+invalid time "1.2.2026x": expected the end at byte 8
+invalid time "1.2.1500": a `Time` is from 1677 to 2262
+1.2.2026 at 7.250: 2026-02-01T07:00:00.25+01:00
+invalid time "1.2.26": expected a year at byte 4
+invalid time "1 Mä 2026": expected the name of a month at byte 2
+== panics
+the task panicked: assertion failed: a `Date` is from the year 1 to 9999
+the task panicked: assertion failed: a `Date` is from the year 1 to 9999
+the task panicked: assertion failed: there is no time of day 24:0:0
+the task panicked: 2300-01-01 00:00:00 is too far away for a `Time`
+the task panicked: assertion failed: 24h is no offset of a time zone
+the task panicked: assertion failed: 1.5s has a part of a second
+the task panicked: assertion failed: `truncate` needs a unit above zero, not 0s
+the task panicked: assertion failed: 10000000000.0 seconds don't fit into a `Duration`
+the task panicked: assertion failed: NaN seconds don't fit into a `Duration`
+the task panicked: a `Date` has no `HH`, which is in the pattern "YYYY HH"
+the task panicked: `t` in the pattern "YYYY at" means nothing: put words in brackets
+the task panicked: the pattern "[YYYY" has a `[` without `]`
+the task panicked: assertion failed: the pattern "HH:mm" needs a year, a month and a day
+the task panicked: assertion failed: `h` and `a` need each other in the pattern "YYYY-MM-DD h"

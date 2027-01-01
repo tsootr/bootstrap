@@ -286,10 +286,13 @@ fn unnamed_in_call(db: &Db, file: FileId, facts: &Facts, call: Node, out: &mut V
     if args[..end].last().is_some_and(closure) {
         return;
     }
+    // What a function takes first mostly follows from its name, and so do the
+    // numbers right after it: `Date.new(2026, 3, 1)`.
+    let is_number = |a: &&Node| matches!(unclear(**a), Some(Unclear::Number));
+    let clear = args[..end].iter().take_while(is_number).count();
     let bare = args[..end].iter().enumerate();
     let mut bare = bare.filter(|(i, a)| match unclear(**a) {
-        // What a function takes first mostly follows from its name.
-        Some(Unclear::Number) => *i > 0,
+        Some(Unclear::Number) => *i >= clear,
         Some(Unclear::Bool) => true,
         None => false,
     });

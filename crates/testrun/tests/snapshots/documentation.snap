@@ -1,4 +1,4 @@
-322 passed, 192 failed; 293 ran, 131 compared
+331 passed, 184 failed; 303 ran, 135 compared
 
 docs/book/02-basics.md, block 4
   error[E1206]: no module `std/math` in the standard library
@@ -8,8 +8,6 @@ docs/book/03-control-flow.md, block 10
   error: it uses code of this page that has errors
 docs/book/fixtures/03-control-flow.tsr
   error[E1206]: no module `std/collections` in the standard library
-docs/book/04-functions.md, block 1
-  error[E0604]: `Time` doesn't implement `Show`
 docs/book/04-functions.md, block 2
   error[E1206]: no module `std/log` in the standard library
 docs/book/05-structs-and-variants.md, block 18
@@ -20,16 +18,10 @@ docs/book/06-memory.md, block 17
   error[E1206]: no module `std/log` in the standard library
 docs/book/06-memory.md, block 22
   error[E1206]: no module `std/collections` in the standard library
-docs/book/08-errors.md, block 6
-  error: it uses code of this page that has errors
-docs/book/08-errors.md, block 9
-  error[E0604]: `Time` doesn't implement `Show`
 docs/book/08-errors.md, block 10
   error[E0124]: no derive `Validate` in scope
 docs/book/08-errors.md, block 11
   error[E0124]: no type `ValidationFailed` in scope
-docs/book/fixtures/08-errors.tsr
-  error[E1206]: no module `std/time` in the standard library
 docs/book/09-traits-and-generics.md, block 1
   error[E1206]: no module `std/math` in the standard library
 docs/book/09-traits-and-generics.md, block 8
@@ -48,8 +40,6 @@ docs/book/12-capabilities.md, block 2
   error[E1206]: no module `std/log` in the standard library
 docs/book/12-capabilities.md, block 4
   error: it uses code of this page that has errors
-docs/book/12-capabilities.md, block 5
-  error[E0604]: `Time` doesn't implement `Show`
 docs/book/12-capabilities.md, block 6
   error: it uses code of this page that has errors
 docs/book/fixtures/12-capabilities.tsr
@@ -323,21 +313,15 @@ lang/docs/std/testing.md, block 2
 lang/docs/std/time-locale.md, block 1
   error[E1206]: no module `std/time/locale` in the standard library
 lang/docs/std/time-locale.md, block 2
-  error[E1206]: no module `std/time` in the standard library
+  error: it uses code of this page that has errors
 lang/docs/std/time-locale.md, block 3
   error[E1206]: no module `std/html` in the standard library
 lang/docs/std/time-locale.md, block 4
   error: it uses code of this page that has errors
-lang/docs/std/time.md, block 1
-  error[E1206]: no module `std/time` in the standard library
-lang/docs/std/time.md, block 4
-  error[E0204]: no method `parse` on `Time`
-lang/docs/std/time.md, block 5
-  error[E1206]: no module `std/time` in the standard library
-lang/docs/std/time.md, block 6
-  error[E1206]: no module `std/time` in the standard library
-lang/docs/std/time.md, block 7
-  error[E1206]: no module `std/time` in the standard library
+lang/docs/std/time.md, block 8
+  error[E1207]: no item `Schedule` in module `std/time`
+lang/docs/std/time.md, block 9
+  error[E1207]: no item `Schedule` in module `std/time`
 lang/docs/std/tls.md, block 1
   error[E1206]: no module `std/tls` in the standard library
 lang/docs/std/tls.md, block 2
@@ -377,7 +361,7 @@ lang/docs/std/xml.md, block 1
 lang/docs/std/xml.md, block 2
   error[E0124]: no type `Decimal` in scope
 lang/docs/std/xml.md, block 4
-  error[E0204]: no method `parse` on `Time`
+  error: it uses code of this page that has errors
 lang/docs/std/yaml.md, block 1
   error[E1206]: no module `std/yaml` in the standard library
 lang/docs/std/yaml.md, block 2

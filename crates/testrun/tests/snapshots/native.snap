@@ -1,4 +1,4 @@
-250 the same, 0 not supported
+259 the same, 0 not supported
 
 docs/book/01-getting-started.md, block 1
 docs/book/01-getting-started.md, block 2
@@ -27,6 +27,7 @@ docs/book/03-control-flow.md, block 12
 docs/book/03-control-flow.md, block 13
 docs/book/03-control-flow.md, block 15
 docs/book/03-control-flow.md, block 16
+docs/book/04-functions.md, block 1
 docs/book/04-functions.md, block 3
 docs/book/04-functions.md, block 4
 docs/book/04-functions.md, block 6
@@ -84,8 +85,10 @@ docs/book/08-errors.md, block 2
 docs/book/08-errors.md, block 3
 docs/book/08-errors.md, block 4
 docs/book/08-errors.md, block 5
+docs/book/08-errors.md, block 6
 docs/book/08-errors.md, block 7
 docs/book/08-errors.md, block 8
+docs/book/08-errors.md, block 9
 docs/book/09-traits-and-generics.md, block 2
 docs/book/09-traits-and-generics.md, block 3
 docs/book/09-traits-and-generics.md, block 4
@@ -106,6 +109,7 @@ docs/book/11-testing.md, block 8
 docs/book/11-testing.md, block 9
 docs/book/11-testing.md, block 11
 docs/book/11-testing.md, block 13
+docs/book/12-capabilities.md, block 5
 docs/book/12-capabilities.md, block 6
 docs/book/12-capabilities.md, block 7
 docs/book/13-concurrency.md, block 1
@@ -238,9 +242,14 @@ lang/docs/std/testing.md, block 4
 lang/docs/std/testing.md, block 5
 lang/docs/std/testing.md, block 6
 lang/docs/std/time-locale.md, block 4
+lang/docs/std/time.md, block 1
 lang/docs/std/time.md, block 2
 lang/docs/std/time.md, block 3
-lang/docs/std/time.md, block 8
+lang/docs/std/time.md, block 4
+lang/docs/std/time.md, block 5
+lang/docs/std/time.md, block 6
+lang/docs/std/time.md, block 7
+lang/docs/std/time.md, block 10
 lang/docs/std/toml.md, block 1
 lang/docs/std/toml.md, block 2
 lang/docs/std/toml.md, block 3

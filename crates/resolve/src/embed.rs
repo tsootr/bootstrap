@@ -87,6 +87,18 @@ pub(crate) fn paths(root: Node) -> Vec<Rc<str>> {
     out
 }
 
+/// The file at `path` among the files of a library held in memory.
+pub(crate) fn in_memory(files: &[(&str, &[u8])], path: &str) -> Contents {
+    let found = files.iter().find(|(p, _)| *p == path);
+    Contents {
+        bytes: found.map_or_else(|| Rc::new([]) as Rc<[u8]>, |(_, b)| (*b).into()),
+        problem: match found {
+            Some(_) => None,
+            None => Some(format!("the package has no file `{path}`").into()),
+        },
+    }
+}
+
 /// Reads the file at `path`, below the directory `package`.
 pub(crate) fn read(package: &Path, path: &str) -> Contents {
     let bad = |problem: String| Contents {

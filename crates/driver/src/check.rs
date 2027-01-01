@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 /// The standard library, compiled into the binary by `build.rs`.
-const STD_FILES: &[(&str, &str)] = include!(concat!(env!("OUT_DIR"), "/std_files.rs"));
+const STD_FILES: &[(&str, &[u8])] = include!(concat!(env!("OUT_DIR"), "/std_files.rs"));
 
 pub fn run(args: &[String]) -> ExitCode {
     match parse_args(args).and_then(|(path, json)| check(path.as_deref(), json)) {

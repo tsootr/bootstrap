@@ -562,6 +562,8 @@ fn main() -> () {
     println("{shown(true, 1, 2)} {shown(on: true, from: 1, to: 2)}"); // unnamed-literal-arg
     println(point(1, 2, 3) + few(true, 2) + Three(1, 2, 3).0);
     println(g3(1, 2, 3));
+    println(moved(1, 2, 0.5) + moved(n, 2, 0.5)); // unnamed-literal-arg
+    println(moved(1, 2, by: 0.5));
     println(folded([1], 5, fn(v) => v + 1));
     val five = 5 catch { _ => 6 }; // needless-catch
     val more = g3(1, 2, 3) catch 6; // needless-catch
@@ -597,6 +599,7 @@ fn g3(x: Int, y: Int, z: Int) -> Int => [x, y, z].len();
 fn point(x: Int, y: Int, z: Int) -> Int => x + y + z;
 fn few(on: Bool, count: Int) -> Int => if on { count } else { 0 };
 fn shown(on: Bool, from: Int, to: Int) -> Int => if on { from } else { to };
+fn moved(from: Int, to: Int, by: Float) -> Float => Float(from + to) * by;
 fn price(amount: Float, currency: Str = "EUR", decimals: Int = 2, symbol: Bool = true) -> Str {
     "{amount} {currency} {decimals} {symbol}"
 }

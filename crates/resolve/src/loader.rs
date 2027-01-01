@@ -37,10 +37,11 @@ pub enum StdSource<'a> {
     Dir(&'a Path),
     /// The one that the same database loaded before. Nothing is read again.
     Loaded,
-    /// Files held in memory, as `(path, text)` with `/` separators, such as
-    /// `("prelude/list.tsr", "…")`. The `tsootr` binary carries the library
-    /// this way, so it needs no other file.
-    Files(&'a [(&'a str, &'a str)]),
+    /// Files held in memory, as `(path, bytes)` with `/` separators, such as
+    /// `("prelude/list.tsr", b"…")`. The `tsootr` binary carries the library
+    /// this way, so it needs no other file. Those that aren't sources are for
+    /// `comptime.embed_bytes`.
+    Files(&'a [(&'a str, &'a [u8])]),
 }
 
 /// The directory name that stands for [`StdSource::Files`] in the database.
@@ -305,14 +306,19 @@ impl Loader<'_> {
             let Some(package) = owner.max_by_key(|p| p.as_os_str().len()) else {
                 continue;
             };
-            if !self.db.input::<FileText>(&file).contains("embed_") {
-                continue;
-            }
-            let parsed = self.db.get::<ParseFile>(&file);
-            for path in embed::paths(parsed.parse.root()) {
-                let contents = embed::read(package, &path);
-                self.db.set::<EmbeddedFile>((file, path), Rc::new(contents));
-            }
+            self.embed(file, |path| embed::read(package, path));
+        }
+    }
+
+    /// Reads what one source file embeds.
+    fn embed(&mut self, file: FileId, read: impl Fn(&str) -> embed::Contents) {
+        if !self.db.input::<FileText>(&file).contains("embed_") {
+            return;
+        }
+        let parsed = self.db.get::<ParseFile>(&file);
+        for path in embed::paths(parsed.parse.root()) {
+            let contents = read(&path);
+            self.db.set::<EmbeddedFile>((file, path), Rc::new(contents));
         }
     }
 
@@ -369,6 +375,7 @@ impl Loader<'_> {
             StdSource::Dir(dir) => {
                 let dir = std::path::absolute(dir)?;
                 self.walk(&dir)?;
+                self.embedded(std::slice::from_ref(&dir));
                 Ok(Some(vpath(&dir)))
             }
             StdSource::Loaded => {
@@ -379,9 +386,12 @@ impl Loader<'_> {
                 let root = VPath::new(EMBEDDED_STD);
                 let mut dirs: BTreeMap<String, DirListing> = BTreeMap::new();
                 dirs.insert(String::new(), DirListing::default());
-                for (path, text) in files {
+                let mut ids = Vec::new();
+                for (path, bytes) in files.iter().filter(|(path, _)| path.ends_with(".tsr")) {
                     let (dir, name) = path.rsplit_once('/').unwrap_or(("", path));
-                    let id = self.add(format!("{EMBEDDED_STD}/{path}"), text.to_string());
+                    let text = String::from_utf8_lossy(bytes).into_owned();
+                    let id = self.add(format!("{EMBEDDED_STD}/{path}"), text);
+                    ids.push(id);
                     // Every directory above the file is listed in its parent.
                     let mut below = dir;
                     while !below.is_empty() {
@@ -405,6 +415,9 @@ impl Loader<'_> {
                     listing.dirs.sort();
                     listing.files.sort_by(|a, b| a.name.cmp(&b.name));
                     self.db.set::<Dir>(root.join(&dir), Some(Rc::new(listing)));
+                }
+                for id in ids {
+                    self.embed(id, |path| embed::in_memory(files, path));
                 }
                 Ok(Some(root))
             }

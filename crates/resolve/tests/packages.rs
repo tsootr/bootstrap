@@ -555,9 +555,9 @@ fn std_from_memory() {
     );
     let app = dir.join("app");
     let files = [
-        ("sql/db.tsr", ""),
-        ("prelude/list.tsr", ""),
-        ("gpu/ops/basic.tsr", ""),
+        ("sql/db.tsr", b"".as_slice()),
+        ("prelude/list.tsr", b""),
+        ("gpu/ops/basic.tsr", b""),
     ];
     let paths = |db: &Db| -> Vec<String> {
         let tree = db.get::<Modules>(&Pkg::Std);

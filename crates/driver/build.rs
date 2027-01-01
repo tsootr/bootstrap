@@ -1,6 +1,6 @@
-//! Puts the sources of the standard library (`lang/std`, or the folder that
+//! Puts the files of the standard library (`lang/std`, or the folder that
 //! `TSOOTR_STD` names) into the `tsootr`
-//! binary, as a list of `(path, text)` in `$OUT_DIR/std_files.rs`.
+//! binary, as a list of `(path, bytes)` in `$OUT_DIR/std_files.rs`.
 
 use std::env;
 use std::fmt::Write as _;
@@ -24,7 +24,7 @@ fn main() {
         let full = f.canonicalize().unwrap();
         let _ = writeln!(
             out,
-            "    ({:?}, include_str!({:?})),",
+            "    ({:?}, include_bytes!({:?}).as_slice()),",
             rel.replace('\\', "/"),
             full
         );
@@ -41,7 +41,8 @@ fn collect(dir: &Path, out: &mut Vec<PathBuf>) {
         let path = entry.unwrap().path();
         if path.is_dir() {
             collect(&path, out);
-        } else if path.extension().is_some_and(|e| e == "tsr") {
+        // Sources, and the data that they embed.
+        } else if path.extension().is_some_and(|e| e == "tsr" || e == "bin") {
             out.push(path);
         }
     }

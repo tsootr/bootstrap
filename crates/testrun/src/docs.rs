@@ -865,7 +865,7 @@ fn std_trait(std: StdSource<'_>, module: &str, name: &str) -> bool {
         StdSource::Missing | StdSource::Loaded => false,
         StdSource::Files(files) => files.iter().any(|(path, text)| {
             let dir = path.rsplit_once('/').map_or("", |p| p.0);
-            dir == module && declares(text)
+            dir == module && std::str::from_utf8(text).is_ok_and(declares)
         }),
         StdSource::Dir(root) => {
             let files = std::fs::read_dir(root.join(module)).into_iter().flatten();

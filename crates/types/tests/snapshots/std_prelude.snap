@@ -1555,21 +1555,41 @@ impl Timeline
     fn passed(self) -> Duration
     fn advance(self, d: Duration) -> ()
 impl Duration
+    val ZERO: Duration
+    val MAX: Duration
     fn from_secs(n: Int) -> Duration
     fn from_millis(n: Int) -> Duration
     fn from_micros(n: Int) -> Duration
     fn from_nanos(n: Int) -> Duration
+    fn from_secs_f(x: Float) -> Duration
+    fn as_secs_f(self) -> Float
     fn as_secs(self) -> Int
     fn as_millis(self) -> Int
     fn as_micros(self) -> Int
     @builtin fn as_nanos(self) -> Int
     fn abs(self) -> Duration
     fn is_negative(self) -> Bool
+impl Parse for Duration
+    type Error = TimeParseError
+    fn parse(s: Str) -> Duration fails TimeParseError
 impl Time
     fn now() -> Time
     fn now_utc() -> Time
     fn from_unix(secs: Int) -> Time
     fn from_unix_millis(ms: Int) -> Time
+    fn unix(self) -> Int
+    fn unix_millis(self) -> Int
+    fn to_rfc3339(self) -> Str
+    fn in_zone(self, tz: TimeZone) -> DateTime
+    fn date(self) -> Date
+    fn truncate(self, unit: Duration) -> Time
+impl Parse for Time
+    type Error = TimeParseError
+    fn parse(s: Str) -> Time fails TimeParseError
+impl Show for Time
+    fn show(self) -> Str
+impl Debug for Time
+    fn debug(self) -> Str
 impl Sub for Time
     type Output = Duration
     fn sub(self, other: Time) -> Duration

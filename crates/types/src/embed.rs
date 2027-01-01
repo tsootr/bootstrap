@@ -25,7 +25,7 @@ pub fn contents(db: &Db, file: FileId, node: Node) -> Result<Embedded, Box<Diagn
             .help("the compiler reads the file before it runs any code")
             .into());
     };
-    // The files of the standard library embed nothing.
+    // The loader read what every source file names.
     let Some(found) = db.try_input::<EmbeddedFile>(&(file, path.clone())) else {
         return Err(error("a file can't be embedded here").into());
     };
