@@ -1,4 +1,4 @@
-documentation: 224 files lowered, 226 with errors; 390 bodies, 0 refused, 2 unsupported
+documentation: 225 files lowered, 224 with errors; 392 bodies, 0 refused, 2 unsupported
 
 unsupported:
     1 a call whose function isn't known

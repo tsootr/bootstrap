@@ -1,0 +1,74 @@
+fn ~.Box.with(own self: Box, n: Int) -> Box [owned] {
+bb0:
+    v0 = load.copy n : Int
+    store.init self.n, v0
+    v1 = load.move self : Box
+    return v1
+}
+
+fn ~.<Door for Quiet>.open(self: Quiet) -> Int [owned] {
+bb0:
+    v0 = const 1 : Int
+    return v0
+}
+
+fn ~.fails_inside() -> () fails Low [owned] {
+    mut _0: Quiet
+    val b: Box
+bb0:
+    v0 = const "q" : Str
+    v1 = make (v0) : Quiet
+    live _0
+    store.init _0, v1
+    v2 = provide Door = _0 : access Quiet
+    v3 = const 1 : Int
+    v4 = call ~.guarded() : Guard cleanup bb3
+    v5 = make (v3, v4) : Box
+    v6 = call ~.low() : Result<Int, Low> cleanup bb5
+    switch case v6 { (ok) => bb1, (err) => bb2 }
+bb1(v7: Int):
+    v10 = call ~.Box.with(own v5, v7) : Box cleanup bb3
+    live b
+    store.init b, v10
+    v11 = call std/prelude.Show.show for Int(read b.n) : Str cleanup bb6
+    v12 = call ~.log(v11) : () cleanup bb7
+    drop v11
+    v13 = const () : ()
+    drop b cleanup bb3
+    dead b
+    end_access v2 cleanup bb4
+    drop _0
+    dead _0
+    v14 = const () : ()
+    v15 = make (ok) (v14) : Result<(), Low>
+    return v15
+bb2(v8: Low):
+    drop v5 cleanup bb8
+    end_access v2 cleanup bb9
+    drop _0
+    dead _0
+    v9 = make (err) (v8) : Result<(), Low>
+    return v9
+bb3: cleanup
+    end_access v2
+    goto bb4
+bb4: cleanup
+    drop _0
+    resume
+bb5: cleanup
+    drop v5
+    goto bb3
+bb6: cleanup
+    drop b
+    goto bb3
+bb7: cleanup
+    drop v11
+    goto bb6
+bb8: cleanup
+    drop v8
+    goto bb3
+bb9: cleanup
+    drop v8
+    goto bb4
+}
+

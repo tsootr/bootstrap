@@ -96,4 +96,18 @@ fn owns() -> fn() -> Int { val f = file("a"); stays(fn() => f.name.len()) }
 fn changes() -> Int { mut n = 0; run(fn() => { n += 1; n }) + n }
 fn wrapped(own o: Option<File>) -> Option<Bool> => o.map(look);
 "#;
+    // When the guard panics, `using` has to end as well.
+    provided, "own_provided", r#"
+struct Box { n: Int, guard: Guard }
+impl Box { fn with(own self, n: Int) -> Box { self.n = n; self } }
+capability trait Door { fn open(self) -> Int; }
+struct Quiet { name: Str }
+impl Door for Quiet { fn open(self) -> Int => 1; }
+fn fails_inside() -> () fails Low {
+    using Door = Quiet { name: "q" } {
+        val b = Box { n: 1, guard: guarded() }.with(try low());
+        log("{b.n}");
+    }
+}
+"#;
 }

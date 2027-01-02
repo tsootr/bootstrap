@@ -1,4 +1,4 @@
-389 passed, 145 failed; 348 ran, 173 compared
+390 passed, 143 failed; 349 ran, 173 compared
 
 docs/book/02-basics.md, block 14
   error[E1206]: no module `std/log` in the standard library
@@ -252,10 +252,6 @@ lang/docs/std/time.md, block 8
   error[E1207]: no item `Schedule` in module `std/time`
 lang/docs/std/time.md, block 9
   error[E1207]: no item `Schedule` in module `std/time`
-lang/docs/std/tls.md, block 1
-  error[E1206]: no module `std/net/tls` in the standard library
-lang/docs/std/tls.md, block 2
-  error[E0203]: `bind` has no parameter `tls`
 lang/docs/std/tui.md, block 1
   error[E1206]: no module `std/tui` in the standard library
 lang/docs/std/tui.md, block 2

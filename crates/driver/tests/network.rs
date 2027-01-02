@@ -25,6 +25,41 @@ fn addresses() {
     base::assert_snapshot!("addresses", same("addresses", &[]));
 }
 
+/// Certificates, keys, settings of TLS and the authority for tests.
+#[test]
+fn certificates() {
+    base::assert_snapshot!("certificates", same("certificates", &[]));
+}
+
+/// What OpenSSL says about the same chains is in the program. It is compiled
+/// only: interpreting so many signatures takes minutes.
+#[test]
+fn chains() {
+    base::assert_snapshot!("chains", Program::new("chains").compiled("1", &[]));
+}
+
+/// The file with the trusted certificates can be named.
+#[test]
+fn trusted_certificates() {
+    let p = Program::new("roots");
+    let says = |file: &str| {
+        let mut c = Command::new(p.dir.join("target/debug/roots"));
+        text(&c.env("SSL_CERT_FILE", p.dir.join(file)).output().unwrap())
+    };
+    let one = "a\u{e9}\n-----BEGIN CERTIFICATE-----\nAQID\n-----END CERTIFICATE-----\n";
+    std::fs::write(p.dir.join("two.pem"), one.repeat(2)).unwrap();
+    std::fs::write(p.dir.join("bad.pem"), "-----BEGIN CERTIFICATE-----\nAQID\n").unwrap();
+    assert_eq!(says("two.pem"), "2 [1, 2, 3]\n");
+    for (file, error) in [("bad.pem", "bad.pem: "), ("none.pem", "none.pem")] {
+        let said = says(file);
+        assert!(
+            said.starts_with("network error: can't read the trusted certificates"),
+            "{said}"
+        );
+        assert!(said.contains(error), "{said}");
+    }
+}
+
 #[test]
 fn echo() {
     assert_eq!(same("echo", &[]), "850 bytes\n");

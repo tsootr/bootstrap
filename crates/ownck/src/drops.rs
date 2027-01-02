@@ -722,10 +722,17 @@ impl<'a> Writer<'a> {
         self.at = map[id.index()].expect("a reached block");
         self.span = block.insts.first().map_or(self.span, |i| i.span);
         let into = &self.values.into[id.index()];
+        // The first instruction can already close an access. What ends before it
+        // still belongs to the block that leads here.
+        let from = self.values.before[id.index()].filter(|_| self.values.ways[id.index()] == 1);
+        let scope = match from {
+            Some(from) => self.b.f.blocks[from].scope,
+            None => block.insts.first().map_or(block.scope, |i| i.scope),
+        };
         let mut at = Point {
             state: held.at(id),
             held: into.clone(),
-            scope: block.insts.first().map_or(block.scope, |i| i.scope),
+            scope,
         };
         let params: Vec<ValueId> = block.params.iter().map(|v| self.define(id, *v)).collect();
         self.f.blocks[self.at].params = params;

@@ -1,0 +1,41 @@
+badsig-d1 (good): good
+badsig-d0 (bad): the certificate of q.r.a.test isn't trusted: no trusted authority signed it. The last one in question is O=Org, CN=R28
+crit-d0 (good): good
+crit-d0 (bad): the certificate of x.b.test isn't trusted: the authority O=Org, CN=R433 has the critical extension 1.2.3.4, which isn't known
+crit-d1 (bad): the certificate isn't for 2001:db8::5, but for *.a.test, 10.1.2.3
+cross-d0 (good): good
+cross-d0 (bad): the certificate isn't for q.a.test, but for a.test
+dup-d0 (good): good
+dup-d1 (bad): the certificate isn't for x.b.test, but for *.a.test, www.a.test, 2001:db8::5
+eku-d2 (good): good
+eku-d1 (bad): the certificate of x.b.test isn't trusted: it isn't for this purpose
+eku-d1 (bad): the certificate of www.a.test isn't trusted: the authority O=Org, CN=R188 isn't for this purpose
+eku-d3 (bad): the certificate isn't for x.b.test, but for www.a.test
+future-d0 (bad): the certificate of the authority O=Org, CN=R170 isn't valid before 2027-01-05T00:35:21Z
+leafca-d0 (good): good
+leafca-d1 (bad): the certificate isn't for q.r.a.test, but for *.a.test
+leafcrit-d0 (bad): the certificate of 10.1.2.3 isn't trusted: it has the critical extension 1.2.3.4, which isn't known
+leafku-d0 (bad): the certificate of b.test isn't trusted: its key can't sign
+many-d0 (good): good
+missing-d1 (bad): the certificate of x.b.test isn't trusted: no trusted authority signed it. The last one in question is O=Org, CN=I387-1
+missing-d0 (good): good
+nc-d0 (bad): the certificate of x.b.test isn't trusted: the authority O=Org, CN=R448 can't sign for these names
+nc-d0 (good): good
+nocs-d0 (bad): the certificate of 2001:db8::5 isn't trusted: the authority O=Org, CN=R431 can't sign certificates
+noids-d0 (good): good
+noids-d1 (bad): the certificate isn't for a.test, but for b.test, x.b.test
+notca-d0 (bad): the certificate of 2001:db8::5 isn't trusted: O=Org, CN=R99 signed it, but isn't an authority
+ok-d1 (bad): the certificate isn't for 2001:db8::5, but for www.a.test, x.b.test
+ok-d0 (good): good
+order-d0 (good): good
+order-d1 (bad): the certificate isn't for q.r.a.test, but for *.a.test, www.a.test, b.test
+p521-d0 (good): the certificate of 10.1.2.3 isn't trusted: the key of O=Org, CN=R542 isn't supported: it is P-521, or RSA below 2048 bits
+plen-d0 (good): good
+plen-d1 (bad): the certificate of a.test isn't trusted: there are too many authorities below O=Org, CN=R276
+pss-d0 (good): good
+pss-d1 (bad): the certificate isn't for a.test, but for *.a.test, www.a.test, 10.1.2.3
+sha1-d0 (good): good
+sha1-d1 (bad): the certificate isn't for q.a.test, but for b.test, a.test
+time-d1 (bad): the certificate of the authority O=Org, CN=R456 expired on 2027-01-01T00:35:21Z
+time-d0 (bad): the certificate of a.test expired on 2027-01-01T00:35:21Z
+weak-d0 (good): the certificate of x.b.test isn't trusted: the key of O=Org, CN=R333 isn't supported: it is P-521, or RSA below 2048 bits

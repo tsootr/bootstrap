@@ -1,0 +1,46 @@
+== keys
+EC: *** ***
+EC in PKCS #8: *** ***
+Ed25519: *** ***
+RSA: can't use this key: it is for RSA. Use a certificate with a P-256 key (`certbot --key-type ecdsa`)
+RSA in PKCS #8: can't use this key: it is for RSA. Use a certificate with a P-256 key (`certbot --key-type ecdsa`)
+P-384: can't use this key: it isn't for P-256 or Ed25519
+with a password: can't use this key: it is protected by a password
+two: can't use this key: the text has 2 secret keys, and needs exactly one
+none: can't use this key: the text has 0 secret keys, and needs exactly one
+no PEM: can't use this key: the text has 0 secret keys, and needs exactly one
+CN=ec Certificate("CN=ec") [ec.test] CN=ec 32
+true false
+other key: can't use this key: it belongs to another certificate than that of CN=ec
+no certificate: can't use this certificate: the list is empty
+no text: can't use this certificate: the text has none
+no data: can't use this certificate: its data is damaged
+== files
+[CN=ec]
+/none.pem /k.pem: can't use this certificate: /none.pem: no such file or directory
+/c.pem /none.pem: can't use this key: /none.pem: no such file or directory
+/bad.pem /k.pem: can't use this certificate: /bad.pem: the text has none
+/c.pem /bad.pem: can't use this key: /bad.pem: the text has 0 secret keys, and needs exactly one
+half: can't use this key: it belongs to another certificate than that of CN=ed
+[CN=ec]
+both: good
+[CN=ed] [CN=ed]
+== test authority
+2049-12-31T11:00:00Z 2050-01-01T12:00:00Z [time.test, *.a.test] [10.0.0.1, ::1]
+time.test: good
+TIME.test.: good
+x.a.test: good
+a.test: the certificate isn't for a.test, but for time.test, *.a.test, 10.0.0.1, ::1
+.a.test: the certificate isn't for .a.test, but for time.test, *.a.test, 10.0.0.1, ::1
+x.y.a.test: the certificate isn't for x.y.a.test, but for time.test, *.a.test, 10.0.0.1, ::1
+10.0.0.1: good
+::1: good
+10.0.0.2: the certificate isn't for 10.0.0.2, but for time.test, *.a.test, 10.0.0.1, ::1
+::ffff:10.0.0.1: good
+nobody trusted: the certificate of time.test isn't trusted: no authority is trusted. The package `ca-certificates` may be missing
+only the server: good
+another: the certificate of time.test isn't trusted: no trusted authority signed it. The last one in question is CN=Test authority
+a client: the certificate of time.test isn't trusted: it isn't for this purpose
+nothing: the certificate of time.test isn't trusted: there is none
+later: the certificate of time.test expired on 2050-01-01T12:00:00Z
+earlier: the certificate of time.test isn't valid before 2049-12-31T11:00:00Z
