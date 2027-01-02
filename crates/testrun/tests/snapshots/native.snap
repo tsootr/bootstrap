@@ -1,4 +1,4 @@
-312 the same, 0 not supported
+315 the same, 0 not supported
 
 docs/book/01-getting-started.md, block 1
 docs/book/01-getting-started.md, block 2
@@ -158,6 +158,7 @@ lang/docs/std/crypto.md, block 9
 lang/docs/std/crypto.md, block 10
 lang/docs/std/crypto.md, block 11
 lang/docs/std/crypto.md, block 12
+lang/docs/std/dns.md, block 1
 lang/docs/std/encoding.md, block 1
 lang/docs/std/encoding.md, block 2
 lang/docs/std/encoding.md, block 3
@@ -191,6 +192,8 @@ lang/docs/std/io.md, block 3
 lang/docs/std/io.md, block 4
 lang/docs/std/io.md, block 5
 lang/docs/std/io.md, block 6
+lang/docs/std/ip.md, block 1
+lang/docs/std/ip.md, block 2
 lang/docs/std/iter.md, block 1
 lang/docs/std/iter.md, block 2
 lang/docs/std/iter.md, block 3
@@ -231,9 +234,7 @@ lang/docs/std/math.md, block 10
 lang/docs/std/math.md, block 11
 lang/docs/std/math.md, block 12
 lang/docs/std/net.md, block 1
-lang/docs/std/net.md, block 3
-lang/docs/std/net.md, block 4
-lang/docs/std/net.md, block 5
+lang/docs/std/net.md, block 2
 lang/docs/std/option-result.md, block 1
 lang/docs/std/option-result.md, block 2
 lang/docs/std/option-result.md, block 3
@@ -273,6 +274,7 @@ lang/docs/std/task.md, block 1
 lang/docs/std/task.md, block 2
 lang/docs/std/task.md, block 3
 lang/docs/std/task.md, block 4
+lang/docs/std/tcp.md, block 1
 lang/docs/std/template.md, block 1
 lang/docs/std/template.md, block 2
 lang/docs/std/template.md, block 4
@@ -299,6 +301,7 @@ lang/docs/std/toml.md, block 2
 lang/docs/std/toml.md, block 3
 lang/docs/std/toml.md, block 4
 lang/docs/std/tui.md, block 4
+lang/docs/std/udp.md, block 1
 lang/docs/std/url.md, block 1
 lang/docs/std/url.md, block 2
 lang/docs/std/url.md, block 3

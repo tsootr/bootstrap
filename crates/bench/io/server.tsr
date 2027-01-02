@@ -1,5 +1,5 @@
 //! The server that `tsootr-bench io` sends requests to.
-import std/http.{Request, Response, Router, Server};
+import std/net/http.{Request, Response, Router, Server};
 
 fn main() -> () fails Error {
     val s = (try Server.bind("127.0.0.1:0")).idle_timeout(1h);

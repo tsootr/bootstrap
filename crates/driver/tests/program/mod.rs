@@ -55,7 +55,7 @@ impl Program {
         std::fs::write(dir.join("tsootr.toml"), manifest).unwrap();
         let std = base::folders::std().join("net/names.tsr");
         let code = std::fs::read_to_string(std).unwrap();
-        let types = "import std/net.{IpAddr, NetError, SocketAddr, TcpStream, UdpSocket};\n";
+        let types = "import std/net.{NetError, StreamHandle};\n";
         let code = code.replacen("import std/io", &format!("{types}import std/io"), 1);
         std::fs::write(dir.join("src/names/names.tsr"), code).unwrap();
         let built = Command::new(env!("CARGO_BIN_EXE_tsootr"))

@@ -1,7 +1,7 @@
-import std/net.{SocketAddr};
+import std/net/ip.{SocketAddr};
 import std/prelude.{SystemClock};
 
-import ~/names.{ask_servers, candidates, find_in_hosts, read_settings, Settings};
+import ~/names.{ask_for_records, ask_servers, candidates, find_in_hosts, read_settings, Settings};
 
 fn main(args: List<Str>) -> () fails Error {
     val text = "# a comment\nnameserver 10.0.0.1\nnameserver nothing\nnameserver ::1\nnameserver\n"
@@ -35,4 +35,26 @@ fn main(args: List<Str>) -> () fails Error {
         "bad..test",
         "é.test",
     ] { using Clock = SystemClock { println("{name}: {ask_servers(name, ask, b"0123456789")}"); } }
+    // Entries of other kinds. Names in them are complete, and damaged ones are left out.
+    for (name, kind) in [
+        ("mail.test", 15),
+        ("loops.test", 15),
+        ("cut.test", 15),
+        ("service.test", 33),
+        ("other.test", 5),
+        ("text.test", 16),
+        ("none.test", 15),
+        ("silent.test", 15),
+        ("bad..test", 15),
+    ] {
+        using Clock = SystemClock {
+            val found = ask_for_records(name, UInt16(kind), ask, b"01") catch {
+                e => {
+                    println("{name}: {e}");
+                    continue;
+                }
+            };
+            println("{name}: {found:?}");
+        }
+    }
 }

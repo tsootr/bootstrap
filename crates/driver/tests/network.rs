@@ -339,7 +339,7 @@ fn clock_and_sockets() {
     assert_eq!(same("clock", &[]), says);
 }
 
-/// The client of `std/http`, against a real server and against broken ones.
+/// The client of `std/net/http`, against a real server and against broken ones.
 #[test]
 fn http_client() {
     base::assert_snapshot!("http_client", same("client", &[]));
@@ -401,6 +401,12 @@ fn scripted_responses() {
         assert_eq!(p.ends(Some(workers), 101), says, "{workers} workers");
     }
     base::assert_snapshot!("scripted_responses", says);
+}
+
+/// What `std/net/dns` makes of the entries of a network, also of damaged ones.
+#[test]
+fn entries_of_dns() {
+    base::assert_snapshot!("entries_of_dns", same("entries", &[]));
 }
 
 /// The answer of a DNS server to `question`, with these records: a kind and
@@ -517,6 +523,42 @@ fn serve_datagrams(udp: &UdpSocket, n: u8) {
             }
             "short.test" => send(&answer(q, 0, &v4(6))),
             "silent.test" => {}
+            // The names end with the name of the question.
+            "mail.test" => {
+                let near = vec![0, 5, 2, b'm', b'x', 192, 12];
+                let whole = vec![0, 9, 1, b'a', 1, b'b', 0];
+                send(&answer(q, 0, &[(15, near), (1, vec![1; 4]), (15, whole)]));
+            }
+            // Names that lead to themselves, ahead, or nowhere.
+            "loops.test" => {
+                // Where the first name begins: after the record's twelve bytes and the priority.
+                let own = (q.len() + 14) as u8;
+                let all = [
+                    (15, vec![0, 1, 192, own]),
+                    (15, vec![0, 2, 1, b'x', 192, own + 18]),
+                    (15, vec![0, 3, 255, 255]),
+                    (15, vec![0, 4, 192]),
+                    (15, vec![0, 5, 100, b'x']),
+                    (15, vec![0]),
+                    (15, vec![0, 6, 2, b'o', b'k', 0]),
+                ];
+                send(&answer(q, 0, &all));
+            }
+            // The first server's answer is too short.
+            "cut.test" if n == 1 => {
+                let a = answer(q, 0, &[(15, vec![0, 5, 1, b'x', 0])]);
+                send(&a[..a.len() - 1]);
+            }
+            "cut.test" => send(&answer(q, 0, &[(15, vec![0, 7, 1, b'y', 0])])),
+            "service.test" => {
+                send(&answer(
+                    q,
+                    0,
+                    &[(33, vec![0, 1, 0, 2, 20, 102, 1, b's', 192, 12])],
+                ));
+            }
+            "other.test" => send(&answer(q, 0, &[(5, vec![192, 12])])),
+            "text.test" => send(&answer(q, 0, &[(16, vec![2, b'h', b'i'])])),
             _ => send(&answer(q, 3, &[])),
         }
     }

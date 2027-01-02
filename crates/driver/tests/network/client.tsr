@@ -1,11 +1,11 @@
-//! The client of `std/http`, against the server of `std/http` and against one
+//! The client of `std/net/http`, against the server of `std/net/http` and against one
 //! that says whatever the test wants.
 
-import std/http;
-import std/http.{BadRequest, Client, Request, RequestBuilder, Response, Router, Server};
+import std/net/http;
+import std/net/http.{BadRequest, Client, Request, RequestBuilder, Response, Router, Server};
 import std/io;
 import std/io.{Read, Write};
-import std/net.{TcpListener};
+import std/net/tcp.{TcpListener};
 
 @derive(Data, Debug)
 struct Item { name: Str, count: Int }

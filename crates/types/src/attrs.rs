@@ -177,7 +177,7 @@ const STD_HOMES: &[(&str, &str)] = &[
     ("Arbitrary", "testing"),
     ("Cli", "cli"),
     ("Data", "data"),
-    ("Problem", "http"),
+    ("Problem", "net/http"),
 ];
 
 /// The standard derives, for "read by derive …" hints.

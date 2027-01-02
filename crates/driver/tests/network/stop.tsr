@@ -1,5 +1,7 @@
 import std/io.{IoError, Read, Write};
-import std/net.{NetError, TcpListener, TcpStream, UdpSocket};
+import std/net.{NetError};
+import std/net/tcp.{TcpListener, TcpStream};
+import std/net/udp.{UdpSocket};
 
 fn silent(own c: TcpStream) -> Str fails IoError, Utf8Error {
     (try c.split().0.read_line()) ?? "end"

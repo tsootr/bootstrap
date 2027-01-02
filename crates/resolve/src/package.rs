@@ -719,6 +719,9 @@ impl PathError {
                 let d =
                     Diagnostic::error(codes::E1206, span, format!("no module `{shown}` {place}"));
                 match suggestion {
+                    _ if **shown == *"std/http" => {
+                        d.help("`std/http` is `std/net/http` since version 0.0.3")
+                    }
                     Some(s) => d.help(format!("did you mean `{s}`?")),
                     None => d,
                 }

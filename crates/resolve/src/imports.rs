@@ -380,6 +380,20 @@ impl Query for FileScopeQuery {
     }
 }
 
+/// Where an item of the library is that was in `module` in version 0.0.2.
+pub fn new_home(module: &str, name: &str) -> Option<&'static str> {
+    if module != "std/net" {
+        return None;
+    }
+    Some(match name {
+        "TcpListener" | "TcpStream" | "TcpWriter" => "std/net/tcp",
+        "UdpSocket" => "std/net/udp",
+        "IpAddr" | "IpNet" | "SocketAddr" | "AddrParseError" => "std/net/ip",
+        "lookup" => "std/net/dns",
+        _ => return None,
+    })
+}
+
 /// Checks that `name` is an item of module `(pkg, module)` that `owner` can
 /// see, reporting `E1207` or `E1202` otherwise.
 fn check_item(
@@ -406,6 +420,13 @@ fn check_item(
             name.span,
             format!("no item `{}` in module `{shown}`", name.name),
         );
+        if let Some(home) = new_home(&shown, &name.name) {
+            diagnostics.push(d.help(format!(
+                "`{}` is in `{home}` since version 0.0.3",
+                name.name
+            )));
+            return false;
+        }
         diagnostics.push(match closest(&name.name, visible_names) {
             Some(s) => d.help(format!("did you mean `{s}`?")),
             None => d,

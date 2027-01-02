@@ -1,7 +1,7 @@
 //! Responses that a test gives to a client.
 
-import std/http;
-import std/http.{Client, Response};
+import std/net/http;
+import std/net/http.{Client, Response};
 import std/testing.{FakeNet};
 
 @derive(Data, Debug)

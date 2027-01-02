@@ -6,7 +6,7 @@ examples/image/uploads.tsr: 12 errors, such as: no module `std/image` in the sta
 examples/libs/crc32c.tsr: writes what it shows; tests: 4 of 4 pass
 examples/log/pipeline.tsr: 20 errors, such as: no module `std/log` in the standard library
 examples/math/invoice.tsr: writes what it shows; tests: 6 of 6 pass
-examples/realtime/chat.tsr: 11 errors, such as: no item `WebSocket` in module `std/http`
+examples/realtime/chat.tsr: 11 errors, such as: no item `WebSocket` in module `std/net/http`
 examples/redis/cache.tsr: 21 errors, such as: no module `std/redis` in the standard library
 examples/templates/page.tsr: 3 errors, such as: no module `std/html` in the standard library
 examples/traits/contains.tsr: writes what it shows; tests: 1 of 1 pass

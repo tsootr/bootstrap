@@ -1,4 +1,4 @@
-386 passed, 145 failed; 345 ran, 171 compared
+389 passed, 145 failed; 348 ran, 173 compared
 
 docs/book/02-basics.md, block 14
   error[E1206]: no module `std/log` in the standard library
@@ -119,7 +119,7 @@ lang/docs/std/html.md, block 6
 lang/docs/std/html.md, block 7
   error: it uses code of this page that has errors
 lang/docs/std/http.md, block 2
-  error[E0124]: no item `middleware` in module `std/http`
+  error[E0124]: no item `middleware` in module `std/net/http`
 lang/docs/std/http.md, block 6
   error[E0124]: no type `Form` in scope
 lang/docs/std/http.md, block 7
@@ -135,7 +135,7 @@ lang/docs/std/http.md, block 13
 lang/docs/std/http.md, block 14
   error[E0204]: no method `ws` on `TestClient`
 lang/docs/std/fixtures/http.tsr
-  error[E1207]: no item `Event` in module `std/http`
+  error[E1207]: no item `Event` in module `std/net/http`
 lang/docs/std/image.md, block 1
   error[E1206]: no module `std/image` in the standard library
 lang/docs/std/image.md, block 2
@@ -186,8 +186,6 @@ lang/docs/std/metrics.md, block 3
   error[E0124]: no value `PromMetrics` in scope
 lang/docs/std/metrics.md, block 4
   error[E0124]: no value `CaptureMetrics` in scope
-lang/docs/std/net.md, block 2
-  error[E1206]: no module `std/log` in the standard library
 lang/docs/std/redis.md, block 1
   error[E1206]: no module `std/redis` in the standard library
 lang/docs/std/redis.md, block 2
@@ -232,6 +230,8 @@ lang/docs/std/sql.md, block 4
   error[E1206]: no module `std/sql/mysql` in the standard library
 lang/docs/std/sql.md, block 5
   error: it uses code of this page that has errors
+lang/docs/std/tcp.md, block 2
+  error[E1206]: no module `std/log` in the standard library
 lang/docs/std/term.md, block 1
   error[E1207]: no item `ProgressBar` in module `std/term`
 lang/docs/std/term.md, block 6
@@ -253,7 +253,7 @@ lang/docs/std/time.md, block 8
 lang/docs/std/time.md, block 9
   error[E1207]: no item `Schedule` in module `std/time`
 lang/docs/std/tls.md, block 1
-  error[E1206]: no module `std/tls` in the standard library
+  error[E1206]: no module `std/net/tls` in the standard library
 lang/docs/std/tls.md, block 2
   error[E0203]: `bind` has no parameter `tls`
 lang/docs/std/tui.md, block 1

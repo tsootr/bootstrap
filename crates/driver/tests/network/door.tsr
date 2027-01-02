@@ -1,7 +1,9 @@
 // A server that gets no more connections after the first one.
-import std/http.{Router, Server};
 import std/io.{Write};
-import std/net.{IpAddr, ListenerHandle, NetError, SocketAddr, TcpListener, TcpStream, UdpSocket};
+import std/net.{ListenerHandle, NetError, StreamHandle, UdpHandle};
+import std/net/http.{Router, Server};
+import std/net/ip.{IpAddr, SocketAddr};
+import std/net/tcp.{TcpStream};
 import std/sync.{Atomic};
 import std/testing.{FakeNet};
 
@@ -10,21 +12,21 @@ import std/testing.{FakeNet};
 struct Failing { net: FakeNet }
 
 impl Net for Failing {
-    fn listen(self, addr: Str) -> TcpListener fails NetError {
-        TcpListener.over(Door { inside: try self.net.listen(addr), tries: Atomic.new(0) })
+    fn listen(self, addr: Str) -> ListenerHandle fails NetError {
+        Door { inside: try self.net.listen(addr), tries: Atomic.new(0) }
     }
-    fn connect(self, addr: Str) -> TcpStream fails NetError => try self.net.connect(addr);
-    fn bind_udp(self, addr: Str) -> UdpSocket fails NetError => try self.net.bind_udp(addr);
+    fn connect(self, addr: Str) -> StreamHandle fails NetError => try self.net.connect(addr);
+    fn bind_udp(self, addr: Str) -> UdpHandle fails NetError => try self.net.bind_udp(addr);
     fn lookup(self, host: Str) -> List<IpAddr> fails NetError => try self.net.lookup(host);
 }
 
-struct Door { inside: TcpListener, tries: Atomic<Int> }
+struct Door { inside: ListenerHandle, tries: Atomic<Int> }
 
 impl ListenerHandle for Door {
-    fn accept(self) -> TcpStream fails NetError {
+    fn accept(self) -> StreamHandle fails NetError {
         match self.tries.add(1) {
             0 | 1 => fail .Exhausted(detail: "too many open files"),
-            2 => (try self.inside.accept()).0,
+            2 => try self.inside.accept(),
             _ => {
                 discard(try self.inside.accept());
                 fail .Other(detail: "the door is broken")

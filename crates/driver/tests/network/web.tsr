@@ -1,5 +1,5 @@
 // A server for the raw requests of `tests/http.rs`.
-import std/http.{BadRequest, Request, Response, Router, Server};
+import std/net/http.{BadRequest, Request, Response, Router, Server};
 import std/io;
 import std/testing.{SeededRand};
 

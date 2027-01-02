@@ -1,7 +1,7 @@
 //! A fake clock beside real sockets: the network comes before the clock.
 
 import std/io.{Read, Write};
-import std/net.{TcpListener, TcpStream};
+import std/net/tcp.{TcpListener, TcpStream};
 import std/testing.{FakeClock};
 
 fn serve(l: TcpListener) -> () with Clock {

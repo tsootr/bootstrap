@@ -1,7 +1,10 @@
 // A network in memory.
 import std/io.{IoError, Write};
-import std/net;
-import std/net.{NetError, SocketAddr, TcpListener, TcpStream, UdpSocket};
+import std/net/dns;
+import std/net.{NetError};
+import std/net/ip.{SocketAddr};
+import std/net/tcp.{TcpListener, TcpStream};
+import std/net/udp.{UdpSocket};
 import std/testing.{FakeNet};
 
 fn ask(addr: Str, question: Str) -> Str fails NetError, IoError, Utf8Error with Net {
@@ -46,7 +49,7 @@ fn main() -> () fails Error {
             "10.0.0.1:13",
             "10.0.0.9:13",
         ] { println("{a}: {failure(a)}"); }
-        println("{try net.lookup("time.test")} {try net.lookup("localhost")}");
+        println("{try dns.lookup("time.test")} {try dns.lookup("localhost")}");
         val l = try TcpListener.bind("mail.test:25");
         println("{l.local_addr()}");
         _ = TcpListener.bind("mail.test:25") catch {

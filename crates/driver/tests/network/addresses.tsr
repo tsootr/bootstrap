@@ -1,5 +1,5 @@
 import std/json;
-import std/net.{IpAddr, IpNet, SocketAddr};
+import std/net/ip.{IpAddr, IpNet, SocketAddr};
 
 fn ip(s: Str) -> Str {
     val a = IpAddr.parse(s) catch { e => return "{e}" };
