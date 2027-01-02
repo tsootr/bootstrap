@@ -48,6 +48,69 @@ fn encrypted() {
     }
 }
 
+/// TLS 1.2 with OpenSSL, as a client and as a server: two sides of this
+/// library would choose TLS 1.3.
+#[test]
+fn old_tls() {
+    let p = Program::new("old_tls");
+    let openssl = |args: &str| {
+        let mut c = Command::new("openssl");
+        c.args(args.split(' ')).current_dir(&p.dir);
+        c.stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null());
+        c
+    };
+    let made = openssl(
+        "req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 2 -subj /CN=both \
+         -addext subjectAltName=DNS:old.test -keyout both.key -out both.crt",
+    );
+    assert!({ made }.status().expect("needs openssl").success());
+    let program = |args: &[&str]| {
+        let mut c = Command::new(p.dir.join("target/debug/old_tls"));
+        c.args(args).current_dir(&p.dir).stdout(Stdio::piped());
+        c
+    };
+    let same = "-tls1_2 -cert both.crt -key both.key -CAfile both.crt -verify_return_error";
+    for suite in [
+        "AES128-GCM-SHA256",
+        "AES256-GCM-SHA384",
+        "CHACHA20-POLY1305",
+    ] {
+        let cipher = format!("-cipher ECDHE-ECDSA-{suite}");
+        let args = format!("s_server -accept 127.0.0.1:0 {same} {cipher} -rev -alpn x -Verify 1");
+        let mut server = openssl(&args).spawn().unwrap();
+        let mut lines = BufReader::new(server.stdout.take().unwrap()).lines();
+        let addr = lines.find_map(|l| Some(l.unwrap().strip_prefix("ACCEPT ")?.to_string()));
+        let says = text(&program(&["connect", &addr.unwrap()]).output().unwrap());
+        server.kill().unwrap();
+        server.wait().unwrap();
+        assert_eq!(says, "client: Tls12, some(x), [CN=both], some(olleh)\n");
+
+        let mut server = program(&["listen"]).spawn().unwrap();
+        let mut lines = BufReader::new(server.stdout.take().unwrap()).lines();
+        let addr = lines.next().unwrap().unwrap();
+        let shows = [
+            "Tls12, some(x), [], some(one)",
+            "Tls12, none, [CN=both], some(two)",
+        ];
+        for (say, shows) in ["one", "two"].iter().zip(shows) {
+            let args = format!("s_client -connect {addr} {same} {cipher} -quiet -alpn x");
+            let mut client = openssl(&args).spawn().unwrap();
+            let mut to = client.stdin.take().unwrap();
+            to.write_all(format!("{say}\n").as_bytes()).unwrap();
+            let mut from = BufReader::new(client.stdout.take().unwrap());
+            let mut back = String::new();
+            from.read_line(&mut back).unwrap();
+            assert_eq!(back, format!("{say} back\n"));
+            assert_eq!(lines.next().unwrap().unwrap(), format!("server: {shows}"));
+            drop(to);
+            client.wait().unwrap();
+        }
+        assert!(server.wait().unwrap().success());
+    }
+}
+
 /// A task that is the only one again after a deadline still hears from its
 /// connection. It did not, and the program never ended.
 #[test]

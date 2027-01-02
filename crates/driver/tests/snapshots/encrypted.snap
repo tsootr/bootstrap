@@ -1,9 +1,9 @@
 simple
   client: Tls13, none, [CN=Test server], "GOOD MORNING\n"
-  server: none
+  server: none, []
 star
   client: Tls13, none, [CN=Test server], "GOOD MORNING\n"
-  server: none
+  server: none, []
 other host
   client: the certificate isn't for other.test, but for here.test, *.more.test
   server: no agreement on an encrypted connection: the other side refused with `bad_certificate`
@@ -12,16 +12,33 @@ not trusted
   server: no agreement on an encrypted connection: the other side refused with `unknown_ca`
 protocols
   client: Tls13, some(http/1.1), [CN=Test server], "GOOD MORNING\n"
-  server: some(http/1.1)
+  server: some(http/1.1), []
 no common protocol
   client: no agreement on an encrypted connection: the other side refused with `no_application_protocol`
   server: no agreement on an encrypted connection: the client speaks none of the protocols of this server
 only the client has protocols
   client: Tls13, none, [CN=Test server], "GOOD MORNING\n"
-  server: none
+  server: none, []
 8000 lines came back: true
 an end from somebody else: the encrypted connection is broken: a record isn't encrypted
 another record: the encrypted connection is broken: a record of an old kind
+TLS 1.3 is hidden: no agreement on an encrypted connection: somebody in the network tries to force an older version
+client with a certificate
+  client: Tls13, none, [CN=Test server], "GOOD MORNING\n"
+  server: none, [CN=device 7]
+client without one
+  client: the other side ended the encrypted connection with `certificate_required`
+  server: no agreement on an encrypted connection: the client has no certificate
+client of another authority
+  client: the other side ended the encrypted connection with `unknown_ca`
+  server: the certificate of the client isn't trusted: no trusted authority signed it. The last one in question is CN=Test authority
+nobody asks
+  client: Tls13, none, [CN=Test server], "GOOD MORNING\n"
+  server: none, []
+can't use this key: it belongs to another certificate than that of CN=device 7
+only TLS 1.3
+  client: Tls13, none, [CN=Test server], "GOOD MORNING\n"
+  server: none, []
 http: no agreement on an encrypted connection: the other side doesn't speak TLS
 nothing: no agreement on an encrypted connection: the other side closed the connection
 half a record: no agreement on an encrypted connection: the other side closed the connection
