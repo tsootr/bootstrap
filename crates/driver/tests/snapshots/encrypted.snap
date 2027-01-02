@@ -1,0 +1,31 @@
+simple
+  client: Tls13, none, [CN=Test server], "GOOD MORNING\n"
+  server: none
+star
+  client: Tls13, none, [CN=Test server], "GOOD MORNING\n"
+  server: none
+other host
+  client: the certificate isn't for other.test, but for here.test, *.more.test
+  server: no agreement on an encrypted connection: the other side refused with `bad_certificate`
+not trusted
+  client: the certificate of here.test isn't trusted: no trusted authority signed it. The last one in question is CN=Test authority
+  server: no agreement on an encrypted connection: the other side refused with `unknown_ca`
+protocols
+  client: Tls13, some(http/1.1), [CN=Test server], "GOOD MORNING\n"
+  server: some(http/1.1)
+no common protocol
+  client: no agreement on an encrypted connection: the other side refused with `no_application_protocol`
+  server: no agreement on an encrypted connection: the client speaks none of the protocols of this server
+only the client has protocols
+  client: Tls13, none, [CN=Test server], "GOOD MORNING\n"
+  server: none
+8000 lines came back: true
+an end from somebody else: the encrypted connection is broken: a record isn't encrypted
+another record: the encrypted connection is broken: a record of an old kind
+http: no agreement on an encrypted connection: the other side doesn't speak TLS
+nothing: no agreement on an encrypted connection: the other side closed the connection
+half a record: no agreement on an encrypted connection: the other side closed the connection
+too long: no agreement on an encrypted connection: a record is too long
+damaged hello: no agreement on an encrypted connection: the hello of the client is damaged
+other message: no agreement on an encrypted connection: message 20 came instead of the hello of the client
+alert: no agreement on an encrypted connection: the other side refused with `handshake_failure`

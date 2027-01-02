@@ -1,4 +1,4 @@
-316 the same, 0 not supported
+317 the same, 0 not supported
 
 docs/book/01-getting-started.md, block 1
 docs/book/01-getting-started.md, block 2
@@ -297,6 +297,7 @@ lang/docs/std/time.md, block 6
 lang/docs/std/time.md, block 7
 lang/docs/std/time.md, block 10
 lang/docs/std/tls.md, block 1
+lang/docs/std/tls.md, block 2
 lang/docs/std/toml.md, block 1
 lang/docs/std/toml.md, block 2
 lang/docs/std/toml.md, block 3

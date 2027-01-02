@@ -38,6 +38,38 @@ fn chains() {
     base::assert_snapshot!("chains", Program::new("chains").compiled("1", &[]));
 }
 
+/// Encrypted connections in memory, and sides that don't follow the rules.
+/// Compiled only, as `chains`.
+#[test]
+fn encrypted() {
+    let p = Program::new("encrypted");
+    for workers in ["1", "2", "8"] {
+        base::assert_snapshot!("encrypted", p.compiled(workers, &[]));
+    }
+}
+
+/// A task that is the only one again after a deadline still hears from its
+/// connection. It did not, and the program never ended.
+#[test]
+fn alone_after_a_deadline() {
+    let server = TcpListener::bind("127.0.0.1:0").unwrap();
+    let addr = server.local_addr().unwrap().to_string();
+    std::thread::spawn(move || {
+        for conn in server.incoming() {
+            let mut conn = conn.unwrap();
+            for line in ["one\n", "two\n"] {
+                std::thread::sleep(Duration::from_millis(200));
+                conn.write_all(line.as_bytes()).unwrap();
+            }
+        }
+    });
+    let p = Program::new("alone");
+    for workers in ["1", "8"] {
+        let says = p.compiled(workers, &[&addr]);
+        assert_eq!(says, "some(one)\nsome(two)\n");
+    }
+}
+
 /// The file with the trusted certificates can be named.
 #[test]
 fn trusted_certificates() {
