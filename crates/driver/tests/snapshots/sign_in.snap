@@ -1,0 +1,50 @@
+id.test/authorize
+  response_type [code]
+  redirect_uri [https://shop.test/back]
+  scope [openid email]
+  prompt [login]
+*** ***
+expected sign-in in progress at `$`, found another text
+signs in: user-7, some(ana@shop.test), true, none, Tokens { access: ***, refresh: some(***), expires_at: some(2027-03-01T13:00:00Z) }
+again: the identity provider refused the sign-in: invalid_grant
+another browser: this sign-in was begun by another browser, or too long ago
+another code: the identity provider refused the sign-in: invalid_grant
+says no: the identity provider refused the sign-in: access_denied
+two states: this sign-in was begun by another browser, or too long ago
+nothing: this sign-in was begun by another browser, or too long ago
+other issuer: can't trust the statement of the identity provider: the answer is from another provider
+this issuer: user-7, none, false, none, Tokens { access: ***, refresh: some(***), expires_at: some(2027-03-01T13:00:00Z) }
+too late: this sign-in was begun by another browser, or too long ago
+a new key after 0s: user-7, none, false, none, Tokens { access: ***, refresh: some(***), expires_at: some(2027-03-01T13:10:01Z) }
+a new key after 10s: can't trust the statement of the identity provider: the token isn't signed with a known key
+a new key after 1m: user-7, none, false, none, Tokens { access: ***, refresh: some(***), expires_at: some(2027-03-01T13:11:11Z) }
+access-6 some(old) some(2027-03-01T13:11:11Z)
+some(true)
+fine: user-7, some(a@b.c), true, some(Ana), Tokens { access: ***, refresh: none, expires_at: some(2027-03-01T12:12:11Z) }
+another nonce: can't trust the statement of the identity provider: it was made for another sign-in
+no nonce: can't trust the statement of the identity provider: it was made for another sign-in
+nobody: can't trust the statement of the identity provider: it names nobody
+another azp: can't trust the statement of the identity provider: another program asked for it
+its own azp: user-7, some(a@b.c), true, some(Ana), Tokens { access: ***, refresh: none, expires_at: none }
+other audience: can't trust the statement of the identity provider: the token is meant for another service
+other issuer: can't trust the statement of the identity provider: the token is from another issuer
+no issuer: can't trust the statement of the identity provider: the token is from another issuer
+other key: can't trust the statement of the identity provider: the token isn't signed with a known key
+not signed: can't trust the statement of the identity provider: the token isn't signed with a known key
+no token: can't trust the statement of the identity provider: malformed token
+no access: can't use this identity provider: its answer has no access token
+refused: the identity provider refused the sign-in: invalid_client
+down: could not reach the identity provider: https://lie.test/token answered 502 Bad Gateway
+no JSON: can't use this identity provider: its answer has no access token
+some(Basic c2hvcCUyMCUyNiUyMGNvOmElM0Fi)
+  grant_type=authorization_code
+  code=c
+  redirect_uri=https%3A%2F%2Fshop.test%2Fback
+without https: can't use this identity provider: where codes are exchanged isn't an address with `https`: "http://lie.test/token"
+another name: can't use this identity provider: https://lie.test/a calls itself "https://lie.test/a/": use exactly this name
+a script: can't use this identity provider: where people sign in is wrong: invalid address at byte 0: this scheme isn't accepted here
+no keys: can't use this identity provider: its keys: invalid key: there is no list `keys`
+unknown: could not reach the identity provider: request to https://nobody.test/.well-known/openid-configuration failed: could not resolve nobody.test
+no encryption: can't use this identity provider: its address isn't an address with `https`: "http://id.test"
+here: could not reach the identity provider: request to http://localhost:1/.well-known/openid-configuration failed: connection refused by localhost:1
+access-7 false some(2027-03-01T13:11:11Z)

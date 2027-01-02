@@ -1,4 +1,4 @@
-317 the same, 0 not supported
+318 the same, 0 not supported
 
 docs/book/01-getting-started.md, block 1
 docs/book/01-getting-started.md, block 2
@@ -158,6 +158,7 @@ lang/docs/std/crypto.md, block 9
 lang/docs/std/crypto.md, block 10
 lang/docs/std/crypto.md, block 11
 lang/docs/std/crypto.md, block 12
+lang/docs/std/crypto.md, block 13
 lang/docs/std/dns.md, block 1
 lang/docs/std/encoding.md, block 1
 lang/docs/std/encoding.md, block 2

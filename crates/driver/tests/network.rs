@@ -58,6 +58,16 @@ fn https() {
     }
 }
 
+/// Signing in with an identity provider, and providers and browsers that
+/// lie. Compiled only, as `chains`.
+#[test]
+fn sign_in() {
+    let p = Program::new("sign_in");
+    for workers in ["1", "2", "8"] {
+        base::assert_snapshot!("sign_in", p.compiled(workers, &[]));
+    }
+}
+
 /// TLS 1.2 with OpenSSL, as a client and as a server: two sides of this
 /// library would choose TLS 1.3.
 #[test]
