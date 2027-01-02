@@ -330,6 +330,8 @@ pub enum Spot {
     Float(Xmm),
     /// Its offset from `rbp`.
     Frame(i32),
+    /// The same for a vector.
+    WideFrame(i32),
     /// It is this constant. Nothing goes there.
     Const(u64),
 }

@@ -98,6 +98,12 @@ impl Verifier<'_> {
                             && args.len() == what.args()
                             && !r.iter().chain(args).any(|v| k(*v).is_float())
                     }
+                    Inst::Vector(_, r, args) => {
+                        let to = k(*r) == Kind::V128 || k(*r) == Kind::I64 && args.len() == 1;
+                        to && matches!(args.len(), 1 | 2)
+                            && args.iter().all(|a| k(*a) == Kind::V128)
+                    }
+                    Inst::ToVector(r, x) => k(*r) == Kind::V128 && k(*x) == Kind::I64,
                     Inst::Syscall(r, _, args) => {
                         k(*r) == Kind::I64
                             && args.len() <= 6

@@ -687,7 +687,7 @@ impl Gen<'_> {
         let n = match self.vals[v.index()].home {
             Some(n) => n,
             None => {
-                self.size = (self.size + 7) / 8 * 8 + 8;
+                self.size = (self.size + 7) / 8 * 8 + self.kind(v).size().max(8) as i32;
                 let n = -self.size;
                 self.state(v).home = Some(n);
                 n
@@ -704,7 +704,10 @@ impl Gen<'_> {
         };
         let m = self.home(v);
         match self.kind(v).is_float() {
-            true => self.asm.store_float(8, m, FLOATS[r as usize]),
+            true => {
+                let size = self.kind(v).size().max(8);
+                self.asm.store_float(size, m, FLOATS[r as usize]);
+            }
             false => self.asm.store(8, m, INTS[r as usize]),
         }
         self.state(v).saved = true;
@@ -765,7 +768,9 @@ impl Gen<'_> {
         }
         let m = self.home(v);
         match self.kind(v).is_float() {
-            true => self.asm.load_float(8, FLOATS[n], m),
+            true => self
+                .asm
+                .load_float(self.kind(v).size().max(8), FLOATS[n], m),
             false => self.asm.load(8, INTS[n], m),
         }
         n
@@ -832,14 +837,22 @@ impl Gen<'_> {
     /// Writes the register that belongs to `v` to its home.
     fn store_fixed(&mut self, v: Val) {
         let m = self.home(v);
-        self.copy(Spot::Frame(m.1), self.spot(v));
+        self.copy(self.in_frame(v, m.1), self.spot(v));
+    }
+
+    /// The home of `v` at this offset.
+    fn in_frame(&self, v: Val, n: i32) -> Spot {
+        match self.kind(v) {
+            Kind::V128 => Spot::WideFrame(n),
+            _ => Spot::Frame(n),
+        }
     }
 
     /// Reads the registers that belong to these values from their homes.
     fn load_fixed(&mut self, vals: &[Val]) {
         for v in vals {
             let m = self.home(*v);
-            self.copy(self.spot(*v), Spot::Frame(m.1));
+            self.copy(self.spot(*v), self.in_frame(*v, m.1));
         }
     }
 
@@ -854,7 +867,7 @@ impl Gen<'_> {
             (Some(r), true) => Spot::Float(FLOATS[r as usize]),
             (Some(r), false) => Spot::Int(INTS[r as usize]),
             (None, _) => match s.home {
-                Some(n) => Spot::Frame(n),
+                Some(n) => self.in_frame(v, n),
                 None => unreachable!("{v:?} is nowhere"),
             },
         }
@@ -882,6 +895,18 @@ impl Gen<'_> {
                     self.asm.store(8, Mem(RBP, at), RCX);
                 }
             },
+            (Spot::Float(to), Spot::WideFrame(n)) => self.asm.load_float(16, to, Mem(RBP, n)),
+            (Spot::WideFrame(n), Spot::Float(from)) => {
+                self.asm.store_float(16, Mem(RBP, n), from);
+            }
+            (Spot::WideFrame(to), Spot::WideFrame(from)) => {
+                for n in [0, 8] {
+                    self.copy(Spot::Frame(to + n), Spot::Frame(from + n));
+                }
+            }
+            (Spot::WideFrame(_), _) | (_, Spot::WideFrame(_)) => {
+                unreachable!("a vector among numbers")
+            }
             (Spot::Int(_), Spot::Float(_)) => unreachable!("a float among whole numbers"),
             (Spot::Float(_), Spot::Const(_)) => unreachable!("a whole number among floats"),
             (Spot::Const(_), _) => unreachable!("a constant doesn't change"),
@@ -1185,7 +1210,10 @@ impl Gen<'_> {
             // to itself, but the next round reads its home.
             let place = match self.vals[p.index()].fixed {
                 Some(_) => self.spot(*p),
-                None => Spot::Frame(self.home(*p).1),
+                None => {
+                    let n = self.home(*p).1;
+                    self.in_frame(*p, n)
+                }
             };
             moves.push((place, self.spot(*a)));
         }
@@ -1565,6 +1593,33 @@ impl Gen<'_> {
                 self.asm.mov(r, RAX);
                 self.defined(*v);
             }
+            Inst::ToVector(v, x) => {
+                let from = self.int(*x);
+                self.used(i);
+                let r = self.new_float(*v);
+                self.asm.bits(r, from);
+                self.defined(*v);
+            }
+            Inst::Vector(what, v, args) => {
+                let from: Vec<Xmm> = args.iter().map(|a| self.float(*a)).collect();
+                self.used(i);
+                if !self.kind(*v).is_float() {
+                    let r = self.new_int(*v);
+                    self.asm.vector(*what, r.0, from[0]);
+                } else if let [a, b] = from[..] {
+                    let r = self.new_float(*v);
+                    // In its own register, unless that still holds the other side.
+                    let work = if r != b || a == b { r } else { Xmm(0) };
+                    self.asm.movf(work, a);
+                    self.asm
+                        .vector(*what, work.0, if a == b { work } else { b });
+                    self.asm.movf(r, work);
+                } else {
+                    let r = self.new_float(*v);
+                    self.asm.vector(*what, r.0, from[0]);
+                }
+                self.defined(*v);
+            }
             Inst::Syscall(v, n, args) => {
                 self.leave_regs();
                 // `r10` can belong to a value that a later argument reads, so
@@ -1678,6 +1733,7 @@ impl Gen<'_> {
                     self.asm.store_float(8, Mem(RSP, 0), r);
                 }
                 Spot::Frame(n) => self.asm.push_mem(Mem(RBP, n)),
+                Spot::WideFrame(_) => unreachable!("no function takes a vector"),
                 Spot::Const(n) => {
                     self.asm.imm(RAX, n);
                     self.asm.push(RAX);

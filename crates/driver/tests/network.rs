@@ -58,6 +58,13 @@ fn https() {
     }
 }
 
+/// Every operation with vectors against the same one with single numbers,
+/// for all types of lanes.
+#[test]
+fn vectors() {
+    same("vectors", &[]);
+}
+
 /// Signing in with an identity provider, and providers and browsers that
 /// lie. Compiled only, as `chains`.
 #[test]

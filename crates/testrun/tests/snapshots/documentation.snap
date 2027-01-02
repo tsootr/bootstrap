@@ -1,4 +1,4 @@
-393 passed, 143 failed; 351 ran, 173 compared
+396 passed, 139 failed; 353 ran, 175 compared
 
 docs/book/02-basics.md, block 14
   error[E1206]: no module `std/log` in the standard library
@@ -212,14 +212,6 @@ lang/docs/std/regex.md, block 4
   error[E0124]: no item `matching` in module `std/testing/gen`
 lang/docs/std/set.md, block 1
   error[E1206]: no module `std/log` in the standard library
-lang/docs/std/simd.md, block 1
-  error[E1206]: no module `std/simd` in the standard library
-lang/docs/std/simd.md, block 2
-  error: it uses code of this page that has errors
-lang/docs/std/simd.md, block 3
-  error[E0124]: no value `F32x4` in scope
-lang/docs/std/simd.md, block 4
-  error[E0003]: `@multiversion` isn't built yet
 lang/docs/std/sql.md, block 1
   error[E1206]: no module `std/sql` in the standard library
 lang/docs/std/sql.md, block 2

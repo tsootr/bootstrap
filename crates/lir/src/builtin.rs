@@ -57,7 +57,7 @@ fn order_of(db: &db::Db, b: &Builtin) -> Rc<str> {
 impl Lower<'_, '_, '_> {
     /// With `--sys-check`, looks at an access to a value of the type of `b`.
     fn check_one(&mut self, b: &Builtin, at: Val, how: u64) -> Result<(), Stop> {
-        let one_step = !matches!(&*b.name, "read_at" | "write_at");
+        let one_step = !matches!(&*b.name, "read_at" | "write_at" | "vector_at" | "vector_to");
         let size = self.layout(b.targs[0])?.size;
         let size = self.num(Kind::I64, size as u64);
         self.check_access(at, size, if one_step { how + ALIGNED } else { how })
@@ -154,6 +154,11 @@ impl Lower<'_, '_, '_> {
                 Ok(Loc::None)
             }
             ("forget", _) => Ok(Loc::None),
+            (
+                "vector_at" | "vector_to" | "vector_from" | "vector_spread" | "vector_of_one"
+                | "vector_of_two" | "vector_bits",
+                _,
+            ) => self.vector(sir, b, &given, r),
             ("square_root", [Loc::Val(x)]) => Ok(Loc::Val(self.conv(Conv::Root, Kind::F64, *x))),
             ("duration_times" | "duration_over", [Loc::Val(d), n]) => {
                 let times = self.num(Kind::I8, (&*b.name == "duration_times") as u64);
@@ -580,6 +585,144 @@ impl Lower<'_, '_, '_> {
         };
         self.emit(Inst::Special(what, to, args));
         Ok(to.map_or(Loc::None, Loc::Val))
+    }
+
+    /// A vector of two numbers, the first one in the lower half.
+    fn pair(&mut self, low: Val, high: Val) -> Val {
+        let a = self.val(Kind::V128);
+        self.emit(Inst::ToVector(a, low));
+        let b = if low == high { a } else { self.val(Kind::V128) };
+        if b != a {
+            self.emit(Inst::ToVector(b, high));
+        }
+        let both = self.val(Kind::V128);
+        let punpcklqdq = Vector {
+            code: 0x66_0f_6c,
+            part: None,
+        };
+        self.emit(Inst::Vector(punpcklqdq, both, vec![a, b]));
+        both
+    }
+
+    /// An operation with vectors, for 16 bytes after the other.
+    fn vector(
+        &mut self,
+        sir: &sir::Function,
+        b: &Builtin,
+        given: &[Loc],
+        r: ValueId,
+    ) -> Result<Loc, Stop> {
+        let number = |l: &Self, n: usize| match pool(l.cx.m.db).kind(b.targs[n]) {
+            TyKind::Value(ConstVal::Int(n)) => i64::try_from(n).ok(),
+            _ => None,
+        };
+        let refused = || format!("the built-in function `{}`", b.name);
+        if let ("vector_at", [Loc::Val(at)]) = (&*b.name, given) {
+            self.check_one(b, *at, READS)?;
+            let l = self.layout(sir.values[r].ty)?;
+            let to = self.slot(&l);
+            for n in 0..l.size / 16 {
+                let v = self.val(Kind::V128);
+                self.emit(Inst::Load(v, Addr::Val(*at, 16 * n as i32)));
+                self.emit(Inst::Store(to.plus(16 * n), v));
+            }
+            return Ok(Loc::Mem(to));
+        }
+        if &*b.name == "vector_from" {
+            let [Loc::Val(x)] = given else {
+                return self.refuse(refused());
+            };
+            let l = self.layout(sir.values[r].ty)?;
+            let to = self.slot(&l);
+            let v = self.pair(*x, *x);
+            for n in 0..l.size / 16 {
+                self.emit(Inst::Store(to.plus(16 * n), v));
+            }
+            return Ok(Loc::Mem(to));
+        }
+        if let ("vector_to", [Loc::Val(at), Loc::Mem(from)]) = (&*b.name, given) {
+            self.check_one(b, *at, WRITES)?;
+            for n in 0..self.layout(b.targs[0])?.size / 16 {
+                let v = self.val(Kind::V128);
+                self.emit(Inst::Load(v, from.plus(16 * n)));
+                self.emit(Inst::Store(Addr::Val(*at, 16 * n as i32), v));
+            }
+            return Ok(Loc::None);
+        }
+        if let ("vector_spread", [_, Loc::Val(bits)]) = (&*b.name, given) {
+            let Some(lanes) = number(self, b.targs.len() - 1) else {
+                return self.refuse(refused());
+            };
+            let l = self.layout(sir.values[r].ty)?;
+            let to = self.slot(&l);
+            let mut words = Vec::new();
+            for n in 0..l.size / 8 {
+                let by = self.num(Kind::I64, n as u64 * lanes as u64);
+                let there = self.bin(Bin::ShrU, Kind::I64, *bits, by);
+                let mask = self.num(Kind::I64, (1 << lanes) - 1);
+                let these = self.bin(Bin::And, Kind::I64, there, mask);
+                // A 1 in each lane.
+                let ones = (0..lanes).fold(0, |all, i| all | 1u64 << (i * 64 / lanes));
+                let ones = self.num(Kind::I64, ones);
+                words.push(self.bin(Bin::Mul, Kind::I64, these, ones));
+            }
+            for (n, two) in words.as_chunks::<2>().0.iter().enumerate() {
+                let v = self.pair(two[0], two[1]);
+                self.emit(Inst::Store(to.plus(16 * n as u32), v));
+            }
+            return Ok(Loc::Mem(to));
+        }
+        // The numbers that are known during compilation come after the types.
+        let last = b.targs.len();
+        let (Some(code), Some(part)) = (number(self, last - 2), number(self, last - 1)) else {
+            return self.refuse(refused());
+        };
+        let to_bits = &*b.name == "vector_bits";
+        let what = Vector {
+            code: code as u32,
+            part: u8::try_from(part).ok().filter(|_| !to_bits),
+        };
+        let mut from = Vec::new();
+        for g in &given[2..] {
+            let Loc::Mem(at) = g else {
+                return self.refuse(refused());
+            };
+            from.push(*at);
+        }
+        let pieces = self.layout(b.targs[0])?.size / 16;
+        let read = |l: &mut Self, n: u32| {
+            let mut args = Vec::new();
+            for at in &from {
+                let v = l.val(Kind::V128);
+                l.emit(Inst::Load(v, at.plus(16 * n)));
+                args.push(v);
+            }
+            args
+        };
+        if to_bits {
+            let mut all = self.num(Kind::I64, 0);
+            for n in 0..pieces {
+                let args = read(self, n);
+                let bits = self.val(Kind::I64);
+                self.emit(Inst::Vector(what, bits, args));
+                let lanes = part as u64;
+                let mask = self.num(Kind::I64, (1 << lanes) - 1);
+                let these = self.bin(Bin::And, Kind::I64, bits, mask);
+                let by = self.num(Kind::I64, lanes * n as u64);
+                let there = self.bin(Bin::Shl, Kind::I64, these, by);
+                all = self.bin(Bin::Or, Kind::I64, all, there);
+            }
+            return Ok(Loc::Val(all));
+        }
+        let l = self.layout(sir.values[r].ty)?;
+        let to = self.slot(&l);
+        for n in 0..pieces {
+            let args = read(self, n);
+            let v = self.val(Kind::V128);
+            self.emit(Inst::Vector(what, v, args));
+            self.emit(Inst::Store(to.plus(16 * n), v));
+        }
+        Ok(Loc::Mem(to))
     }
 
     /// Memory of the function for a value of 16 bytes that are 0.

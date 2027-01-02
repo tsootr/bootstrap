@@ -237,6 +237,28 @@ fn encodings() {
             }
         }
         l.add(format!("movaps xmm{x},xmm{y}"), |s| s.movf(a, b));
+        for (text, code, part) in [
+            ("paddb xmm{x},xmm{y}", 0x660ffc, None),
+            ("pshufd xmm{x},xmm{y},0xb1", 0x660f70, Some(0xb1)),
+            ("mulps xmm{x},xmm{y}", 0x0f59, None),
+            ("cmpltpd xmm{x},xmm{y}", 0x660fc2, Some(1)),
+        ] {
+            let text = text.replace("{x}", &x.to_string());
+            let what = lir::Vector { code, part };
+            l.add(text.replace("{y}", &y.to_string()), |s| {
+                s.vector(what, a.0, b)
+            });
+        }
+        l.add(format!("pmovmskb edx,xmm{y}"), |s| {
+            s.vector(
+                lir::Vector {
+                    code: 0x660fd7,
+                    part: None,
+                },
+                2,
+                b,
+            )
+        });
         l.add(format!("movq xmm{x},r9"), |s| s.bits(a, R9));
     }
     for r in [RSP, RAX, Reg(9)] {

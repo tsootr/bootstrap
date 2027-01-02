@@ -81,6 +81,7 @@ pub const TABLE: &[(&str, Run)] = &[
     ("Hasher.fixed", |_, _, _| Ok(hasher(&MIXER))),
     ("Hasher.of_maps", |_, _, _| Ok(hasher(&MIXER))),
     ("has_instructions", |_, _, _| Ok(Value::Bool(false))),
+    ("has_vectors", |_, _, _| Ok(Value::Bool(false))),
     ("Hasher.maps_have_key", |_, _, _| Ok(Value::Bool(false))),
     ("Hasher.write_bytes_of", |m, _, a| {
         let words = match m.follow(&a[1])? {

@@ -583,7 +583,12 @@ impl Asm {
     // ---- Floats ---------------------------------------------------------------
 
     fn scalar(size: u32) -> Option<u8> {
-        Some(if size == 4 { 0xf3 } else { 0xf2 })
+        match size {
+            4 => Some(0xf3),
+            8 => Some(0xf2),
+            // All 16 bytes.
+            _ => None,
+        }
     }
 
     pub fn sse(&mut self, op: Sse, size: u32, to: Xmm, from: Xmm) {
@@ -665,6 +670,22 @@ impl Asm {
             to.0,
             Rm::Reg(from.0),
         );
+    }
+
+    /// An operation with vectors. `reg` is a register for floats or for whole
+    /// numbers.
+    pub fn vector(&mut self, what: lir::Vector, reg: u8, from: Xmm) {
+        let all = what.code.to_be_bytes();
+        let Some(first) = all.iter().position(|b| *b != 0) else {
+            // A branch that never runs: the type has no such instruction.
+            return;
+        };
+        let (prefix, code) = match all[first] {
+            0x0f => (None, &all[first..]),
+            p => (Some(p), &all[first + 1..]),
+        };
+        self.op(prefix, 4, false, code, reg, Rm::Reg(from.0));
+        self.code.extend(what.part);
     }
 
     /// The square root.

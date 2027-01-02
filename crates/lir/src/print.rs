@@ -17,6 +17,7 @@ fn kind(k: Kind) -> &'static str {
         Kind::I64 => "i64",
         Kind::F32 => "f32",
         Kind::F64 => "f64",
+        Kind::V128 => "v128",
     }
 }
 
@@ -132,6 +133,11 @@ fn inst(p: &Program, f: &Func, i: &Inst) -> String {
             let what = format!("{what:?}").to_lowercase();
             format!("special {what}({})", vals(args))
         }
+        Inst::Vector(what, _, args) => {
+            let part = what.part.map_or(String::new(), |n| format!(".{n}"));
+            format!("vector {:x}{part}({})", what.code, vals(args))
+        }
+        Inst::ToVector(_, x) => format!("vector {}", v(x)),
         Inst::Frame(_) => "frame".into(),
         Inst::Syscall(_, n, args) => format!("syscall {n}({})", vals(args)),
     };

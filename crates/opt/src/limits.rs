@@ -21,6 +21,10 @@ struct Range(i128, i128);
 
 impl Range {
     fn all(k: Kind) -> Range {
+        // A vector is no number, so nothing is known about it.
+        if k.size() == 16 {
+            return Range(i128::MIN, i128::MAX);
+        }
         let half = 1i128 << (8 * k.size() - 1);
         Range(-half, half - 1)
     }

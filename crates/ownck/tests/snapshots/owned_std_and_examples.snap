@@ -1,4 +1,4 @@
-std: 196 files lowered, 0 with errors; 5196 bodies, 0 refused, 0 unsupported
+std: 200 files lowered, 0 with errors; 5785 bodies, 0 refused, 0 unsupported
 examples: 58 files lowered, 28 with errors; 387 bodies, 0 refused, 0 unsupported
 
 unsupported:

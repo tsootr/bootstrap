@@ -44,6 +44,8 @@ pub enum Kind {
     I64,
     F32,
     F64,
+    /// 16 bytes, which hold several numbers. It is in a register for floats.
+    V128,
 }
 
 impl Kind {
@@ -53,11 +55,13 @@ impl Kind {
             Kind::I16 => 2,
             Kind::I32 | Kind::F32 => 4,
             Kind::I64 | Kind::F64 => 8,
+            Kind::V128 => 16,
         }
     }
 
+    /// Whether it is in a register for floats.
     pub fn is_float(self) -> bool {
-        matches!(self, Kind::F32 | Kind::F64)
+        matches!(self, Kind::F32 | Kind::F64 | Kind::V128)
     }
 }
 
@@ -311,6 +315,16 @@ impl Special {
     }
 }
 
+/// An operation with vectors. The library knows which ones it can use.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Vector {
+    /// The prefix, if there is one, and the bytes of the instruction, the last
+    /// one in the lowest bits.
+    pub code: u32,
+    /// The byte behind it that says more.
+    pub part: Option<u8>,
+}
+
 #[derive(Clone, PartialEq, Debug)]
 pub enum Inst {
     /// The bits of a whole number or a float.
@@ -378,6 +392,11 @@ pub enum Inst {
     Fence,
     /// The result, if there is one, and what it reads.
     Special(Special, Option<Val>, Vec<Val>),
+    /// The result, and one or two vectors. The result of one vector can also be
+    /// a number.
+    Vector(Vector, Val, Vec<Val>),
+    /// A vector whose lower half is this number, and the upper one 0.
+    ToVector(Val, Val),
 }
 
 #[derive(Clone, PartialEq, Debug)]
@@ -589,6 +608,8 @@ impl Inst {
             | Inst::Swap(v, ..)
             | Inst::Fetch(v, ..)
             | Inst::Compare { to: v, .. }
+            | Inst::Vector(_, v, _)
+            | Inst::ToVector(v, _)
             | Inst::Syscall(v, ..) => Some(*v),
             Inst::Call(c) => c.result,
             Inst::Special(_, v, _) => *v,
@@ -618,6 +639,8 @@ impl Inst {
             | Inst::Swap(v, ..)
             | Inst::Fetch(v, ..)
             | Inst::Compare { to: v, .. }
+            | Inst::Vector(_, v, _)
+            | Inst::ToVector(v, _)
             | Inst::Syscall(v, ..) => Some(v),
             Inst::Call(c) => c.result.as_mut(),
             Inst::Special(_, v, _) => v.as_mut(),
@@ -676,7 +699,8 @@ impl Inst {
                 }
                 c.args.iter().for_each(|a| f(*a));
             }
-            Inst::Syscall(_, _, args) | Inst::Special(_, _, args) => {
+            Inst::ToVector(_, x) => f(*x),
+            Inst::Syscall(_, _, args) | Inst::Special(_, _, args) | Inst::Vector(_, _, args) => {
                 args.iter().for_each(|a| f(*a));
             }
         }
@@ -721,7 +745,8 @@ impl Inst {
                 }
                 c.args.iter_mut().for_each(f);
             }
-            Inst::Syscall(_, _, args) | Inst::Special(_, _, args) => {
+            Inst::ToVector(_, x) => f(x),
+            Inst::Syscall(_, _, args) | Inst::Special(_, _, args) | Inst::Vector(_, _, args) => {
                 args.iter_mut().for_each(f);
             }
         }
@@ -759,6 +784,8 @@ impl Inst {
             | Inst::Syscall(..)
             | Inst::Fence
             | Inst::Special(..)
+            | Inst::Vector(..)
+            | Inst::ToVector(..)
             | Inst::Local(..) => {}
         }
     }
@@ -795,6 +822,8 @@ impl Inst {
             | Inst::Syscall(..)
             | Inst::Fence
             | Inst::Special(..)
+            | Inst::Vector(..)
+            | Inst::ToVector(..)
             | Inst::Local(..) => {}
         }
     }

@@ -37,6 +37,8 @@ fn only_computes(i: &Inst, bare: bool) -> bool {
         | Inst::Bin(..)
         | Inst::Cmp { .. }
         | Inst::Conv(..)
+        | Inst::Vector(..)
+        | Inst::ToVector(..)
         | Inst::Load(_, Addr::Slot(..)) => true,
         // In a kernel, a read can matter to a device, or cause a page fault.
         Inst::Load(..) => !bare,
