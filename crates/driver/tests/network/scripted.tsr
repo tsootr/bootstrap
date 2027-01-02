@@ -18,9 +18,9 @@ fn main() -> () {
     val fake = FakeNet.new()
         .respond("GET https://api.example.com/repos/rocket", [Response.new(.BadGateway), rocket])
         .respond("GET https://api.example.com/repos/moved", [Response.redirect("/repos/rocket")])
-        .respond("POST http://b.example:81/x?y=1", [Response.text(.Created, "made")])
-        .respond("GET https://api.example.com/repos/away", [Response.redirect("http://b.example:81/z")])
-        .respond("GET http://b.example:81/z", [Response.text(.Ok, "[]")])
+        .respond("POST https://b.example:81/x?y=1", [Response.text(.Created, "made")])
+        .respond("GET https://api.example.com/repos/away", [Response.redirect("https://b.example:81/z")])
+        .respond("GET https://b.example:81/z", [Response.text(.Ok, "[]")])
         .fail("down.example", .Refused(addr: "down.example"));
     using Net = fake {
         val c = Client.default();
@@ -33,7 +33,7 @@ fn main() -> () {
             };
             println("{repo:?}");
         }
-        val made = c.post("http://b.example:81/x").query(["y": "1"]).json([1, 2]);
+        val made = c.post("https://b.example:81/x").query(["y": "1"]).json([1, 2]);
         println((made.send() catch { e => panic("{e}") }).text() catch { e => "{e}" });
         val away = c.get("https://api.example.com/repos/away").bearer("secret").header("X-Kept", "1");
         println("{(away.send() catch { e => panic("{e}") }).status()}");

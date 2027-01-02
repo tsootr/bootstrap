@@ -48,6 +48,16 @@ fn encrypted() {
     }
 }
 
+/// HTTPS in memory, with a server that also sends clients to it. Compiled
+/// only, as `chains`.
+#[test]
+fn https() {
+    let p = Program::new("https");
+    for workers in ["1", "2", "8"] {
+        base::assert_snapshot!("https", p.compiled(workers, &[]));
+    }
+}
+
 /// TLS 1.2 with OpenSSL, as a client and as a server: two sides of this
 /// library would choose TLS 1.3.
 #[test]

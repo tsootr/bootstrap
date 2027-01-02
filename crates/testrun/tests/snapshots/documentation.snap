@@ -1,4 +1,4 @@
-391 passed, 143 failed; 350 ran, 173 compared
+392 passed, 143 failed; 350 ran, 173 compared
 
 docs/book/02-basics.md, block 14
   error[E1206]: no module `std/log` in the standard library
@@ -120,19 +120,19 @@ lang/docs/std/html.md, block 7
   error: it uses code of this page that has errors
 lang/docs/std/http.md, block 2
   error[E0124]: no item `middleware` in module `std/net/http`
-lang/docs/std/http.md, block 6
-  error[E0124]: no type `Form` in scope
 lang/docs/std/http.md, block 7
-  error[E0204]: no method `last_event_id` on `Request`
+  error[E0124]: no type `Form` in scope
 lang/docs/std/http.md, block 8
-  error[E0204]: no method `ws` on `Router`
+  error[E0204]: no method `last_event_id` on `Request`
 lang/docs/std/http.md, block 9
   error[E0204]: no method `ws` on `Router`
 lang/docs/std/http.md, block 10
+  error[E0204]: no method `ws` on `Router`
+lang/docs/std/http.md, block 11
   error[E0124]: no derive `Query` in scope
-lang/docs/std/http.md, block 13
-  error: it uses code of this page that has errors
 lang/docs/std/http.md, block 14
+  error: it uses code of this page that has errors
+lang/docs/std/http.md, block 15
   error[E0204]: no method `ws` on `TestClient`
 lang/docs/std/fixtures/http.tsr
   error[E1207]: no item `Event` in module `std/net/http`

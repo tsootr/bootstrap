@@ -1,0 +1,12 @@
+home: 200 OK from https://shop.test/, none, "secure: true"
+redirected: 200 OK from https://shop.test/?a=1&b=2, none, "secure: true"
+the redirect: 308 Permanent Redirect from http://shop.test/x/y?a=1, some(https://shop.test/x/y?a=1), ""
+down: invalid response from https://shop.test/down: a redirect to "http://shop.test/", without encryption
+another name: request to https://10.0.0.1/ failed: the certificate isn't for 10.0.0.1, but for shop.test
+trusts nobody: request to https://shop.test/ failed: the certificate of shop.test isn't trusted: no authority is trusted. The package `ca-certificates` may be missing
+without TLS: invalid response from http://shop.test:443/: the connection ended before the headers
+0: true
+1: true
+100000: true
+900000: true
+at once: true
